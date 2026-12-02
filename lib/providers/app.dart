@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:ui' show Locale;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
@@ -154,26 +155,8 @@ class DnsQueries extends _$DnsQueries with AutoDisposeNotifierMixin {
     if (!ref.mounted) {
       return;
     }
-    final last = state.length > 0 ? state[state.length - 1] : null;
-    if (last != null && _sameDnsQuery(last, value)) {
-      this.value = state.replace({
-        state.length - 1: last.copyWith(count: last.count + 1),
-      });
-      return;
-    }
     this.value = state.append(value);
   }
-}
-
-/// Two lookups are the same row when only their timing differs: the
-/// simultaneous dials to one node land as identical consecutive rows.
-bool _sameDnsQuery(DnsQuery a, DnsQuery b) {
-  return a.domain == b.domain &&
-      a.type == b.type &&
-      a.upstream == b.upstream &&
-      a.cached == b.cached &&
-      a.answers.length == b.answers.length &&
-      a.answers.indexed.every((entry) => entry.$2 == b.answers[entry.$1]);
 }
 
 Duration? _noRetry(int retryCount, Object error) => null;
@@ -188,18 +171,21 @@ Future<RuleTable> activeRules(Ref ref) async {
       ref.invalidateSelf();
     }
   });
-  // 9090 first; XPC reaches the extension core when 9090 is gone.
+  // 9090 first; on iOS a dead controller fails the read instead of
+  // falling back to XPC, which the extension never answers.
   if (externalControllerUp(
     tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
   )) {
-    final client = ref.read(externalControllerClientProvider);
-    final rules = await client.fetchSettled(
-      const Duration(seconds: 30),
-      client.fetchRules,
-    );
+    final rules = await ref.read(externalControllerClientProvider).fetchRules();
     if (rules != null) {
       ref.read(routeTrackerProvider.notifier).markControllerLive();
       return rules;
+    }
+    if (system.isIOS) {
+      throw const CoreMethodException(
+        code: 'core_unavailable',
+        message: 'Core is not connected for rule.list',
+      );
     }
   }
   return ref.read(coreHandlerProvider).getRules();
@@ -240,14 +226,17 @@ class Providers extends _$Providers with AutoDisposeNotifierMixin {
     if (externalControllerUp(
       tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
     )) {
-      final client = ref.read(externalControllerClientProvider);
-      final providers = await client.fetchSettled(
-        const Duration(seconds: 30),
-        client.fetchProviders,
-      );
+      final providers = await ref
+          .read(externalControllerClientProvider)
+          .fetchProviders();
       if (providers != null) {
         ref.read(routeTrackerProvider.notifier).markControllerLive();
         value = providers;
+        return;
+      }
+      // iOS only: the extension never answers XPC, so a dead controller
+      // keeps the list as it is instead of falling back.
+      if (system.isIOS) {
         return;
       }
     }

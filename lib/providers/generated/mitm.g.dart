@@ -47,7 +47,7 @@ final class MitmDecryptedHostsProvider
 }
 
 String _$mitmDecryptedHostsHash() =>
-    r'f500d66f3cdd2331e7a0a3151b4f412a9d01459b';
+    r'b12dbc0427c67638048fce0350eb72d489fa519c';
 
 @ProviderFor(MitmCa)
 final mitmCaProvider = MitmCaProvider._();
@@ -256,7 +256,7 @@ final class MitmExchangesProvider
   }
 }
 
-String _$mitmExchangesHash() => r'b112ff38abf57f5ced42d8caf8d4b498bd57ccc6';
+String _$mitmExchangesHash() => r'2b1ba0fdb15e559011db9ffee0dc9f2448f09f78';
 
 /// Fetched again while shown, until the connection has closed and none of its
 /// requests is pending. Keyed by host: the capture store never sees the
@@ -339,7 +339,7 @@ final class MitmExchangeProvider
   }
 }
 
-String _$mitmExchangeHash() => r'6dc25981be6b9cededf00d0c610a7f9d1259a024';
+String _$mitmExchangeHash() => r'dd56e538532b2dd74548dd0014927183cf3d53fe';
 
 final class MitmExchangeFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<MitmExchange?>, int> {

@@ -63,6 +63,7 @@ void main() {
         delayMap: const {},
         selectedMap: const {'Selector': 'Beta'},
         defaultTestUrl: 'https://example.com/generate_204',
+        mode: Mode.global,
       ),
     );
 
@@ -93,6 +94,7 @@ void main() {
         delayMap: const {},
         selectedMap: const {},
         defaultTestUrl: '',
+        mode: Mode.global,
       ),
     );
 
@@ -155,6 +157,7 @@ void main() {
       delayMap: const {},
       selectedMap: const {},
       defaultTestUrl: '',
+      mode: Mode.global,
     );
 
     await buildGroups(state);
@@ -171,10 +174,48 @@ void main() {
         delayMap: {},
         selectedMap: {},
         defaultTestUrl: '',
+        mode: Mode.global,
       ),
     );
 
     expect(groups, isEmpty);
+  });
+
+  test('toGroupsTask shows GLOBAL only in global mode', () async {
+    final proxies = <String, dynamic>{
+      'GLOBAL': {
+        'name': 'GLOBAL',
+        'type': 'Selector',
+        'all': ['node-a'],
+      },
+      'Auto': {
+        'name': 'Auto',
+        'type': 'Selector',
+        'all': ['node-a'],
+      },
+      'node-a': {'name': 'node-a', 'type': 'ss'},
+    };
+    ComputeGroupsState stateOf(Mode mode) => ComputeGroupsState(
+      proxiesData: ProxiesData(all: const ['GLOBAL', 'Auto'], proxies: proxies),
+      sortType: ProxiesSortType.none,
+      delayMap: const {},
+      selectedMap: const {},
+      defaultTestUrl: '',
+      mode: mode,
+    );
+
+    expect(
+      (await toGroupsTask(stateOf(Mode.global))).map((group) => group.name),
+      ['GLOBAL', 'Auto'],
+    );
+    expect(
+      (await toGroupsTask(stateOf(Mode.rule))).map((group) => group.name),
+      ['Auto'],
+    );
+    expect(
+      (await toGroupsTask(stateOf(Mode.direct))).map((group) => group.name),
+      ['Auto'],
+    );
   });
 
   test(

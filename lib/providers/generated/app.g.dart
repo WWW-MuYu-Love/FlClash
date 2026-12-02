@@ -480,7 +480,7 @@ final class DnsQueriesProvider
   }
 }
 
-String _$dnsQueriesHash() => r'77600e31accfa293c38db09ac6c16a74bcfa5b20';
+String _$dnsQueriesHash() => r'b6073d067db4fd19cc5724c5b79ecff2b0909796';
 
 abstract class _$DnsQueries extends $Notifier<FixedList<DnsQuery>> {
   FixedList<DnsQuery> build();
@@ -501,15 +501,15 @@ abstract class _$DnsQueries extends $Notifier<FixedList<DnsQuery>> {
 }
 
 /// The rules the Core routes by, each named as a request names its rule;
-/// listed again once a config is applied or the Core connects, never retried
-/// before that.
+/// listed again once a config is applied, the Core connects, or the route
+/// goes live; never retried before that.
 
 @ProviderFor(activeRules)
 final activeRulesProvider = ActiveRulesProvider._();
 
 /// The rules the Core routes by, each named as a request names its rule;
-/// listed again once a config is applied or the Core connects, never retried
-/// before that.
+/// listed again once a config is applied, the Core connects, or the route
+/// goes live; never retried before that.
 
 final class ActiveRulesProvider
     extends
@@ -520,8 +520,8 @@ final class ActiveRulesProvider
         >
     with $FutureModifier<RuleTable>, $FutureProvider<RuleTable> {
   /// The rules the Core routes by, each named as a request names its rule;
-  /// listed again once a config is applied or the Core connects, never retried
-  /// before that.
+  /// listed again once a config is applied, the Core connects, or the route
+  /// goes live; never retried before that.
   ActiveRulesProvider._()
     : super(
         from: null,
@@ -547,7 +547,7 @@ final class ActiveRulesProvider
   }
 }
 
-String _$activeRulesHash() => r'10d9b0ae5309d15ace7d97dea4630cb94e2de101';
+String _$activeRulesHash() => r'71efeb66e5cfcb14952d39195fe97e7344f96dcb';
 
 @ProviderFor(DnsQueryCount)
 final dnsQueryCountProvider = DnsQueryCountProvider._();
@@ -684,7 +684,7 @@ final class ProvidersProvider
   }
 }
 
-String _$providersHash() => r'51d9bc898e1af8a7179c1c53145705b57d9a5996';
+String _$providersHash() => r'a5719a6617b313d87fc5574da926a214d90317d0';
 
 abstract class _$Providers extends $Notifier<List<ExternalProvider>> {
   List<ExternalProvider> build();

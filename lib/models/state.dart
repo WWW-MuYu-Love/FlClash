@@ -199,6 +199,7 @@ abstract class ComputeGroupsState with _$ComputeGroupsState {
     required DelayMap delayMap,
     required Map<String, String> selectedMap,
     required String defaultTestUrl,
+    required Mode mode,
   }) = _ComputeGroupsState;
 }
 

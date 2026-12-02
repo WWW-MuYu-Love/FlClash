@@ -51,10 +51,14 @@ Future<List<Group>> buildGroups(ComputeGroupsState state) async {
   final delayMap = state.delayMap;
   final selectedMap = state.selectedMap;
   final defaultTestUrl = state.defaultTestUrl;
+  final mode = state.mode;
   final proxies = proxiesData.proxies;
   if (proxies.isEmpty) return [];
   final groups = <Group>[];
   for (final groupName in all) {
+    // GLOBAL only carries traffic in global mode; in rule/direct mode it
+    // would sit in the list with nothing routed through it.
+    if (groupName == 'GLOBAL' && mode != Mode.global) continue;
     final raw = proxies[groupName];
     if (raw is! Map) continue;
     if (!GroupTypeExtension.valueList.contains(raw['type'])) continue;

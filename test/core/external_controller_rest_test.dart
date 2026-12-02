@@ -245,6 +245,7 @@ void main() {
           delayMap: const {},
           selectedMap: const {},
           defaultTestUrl: '',
+          mode: Mode.global,
         ),
       );
 

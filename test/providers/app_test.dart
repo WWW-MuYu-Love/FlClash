@@ -33,21 +33,6 @@ ProviderContainer _tunnelUpContainer({
   required _MockCore core,
   required _MockExternalControllerClient client,
 }) {
-  when(() => client.fetchSettled<RuleTable>(any(), any())).thenAnswer((
-    invocation,
-  ) async {
-    final attempt =
-        invocation.positionalArguments[1] as Future<RuleTable?> Function();
-    return attempt();
-  });
-  when(
-    () => client.fetchSettled<List<ExternalProvider>>(any(), any()),
-  ).thenAnswer((invocation) async {
-    final attempt =
-        invocation.positionalArguments[1]
-            as Future<List<ExternalProvider>?> Function();
-    return attempt();
-  });
   final container = ProviderContainer(
     overrides: [
       coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
@@ -61,8 +46,6 @@ ProviderContainer _tunnelUpContainer({
 
 void main() {
   late ProviderContainer container;
-
-  setUpAll(() => registerFallbackValue(Duration.zero));
 
   setUp(() {
     container = ProviderContainer();
@@ -81,20 +64,9 @@ void main() {
       calls++;
       return calls == 1 ? throw StateError('stopped') : rules;
     });
-    // The Core re-listing is what this tests, not the 9090 wait.
-    final client = _MockExternalControllerClient();
-    when(() => client.fetchSettled<RuleTable>(any(), any())).thenAnswer((
-      invocation,
-    ) async {
-      final attempt =
-          invocation.positionalArguments[1] as Future<RuleTable?> Function();
-      return attempt();
-    });
-    when(() => client.fetchRules()).thenAnswer((_) async => null);
     final container = ProviderContainer(
       overrides: [
-        coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-        externalControllerClientProvider.overrideWithValue(client),
+        coreHandlerProvider.overrideWithValue(CoreController.test(core)),
       ],
     );
     addTearDown(container.dispose);
@@ -817,7 +789,7 @@ void main() {
       );
     }
 
-    test('identical consecutive queries collapse into one row', () {
+    test('identical consecutive queries stay separate rows', () {
       final notifier = container.read(dnsQueriesProvider.notifier);
       notifier.addQuery(query('k9iayrbe.9527jc.com'));
       notifier.addQuery(
@@ -829,22 +801,20 @@ void main() {
       );
 
       final list = container.read(dnsQueriesProvider).list;
-      expect(list, hasLength(1));
-      expect(list.single.count, 2);
+      expect(list, hasLength(2));
     });
 
-    test('three identical queries count to three', () {
+    test('three identical queries stay three rows', () {
       final notifier = container.read(dnsQueriesProvider.notifier);
       for (var i = 0; i < 3; i++) {
         notifier.addQuery(query('k9iayrbe.9527jc.com'));
       }
 
       final list = container.read(dnsQueriesProvider).list;
-      expect(list, hasLength(1));
-      expect(list.single.count, 3);
+      expect(list, hasLength(3));
     });
 
-    test('a different query between two identical ones stops the collapse', () {
+    test('a different query between two identical ones stays three rows', () {
       final notifier = container.read(dnsQueriesProvider.notifier);
       notifier.addQuery(query('k9iayrbe.9527jc.com'));
       notifier.addQuery(query('api.ip.sb', type: 'AAAA', cached: false));
@@ -852,7 +822,6 @@ void main() {
 
       final list = container.read(dnsQueriesProvider).list;
       expect(list, hasLength(3));
-      expect(list.map((entry) => entry.count), [1, 1, 1]);
     });
 
     test('a query with different answers does not collapse', () {

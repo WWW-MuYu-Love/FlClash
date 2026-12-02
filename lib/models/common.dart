@@ -402,7 +402,6 @@ abstract class DnsQuery with _$DnsQuery {
     @Default('') String rcode,
     @Default('') String error,
     @Default(0) int delay,
-    @Default(1) int count,
     required DateTime time,
   }) = _DnsQuery;
 

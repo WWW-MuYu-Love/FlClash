@@ -111,6 +111,33 @@ ProxiesData _proxiesData() => ProxiesData(
   }),
 );
 
+ProxiesData _proxiesDataWithGlobal() => ProxiesData(
+  all: const ['GLOBAL', 'Proxy'],
+  proxies: Map<String, dynamic>.from({
+    'GLOBAL': Map<String, dynamic>.from({
+      'name': 'GLOBAL',
+      'type': 'Selector',
+      'now': 'HK-01',
+      'all': ['HK-01'],
+    }),
+    'Proxy': Map<String, dynamic>.from({
+      'name': 'Proxy',
+      'type': 'Selector',
+      'now': 'HK-01',
+      'all': ['HK-01'],
+    }),
+    'HK-01': Map<String, dynamic>.from({'name': 'HK-01', 'type': 'ss'}),
+  }),
+);
+
+Future<void> _waitFor(bool Function() condition) async {
+  for (var i = 0; i < 50; i++) {
+    if (condition()) return;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+  fail('condition was not met');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -133,6 +160,8 @@ void main() {
   ProviderContainer buildContainer({
     Profile? profile,
     ExternalControllerClient? externalController,
+    ClashConfig? clashConfig,
+    SetupState? setupState,
   }) {
     final container = ProviderContainer(
       overrides: [
@@ -143,6 +172,10 @@ void main() {
           externalControllerClientProvider.overrideWithValue(
             externalController,
           ),
+        if (clashConfig != null)
+          clashConfigProvider(1).overrideWith((ref) async => clashConfig),
+        if (setupState != null)
+          setupStateProvider(1).overrideWith((ref) async => setupState),
       ],
     );
     addTearDown(container.dispose);
@@ -152,10 +185,14 @@ void main() {
   ProviderContainer runningVpnContainer({
     Profile? profile,
     ExternalControllerClient? externalController,
+    ClashConfig? clashConfig,
+    SetupState? setupState,
   }) {
     final container = buildContainer(
       profile: profile,
       externalController: externalController,
+      clashConfig: clashConfig,
+      setupState: setupState,
     );
     container.read(initProvider.notifier).value = true;
     container.read(runTimeProvider.notifier).value = 1;
@@ -340,6 +377,136 @@ void main() {
       await actionOf(container).updateGroups();
 
       expect(ordered, ['Proxy', 'Auto']);
+    });
+
+    test('configGroupOrder returns the profile file order', () async {
+      final container = buildContainer(
+        profile: _selectedProfile('HK-01'),
+        clashConfig: const ClashConfig(
+          proxyGroups: [
+            ProxyGroup(id: 1, name: 'Zebra', type: GroupType.Selector),
+            ProxyGroup(id: 2, name: 'Apple', type: GroupType.Selector),
+          ],
+        ),
+      );
+
+      expect(await actionOf(container).configGroupOrder(), ['Zebra', 'Apple']);
+    });
+
+    test('configGroupOrder falls back to the stored order', () async {
+      const profile = Profile(
+        id: 1,
+        autoUpdateDuration: Duration.zero,
+        type: ProfileType.custom,
+      );
+      final container = buildContainer(
+        profile: profile,
+        setupState: const SetupState(
+          profileId: 1,
+          profileLastUpdateDate: null,
+          profileType: ProfileType.custom,
+          rules: [],
+          proxyGroups: [
+            ProxyGroup(id: 1, name: 'Zebra', type: GroupType.Selector),
+            ProxyGroup(id: 2, name: 'Apple', type: GroupType.Selector),
+          ],
+          addedRules: [],
+          script: null,
+          overrides: ProfileOverrides(),
+        ),
+      );
+
+      expect(await actionOf(container).configGroupOrder(), ['Zebra', 'Apple']);
+    });
+
+    test('configGroupOrder returns null without a current profile', () async {
+      final container = buildContainer();
+
+      expect(await actionOf(container).configGroupOrder(), isNull);
+    });
+
+    test('passes no order to 9090 on the first read off iOS', () async {
+      final externalController = MockExternalControllerClient();
+      _stubFetchSettled<ProxiesData>(externalController);
+      List<String>? ordered;
+      when(
+        () => externalController.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).thenAnswer((invocation) async {
+        ordered =
+            invocation.namedArguments[#orderedGroupNames] as List<String>?;
+        return _proxiesData();
+      });
+      final container = runningVpnContainer(
+        profile: _selectedProfile('HK-01'),
+        externalController: externalController,
+        clashConfig: const ClashConfig(
+          proxyGroups: [
+            ProxyGroup(id: 1, name: 'Zebra', type: GroupType.Selector),
+          ],
+        ),
+      );
+
+      await actionOf(container).updateGroups();
+
+      expect(ordered, isNull);
+    });
+
+    test('clearGroupsOnProfileSwitch drops the groups on iOS only', () {
+      final container = buildContainer();
+      container.read(groupsProvider.notifier).value = [
+        _group('Stale', const []),
+      ];
+
+      actionOf(container).clearGroupsOnProfileSwitch(isIOS: false);
+
+      expect(container.read(groupsProvider).map((group) => group.name), [
+        'Stale',
+      ]);
+      actionOf(container).clearGroupsOnProfileSwitch(isIOS: true);
+
+      expect(container.read(groupsProvider), isEmpty);
+    });
+
+    test('hides GLOBAL outside global mode and shows it again', () async {
+      final externalController = MockExternalControllerClient();
+      _stubFetchSettled<ProxiesData>(externalController);
+      when(
+        () => externalController.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).thenAnswer((_) async => _proxiesDataWithGlobal());
+      final container = runningVpnContainer(
+        externalController: externalController,
+      );
+      container.read(patchClashConfigProvider.notifier).value =
+          const PatchClashConfig(testUrl: _testUrl, mode: Mode.global);
+
+      await actionOf(container).updateGroups();
+
+      expect(container.read(groupsProvider).map((group) => group.name), [
+        'GLOBAL',
+        'Proxy',
+      ]);
+      container.read(patchClashConfigProvider.notifier).value =
+          const PatchClashConfig(testUrl: _testUrl, mode: Mode.rule);
+      debouncer.flush(FunctionTag.updateGroups);
+      await _waitFor(
+        () => !container
+            .read(groupsProvider)
+            .any((group) => group.name == 'GLOBAL'),
+      );
+
+      expect(container.read(groupsProvider).map((group) => group.name), [
+        'Proxy',
+      ]);
+      verify(
+        () => externalController.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).called(2);
+      debouncer.cancel(FunctionTag.updateGroups);
     });
 
     test('an empty 9090 answer settles the read without retrying', () async {

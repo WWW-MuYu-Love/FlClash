@@ -64,6 +64,16 @@ class ProxiesAction extends _$ProxiesAction {
         ref.invalidate(activeRulesProvider);
       }
     });
+    ref.listen(currentProfileIdProvider, (previous, next) {
+      if (previous != next) {
+        clearGroupsOnProfileSwitch(isIOS: system.isIOS);
+      }
+    });
+    ref.listen(effectiveModeProvider, (previous, next) {
+      if (previous != next) {
+        updateGroupsDebounce();
+      }
+    });
   }
 
   void cancelDelayTests() {
@@ -150,6 +160,11 @@ class ProxiesAction extends _$ProxiesAction {
           if (controllerGroups != null) {
             return (groups: controllerGroups, settled: true);
           }
+          // iOS only: the extension never answers XPC, so there is no
+          // fallback when 9090 is gone; an empty read retries.
+          if (system.isIOS) {
+            return (groups: const <Group>[], settled: false);
+          }
           try {
             return (
               groups: await _core.getProxiesGroups(
@@ -157,6 +172,7 @@ class ProxiesAction extends _$ProxiesAction {
                 sortType: sortType,
                 delayMap: delayMap,
                 defaultTestUrl: testUrl,
+                mode: ref.read(effectiveModeProvider),
               ),
               settled: false,
             );
@@ -185,8 +201,9 @@ class ProxiesAction extends _$ProxiesAction {
     }
   }
 
-  // 9090 first; null falls back to XPC, and the group order is the last
-  // one published.
+  // 9090 first; null reads as empty on iOS, where the extension never
+  // answers XPC, and falls back to the Core elsewhere. The group order
+  // is the last one published.
   Future<List<Group>?> _groupsFromExternalController({
     required ProxiesSortType sortType,
     required DelayMap delayMap,
@@ -202,15 +219,11 @@ class ProxiesAction extends _$ProxiesAction {
       final groups when groups.isNotEmpty => [
         for (final group in groups) group.name,
       ],
-      _ => null,
+      _ => system.isIOS ? await configGroupOrder() : null,
     };
-    // The listener comes up seconds after the tunnel, so the first read
-    // waits for it instead of failing in the retry window.
-    final client = ref.read(externalControllerClientProvider);
-    final proxiesData = await client.fetchSettled(
-      const Duration(seconds: 30),
-      () => client.fetchProxiesData(orderedGroupNames: orderedGroupNames),
-    );
+    final proxiesData = await ref
+        .read(externalControllerClientProvider)
+        .fetchProxiesData(orderedGroupNames: orderedGroupNames);
     if (proxiesData == null) {
       return null;
     }
@@ -221,8 +234,36 @@ class ProxiesAction extends _$ProxiesAction {
         delayMap: delayMap,
         selectedMap: selectedMap,
         defaultTestUrl: defaultTestUrl,
+        mode: ref.read(effectiveModeProvider),
       ),
     );
+  }
+
+  @visibleForTesting
+  void clearGroupsOnProfileSwitch({required bool isIOS}) {
+    if (isIOS) {
+      ref.read(groupsProvider.notifier).value = const [];
+    }
+  }
+
+  // A script that rewrites the groups is not reflected here: this reads
+  // the profile file, not the script's evaluated output.
+  @visibleForTesting
+  Future<List<String>?> configGroupOrder() async {
+    final profileId = ref.read(currentProfileIdProvider);
+    if (profileId == null) return null;
+    try {
+      final config = await ref.read(clashConfigProvider(profileId).future);
+      final names = [for (final group in config.proxyGroups) group.name];
+      if (names.isNotEmpty) return names;
+    } catch (_) {}
+    try {
+      final setupState = await ref.read(setupStateProvider(profileId).future);
+      final names = [for (final group in setupState.proxyGroups) group.name];
+      return names.isEmpty ? null : names;
+    } catch (_) {
+      return null;
+    }
   }
 
   void updateCurrentGroupName(String groupName) {
@@ -297,7 +338,8 @@ class ProxiesAction extends _$ProxiesAction {
       if (ref.read(runningVpnOptionsProvider)?.enable == true) {
         if (ref.read(appSettingProvider).closeConnections) {
           await _closeConnectionsAfterSelection();
-        } else if (!await _resetResolverViaExternalController()) {
+        } else if (!await _resetResolverViaExternalController() &&
+            !system.isIOS) {
           await _core.resetConnections();
         }
       }
@@ -359,23 +401,27 @@ class ProxiesAction extends _$ProxiesAction {
     return applied;
   }
 
-  // 9090 first; null falls back to XPC.
+  // 9090 first; null reads as missing on iOS, where the extension never
+  // answers XPC, and falls back to the Core elsewhere.
   Future<ExternalProvider?> _providerFromExternalController(String name) async {
     if (!externalControllerUp(
       tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
     )) {
       return null;
     }
-    final client = ref.read(externalControllerClientProvider);
-    final provider = await client.fetchSettled(
-      const Duration(seconds: 30),
-      () => client.fetchProvider(name),
-    );
+    final provider = await ref
+        .read(externalControllerClientProvider)
+        .fetchProvider(name);
     if (provider != null) {
       ref.read(routeTrackerProvider.notifier).markControllerLive();
     }
     return provider;
   }
+
+  // iOS only: the extension never answers XPC, so a provider read has
+  // no fallback when 9090 is gone.
+  Future<ExternalProvider?> _providerFallback(String name) =>
+      system.isIOS ? Future.value() : _core.getExternalProvider(name);
 
   // REST runs the same provider Update as XPC, minus its in-flight claim
   // and route refresh; the one-second route poll heals the route instead.
@@ -410,11 +456,13 @@ class ProxiesAction extends _$ProxiesAction {
         return;
       }
       if (!await _updateProviderViaExternalController(provider)) {
-        await _core.updateExternalProvider(provider.name);
+        if (!system.isIOS) {
+          await _core.updateExternalProvider(provider.name);
+        }
       }
       final refreshed =
           await _providerFromExternalController(provider.name) ??
-          await _core.getExternalProvider(provider.name);
+          await _providerFallback(provider.name);
       ref.read(providersProvider.notifier).setProvider(refreshed);
     } finally {
       if (operation != null) {
@@ -436,13 +484,22 @@ class ProxiesAction extends _$ProxiesAction {
               .start(provider.updatingKey, scope: UpdatingScope.core)
         : null;
     try {
+      if (system.isIOS) {
+        // Side load has no 9090 equivalent and the extension never
+        // answers XPC: report it instead of pretending it applied,
+        // so the file write after this call does not run.
+        throw const CoreMethodException(
+          code: 'core_unavailable',
+          message: 'Core is not connected for provider.sideLoad',
+        );
+      }
       await _core.sideLoadExternalProvider(
         providerName: provider.name,
         data: data,
       );
       final refreshed =
           await _providerFromExternalController(provider.name) ??
-          await _core.getExternalProvider(provider.name);
+          await _providerFallback(provider.name);
       ref.read(providersProvider.notifier).setProvider(refreshed);
     } finally {
       if (operation != null) {
@@ -455,7 +512,11 @@ class ProxiesAction extends _$ProxiesAction {
 
   Future<void> addToLocalProxies(String proxyName) async {
     final appLocalizations = currentAppLocalizations;
-    final definition = await _core.getProxyDefinition(proxyName);
+    // iOS only: the definition read is XPC-only and the extension never
+    // answers it, so it reads as a missing proxy.
+    final definition = system.isIOS
+        ? null
+        : await _core.getProxyDefinition(proxyName);
     if (definition == null) {
       throw MessageException(
         appLocalizations.customIssueMissingProxies(proxyName),
@@ -613,6 +674,14 @@ class ProxiesAction extends _$ProxiesAction {
       }
       // 9090 did not apply it: fall back to XPC, which reaches the
       // extension core directly.
+      if (system.isIOS) {
+        // The extension never answers XPC: report the change as not
+        // applied, so the caller retries it over 9090 instead.
+        return (
+          result: const ChangeProxyResult(changed: false),
+          appliedToRoutingCore: false,
+        );
+      }
       final result = await _core.changeProxy(params);
       return (result: result, appliedToRoutingCore: true);
     }
@@ -631,7 +700,8 @@ class ProxiesAction extends _$ProxiesAction {
       timeout: job.timeout.inMilliseconds,
     );
     if (ref.read(runningVpnOptionsProvider)?.enable == true) {
-      // 9090 first; when it answers nothing, XPC reaches the extension.
+      // 9090 first; when it answers nothing, the Core runs the test,
+      // except on iOS, where the extension never answers XPC.
       final value = await ref
           .read(externalControllerClientProvider)
           .fetchDelay(
@@ -640,8 +710,15 @@ class ProxiesAction extends _$ProxiesAction {
             timeout: job.timeout.inMilliseconds,
           );
       if (value != null) {
-        ref.read(routeTrackerProvider.notifier).markControllerLive();
         return Delay(name: target.proxyName, url: target.testUrl, value: value);
+      }
+      // iOS only: the extension never answers XPC, so a dead controller
+      // fails the run the same way a stopped tunnel does.
+      if (system.isIOS) {
+        throw const CoreMethodException(
+          code: 'core_unavailable',
+          message: 'Core is not connected for proxy.testDelay',
+        );
       }
       return _core.testDelay(params);
     }

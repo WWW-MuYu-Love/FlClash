@@ -258,6 +258,7 @@ extension type CoreController._(CoreHandlerInterface _interface)
     required DelayMap delayMap,
     required Map<String, String> selectedMap,
     required String defaultTestUrl,
+    required Mode mode,
   }) async {
     final proxiesData = await _interface.getProxies();
     return toGroupsTask(
@@ -267,6 +268,7 @@ extension type CoreController._(CoreHandlerInterface _interface)
         delayMap: delayMap,
         selectedMap: selectedMap,
         defaultTestUrl: defaultTestUrl,
+        mode: mode,
       ),
     );
   }
