@@ -55,6 +55,18 @@ workflows:
       - name: Init submodules
         script: |
           git submodule update --init --recursive || true
+      - name: Pin submodules (snapshot-push branch only)
+        script: |
+          # The sync-upstream-single-core branch was pushed with the
+          # connector snapshot push, which cannot carry submodule pointer
+          # updates or file deletions. Pin the two submodules to the SHAs
+          # the local merge recorded, otherwise the build checks out the
+          # old prism_ui / Clash.Meta and fails to compile. Remove this
+          # step once the branch is pushed with real git history.
+          git -C plugins/prism_ui fetch origin --depth 1 cae9a43572bddb9b20b9350ef7fde3f434a758c7 || git -C plugins/prism_ui fetch origin
+          git -C plugins/prism_ui checkout cae9a43572bddb9b20b9350ef7fde3f434a758c7
+          git -C core/Clash.Meta fetch origin --depth 1 fea29264f541cba170bb8b7dda84697aa1dbcc3b || git -C core/Clash.Meta fetch origin
+          git -C core/Clash.Meta checkout fea29264f541cba170bb8b7dda84697aa1dbcc3b
       - name: Toolchain versions
         script: |
           flutter --version
