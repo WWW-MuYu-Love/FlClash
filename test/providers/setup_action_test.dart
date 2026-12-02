@@ -9,6 +9,7 @@ import 'package:fl_clash/core/external_controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/core/spill.dart';
+import 'package:fl_clash/core/xpc_queue.dart';
 import 'package:fl_clash/database/database.dart' as db;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -89,17 +90,16 @@ class _IOSHandoverSetupAction extends TestSetupAction {
 
   @override
   Duration get tunnelSettlePollInterval => const Duration(milliseconds: 5);
-
-  @override
-  Duration get stopProbeWait => const Duration(milliseconds: 5);
 }
 
 class TestCommonAction extends CommonAction {
   int trafficUpdates = 0;
+  Completer<void>? trafficGate;
 
   @override
   Future<void> updateTraffic() async {
     trafficUpdates++;
+    await trafficGate?.future;
   }
 }
 
@@ -109,16 +109,20 @@ class TestSetupAction extends SetupAction {
   int trafficResets = 0;
   int applyProfileCalls = 0;
   final List<bool> appliedForce = [];
+  Completer<void>? profileGate;
   bool blockCoreCalls = false;
   Error? coreRunningError;
+  Exception? coreRunningException;
   Error? applyError;
   final Set<bool> unansweredCoreCalls = {};
   int authorizeCalls = 0;
   AuthorizeCode authorizeResult = AuthorizeCode.none;
   DateTime? serviceStart;
+  Completer<DateTime?>? serviceRead;
 
   @override
-  Future<DateTime?> serviceStartTime() async => serviceStart;
+  Future<DateTime?> serviceStartTime() =>
+      serviceRead?.future ?? Future.value(serviceStart);
 
   @override
   Duration get minApplyDebounce => const Duration(milliseconds: 100);
@@ -141,6 +145,10 @@ class TestSetupAction extends SetupAction {
     if (error != null) {
       throw error;
     }
+    final exception = coreRunningException;
+    if (exception != null) {
+      throw exception;
+    }
     if (unansweredCoreCalls.contains(running)) {
       throw const CoreMethodException(code: 'no_response', message: '');
     }
@@ -158,6 +166,9 @@ class TestSetupAction extends SetupAction {
   }) async {
     applyProfileCalls++;
     appliedForce.add(force);
+    if (profileGate case final gate?) {
+      await gate.future;
+    }
     if (applyError case final error?) {
       throw error;
     }
@@ -213,13 +224,13 @@ void main() {
       ],
     );
     globalState.container = container;
-    globalState.needInitStatus = true;
     container.read(setupActionProvider.notifier);
   });
 
   tearDown(() async {
     action.blockCoreCalls = false;
     action.coreRunningError = null;
+    action.coreRunningException = null;
     action.unansweredCoreCalls.clear();
     for (final gate in action.pendingCoreCalls) {
       if (!gate.isCompleted) {
@@ -228,7 +239,6 @@ void main() {
     }
     await container.read(setupActionProvider.notifier).setRunning(false);
     container.dispose();
-    globalState.needInitStatus = true;
     await testDatabase.close();
     await appRoot.delete(recursive: true);
   });
@@ -252,7 +262,6 @@ void main() {
 
       expect(action.coreRunningCalls, [true]);
       expect(action.applyProfileCalls, 1);
-      expect(globalState.needInitStatus, isFalse);
     });
 
     test('safe mode runs the profile but never touches the listener', () async {
@@ -360,6 +369,27 @@ void main() {
       expect(container.read(runTimeProvider), isNull);
       expect(container.read(runningVpnOptionsProvider), isNull);
       expect(action.trafficResets, 1);
+    });
+
+    test('a stop whose answer the transport drops stays stopped, and the '
+        'lost session after it brings nothing back', () async {
+      markInitialized();
+      final setup = container.read(setupActionProvider.notifier);
+      await setup.setRunning(true);
+      action.coreRunningException = const CoreMethodException(
+        code: 'transport_disconnected',
+        message: 'Core transport disconnected',
+      );
+
+      await expectLater(
+        setup.setRunning(false),
+        throwsA(isA<CoreMethodException>()),
+      );
+      setup.onCoreLost();
+
+      expect(container.read(isStartProvider), isFalse);
+      expect(container.read(runTimeProvider), isNull);
+      expect(setup.wantsRunning, isFalse);
     });
 
     test(
@@ -472,6 +502,29 @@ void main() {
       expect(trafficUpdates(), 4);
       await tester.pump(const Duration(seconds: 1));
       expect(trafficUpdates(), 5);
+
+      await setup.setRunning(false);
+    });
+
+    testWidgets('the clock moves once its tick has read the traffic', (
+      tester,
+    ) async {
+      final setup = buildScoped();
+      await setup.setRunning(true);
+      final common =
+          scoped.read(commonActionProvider.notifier) as TestCommonAction;
+      final gate = common.trafficGate = Completer<void>();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 700)),
+      );
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(trafficUpdates(), 2);
+      expect(scoped.read(runTimeProvider), 0);
+
+      gate.complete();
+      await tester.pump();
+      expect(scoped.read(runTimeProvider), 1000);
 
       await setup.setRunning(false);
     });
@@ -808,13 +861,68 @@ void main() {
 
   group('initStatus', () {
     test('is a no-op once the status has already been initialized', () async {
-      globalState.needInitStatus = false;
+      final setup = container.read(setupActionProvider.notifier);
+      await setup.setRunning(true, initialize: true);
+      await setup.initStatus();
 
-      await container.read(setupActionProvider.notifier).initStatus();
-
-      expect(action.coreRunningCalls, isEmpty);
-      expect(action.applyProfileCalls, 0);
+      expect(action.coreRunningCalls, [true]);
+      expect(action.applyProfileCalls, 1);
     });
+
+    test(
+      'initialization waits for a start requested before bootstrap finished',
+      () async {
+        final setup = container.read(setupActionProvider.notifier);
+        final gate = action.profileGate = Completer<void>();
+        final starting = setup.setRunning(true, initialize: true);
+        expect(action.applyProfileCalls, 1);
+
+        var ready = false;
+        final initializing = setup.initStatus().then((_) => ready = true);
+        await pumpEventQueue();
+        expect(ready, isFalse);
+        gate.complete();
+        await initializing;
+        expect(await starting, isTrue);
+        expect(action.applyProfileCalls, 1);
+      },
+    );
+
+    test(
+      'a pending service snapshot yields to a start tapped while it loads',
+      () async {
+        final snapshot = action.serviceRead = Completer<DateTime?>();
+        final gate = action.profileGate = Completer<void>();
+        final setup = container.read(setupActionProvider.notifier);
+        var ready = false;
+        final initializing = setup.initStatus().then((_) => ready = true);
+        final starting = setup.setRunning(true, initialize: true);
+        snapshot.complete(null);
+        await pumpEventQueue();
+        expect(action.applyProfileCalls, 1);
+        expect(ready, isFalse);
+        gate.complete();
+        await initializing;
+        expect(await starting, isTrue);
+        expect(container.read(isStartProvider), isTrue);
+      },
+    );
+
+    test(
+      'a stop during startup reports its error to the request that made it',
+      () async {
+        final setup = container.read(setupActionProvider.notifier);
+        await setup.setRunning(true, initialize: true);
+        action.unansweredCoreCalls.add(false);
+        await expectLater(
+          setup.setRunning(false),
+          throwsA(isA<CoreMethodException>()),
+        );
+        await setup.initStatus();
+        expect(action.coreRunningCalls, [true, false]);
+        expect(action.applyProfileCalls, 1);
+      },
+    );
 
     test('starts the core when autoRun is enabled', () async {
       container.read(appSettingProvider.notifier).value = const AppSettingProps(
@@ -824,7 +932,6 @@ void main() {
       await container.read(setupActionProvider.notifier).initStatus();
 
       expect(action.coreRunningCalls, [true]);
-      expect(globalState.needInitStatus, isFalse);
     });
 
     test('only applies the profile when autoRun is disabled', () async {
@@ -1115,7 +1222,7 @@ void main() {
     const extensionConfigFailed = CoreMethodException(
       code: 'extension_config_failed',
       message:
-          'App core applied the config, but the extension core did not receive it: empty_response: empty network extension response',
+          'The extension core did not receive the config: empty_response: empty network extension response',
     );
 
     test(
@@ -1127,9 +1234,6 @@ void main() {
         when(() => core.updateConfig(any())).thenAnswer((_) async {
           order.add('xpc');
         });
-        when(
-          () => core.updateConfig(any(), route: CoreRoute.app),
-        ).thenAnswer((_) async {});
         final patchScope = buildPatchScoped(
           core: core,
           patchConfig: const PatchClashConfig(
@@ -1175,17 +1279,11 @@ void main() {
         expect(params.mode, Mode.direct);
         expect(params.secret, 'abc');
         expect(params.externalController, ExternalControllerStatus.open);
-        final mirrored =
-            verify(
-                  () => core.updateConfig(captureAny(), route: CoreRoute.app),
-                ).captured.single
-                as UpdateParams;
-        expect(mirrored.mode, Mode.direct);
       },
     );
 
     test(
-      'an active SSID direct override pushes direct to the App core',
+      'an active SSID direct override pushes direct to the extension core',
       () async {
         final core = _MockCoreHandlerInterface();
         when(() => core.updateConfig(any())).thenAnswer((_) async {});
@@ -1203,12 +1301,10 @@ void main() {
 
         await patchScope.action.updateConfig();
 
-        final mirrored =
-            verify(
-                  () => core.updateConfig(captureAny(), route: CoreRoute.app),
-                ).captured.single
+        final params =
+            verify(() => core.updateConfig(captureAny())).captured.single
                 as UpdateParams;
-        expect(mirrored.mode, Mode.direct);
+        expect(params.mode, Mode.direct);
         expect(
           patchScope.scoped.read(patchClashConfigProvider).mode,
           Mode.rule,
@@ -1216,7 +1312,7 @@ void main() {
       },
     );
 
-    test('no override pushes the stored mode to the App core', () async {
+    test('no override pushes the stored mode to the extension core', () async {
       final core = _MockCoreHandlerInterface();
       when(() => core.updateConfig(any())).thenAnswer((_) async {});
       final patchScope = buildPatchScoped(
@@ -1232,12 +1328,10 @@ void main() {
 
       await patchScope.action.updateConfig();
 
-      final mirrored =
-          verify(
-                () => core.updateConfig(captureAny(), route: CoreRoute.app),
-              ).captured.single
+      final params =
+          verify(() => core.updateConfig(captureAny())).captured.single
               as UpdateParams;
-      expect(mirrored.mode, Mode.rule);
+      expect(params.mode, Mode.rule);
     });
 
     test('an override the user took over pushes the stored mode', () async {
@@ -1258,12 +1352,10 @@ void main() {
 
       await patchScope.action.updateConfig();
 
-      final mirrored =
-          verify(
-                () => core.updateConfig(captureAny(), route: CoreRoute.app),
-              ).captured.single
+      final params =
+          verify(() => core.updateConfig(captureAny())).captured.single
               as UpdateParams;
-      expect(mirrored.mode, Mode.global);
+      expect(params.mode, Mode.global);
     });
 
     test('an override with the tunnel down pushes the stored mode', () async {
@@ -1288,7 +1380,6 @@ void main() {
           verify(() => core.updateConfig(captureAny())).captured.single
               as UpdateParams;
       expect(params.mode, Mode.rule);
-      verifyNever(() => core.updateConfig(any(), route: CoreRoute.app));
     });
 
     test('a patched config that XPC also accepts shows no banner', () async {
@@ -1342,9 +1433,8 @@ void main() {
           ),
           isTrue,
         );
-        // The XPC failure must not skip the App core mirror: the probes
-        // ask the App core, so its mode still has to follow.
-        verify(() => core.updateConfig(any(), route: CoreRoute.app)).called(1);
+        // No App core mirror anymore: there is no second core to sync.
+        verify(() => core.updateConfig(any())).called(1);
       },
     );
 
@@ -1376,14 +1466,13 @@ void main() {
           ),
           isTrue,
         );
-        // The XPC failure must not skip the App core mirror: the probes
-        // ask the App core, so its mode still has to follow.
-        verify(() => core.updateConfig(any(), route: CoreRoute.app)).called(1);
+        // No App core mirror anymore: there is no second core to sync.
+        verify(() => core.updateConfig(any())).called(1);
       },
     );
 
     test(
-      'a push before the core applied any config shows no banner and still mirrors the override',
+      'a push before the core applied any config shows no banner and still pushes the override',
       () async {
         await AppLocalizations.load(const Locale('en'));
         final printed = capturePrints();
@@ -1419,15 +1508,41 @@ void main() {
           isTrue,
         );
         // The push failed before the core had a config, but the mode must
-        // still reach the App core: setup applies the effective config.
-        final mirrored =
-            verify(
-                  () => core.updateConfig(captureAny(), route: CoreRoute.app),
-                ).captured.single
+        // still reach the extension core: setup applies the effective config.
+        final params =
+            verify(() => core.updateConfig(captureAny())).captured.single
                 as UpdateParams;
-        expect(mirrored.mode, Mode.direct);
+        expect(params.mode, Mode.direct);
       },
     );
+
+    test('a superseded XPC push shows no banner', () async {
+      await AppLocalizations.load(const Locale('en'));
+      final printed = capturePrints();
+      final core = _MockCoreHandlerInterface();
+      when(() => core.updateConfig(any())).thenThrow(
+        const XpcSupersededException('config.update'),
+      );
+      final patchScope = buildPatchScoped(core: core);
+      when(
+        () => patchScope.externalController.patchConfigs(any()),
+      ).thenAnswer((_) async => true);
+
+      await patchScope.action.updateConfig();
+
+      expect(
+        printed.where((line) => line?.contains('banner: ') ?? false),
+        isEmpty,
+      );
+      expect(
+        printed.any(
+          (line) =>
+              line?.contains('updateConfig: superseded by a newer push') ??
+              false,
+        ),
+        isTrue,
+      );
+    });
 
     test('any other core error still surfaces the banner', () async {
       await AppLocalizations.load(const Locale('en'));
@@ -1450,7 +1565,7 @@ void main() {
         printed.where((line) => line?.contains('banner: ') ?? false),
         isNotEmpty,
       );
-      verifyNever(() => core.updateConfig(any(), route: CoreRoute.app));
+      verify(() => core.updateConfig(any())).called(1);
     });
 
     test('skips the patch while the tunnel is down', () async {
@@ -1462,7 +1577,6 @@ void main() {
 
       verifyNever(() => patchScope.externalController.patchConfigs(any()));
       verify(() => core.updateConfig(any())).called(1);
-      verifyNever(() => core.updateConfig(any(), route: CoreRoute.app));
     });
 
     test('skips the patch while the external controller is closed', () async {
@@ -1756,8 +1870,8 @@ void main() {
         const CoreMethodException(
           code: 'extension_config_failed',
           message:
-              'App core applied the config, but the extension core '
-              'did not receive it: empty_response',
+              'The extension core did not receive the config: '
+              'empty_response',
         ),
       );
       final scoped = ProviderContainer(
@@ -1795,8 +1909,8 @@ void main() {
         const CoreMethodException(
           code: 'extension_config_failed',
           message:
-              'App core applied the config, but the extension core '
-              'did not receive it: empty_response',
+              'The extension core did not receive the config: '
+              'empty_response',
         ),
       );
       final scoped = ProviderContainer(
@@ -2902,7 +3016,7 @@ void main() {
     );
   });
 
-  group('setTunnelEnabled iOS handover', () {
+  group('setTunnelEnabled iOS', () {
     late _IOSHandoverSetupAction handoverAction;
     late _TunnelStateNotifier tunnelState;
 
@@ -2937,7 +3051,7 @@ void main() {
     }
 
     test(
-      'waits for the tunnel to stop before handing listeners over',
+      'stopping the tunnel waits for it to stop and leaves no core running',
       () async {
         final scoped = buildScopedContainer();
         await startCore();
@@ -2949,31 +3063,31 @@ void main() {
 
         tunnelState.set(TunnelState.disconnected);
         expect(await handover, isTrue);
-        expect(handoverAction.coreRunningCalls, [false, true]);
+        expect(handoverAction.coreRunningCalls, [false]);
         expect(scoped.read(runTimeProvider), isNotNull);
       },
     );
 
-    test('hands over at once when the tunnel is already stopped', () async {
+    test('stops at once when the tunnel is already stopped', () async {
       buildScopedContainer();
       await startCore();
       tunnelState.set(TunnelState.disconnected);
 
       expect(await handoverAction.setTunnelEnabled(false), isTrue);
-      expect(handoverAction.coreRunningCalls, [false, true]);
+      expect(handoverAction.coreRunningCalls, [false]);
     });
 
-    test('hands over anyway when the tunnel never settles', () async {
+    test('stops anyway when the tunnel never settles', () async {
       buildScopedContainer();
       await startCore();
       tunnelState.set(TunnelState.connected);
 
       expect(await handoverAction.setTunnelEnabled(false), isTrue);
-      expect(handoverAction.coreRunningCalls, [false, true]);
+      expect(handoverAction.coreRunningCalls, [false]);
     });
 
     test(
-      'stopping hands the listeners to the App core first when the tunnel is up',
+      'stopping stops the core without starting any App core listener',
       () async {
         final core = _MockCoreHandlerInterface();
         buildScopedContainer(core: core);
@@ -2982,17 +3096,18 @@ void main() {
 
         expect(await handoverAction.setRunning(false), isTrue);
 
-        verify(
-          () => core.handListenersToAppCore(
-            waitForServiceStopped: any(named: 'waitForServiceStopped'),
+        verifyNever(
+          () => core.invokeMethod(
+            method: CoreMethod.listenerStart,
+            route: CoreRoute.app,
           ),
-        ).called(1);
+        );
         expect(handoverAction.coreRunningCalls, contains(false));
       },
     );
 
     test(
-      'stopping skips the handover when the tunnel is already down',
+      'stopping skips the listener stop when the tunnel is already down',
       () async {
         final core = _MockCoreHandlerInterface();
         buildScopedContainer(core: core);
@@ -3002,8 +3117,9 @@ void main() {
         expect(await handoverAction.setRunning(false), isTrue);
 
         verifyNever(
-          () => core.handListenersToAppCore(
-            waitForServiceStopped: any(named: 'waitForServiceStopped'),
+          () => core.invokeMethod(
+            method: CoreMethod.listenerStart,
+            route: CoreRoute.app,
           ),
         );
         expect(handoverAction.coreRunningCalls, contains(false));

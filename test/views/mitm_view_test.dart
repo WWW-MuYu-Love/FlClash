@@ -10,6 +10,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/list_item.dart';
+import 'package:fl_clash/views/config/advanced.dart';
 import 'package:fl_clash/views/config/mitm.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -88,6 +89,7 @@ void main() {
     bool running = false,
     bool? isIOS,
     Widget? child,
+    Widget? view,
   }) async {
     tester.view.physicalSize = const Size(1000, 2000);
     tester.view.devicePixelRatio = 1;
@@ -134,15 +136,11 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: TestApp(
-          child: child ?? MitmOptionsView(isAndroid: false, isIOS: isIOS),
+          child:
+              view ?? child ?? MitmOptionsView(isAndroid: false, isIOS: isIOS),
         ),
       ),
     );
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> openCapture(WidgetTester tester) async {
-    await tester.tap(find.text(currentAppLocalizations.httpCapture));
     await tester.pumpAndSettle();
   }
 
@@ -150,32 +148,6 @@ void main() {
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
   }
-
-  testWidgets('capture says when no listed host leaves it nothing to record', (
-    tester,
-  ) async {
-    await pumpView(
-      tester,
-      mitm: const Mitm(enable: true, capture: true, hostname: ['-a.example']),
-    );
-    await openCapture(tester);
-    expect(
-      find.text(currentAppLocalizations.httpCaptureNoHosts),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('capture keeps its description once a host is listed', (
-    tester,
-  ) async {
-    await pumpView(
-      tester,
-      mitm: const Mitm(enable: true, capture: true, hostname: ['a.example']),
-    );
-    await openCapture(tester);
-    expect(find.text(currentAppLocalizations.httpCaptureNoHosts), findsNothing);
-    expect(find.text(currentAppLocalizations.httpCaptureDesc), findsOneWidget);
-  });
 
   testWidgets('offers a certificate until one is generated', (tester) async {
     await pumpView(tester);
@@ -234,6 +206,87 @@ void main() {
     verifyNever(() => core.generateMitmCertificate());
   });
 
+  if (rsFeature) {
+    testWidgets('turning on keeps the certificate there is', (tester) async {
+      await pumpView(
+        tester,
+        certificate: _certificate,
+        view: const AdvancedConfigView(),
+      );
+
+      await toggleEnable(tester);
+      await tester.tap(button(currentAppLocalizations.confirm));
+      await tester.pumpAndSettle();
+
+      expect(saved().enable, isTrue);
+      verifyNever(() => core.generateMitmCertificate());
+    });
+  }
+
+  if (rsFeature) {
+    testWidgets('a certificate that fails to generate leaves it off', (
+      tester,
+    ) async {
+      await pumpView(tester, view: const AdvancedConfigView());
+      when(() => core.generateMitmCertificate()).thenAnswer(
+        (_) => Future.error(
+          const CoreMethodException(code: 'core_error', message: 'disk full'),
+        ),
+      );
+
+      await toggleEnable(tester);
+      await tester.tap(button(currentAppLocalizations.confirm));
+      await tester.pumpAndSettle();
+
+      expect(saved().enable, isFalse);
+      expect(find.textContaining('disk full'), findsOneWidget);
+    });
+  }
+
+  if (rsFeature) {
+    testWidgets('turning off asks nothing', (tester) async {
+      await pumpView(
+        tester,
+        certificate: _certificate,
+        mitm: const Mitm(enable: true),
+        view: const AdvancedConfigView(),
+      );
+
+      await toggleEnable(tester);
+
+      expect(saved().enable, isFalse);
+      expect(find.text(currentAppLocalizations.mitmEnableTip), findsNothing);
+    });
+  }
+
+  if (rsFeature) {
+    testWidgets(
+      'the advanced page lists MITM and opens the rest from options',
+      (tester) async {
+        await pumpView(
+          tester,
+          certificate: _certificate,
+          view: const AdvancedConfigView(),
+        );
+
+        for (final label in [
+          currentAppLocalizations.httpsDecryption,
+          currentAppLocalizations.mitmModules,
+          currentAppLocalizations.hostname,
+        ]) {
+          expect(find.text(label), findsOneWidget);
+        }
+        expect(find.text(currentAppLocalizations.httpCapture), findsNothing);
+
+        await tester.tap(find.text(currentAppLocalizations.options));
+        await tester.pumpAndSettle();
+
+        expect(find.text(currentAppLocalizations.httpCapture), findsNothing);
+        expect(find.text(_certificate.subject), findsOneWidget);
+      },
+    );
+  }
+
   testWidgets('a certificate that fails to generate leaves it off', (
     tester,
   ) async {
@@ -264,52 +317,6 @@ void main() {
 
     expect(saved().enable, isFalse);
     expect(find.text(currentAppLocalizations.mitmEnableTip), findsNothing);
-  });
-
-  Finder captureSwitch() => find.descendant(
-    of: find.widgetWithText(ListItem, currentAppLocalizations.httpCapture),
-    matching: find.byType(Switch),
-  );
-
-  testWidgets('capture waits for decryption to be on', (tester) async {
-    await pumpView(tester, certificate: _certificate);
-
-    expect(find.text(currentAppLocalizations.options), findsOneWidget);
-    await openCapture(tester);
-    expect(tester.widget<Switch>(captureSwitch()).onChanged, isNull);
-  });
-
-  testWidgets('capture is saved with the MITM settings', (tester) async {
-    await pumpView(
-      tester,
-      certificate: _certificate,
-      mitm: const Mitm(enable: true),
-    );
-
-    await openCapture(tester);
-    await tester.tap(captureSwitch());
-    await tester.pumpAndSettle();
-
-    expect(saved().capture, isTrue);
-  });
-
-  testWidgets('capture limit shows the platform default until one is picked', (
-    tester,
-  ) async {
-    await pumpView(
-      tester,
-      certificate: _certificate,
-      mitm: const Mitm(enable: true),
-    );
-
-    await openCapture(tester);
-    await tester.tap(find.text('2000'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('5000'));
-    await tester.pumpAndSettle();
-
-    expect(saved().captureEntries, 5000);
-    expect(find.text('5000'), findsOneWidget);
   });
 
   group('the certificate row', () {
@@ -675,6 +682,60 @@ void main() {
       );
     },
   );
+
+  if (rsFeature) {
+    testWidgets('the hostname list counts and marks the lines the Core skips', (
+      tester,
+    ) async {
+      await pumpView(
+        tester,
+        mitm: const Mitm(hostname: ['a.test', 'bad host']),
+        view: const AdvancedConfigView(),
+      );
+
+      expect(
+        find.text(currentAppLocalizations.invalidOfCount(1, 2)),
+        findsOneWidget,
+      );
+      expect(find.text(currentAppLocalizations.urlRewrite), findsNothing);
+      await tester.tap(find.text(currentAppLocalizations.hostname));
+      await tester.pumpAndSettle();
+
+      expect(find.text('bad host'), findsOneWidget);
+      expect(find.text('unknown type'), findsOneWidget);
+    });
+  }
+
+  if (rsFeature) {
+    testWidgets('a hostname entry takes one host', (tester) async {
+      await pumpView(tester, view: const AdvancedConfigView());
+
+      await tester.tap(find.text(currentAppLocalizations.hostname));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(currentAppLocalizations.add));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PopupMenu),
+          matching: find.text(currentAppLocalizations.add),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), 'a.test, b.test');
+      await tester.tap(button(currentAppLocalizations.confirm));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          currentAppLocalizations.singleValueTip(
+            currentAppLocalizations.hostname,
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(saved().hostname, isEmpty);
+    });
+  }
 
   testWidgets('removing a trusted certificate asks first', (tester) async {
     final store = _FakeStore(MitmTrust.ready);
