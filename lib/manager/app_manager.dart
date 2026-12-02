@@ -58,10 +58,10 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       }
     });
     // The extension enforces an SSID direct override without the app
-    // running; mirror it onto the App core, which only follows the config,
-    // so the probes pinned to it stop showing the proxied records. The
-    // stored config is untouched: the override lives in the effective patch
-    // config and lifts itself on the next push once it ends.
+    // running; push the effective mode to it, so the probes stop showing
+    // the proxied records. The stored config is untouched: the override
+    // lives in the effective patch config and lifts itself on the next
+    // push once it ends.
     ref.listenManual(ssidDirectOverrideProvider, (prev, next) {
       if (prev != next) {
         unawaited(ref.read(setupActionProvider.notifier).pushCurrentMode());
@@ -84,7 +84,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   }
 
   void _updateVisible(AppLifecycleState? state) {
-    ref.read(appVisibleProvider.notifier).value = switch (state) {
+    ref.read(appVisibleProvider.notifier).shown = switch (state) {
       null || AppLifecycleState.resumed || AppLifecycleState.inactive => true,
       AppLifecycleState.hidden ||
       AppLifecycleState.paused ||

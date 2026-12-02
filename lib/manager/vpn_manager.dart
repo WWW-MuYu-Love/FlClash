@@ -166,11 +166,15 @@ class _VpnContainerState extends ConsumerState<VpnManager> with TileListener {
         ref.read(suspendProvider)) {
       return;
     }
-    // The tunnel went away; the Core keeps running. The switch flip hands
-    // its listeners over to the App core, so only the tunnel stops.
+    // The tunnel went away; with no App core to hand the listeners to,
+    // the Core is gone too, so the dashboard reports no core until the
+    // tunnel comes back.
     ref
         .read(vpnSettingProvider.notifier)
         .update((state) => state.copyWith(enable: false));
+    if (system.isIOS) {
+      ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+    }
   }
 
   void _showRestartTip() {

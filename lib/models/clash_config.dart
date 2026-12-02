@@ -1266,8 +1266,8 @@ abstract class Dns with _$Dns {
     String fakeIpRange,
     @Default('') @JsonKey(name: 'fake-ip-range6') String fakeIpRange6,
     @Default([
-      'dns.msftnsci.com',
-      'www.msftnsci.com',
+      'dns.msftncsi.com',
+      'www.msftncsi.com',
       'www.msftconnecttest.com',
     ])
     @JsonKey(name: 'fake-ip-filter')
@@ -1956,7 +1956,7 @@ extension RuleExt on Rule {
     ].join(',');
   }
 
-  List<String> get searchFields => [ruleAction.name, rawValue];
+  List<String> get searchFields => [ruleAction.value, rawValue];
 }
 
 Set<String> customExitsOf(Iterable<Rule> rules) => {
@@ -2282,6 +2282,8 @@ Map<String, Object> _mitmLimits({required bool isAndroid}) {
 }
 
 extension MitmExt on Mitm {
+  bool get capturesHttp => enable && capture;
+
   int captureLimit({required bool isAndroid}) =>
       captureEntries ??
       _mitmLimits(isAndroid: isAndroid)['capture-entries']! as int;

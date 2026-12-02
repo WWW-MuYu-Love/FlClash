@@ -9710,20 +9710,20 @@ class AppLocalizations {
     );
   }
 
-  /// `App core applied the config, but the extension core did not receive it: {reason}`
+  /// `The extension core did not receive the config: {reason}`
   String extensionConfigFailed(Object reason) {
     return Intl.message(
-      'App core applied the config, but the extension core did not receive it: $reason',
+      'The extension core did not receive the config: $reason',
       name: 'extensionConfigFailed',
       desc: '',
       args: [reason],
     );
   }
 
-  /// `App core applied the config, but the extension core did not receive it`
+  /// `The extension core did not receive the config`
   String get extensionConfigNotReceived {
     return Intl.message(
-      'App core applied the config, but the extension core did not receive it',
+      'The extension core did not receive the config',
       name: 'extensionConfigNotReceived',
       desc: '',
       args: [],
@@ -10544,6 +10544,896 @@ class AppLocalizations {
       name: 'mitmModuleScriptsChanged',
       desc: '',
       args: [name],
+    );
+  }
+
+  /// `Update channel`
+  String get updateChannel {
+    return Intl.message(
+      'Update channel',
+      name: 'updateChannel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stable`
+  String get updateChannelStable {
+    return Intl.message(
+      'Stable',
+      name: 'updateChannelStable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prerelease`
+  String get updateChannelPre {
+    return Intl.message(
+      'Prerelease',
+      name: 'updateChannelPre',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Speed`
+  String get speed {
+    return Intl.message('Speed', name: 'speed', desc: '', args: []);
+  }
+
+  /// `Close all active connections`
+  String get closeActiveConnections {
+    return Intl.message(
+      'Close all active connections',
+      name: 'closeActiveConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 active connection will close.} other{{count} active connections will close.}} Apps using them reconnect on their own, though downloads and calls in progress may drop.`
+  String closeActiveConnectionsTip(num count) {
+    return Intl.plural(
+          count,
+          one: '1 active connection will close.',
+          other: '$count active connections will close.',
+          name: 'closeActiveConnectionsTip',
+          desc: '',
+          args: [count],
+        ) +
+        ' Apps using them reconnect on their own, though downloads and calls in progress may drop.';
+  }
+
+  /// `All`
+  String get connectionsAll {
+    return Intl.message('All', name: 'connectionsAll', desc: '', args: []);
+  }
+
+  /// `Active`
+  String get connectionsActive {
+    return Intl.message(
+      'Active',
+      name: 'connectionsActive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failed`
+  String get connectionsFailed {
+    return Intl.message(
+      'Failed',
+      name: 'connectionsFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Decrypted`
+  String get connectionsDecrypted {
+    return Intl.message(
+      'Decrypted',
+      name: 'connectionsDecrypted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Global mode`
+  String get connectionRuleGlobal {
+    return Intl.message(
+      'Global mode',
+      name: 'connectionRuleGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No rule`
+  String get connectionRuleNone {
+    return Intl.message(
+      'No rule',
+      name: 'connectionRuleNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Refused`
+  String get failureRefused {
+    return Intl.message('Refused', name: 'failureRefused', desc: '', args: []);
+  }
+
+  /// `Unreachable`
+  String get failureUnreachable {
+    return Intl.message(
+      'Unreachable',
+      name: 'failureUnreachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS failed`
+  String get failureDns {
+    return Intl.message('DNS failed', name: 'failureDns', desc: '', args: []);
+  }
+
+  /// `No such domain`
+  String get dnsNoSuchDomain {
+    return Intl.message(
+      'No such domain',
+      name: 'dnsNoSuchDomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The upstream failed`
+  String get dnsServerFailure {
+    return Intl.message(
+      'The upstream failed',
+      name: 'dnsServerFailure',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Refused by the upstream`
+  String get dnsRefused {
+    return Intl.message(
+      'Refused by the upstream',
+      name: 'dnsRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Query timed out`
+  String get dnsTimedOut {
+    return Intl.message(
+      'Query timed out',
+      name: 'dnsTimedOut',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Blocked by a rule`
+  String get dnsBlockedByRule {
+    return Intl.message(
+      'Blocked by a rule',
+      name: 'dnsBlockedByRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Handshake failed`
+  String get failureHandshake {
+    return Intl.message(
+      'Handshake failed',
+      name: 'failureHandshake',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Other error`
+  String get failureOther {
+    return Intl.message(
+      'Other error',
+      name: 'failureOther',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Closed`
+  String get connectionClosed {
+    return Intl.message('Closed', name: 'connectionClosed', desc: '', args: []);
+  }
+
+  /// `Timeline`
+  String get timeline {
+    return Intl.message('Timeline', name: 'timeline', desc: '', args: []);
+  }
+
+  /// `Info`
+  String get connectionInfo {
+    return Intl.message('Info', name: 'connectionInfo', desc: '', args: []);
+  }
+
+  /// `Decryption`
+  String get decryption {
+    return Intl.message('Decryption', name: 'decryption', desc: '', args: []);
+  }
+
+  /// `#{number}`
+  String connectionRuleIndex(Object number) {
+    return Intl.message(
+      '#$number',
+      name: 'connectionRuleIndex',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Handshake`
+  String get handshake {
+    return Intl.message('Handshake', name: 'handshake', desc: '', args: []);
+  }
+
+  /// `Now`
+  String get now {
+    return Intl.message('Now', name: 'now', desc: '', args: []);
+  }
+
+  /// `Certificate refused`
+  String get mitmCertificateRefused {
+    return Intl.message(
+      'Certificate refused',
+      name: 'mitmCertificateRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Closed locally`
+  String get connectionEndLocal {
+    return Intl.message(
+      'Closed locally',
+      name: 'connectionEndLocal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Closed by the remote`
+  String get connectionEndRemote {
+    return Intl.message(
+      'Closed by the remote',
+      name: 'connectionEndRemote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Finished`
+  String get connectionEndFinished {
+    return Intl.message(
+      'Finished',
+      name: 'connectionEndFinished',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reset`
+  String get connectionEndReset {
+    return Intl.message(
+      'Reset',
+      name: 'connectionEndReset',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Closed by the Core`
+  String get connectionEndCore {
+    return Intl.message(
+      'Closed by the Core',
+      name: 'connectionEndCore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `fake-ip mapping`
+  String get fakeIpMapping {
+    return Intl.message(
+      'fake-ip mapping',
+      name: 'fakeIpMapping',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From hosts`
+  String get dnsFromHosts {
+    return Intl.message('From hosts', name: 'dnsFromHosts', desc: '', args: []);
+  }
+
+  /// `Condition`
+  String get condition {
+    return Intl.message('Condition', name: 'condition', desc: '', args: []);
+  }
+
+  /// `Add condition`
+  String get addCondition {
+    return Intl.message(
+      'Add condition',
+      name: 'addCondition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Field`
+  String get conditionField {
+    return Intl.message('Field', name: 'conditionField', desc: '', args: []);
+  }
+
+  /// `Contains`
+  String get conditionContains {
+    return Intl.message(
+      'Contains',
+      name: 'conditionContains',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Equals`
+  String get conditionEquals {
+    return Intl.message('Equals', name: 'conditionEquals', desc: '', args: []);
+  }
+
+  /// `Conditions on one field match any of them, on different fields all. Search takes the same form, as in host:github.com -app:chrome.`
+  String get conditionTip {
+    return Intl.message(
+      'Conditions on one field match any of them, on different fields all. Search takes the same form, as in host:github.com -app:chrome.',
+      name: 'conditionTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Excludes`
+  String get conditionNotContains {
+    return Intl.message(
+      'Excludes',
+      name: 'conditionNotContains',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not equal`
+  String get conditionNotEquals {
+    return Intl.message(
+      'Not equal',
+      name: 'conditionNotEquals',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit condition`
+  String get editCondition {
+    return Intl.message(
+      'Edit condition',
+      name: 'editCondition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{field} in the list`
+  String conditionValuesIn(Object field) {
+    return Intl.message(
+      '$field in the list',
+      name: 'conditionValuesIn',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `Connections shown: {count}`
+  String conditionShows(Object count) {
+    return Intl.message(
+      'Connections shown: $count',
+      name: 'conditionShows',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Any in a row, every row`
+  String get conditionRows {
+    return Intl.message(
+      'Any in a row, every row',
+      name: 'conditionRows',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear all`
+  String get clearAll {
+    return Intl.message('Clear all', name: 'clearAll', desc: '', args: []);
+  }
+
+  /// `or`
+  String get conditionOr {
+    return Intl.message('or', name: 'conditionOr', desc: '', args: []);
+  }
+
+  /// `Select a connection`
+  String get selectConnection {
+    return Intl.message(
+      'Select a connection',
+      name: 'selectConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Its timeline, HTTP requests and connection details appear here`
+  String get selectConnectionHint {
+    return Intl.message(
+      'Its timeline, HTTP requests and connection details appear here',
+      name: 'selectConnectionHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select a query`
+  String get selectDnsQuery {
+    return Intl.message(
+      'Select a query',
+      name: 'selectDnsQuery',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Its answers, upstream and related connections appear here`
+  String get selectDnsQueryHint {
+    return Intl.message(
+      'Its answers, upstream and related connections appear here',
+      name: 'selectDnsQueryHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Related connections`
+  String get relatedConnections {
+    return Intl.message(
+      'Related connections',
+      name: 'relatedConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Upstream`
+  String get upstream {
+    return Intl.message('Upstream', name: 'upstream', desc: '', args: []);
+  }
+
+  /// `Query`
+  String get dnsQueryFields {
+    return Intl.message('Query', name: 'dnsQueryFields', desc: '', args: []);
+  }
+
+  /// `Asked by {initiator}`
+  String dnsQueryAskedBy(Object initiator) {
+    return Intl.message(
+      'Asked by $initiator',
+      name: 'dnsQueryAskedBy',
+      desc: '',
+      args: [initiator],
+    );
+  }
+
+  /// `Conditions on one field match any of them, on different fields all.`
+  String get dnsConditionTip {
+    return Intl.message(
+      'Conditions on one field match any of them, on different fields all.',
+      name: 'dnsConditionTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{field} in the list`
+  String dnsConditionValuesIn(Object field) {
+    return Intl.message(
+      '$field in the list',
+      name: 'dnsConditionValuesIn',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `Queries shown: {count}`
+  String dnsConditionShows(Object count) {
+    return Intl.message(
+      'Queries shown: $count',
+      name: 'dnsConditionShows',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Path`
+  String get connectionPath {
+    return Intl.message('Path', name: 'connectionPath', desc: '', args: []);
+  }
+
+  /// `Process path`
+  String get processPath {
+    return Intl.message(
+      'Process path',
+      name: 'processPath',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node`
+  String get proxyNode {
+    return Intl.message('Node', name: 'proxyNode', desc: '', args: []);
+  }
+
+  /// `Closed at`
+  String get closingTime {
+    return Intl.message('Closed at', name: 'closingTime', desc: '', args: []);
+  }
+
+  /// `UID {uid}`
+  String processUid(Object uid) {
+    return Intl.message('UID $uid', name: 'processUid', desc: '', args: [uid]);
+  }
+
+  /// `Only this app`
+  String get onlyThisApp {
+    return Intl.message(
+      'Only this app',
+      name: 'onlyThisApp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only this domain`
+  String get onlyThisDomain {
+    return Intl.message(
+      'Only this domain',
+      name: 'onlyThisDomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hide this host`
+  String get hideThisHost {
+    return Intl.message(
+      'Hide this host',
+      name: 'hideThisHost',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy summary`
+  String get copySummary {
+    return Intl.message(
+      'Copy summary',
+      name: 'copySummary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy domain`
+  String get copyDomain {
+    return Intl.message('Copy domain', name: 'copyDomain', desc: '', args: []);
+  }
+
+  /// `Copy answers`
+  String get copyAnswers {
+    return Intl.message(
+      'Copy answers',
+      name: 'copyAnswers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `View HTTP`
+  String get viewHttp {
+    return Intl.message('View HTTP', name: 'viewHttp', desc: '', args: []);
+  }
+
+  /// `No active connections`
+  String get noActiveConnections {
+    return Intl.message(
+      'No active connections',
+      name: 'noActiveConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No failed connections`
+  String get noFailedConnections {
+    return Intl.message(
+      'No failed connections',
+      name: 'noFailedConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No failed DNS queries`
+  String get noFailedDnsQueries {
+    return Intl.message(
+      'No failed DNS queries',
+      name: 'noFailedDnsQueries',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No DNS queries answered from cache`
+  String get noCachedDnsQueries {
+    return Intl.message(
+      'No DNS queries answered from cache',
+      name: 'noCachedDnsQueries',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No failed HTTP requests`
+  String get noFailedHttpRequests {
+    return Intl.message(
+      'No failed HTTP requests',
+      name: 'noFailedHttpRequests',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No rewritten HTTP requests`
+  String get noRewrittenHttpRequests {
+    return Intl.message(
+      'No rewritten HTTP requests',
+      name: 'noRewrittenHttpRequests',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Kept in memory only`
+  String get httpCaptureMemoryOnly {
+    return Intl.message(
+      'Kept in memory only',
+      name: 'httpCaptureMemoryOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 HTTP request} other{{count} HTTP requests}}`
+  String httpRequestCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 HTTP request',
+      other: '$count HTTP requests',
+      name: 'httpRequestCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Latest {request}`
+  String latestHttpRequest(Object request) {
+    return Intl.message(
+      'Latest $request',
+      name: 'latestHttpRequest',
+      desc: '',
+      args: [request],
+    );
+  }
+
+  /// `No requests yet`
+  String get noHttpRequests {
+    return Intl.message(
+      'No requests yet',
+      name: 'noHttpRequests',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This connection is decrypted, and the HTTP requests on it will appear here`
+  String get noHttpRequestsHint {
+    return Intl.message(
+      'This connection is decrypted, and the HTTP requests on it will appear here',
+      name: 'noHttpRequestsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Timing`
+  String get httpTiming {
+    return Intl.message('Timing', name: 'httpTiming', desc: '', args: []);
+  }
+
+  /// `Waiting`
+  String get httpWaiting {
+    return Intl.message('Waiting', name: 'httpWaiting', desc: '', args: []);
+  }
+
+  /// `Receiving`
+  String get httpReceiving {
+    return Intl.message('Receiving', name: 'httpReceiving', desc: '', args: []);
+  }
+
+  /// `The update file is not in the release. Download it from the release page.`
+  String get updateFileMissing {
+    return Intl.message(
+      'The update file is not in the release. Download it from the release page.',
+      name: 'updateFileMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Path`
+  String get requestPath {
+    return Intl.message('Path', name: 'requestPath', desc: '', args: []);
+  }
+
+  /// `Status code`
+  String get statusCode {
+    return Intl.message('Status code', name: 'statusCode', desc: '', args: []);
+  }
+
+  /// `Type`
+  String get contentKind {
+    return Intl.message('Type', name: 'contentKind', desc: '', args: []);
+  }
+
+  /// `Rewritten`
+  String get httpRewritten {
+    return Intl.message('Rewritten', name: 'httpRewritten', desc: '', args: []);
+  }
+
+  /// `Rejected`
+  String get httpAnswerReject {
+    return Intl.message(
+      'Rejected',
+      name: 'httpAnswerReject',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Redirected`
+  String get httpAnswerRedirect {
+    return Intl.message(
+      'Redirected',
+      name: 'httpAnswerRedirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Script response`
+  String get httpAnswerScript {
+    return Intl.message(
+      'Script response',
+      name: 'httpAnswerScript',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Text`
+  String get httpBodyText {
+    return Intl.message('Text', name: 'httpBodyText', desc: '', args: []);
+  }
+
+  /// `Image`
+  String get httpBodyImage {
+    return Intl.message('Image', name: 'httpBodyImage', desc: '', args: []);
+  }
+
+  /// `Regex replace`
+  String get regexReplace {
+    return Intl.message(
+      'Regex replace',
+      name: 'regexReplace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection`
+  String get owningConnection {
+    return Intl.message(
+      'Connection',
+      name: 'owningConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select a request`
+  String get selectHttpRequest {
+    return Intl.message(
+      'Select a request',
+      name: 'selectHttpRequest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Its request, response and timing appear here`
+  String get selectHttpRequestHint {
+    return Intl.message(
+      'Its request, response and timing appear here',
+      name: 'selectHttpRequestHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Requests shown: {count}`
+  String httpConditionShows(Object count) {
+    return Intl.message(
+      'Requests shown: $count',
+      name: 'httpConditionShows',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{field} in the list`
+  String httpConditionValuesIn(Object field) {
+    return Intl.message(
+      '$field in the list',
+      name: 'httpConditionValuesIn',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `Conditions on one field match any of them, on different fields all.`
+  String get httpConditionTip {
+    return Intl.message(
+      'Conditions on one field match any of them, on different fields all.',
+      name: 'httpConditionTip',
+      desc: '',
+      args: [],
     );
   }
 }
