@@ -150,10 +150,13 @@ func coreMethodConstants(t *testing.T) []CoreMethod {
 	return methods
 }
 
+const mitmAbsent = "this core has no MITM, so it answers not_implemented"
+
 func TestEveryCoreMethodConstantIsDispatchable(t *testing.T) {
 	notDispatched := map[CoreMethod]string{
 		messageMethod:   "core-to-host event envelope, never received",
 		coreCrashMethod: "handled by the dispatcher so it bypasses panic recovery",
+		mitmQueryMethod: mitmAbsent,
 	}
 
 	for _, method := range coreMethodConstants(t) {

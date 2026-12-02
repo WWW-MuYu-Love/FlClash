@@ -293,6 +293,14 @@ abstract class CoreHandlerInterface {
     );
   }
 
+  Future<RuleTable> getRules() {
+    return _query(
+      CoreMethod.ruleList,
+      (data) => data as RuleTable,
+      model: RuleTable.fromJson,
+    );
+  }
+
   Future<String> dumpRuleSet(String path) {
     return _query(
       CoreMethod.ruleSetDump,
@@ -382,14 +390,6 @@ abstract class CoreHandlerInterface {
   Future<void> startListener() => _command(CoreMethod.listenerStart);
 
   Future<void> stopListener() => _command(CoreMethod.listenerStop);
-
-  /// iOS only: hand the listeners from the service back to the App core.
-  /// Stops the service, waits for it to release the ports, then starts the
-  /// App core's own listeners. The caller owns stopping the App core's
-  /// listeners afterwards.
-  Future<void> handListenersToAppCore({
-    Future<void> Function()? waitForServiceStopped,
-  }) async {}
 
   Future<RouteSnapshot> watchRoute(bool watch) {
     return _query(
@@ -492,6 +492,20 @@ abstract class CoreHandlerInterface {
       _model(MitmExchangeList.fromJson),
       arguments: {'host': host},
       route: route,
+    );
+  }
+
+  /// Every connection's requests from [before] down, or with [since] only
+  /// those changed after that page's version.
+  Future<MitmQueryPage> queryMitmExchanges({
+    int? before,
+    int? since,
+    required int limit,
+  }) {
+    return _query(
+      CoreMethod.mitmQuery,
+      _model(MitmQueryPage.fromJson),
+      arguments: {'before': ?before, 'since': ?since, 'limit': limit},
     );
   }
 

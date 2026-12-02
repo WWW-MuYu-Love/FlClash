@@ -2,12 +2,10 @@ import Foundation
 import os
 
 private enum AppCoreMethod: String {
-  // Raw values are the Dart wire names; anything else silently routes to the tunnel core.
+  // Raw values are the Dart wire names. The in-process core keeps no
+  // listeners and no config: only pure work on shared files.
   case coreInit = "core.init"
   case coreInitialized = "core.initialized"
-  case coreGc = "core.gc"
-  case coreMemory = "core.memory"
-  case coreCrash = "core.crash"
   case configValidate = "config.validate"
   case configDecrypt = "config.decrypt"
   case configRead = "config.read"
@@ -21,6 +19,8 @@ private enum AppCoreMethod: String {
   case proxyConvert = "proxy.convert"
   case ruleSetCompile = "ruleSet.compile"
   case ruleSetDump = "ruleSet.dump"
+  case mitmCertificate = "mitm.certificate"
+  case mitmGenerateCertificate = "mitm.generateCertificate"
   case mitmValidate = "mitm.validate"
   case mitmIssueCertificate = "mitm.issueCertificate"
 }
@@ -31,32 +31,10 @@ private enum ConfigurationCoreMethod: String {
 }
 
 // The extension owns the listeners while the tunnel runs; the App core
-// binds its own only in core-only mode (VPN off), through a Dart-pinned app
-// route. Without a pin these go to the extension, with no app fallback.
+// binds none.
 private enum ExtensionOnlyMethod: String {
   case listenerStart = "listener.start"
   case listenerStop = "listener.stop"
-}
-
-// Live reads the routing core owns; the app core's answer would be stale.
-private enum NoAppFallbackMethod: String {
-  case trafficCurrent = "traffic.current"
-  case trafficTotal = "traffic.total"
-  case connectionList = "connection.list"
-  case connectionCount = "connection.count"
-  case connectionClose = "connection.close"
-  case connectionCloseAll = "connection.closeAll"
-  case proxyTestDelay = "proxy.testDelay"
-  case proxySelect = "proxy.select"
-  case probeOutboundIp = "probe.outboundIp"
-  case probeServices = "probe.services"
-  case routeCheck = "route.check"
-  case dnsClearCache = "dns.clearCache"
-  case mitmHosts = "mitm.hosts"
-  case mitmExchangesByHost = "mitm.exchangesByHost"
-  case mitmExchange = "mitm.exchange"
-  case mitmBody = "mitm.body"
-  case coreMemory = "core.memory"
 }
 
 private struct CoreRoutingError: LocalizedError {
@@ -214,22 +192,20 @@ final class CoreMessageRouter {
     method: String?,
     selectedRoute: CoreRoute
   ) async throws -> (response: String, route: CoreRoute) {
-    do {
-      let response = try await sendCoreMessage(data, route: selectedRoute)
-      return (response, selectedRoute)
-    } catch {
-      guard selectedRoute == .networkExtension else {
-        throw error
-      }
-      if let method, NoAppFallbackMethod(rawValue: method) != nil {
-        throw error
-      }
-      log(
-        "route fallback networkExtension -> app: \(error.localizedDescription)"
+    if selectedRoute == .app,
+      let method,
+      AppCoreMethod(rawValue: method) == nil,
+      method != "log.start",
+      method != "log.stop"
+    {
+      // No listeners and no config here: fail instead of faking an answer.
+      throw CoreRoutingError(
+        code: "core_unavailable",
+        message: "the tunnel is not running"
       )
-      let response = try await sendCoreMessage(data, route: .app)
-      return (response, .app)
     }
+    let response = try await sendCoreMessage(data, route: selectedRoute)
+    return (response, selectedRoute)
   }
 
   private func sendNotificationStop(
@@ -284,43 +260,17 @@ final class CoreMessageRouter {
     return successfulResponse
   }
 
+  // The extension core is the only routing core; while the tunnel is down
+  // no core takes the config and the extension reads shared state at start.
   private func sendConfigurationMessage(
     _ data: Data,
     method: ConfigurationCoreMethod,
     networkExtensionActive: Bool
   ) async throws -> String {
-    var appData = data
-    if networkExtensionActive && method == .updateConfig {
-      appData = try replacingArgument(
-        in: appData,
-        key: "external-controller",
-        with: ""
-      )
-      appData = try replacingArgument(
-        in: appData,
-        key: "geo-auto-update",
-        with: false
-      )
-    }
-    if networkExtensionActive && method == .setupConfig {
-      // The extension owns geo updates while it routes; the app copy must not run its own.
-      appData = try replacingArgument(
-        in: appData,
-        key: "geo-auto-update",
-        with: false
-      )
-    }
-
-    let appResponse = try await sendCoreMessage(appData, route: .app)
-    if isConfigRejected(appResponse) {
-      // The app core fell back to its built-in default, so the extension keeps its previous config; say so in the error.
-      return appResponseWithForkNote(appResponse)
-    }
     guard networkExtensionActive,
-      currentRoute == .networkExtension,
-      methodResponseSucceeded(appResponse)
+      currentRoute == .networkExtension
     else {
-      return appResponse
+      return methodSuccessResponse(data: data)
     }
 
     var extensionData = data
@@ -338,15 +288,16 @@ final class CoreMessageRouter {
     }
 
     do {
-      return try await sendCoreMessage(
+      let response = try await sendCoreMessage(
         extensionData,
         route: .networkExtension
       )
+      return response
     } catch {
       throw CoreRoutingError(
         code: "extension_config_failed",
         message:
-          "App core applied the config, but the extension core did not receive it: \(error.localizedDescription)"
+          "The extension core did not receive the config: \(error.localizedDescription)"
       )
     }
   }
@@ -456,37 +407,6 @@ final class CoreMessageRouter {
     }
   }
 
-  private func isConfigRejected(_ response: String) -> Bool {
-    guard let data = response.data(using: .utf8),
-      let object = try? JSONSerialization.jsonObject(with: data)
-        as? [String: Any],
-      let error = object["error"] as? [String: Any]
-    else {
-      return false
-    }
-    return error["code"] as? String == "config_rejected"
-  }
-
-  private func appResponseWithForkNote(_ response: String) -> String {
-    guard let data = response.data(using: .utf8),
-      var object = try? JSONSerialization.jsonObject(with: data)
-        as? [String: Any],
-      var error = object["error"] as? [String: Any],
-      let message = error["message"] as? String
-    else {
-      return response
-    }
-    error["message"] =
-      "\(message); the extension core keeps its previous config"
-    object["error"] = error
-    guard let forked = try? JSONSerialization.data(withJSONObject: object),
-      let forkedResponse = String(data: forked, encoding: .utf8)
-    else {
-      return response
-    }
-    return forkedResponse
-  }
-
   private func methodResponseSucceeded(_ response: String) -> Bool {
     guard let data = response.data(using: .utf8),
       let object = try? JSONSerialization.jsonObject(with: data)
@@ -535,6 +455,23 @@ final class CoreMessageRouter {
       return nil
     }
     return object["id"] as? String
+  }
+
+  private func methodSuccessResponse(data: Data?) -> String {
+    var payload: [String: Any] = [
+      "result": NSNull(),
+      "error": NSNull(),
+    ]
+    if let id = methodCallID(data) {
+      payload["id"] = id
+    }
+
+    guard let responseData = try? JSONSerialization.data(withJSONObject: payload),
+      let response = String(data: responseData, encoding: .utf8)
+    else {
+      return #"{"result":null,"error":null}"#
+    }
+    return response
   }
 
   private func methodErrorResponse(

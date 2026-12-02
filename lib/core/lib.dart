@@ -11,6 +11,7 @@ import 'desktop/model.dart';
 import 'interface.dart';
 import 'method.dart';
 import 'spill.dart';
+import 'xpc_queue.dart';
 
 class CoreLib extends CoreHandlerInterface {
   static CoreLib? _instance;
@@ -18,23 +19,35 @@ class CoreLib extends CoreHandlerInterface {
   final Service? _service;
   final bool _listenerManagedByService;
 
-  // iOS only: which side started the running listeners. The service owns
-  // them while the tunnel runs; the App core owns them in core-only mode.
-  var _listenersStartedByService = true;
+  /// iOS only: serializes the XPC calls to the extension core, so a burst
+  /// of config pushes only ever delivers the newest one.
+  final XpcRequestQueue _xpcQueue;
+
+  /// Whether [_xpcQueue] gates [invokeMethod] (true on iOS).
+  final bool _useXpcQueue;
 
   Completer<bool> _connectedCompleter = Completer<bool>();
   Future<CoreLifecycleResult>? _closeOperation;
+  Future<void> _lastOperation = Future<void>.value();
   int _lifecycleRevision = 0;
   int _methodCallId = 0;
+  bool _wantsSession = false;
   bool _closed = false;
 
   CoreLib._internal()
     : _service = service,
-      _listenerManagedByService = system.isIOS;
+      _listenerManagedByService = system.isIOS,
+      _xpcQueue = XpcRequestQueue(),
+      _useXpcQueue = system.isIOS;
 
   @visibleForTesting
-  CoreLib.scoped(Service this._service, {bool listenerManagedByService = false})
-    : _listenerManagedByService = listenerManagedByService;
+  CoreLib.scoped(
+    Service this._service, {
+    bool listenerManagedByService = false,
+    XpcRequestQueue? xpcQueue,
+  }) : _listenerManagedByService = listenerManagedByService,
+       _xpcQueue = xpcQueue ?? XpcRequestQueue(),
+       _useXpcQueue = xpcQueue != null;
 
   @visibleForTesting
   static void resetInstance() {
@@ -46,39 +59,79 @@ class CoreLib extends CoreHandlerInterface {
     return _instance!;
   }
 
-  @override
-  Future<CoreLifecycleResult> start() async {
-    if (_closed) {
-      throw StateError('Core lifecycle is closed');
-    }
+  /// Runs one transition at a time, so a stop or close waits for a start in
+  /// flight to give back what it had already opened.
+  Future<CoreLifecycleResult> _enqueue(
+    Future<CoreLifecycleResult> Function(int revision) transition,
+  ) {
     final revision = ++_lifecycleRevision;
+    final result = _lastOperation.then((_) => transition(revision));
+    _lastOperation = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  @override
+  Future<CoreLifecycleResult> start() {
+    if (_closed) {
+      return Future.error(StateError('Core lifecycle is closed'));
+    }
+    _wantsSession = true;
+    return _enqueue(_start);
+  }
+
+  Future<CoreLifecycleResult> _start(int revision) async {
     if (_connectedCompleter.isCompleted) {
       return CoreLifecycleResult(
         revision: revision,
         outcome: CoreLifecycleOutcome.coalesced,
       );
     }
+    if (!_wantsSession) {
+      return _superseded(revision);
+    }
     final initializationError = await _service?.init() ?? '';
     if (initializationError.isNotEmpty) {
       throw StateError(initializationError);
     }
     await globalState.container.read(vpnOptionsProvider.future);
-    _connectedCompleter.complete(true);
-    final syncError =
-        await _service?.syncState(
-          globalState.container.read(sharedStateProvider),
-        ) ??
-        '';
-    if (syncError.isNotEmpty) {
-      _connectedCompleter = Completer<bool>();
+    if (!_wantsSession) {
       await _service?.shutdown();
+      return _superseded(revision);
+    }
+    _connectedCompleter.complete(true);
+    final String syncError;
+    try {
+      syncError =
+          await _service?.syncState(
+            globalState.container.read(sharedStateProvider),
+          ) ??
+          '';
+    } catch (_) {
+      await _disconnect();
+      rethrow;
+    }
+    if (syncError.isNotEmpty) {
+      await _disconnect();
       throw StateError(syncError);
+    }
+    if (!_wantsSession) {
+      return _superseded(revision);
     }
     return CoreLifecycleResult(
       revision: revision,
       outcome: CoreLifecycleOutcome.applied,
     );
   }
+
+  Future<void> _disconnect() async {
+    _connectedCompleter = Completer<bool>();
+    await _service?.shutdown();
+  }
+
+  CoreLifecycleResult _superseded(int revision) => CoreLifecycleResult(
+    revision: revision,
+    outcome: CoreLifecycleOutcome.superseded,
+  );
 
   @override
   Future<CoreLifecycleResult> restart() async {
@@ -87,13 +140,15 @@ class CoreLib extends CoreHandlerInterface {
   }
 
   @override
-  Future<CoreLifecycleResult> stop() => _stop();
-
-  Future<CoreLifecycleResult> _stop({bool allowClosed = false}) async {
-    if (_closed && !allowClosed) {
-      throw StateError('Core lifecycle is closed');
+  Future<CoreLifecycleResult> stop() {
+    if (_closed) {
+      return Future.error(StateError('Core lifecycle is closed'));
     }
-    final revision = ++_lifecycleRevision;
+    _wantsSession = false;
+    return _enqueue(_stop);
+  }
+
+  Future<CoreLifecycleResult> _stop(int revision) async {
     if (!_connectedCompleter.isCompleted) {
       return CoreLifecycleResult(
         revision: revision,
@@ -118,7 +173,8 @@ class CoreLib extends CoreHandlerInterface {
 
   Future<CoreLifecycleResult> _close() async {
     _closed = true;
-    return _stop(allowClosed: true);
+    _wantsSession = false;
+    return _enqueue(_stop);
   }
 
   @override
@@ -136,108 +192,39 @@ class CoreLib extends CoreHandlerInterface {
     }
   }
 
+  /// iOS only: the extension core owns the listeners. With the VPN off
+  /// there is no core at all, so this only starts the tunnel; the
+  /// dashboard, probes and delay tests report no core until it is up.
   Future<void> _startIOSListener() async {
-    if (!await _isVpnEnabled()) {
-      await invokeMethod(
-        method: CoreMethod.listenerStart,
-        route: CoreRoute.app,
-      );
-      _listenersStartedByService = false;
-      return;
-    }
-    // Cold start with the tunnel already up: the extension already owns the
-    // listeners, so starting the App core's would collide on 7890/9090.
-    if (_isTunnelConnected()) {
-      if (!await _service!.start()) {
-        throw const CoreMethodException(
-          code: 'service_refused',
-          message: 'The iOS service did not start',
-        );
-      }
-      _listenersStartedByService = true;
-      return;
-    }
-    // App core first so it can probe, then hand the listeners to the extension.
-    var appListenersUp = false;
-    try {
-      await invokeMethod(
-        method: CoreMethod.listenerStart,
-        route: CoreRoute.app,
-      );
-      appListenersUp = true;
-      _listenersStartedByService = false;
-    } catch (error) {
-      commonPrint.log(
-        'App core listeners did not start: ${compactError(error)}',
-        logLevel: LogLevel.warning,
-      );
-    }
     if (!await _service!.start()) {
       throw const CoreMethodException(
         code: 'service_refused',
         message: 'The iOS service did not start',
       );
     }
-    if (appListenersUp) {
-      await _ignoreUnanswered(
-        () =>
-            invokeMethod(method: CoreMethod.listenerStop, route: CoreRoute.app),
-      );
-    }
-    _listenersStartedByService = true;
-  }
-
-  Future<bool> _isVpnEnabled() async {
-    final vpnOptions = await globalState.container.read(
-      vpnOptionsProvider.future,
-    );
-    return vpnOptions.enable;
-  }
-
-  bool _isTunnelConnected() {
-    return globalState.container.read(tunnelStateProvider) ==
-        TunnelState.connected;
   }
 
   @override
   Future<void> stopListener() async {
-    if (_listenerManagedByService && !_listenersStartedByService) {
-      // Core-only mode: stop the App core's own listeners (best-effort).
-      await _ignoreUnanswered(
-        () =>
-            invokeMethod(method: CoreMethod.listenerStop, route: CoreRoute.app),
-      );
+    if (_listenerManagedByService) {
+      // iOS only: stopping the tunnel leaves no core behind.
+      final serviceStopped = await _service!.stop();
+      if (!serviceStopped) {
+        throw const CoreMethodException(
+          code: 'service_refused',
+          message: 'The mobile service did not stop',
+        );
+      }
       return;
     }
     final serviceStopped = await _service!.stop();
-    if (!_listenerManagedByService) {
-      await _ignoreUnanswered(super.stopListener);
-    }
+    await _ignoreUnanswered(super.stopListener);
     if (!serviceStopped) {
       throw const CoreMethodException(
         code: 'service_refused',
         message: 'The mobile service did not stop',
       );
     }
-  }
-
-  @override
-  Future<void> handListenersToAppCore({
-    Future<void> Function()? waitForServiceStopped,
-  }) async {
-    if (!_listenerManagedByService || !_listenersStartedByService) {
-      return;
-    }
-    final serviceStopped = await _service!.stop();
-    if (!serviceStopped) {
-      throw const CoreMethodException(
-        code: 'service_refused',
-        message: 'The mobile service did not stop',
-      );
-    }
-    await waitForServiceStopped?.call();
-    await invokeMethod(method: CoreMethod.listenerStart, route: CoreRoute.app);
-    _listenersStartedByService = false;
   }
 
   Future<void> _ignoreUnanswered(Future<void> Function() command) async {
@@ -288,7 +275,7 @@ class CoreLib extends CoreHandlerInterface {
       );
     }
     final id = '${++_methodCallId}';
-    try {
+    Future<Object?> send() async {
       final response = await _service!.invokeMethod(
         CoreMethodCall(
           id: id,
@@ -299,6 +286,18 @@ class CoreLib extends CoreHandlerInterface {
         model: model,
       );
       return response.unwrap<Object?>();
+    }
+
+    try {
+      // iOS only: XPC to the extension is one call at a time, and a burst
+      // of config pushes keeps only the newest.
+      return _useXpcQueue
+          ? await _xpcQueue.enqueue(
+              key: method.wireName,
+              coalesce: method == CoreMethod.configUpdate,
+              run: send,
+            )
+          : await send();
     } on CoreMethodException catch (error) {
       if (error.code == 'empty_response') {
         // Name the unanswered call so the log shows which piece failed.

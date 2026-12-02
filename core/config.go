@@ -179,6 +179,7 @@ func applyConfig(params *SetupParams) error {
 
 	currentConfig = cfg
 	hub.ApplyConfig(cfg)
+	currentRuleTable.observe()
 	if err != nil {
 		// The rejected file's mitm section is not applied: applyMitmConfig
 		// re-reads that file, so a section that happens to parse would

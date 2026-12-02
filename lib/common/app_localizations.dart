@@ -218,7 +218,7 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
         ) =>
           switch (_segment(
             message,
-            'App core applied the config, but the extension core did not receive it: ',
+            'The extension core did not receive the config: ',
             '',
           )) {
             final reason? => appLocalizations.extensionConfigFailed(reason),

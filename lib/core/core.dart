@@ -7,3 +7,4 @@ export 'lib.dart';
 export 'method.dart';
 export 'service.dart';
 export 'xpc_backoff.dart';
+export 'xpc_queue.dart';
