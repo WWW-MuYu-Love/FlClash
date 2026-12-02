@@ -29,6 +29,11 @@ class CoreAction extends _$CoreAction {
       await _applyLifecycleResult(result);
     } catch (error) {
       _markStopped(error);
+      if (error is CoreMethodException && error.isCoreUnavailable) {
+        // No tunnel, no core: the expected state at launch, not an error.
+        ref.read(coreStopReasonProvider.notifier).value = null;
+        return;
+      }
       dialogs.showBanner(
         ref.read(coreStopReasonProvider) ?? '',
         level: BannerLevel.error,

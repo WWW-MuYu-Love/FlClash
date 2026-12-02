@@ -230,8 +230,19 @@ class CoreMethodException implements Exception {
 /// no message at all, and the app core answered with nothing.
 bool isUnansweredCoreError(Object? error) => switch (error) {
   TimeoutException() => true,
+  // Future.wait wraps each failure in an AsyncError; a record wait keeps
+  // the errors in a record of the same shape.
+  AsyncError(:final error) => isUnansweredCoreError(error),
+  ParallelWaitError(:final errors) => _anyUnanswered(errors),
   CoreMethodException(:final code, :final isCoreUnavailable) =>
     isCoreUnavailable || code == 'no_response' || code == 'empty_response',
+  _ => false,
+};
+
+bool _anyUnanswered(Object? errors) => switch (errors) {
+  List<Object?> list => list.any(isUnansweredCoreError),
+  (Object? first, Object? second) =>
+    isUnansweredCoreError(first) || isUnansweredCoreError(second),
   _ => false,
 };
 

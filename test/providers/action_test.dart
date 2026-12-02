@@ -5,6 +5,7 @@ import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/database/database.dart' as db;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -333,6 +334,32 @@ void main() {
         'Bad state: launch refused',
       );
     });
+
+    test(
+      'a core that fails to start with no tunnel leaves no stop reason',
+      () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        loadAppLocalizations(const Locale('en'));
+        final container = ProviderContainer(
+          overrides: [coreActionProvider.overrideWith(_TestCoreAction.new)],
+        );
+        addTearDown(container.dispose);
+        final coreAction =
+            container.read(coreActionProvider.notifier) as _TestCoreAction;
+        coreAction.startCompleter = Completer()
+          ..completeError(
+            const CoreMethodException(
+              code: 'core_unavailable',
+              message: 'the tunnel is not running',
+            ),
+          );
+
+        await coreAction.startCore();
+
+        expect(container.read(coreStatusProvider), CoreStatus.disconnected);
+        expect(container.read(coreStopReasonProvider), isNull);
+      },
+    );
 
     test('applies the profile after restarting a stopped core', () async {
       final container = ProviderContainer(

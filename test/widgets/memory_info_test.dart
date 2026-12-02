@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -781,6 +782,38 @@ void main() {
       await tester.pump();
 
       expect(find.byType(ActivityIndicator), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a release the Core never hears stays silent', (tester) async {
+      final coreInterface = _MockCoreHandlerInterface();
+      when(() => coreInterface.forceGc()).thenThrow(
+        const CoreMethodException(
+          code: 'empty_response',
+          message: 'empty network extension response',
+        ),
+      );
+      await openSheet(
+        tester,
+        reader: () async => const MemorySnapshot(app: 1024),
+        coreInterface: coreInterface,
+      );
+
+      await tester.tap(find.byTooltip('Release memory'));
+      await tester.pump();
+
+      verify(() => coreInterface.forceGc()).called(1);
+      expect(find.byType(ActivityIndicator), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+
+      expect(find.byType(ActivityIndicator), findsNothing);
+      expect(
+        find.text(currentAppLocalizations.releaseMemoryFailed),
+        findsNothing,
+      );
 
       await tester.pumpWidget(const SizedBox.shrink());
     });

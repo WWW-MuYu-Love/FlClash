@@ -142,14 +142,17 @@ final class TunnelCoordinator {
       )
       return
     }
-    guard tunnelWait == nil,
-      managerStore.isCachedConnection(connection)
-    else {
+    guard tunnelWait == nil else {
       return
     }
+    // A notification from a managed connection the cache does not hold
+    // yet (unloaded, or reloaded after an invalidation) still carries
+    // the tunnel's real status. Record it for the display and the route,
+    // but do not let it drive the external adopt/stop path: only the
+    // cached connection may do that.
     recordObservedTunnelStatus(
       connection.status,
-      notifyExternal: true
+      notifyExternal: managerStore.isCachedConnection(connection)
     )
   }
 
@@ -225,9 +228,14 @@ final class TunnelCoordinator {
         log(
           "\(request.target.description) failed: \(error.localizedDescription)"
         )
+        // A stop that never ran must not report the stale observed state:
+        // finishing it as running would make the app adopt a tunnel the
+        // user just asked to stop.
         finishTunnelRequest(
           request,
-          actualState: stableFailureState(status)
+          actualState: request.target == .stopped
+            ? nil
+            : stableFailureState(status)
         )
         return
       }
@@ -433,7 +441,7 @@ final class TunnelCoordinator {
     }
 
     // A stop that never reaches the extension must not leave on-demand free to restart the tunnel on the next network change.
-    await managerStore.disableOnDemand(manager: manager)
+    try await managerStore.disableOnDemand(manager: manager)
     guard isCurrent(request) else {
       return
     }

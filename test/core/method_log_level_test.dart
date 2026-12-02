@@ -89,5 +89,57 @@ void main() {
         isFalse,
       );
     });
+
+    test('is true for an unanswered error wrapped by Future.wait', () {
+      expect(
+        isUnansweredCoreError(
+          ParallelWaitError(
+            [null],
+            [
+              AsyncError(
+                const CoreMethodException(
+                  code: 'empty_response',
+                  message: 'empty network extension response',
+                ),
+                StackTrace.empty,
+              ),
+            ],
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        isUnansweredCoreError(
+          ParallelWaitError(
+            [null],
+            [
+              AsyncError(
+                const CoreMethodException(code: 'core_error', message: ''),
+                StackTrace.empty,
+              ),
+            ],
+          ),
+        ),
+        isFalse,
+      );
+    });
+
+    test('is true for an unanswered error wrapped by a record wait', () async {
+      Object? caught;
+      try {
+        await (
+          Future<int>.error(
+            const CoreMethodException(
+              code: 'empty_response',
+              message: 'empty network extension response',
+            ),
+          ),
+          Future<void>.delayed(Duration.zero),
+        ).wait;
+      } catch (error) {
+        caught = error;
+      }
+      expect(isUnansweredCoreError(caught), isTrue);
+    });
   });
 }
