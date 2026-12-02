@@ -31,6 +31,7 @@ _SharedState _$SharedStateFromJson(Map<String, dynamic> json) => _SharedState(
           .toList() ??
       const [],
   controllerSecret: json['controllerSecret'] as String? ?? '',
+  mitm: json['mitm'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$SharedStateToJson(_SharedState instance) =>
@@ -47,4 +48,5 @@ Map<String, dynamic> _$SharedStateToJson(_SharedState instance) =>
       'excludeSSIDs': instance.excludeSSIDs,
       'directSSIDs': instance.directSSIDs,
       'controllerSecret': instance.controllerSecret,
+      'mitm': instance.mitm,
     };

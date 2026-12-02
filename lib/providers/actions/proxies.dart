@@ -228,10 +228,12 @@ class ProxiesAction extends _$ProxiesAction {
       return;
     }
     try {
-      if (ref.read(appSettingProvider).closeConnections) {
-        await _closeConnectionsAfterSelection();
-      } else {
-        await _core.resetConnections();
+      if (ref.read(runningVpnOptionsProvider)?.enable == true) {
+        if (ref.read(appSettingProvider).closeConnections) {
+          await _closeConnectionsAfterSelection();
+        } else {
+          await _core.resetConnections();
+        }
       }
     } catch (error) {
       commonPrint.log(
@@ -243,31 +245,25 @@ class ProxiesAction extends _$ProxiesAction {
     ref.read(routeTrackerProvider.notifier).markPicked();
   }
 
-  // The App core owns no connections while the VPN is on, so falling back there would silently close nothing.
+  // 9090 first.
   Future<void> _closeConnectionsAfterSelection() async {
     final client = ref.read(externalControllerClientProvider);
     final closed = await client.closeConnections();
     if (closed) {
       return;
     }
-    if (ref.read(runningVpnOptionsProvider)?.enable == true) {
-      commonPrint.log(
-        'closeConnections external controller sync failed',
-        logLevel: LogLevel.warning,
-      );
-      dialogs.showBanner(
-        currentAppLocalizations.closeConnectionsFailedTip,
-        level: BannerLevel.error,
-      );
-      return;
-    }
-    await _core.closeConnections();
+    commonPrint.log(
+      'closeConnections external controller sync failed',
+      logLevel: LogLevel.warning,
+    );
+    dialogs.showBanner(
+      currentAppLocalizations.closeConnectionsFailedTip,
+      level: BannerLevel.error,
+    );
   }
 
-  // The App core is not the routing core when the VPN is on: the extension
-  // core owns 9090 and keeps its own selection, so propagate the change.
-  // 9090 is bound by the extension only, so with the tunnel down nothing
-  // listens; skip the attempt instead of warning on every change.
+  // The extension core owns 9090, so propagate the change; with the
+  // tunnel down nothing listens, so skip the attempt.
   Future<bool> _syncSelectionToExternalController(
     String groupName,
     String proxyName,
@@ -498,33 +494,22 @@ class ProxiesAction extends _$ProxiesAction {
           .read(externalControllerClientProvider)
           .selectProxy(params.groupName, params.proxyName);
       if (applied) {
-        // The status and service probes ask the App core, which keeps its
-        // own selection, so mirror the switch there too: its route change
-        // is what re-runs the probes on the new node. A failure only
-        // leaves the probes on the old node; the switch itself stands.
-        try {
-          await _core.changeProxy(params, route: CoreRoute.app);
-        } catch (error) {
-          commonPrint.log(
-            'changeProxy(${params.groupName} -> ${params.proxyName}) app core sync failed: $error',
-            logLevel: LogLevel.warning,
-          );
-        }
         return (
           result: const ChangeProxyResult(changed: true),
           appliedToRoutingCore: true,
         );
       }
-      // 9090 did not apply it: the App core answers, but it is not the
-      // routing core while the tunnel is up, so the selection rolls back
-      // unless the sync below applies it.
-      final result = await _core.changeProxy(params, route: CoreRoute.app);
-      return (result: result, appliedToRoutingCore: false);
+      // 9090 did not apply it: fall back to XPC, which reaches the
+      // extension core directly.
+      final result = await _core.changeProxy(params);
+      return (result: result, appliedToRoutingCore: true);
     }
-    // The tunnel is down, so the App core is the routing core; the
-    // unrouted call reaches it in-process, with no XPC involved.
-    final result = await _core.changeProxy(params);
-    return (result: result, appliedToRoutingCore: true);
+    // The tunnel is down, so no core is running: the selection is only
+    // recorded and applied at the next start.
+    return (
+      result: const ChangeProxyResult(changed: true),
+      appliedToRoutingCore: false,
+    );
   }
 
   Future<Delay> _testDelay(_DelayTestJob job, _DelayTestTarget target) async {
@@ -534,13 +519,24 @@ class ProxiesAction extends _$ProxiesAction {
       timeout: job.timeout.inMilliseconds,
     );
     if (ref.read(runningVpnOptionsProvider)?.enable == true) {
-      // The delay test is pinned to the App core, like the status and
-      // service probes: it measures the same proxy the App core routes.
-      return _core.testDelay(params, route: CoreRoute.app);
+      // 9090 first; when it answers nothing, XPC reaches the extension.
+      final value = await ref
+          .read(externalControllerClientProvider)
+          .fetchDelay(
+            proxyName: target.proxyName,
+            testUrl: target.testUrl,
+            timeout: job.timeout.inMilliseconds,
+          );
+      if (value != null) {
+        return Delay(name: target.proxyName, url: target.testUrl, value: value);
+      }
+      return _core.testDelay(params);
     }
-    // The tunnel is down, so the App core is the routing core; the
-    // unrouted call reaches it in-process, with no XPC involved.
-    return _core.testDelay(params);
+    // No core is running: fail the run instead of answering a stale value.
+    throw const CoreMethodException(
+      code: 'core_unavailable',
+      message: 'The tunnel is not running',
+    );
   }
 
   Future<void> _runDelayTest(_DelayTestJob job, _DelayTestTarget target) async {

@@ -83,6 +83,12 @@ class ProbeAnswer<V> {
 /// microtask, so a widget may watch a target from its build.
 mixin RoutedProbe<K, V>
     on AnyNotifier<RoutedProbeState<K, V>, RoutedProbeState<K, V>> {
+  static const _recheckDelays = [
+    Duration(minutes: 1),
+    Duration(minutes: 2),
+    Duration(minutes: 5),
+  ];
+
   final Map<K, int> _watchers = {};
   final Map<K, _Due> _due = {};
   final Map<K, int> _inFlight = {};
@@ -91,7 +97,7 @@ mixin RoutedProbe<K, V>
   final Set<K> _unverified = {};
   final Map<K, _Landing<V>> _landed = {};
   final Map<K, Timer> _cooling = {};
-  final Map<K, List<RouteHit>> _failures = {};
+  final Map<K, ({RouteStamp stamp, int step})> _failures = {};
   final Map<K, Timer> _retries = {};
   final Map<K, int> _launchPicks = {};
   bool _scheduled = false;
@@ -108,6 +114,9 @@ mixin RoutedProbe<K, V>
 
   @protected
   bool isFailure(V value) => false;
+
+  @protected
+  bool get recheckFailures => false;
 
   @protected
   Duration get settleDuration => probeSettleDuration;
@@ -135,15 +144,13 @@ mixin RoutedProbe<K, V>
                 .fetchRouteCheck(params)
           : null;
     } catch (_) {
-      // Fall through to the App core fallback below.
+      // Fall through to the XPC fallback below.
     }
     if (via9090 != null) {
       return via9090;
     }
-    // 9090 is gone: the App core answers the check.
-    return ref
-        .read(coreHandlerProvider)
-        .checkRoutes(params, route: CoreRoute.app);
+    // 9090 is gone: XPC reaches the extension core.
+    return ref.read(coreHandlerProvider).checkRoutes(params);
   }
 
   @protected
@@ -160,6 +167,18 @@ mixin RoutedProbe<K, V>
     _route = ref.read(routeTrackerProvider);
     ref.listen(routeTrackerProvider, _onRoute);
     ref.listen(appVisibleProvider, (_, visible) {
+      if (recheckFailures) {
+        for (final MapEntry(key: target, value: failure) in _failures.entries) {
+          if (!visible) {
+            _retries.remove(target)?.cancel();
+            if (_due[target]?.retry != null) _due.remove(target);
+          } else if (!_inFlight.containsKey(target) &&
+              !_due.containsKey(target) &&
+              !_landed.containsKey(target)) {
+            _armRetry(target, failure.step);
+          }
+        }
+      }
       if (!visible) {
         return;
       }
@@ -265,7 +284,7 @@ mixin RoutedProbe<K, V>
       forced: forced || (previous?.forced ?? false),
       supersede: previous?.supersede ?? false,
       settle: false,
-      retry: false,
+      retry: null,
     );
     _schedule();
   }
@@ -310,7 +329,7 @@ mixin RoutedProbe<K, V>
       final throttled =
           !due.forced &&
           !due.supersede &&
-          !due.retry &&
+          due.retry != _Retry.confirm &&
           _cooling.containsKey(target) &&
           _launchPicks[target] == route.picks;
       if ((due.settle && _settle != null) || throttled) {
@@ -322,8 +341,8 @@ mixin RoutedProbe<K, V>
       _unverified.remove(target);
       _retries.remove(target)?.cancel();
       _launchPicks[target] = route.picks;
-      if (!due.retry) {
-        cooled.add(target);
+      if (due.retry != _Retry.confirm) cooled.add(target);
+      if (due.retry == null) {
         entries[target] = ProbeEntry(
           phase: ProbePhase.probing,
           value: due.keepValue ? entries[target]?.value : null,
@@ -466,16 +485,32 @@ mixin RoutedProbe<K, V>
       return;
     }
     final previous = _failures[target];
-    final hits = entry.stamp?.hits ?? const <RouteHit>[];
-    _failures[target] = hits;
-    if (timedOut || previous != null && _sameExits(previous, hits)) {
+    final stamp = entry.stamp!;
+    final agrees =
+        previous != null &&
+        previous.stamp.routeVersion == stamp.routeVersion &&
+        _sameExits(previous.stamp.hits, stamp.hits);
+    // Step zero waits for confirmation. A displayed failure advances to its next check.
+    var step = 0;
+    if (timedOut || agrees) {
       entries[target] = entry;
-      return;
+      step = agrees ? min(previous.step + 1, _recheckDelays.length) : 1;
     }
-    _retries[target] = Timer(confirmDelay, () => _retry(target));
+    _failures[target] = (stamp: stamp, step: step);
+    _armRetry(target, step);
   }
 
-  void _retry(K target) {
+  void _armRetry(K target, int step) {
+    final retry = step == 0 ? _Retry.confirm : _Retry.recheck;
+    if (retry == _Retry.recheck && !recheckFailures) return;
+    if (recheckFailures && !ref.read(appVisibleProvider)) return;
+    final delay = retry == _Retry.confirm
+        ? confirmDelay
+        : _recheckDelays[step - 1];
+    _retries[target] = Timer(delay, () => _retry(target, retry));
+  }
+
+  void _retry(K target, _Retry retry) {
     _retries.remove(target);
     if (!ref.mounted ||
         !_watchers.containsKey(target) ||
@@ -488,7 +523,7 @@ mixin RoutedProbe<K, V>
       forced: false,
       supersede: false,
       settle: false,
-      retry: true,
+      retry: retry,
     );
     _schedule();
   }
@@ -542,7 +577,7 @@ mixin RoutedProbe<K, V>
             forced: false,
             supersede: true,
             settle: false,
-            retry: false,
+            retry: null,
           );
         }
       }
@@ -568,7 +603,7 @@ mixin RoutedProbe<K, V>
           forced: false,
           supersede: false,
           settle: false,
-          retry: false,
+          retry: null,
         );
       } else if (stamp.routeVersion != next.routeVersion) {
         _unverified.add(target);
@@ -651,8 +686,12 @@ mixin RoutedProbe<K, V>
         _invalidate(target, entries);
         continue;
       }
+      // An unchanged exit cannot vouch for a failed dial through its front proxy.
       final held =
           check != null &&
+          (entry.phase != ProbePhase.failed ||
+              stamp.routeVersion ==
+                  max(check.routeVersion, current.routeVersion)) &&
           check.coreEpoch == stamp.coreEpoch &&
           index < check.held.length &&
           check.held[index];
@@ -709,7 +748,7 @@ mixin RoutedProbe<K, V>
         forced: false,
         supersede: true,
         settle: true,
-        retry: false,
+        retry: null,
       );
       _settleWithin(moveSettleDuration);
     } else {
@@ -727,7 +766,7 @@ mixin RoutedProbe<K, V>
         forced: false,
         supersede: false,
         settle: false,
-        retry: false,
+        retry: null,
       );
     } else {
       entries.remove(target);
@@ -762,13 +801,15 @@ bool _sameExits(List<RouteHit> previous, List<RouteHit> hits) {
   return hits.every((hit) => (exits[hit.host] ?? hit.exit) == hit.exit);
 }
 
-/// [retry] asks a failure again behind what is on show, past the throttle.
+/// Both keep the displayed verdict. Only confirmation can skip the throttle.
+enum _Retry { confirm, recheck }
+
 typedef _Due = ({
   bool keepValue,
   bool forced,
   bool supersede,
   bool settle,
-  bool retry,
+  _Retry? retry,
 });
 
 typedef _Landing<V> = ({ProbeEntry<V> entry, bool timedOut});

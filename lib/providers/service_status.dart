@@ -1,10 +1,10 @@
-import 'package:fl_clash/common/mixin.dart';
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/service_probe.dart';
-import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'app.dart';
 import 'config.dart';
 import 'core.dart';
 import 'route_state.dart';
@@ -19,6 +19,9 @@ class ServiceStatus extends _$ServiceStatus
   RoutedProbeState<ServiceTarget, ServiceCheck> build() => buildProbe();
 
   @override
+  bool get recheckFailures => true;
+
+  @override
   bool isFailure(ServiceCheck value) =>
       value.status == ServiceProbeStatus.timeout ||
       value.status == ServiceProbeStatus.failed;
@@ -28,13 +31,26 @@ class ServiceStatus extends _$ServiceStatus
     ServiceTarget target,
     RouteState route,
   ) async {
-    // The App core answers the check: the extension core is not asked.
-    final checks = await checkServices(
-      ref.read(coreHandlerProvider),
-      proxyName: route.proxied ? '' : directOutbound,
-      targets: [target],
-      route: CoreRoute.app,
-    );
+    // 9090 first; XPC reaches the extension core when 9090 is gone.
+    final via9090 =
+        externalControllerUp(
+          tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+        )
+        ? await ref.read(externalControllerClientProvider).fetchServiceCheck(
+            ServiceCheckParams(
+              proxyName: route.proxied ? '' : directOutbound,
+              names: [target.id],
+              timeout: probeTimeoutDuration.inMilliseconds,
+            ),
+          )
+        : null;
+    final checks = via9090 != null
+        ? serviceChecksOf(via9090)
+        : await checkServices(
+            ref.read(coreHandlerProvider),
+            proxyName: route.proxied ? '' : directOutbound,
+            targets: [target],
+          );
     final check = checks[target];
     return {
       if (check != null)

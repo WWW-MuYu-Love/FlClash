@@ -6,10 +6,10 @@ import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/mitm_body.dart';
 import 'package:fl_clash/common/mitm_module.dart';
+import 'package:fl_clash/common/mitm_protobuf.dart';
 import 'package:fl_clash/common/mitm_trust.dart';
 import 'package:fl_clash/core/external_controller.dart';
 import 'package:fl_clash/core/interface.dart';
-import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart' show compute, visibleForTesting;
@@ -39,18 +39,18 @@ String normalizeMitmHost(String host) {
   return trimmed.substring(0, port);
 }
 
-/// A MITM read goes to the extension core over 9090 first, then the app core.
-/// The app core holds no captures while the tunnel is up, so the fallback
-/// answers empty there; it only matters when the tunnel is down.
+/// A MITM read goes to the extension core over 9090 first, then XPC.
+/// With the tunnel down there is no core holding captures, so the fallback
+/// answers empty there.
 Future<T> _readRoutedMitm<T>({
   required Future<T?> Function() fetchVia9090,
-  required Future<T> Function({CoreRoute? route}) readCore,
+  required Future<T> Function() readCore,
 }) async {
   final via9090 = await fetchVia9090();
   if (via9090 != null) {
     return via9090;
   }
-  return readCore(route: CoreRoute.app);
+  return readCore();
 }
 
 /// Raw body reads for exporters: the decoded body provider drops the raw bytes.
@@ -61,8 +61,7 @@ Future<MitmBody?> readRoutedMitmBody({
   required bool response,
 }) => _readRoutedMitm(
   fetchVia9090: () => client.fetchMitmBody(id, response: response),
-  readCore: ({route}) =>
-      coreHandler.getMitmBody(id, response: response, route: route),
+  readCore: () => coreHandler.getMitmBody(id, response: response),
 );
 
 @riverpod
@@ -78,8 +77,7 @@ Future<Set<String>> mitmDecryptedHosts(Ref ref) async {
         )
         ? ref.read(externalControllerClientProvider).fetchMitmDecryptedHosts()
         : Future.value(null),
-    readCore: ({route}) =>
-        ref.read(coreHandlerProvider).getMitmDecryptedHosts(route: route),
+    readCore: () => ref.read(coreHandlerProvider).getMitmDecryptedHosts(),
   );
   return {for (final host in hosts.hosts) normalizeMitmHost(host)};
 }
@@ -278,9 +276,9 @@ Future<MitmExchangeList> mitmExchanges(Ref ref, String host) async {
     fetchVia9090: () => ref
         .read(externalControllerClientProvider)
         .fetchMitmExchangesByHost(host),
-    readCore: ({route}) => ref
+    readCore: () => ref
         .read(coreHandlerProvider)
-        .getMitmExchangesByHost(host, route: route),
+        .getMitmExchangesByHost(host),
   );
   final settled =
       list.closed && !list.exchanges.any((exchange) => exchange.pending);
@@ -297,8 +295,7 @@ Future<MitmExchange?> mitmExchange(Ref ref, int id) async {
   final exchange = await _readRoutedMitm(
     fetchVia9090: () =>
         ref.read(externalControllerClientProvider).fetchMitmExchange(id),
-    readCore: ({route}) =>
-        ref.read(coreHandlerProvider).getMitmExchange(id, route: route),
+    readCore: () => ref.read(coreHandlerProvider).getMitmExchange(id),
   );
   if (exchange != null && exchange.pending && running && ref.mounted) {
     final timer = Timer(_exchangesRefreshInterval, ref.invalidateSelf);
@@ -323,7 +320,13 @@ Future<MitmBodyContent?> mitmBody(
   if (body == null) {
     return null;
   }
-  final content = await compute(readMitmBody, (body, contentType));
+  final content = await compute(readMitmBody, (
+    body,
+    contentType,
+    grpcOverLimitNote: currentAppLocalizations.mitmGrpcOverLimit(
+      mitmGrpcInflateLimit >> 20,
+    ),
+  ));
   if (content.charset.isEmpty) {
     return content;
   }

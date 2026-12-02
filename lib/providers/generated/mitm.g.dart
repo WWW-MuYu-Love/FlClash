@@ -420,7 +420,7 @@ final class MitmBodyProvider
   }
 }
 
-String _$mitmBodyHash() => r'e2df9b72eaee12ac37454c9e94fccc01a5fe074c';
+String _$mitmBodyHash() => r'ec8cec3c71d484ba5bbffc247703ae80710a4024';
 
 final class MitmBodyFamily extends $Family
     with

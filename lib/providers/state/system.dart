@@ -225,6 +225,9 @@ SharedState sharedState(Ref ref) {
     controllerSecret: ref.watch(
       patchClashConfigProvider.select((state) => state.secret),
     ),
+    mitm: ref.watch(
+      patchClashConfigProvider.select((config) => config.mitm.enable),
+    ),
   );
 }
 

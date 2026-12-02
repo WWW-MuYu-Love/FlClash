@@ -73,7 +73,7 @@ class AdvancedConfigView extends StatelessWidget {
     return BaseScaffold(
       title: appLocalizations.advancedConfig,
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
+        padding: context.listInsets.page().copyWith(
           top: context.sectionsTopPadding,
           bottom: 16 + context.bottomInset,
         ),
@@ -87,6 +87,7 @@ class AdvancedConfigView extends StatelessWidget {
             generateSection(
               title: appLocalizations.mitm,
               footer: isAndroid ? appLocalizations.mitmAndroidRootDesc : null,
+              last: true,
               items: [
                 const MitmEnableItem(),
                 const MitmModulesItem(),

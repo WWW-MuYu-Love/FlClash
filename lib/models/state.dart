@@ -180,6 +180,7 @@ abstract class SharedState with _$SharedState {
     @Default([]) List<String> excludeSSIDs,
     @Default([]) List<String> directSSIDs,
     @Default('') String controllerSecret,
+    @Default(false) bool mitm,
   }) = _SharedState;
 
   factory SharedState.fromJson(Map<String, Object?> json) =>

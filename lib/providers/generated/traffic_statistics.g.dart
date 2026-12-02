@@ -8,24 +8,12 @@ part of '../traffic_statistics.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Records closed connections while the tunnel is up: opens and traffic
-/// updates arrive as core events, and the live snapshot says which ones
-/// have closed. A connection the event queue dropped still shows up in the
-/// snapshot and is picked up from there.
 
 @ProviderFor(TrafficStatisticsRecorder)
 final trafficStatisticsRecorderProvider = TrafficStatisticsRecorderProvider._();
 
-/// Records closed connections while the tunnel is up: opens and traffic
-/// updates arrive as core events, and the live snapshot says which ones
-/// have closed. A connection the event queue dropped still shows up in the
-/// snapshot and is picked up from there.
 final class TrafficStatisticsRecorderProvider
     extends $NotifierProvider<TrafficStatisticsRecorder, void> {
-  /// Records closed connections while the tunnel is up: opens and traffic
-  /// updates arrive as core events, and the live snapshot says which ones
-  /// have closed. A connection the event queue dropped still shows up in the
-  /// snapshot and is picked up from there.
   TrafficStatisticsRecorderProvider._()
     : super(
         from: null,
@@ -54,12 +42,7 @@ final class TrafficStatisticsRecorderProvider
 }
 
 String _$trafficStatisticsRecorderHash() =>
-    r'0e33f57e709a27383f31b155b7d02b9de7c191d7';
-
-/// Records closed connections while the tunnel is up: opens and traffic
-/// updates arrive as core events, and the live snapshot says which ones
-/// have closed. A connection the event queue dropped still shows up in the
-/// snapshot and is picked up from there.
+    r'5056ad59f1f10fe41094469d81738446bede9b3c';
 
 abstract class _$TrafficStatisticsRecorder extends $Notifier<void> {
   void build();

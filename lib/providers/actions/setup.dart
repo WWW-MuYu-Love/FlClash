@@ -65,6 +65,17 @@ Map<String, Object?> _patchConfigsBody(UpdateParams params) {
   return body;
 }
 
+const _closestBeats = Duration(milliseconds: 500);
+
+int _nextRunTime(int? shown, Duration elapsed) {
+  final rounded = (elapsed.inMilliseconds / 1000).round() * 1000;
+  if (shown == null) {
+    return rounded;
+  }
+  final next = shown + 1000;
+  return (next - elapsed.inMilliseconds).abs() > 1000 ? rounded : next;
+}
+
 @Riverpod(keepAlive: true)
 class SetupAction extends _$SetupAction {
   CoreController get _core => ref.read(coreHandlerProvider);
@@ -73,15 +84,15 @@ class SetupAction extends _$SetupAction {
   final _setupScheduler = SerialTaskScheduler();
   final _listenerScheduler = SerialTaskScheduler();
   _RunRequest? _latestRunRequest;
+  Future<void>? _initialRun;
   DateTime? _startTime;
+  DateTime? _runTimeMovedAt;
   var _resumeOnRestart = false;
   ({String digest, Set<String> names})? _outboundNames;
   _SetupInputs? _appliedInputs;
   var _lastPushDuration = Duration.zero;
   var _pendingForceApply = false;
   Map<String, Object?>? _lastPatchedConfigBody;
-
-  bool get _isRunning => _startTime != null && _startTime!.isBeforeNow;
 
   @override
   void build() {
@@ -117,7 +128,9 @@ class SetupAction extends _$SetupAction {
     // report at all.
     final setupResult = applyProfile(force: true, restartFollows: true);
     ref.read(logsProvider.notifier).value = FixedList(maxLogsLength);
-    ref.read(requestsProvider.notifier).value = FixedList(maxRequestsLength);
+    ref.read(requestsProvider.notifier).value = ConnectionLog(
+      maxRequestsLength,
+    );
     ref.read(dnsQueriesProvider.notifier).value = FixedList(
       maxDnsQueriesLength,
     );
@@ -176,29 +189,58 @@ class SetupAction extends _$SetupAction {
     _runtimeTimer = null;
   }
 
+  // The runtime waits for its tick's traffic, so both redraw in one frame.
   void _refreshRunningState() {
-    _updateRunTime();
-    unawaited(ref.read(commonActionProvider.notifier).updateTraffic());
+    unawaited(
+      ref
+          .read(commonActionProvider.notifier)
+          .updateTraffic()
+          .whenComplete(_updateRunTime),
+    );
   }
 
   void _updateRunTime() {
     final startTime = _startTime;
-    ref.read(runTimeProvider.notifier).value = startTime == null
-        ? null
-        : DateTime.now().millisecondsSinceEpoch -
-              startTime.millisecondsSinceEpoch;
+    final runTime = ref.read(runTimeProvider.notifier);
+    if (startTime == null) {
+      _runTimeMovedAt = null;
+      runTime.value = null;
+      return;
+    }
+    final now = DateTime.now();
+    final movedAt = _runTimeMovedAt;
+    // Starting sets it just before the first tick's read returns.
+    if (movedAt != null && now.difference(movedAt) < _closestBeats) {
+      return;
+    }
+    _runTimeMovedAt = now;
+    runTime.value = _nextRunTime(runTime.value, now.difference(startTime));
   }
 
   @protected
   Future<DateTime?> serviceStartTime() async => service?.getRunTime();
 
   Future<void> initStatus() async {
-    if (!globalState.needInitStatus) {
+    if (_initialRun == null) {
+      await _restoreStatus();
+    }
+    Future<void>? joined;
+    while (!identical(joined, _initialRun)) {
+      joined = _initialRun;
+      await joined;
+    }
+  }
+
+  Future<void> _restoreStatus() async {
+    final startTime = await serviceStartTime();
+    final running = startTime?.isBeforeNow ?? false;
+    final digest = running ? await preferences.getAppliedConfigMd5() : null;
+    if (_initialRun != null) {
       return;
     }
-    _startTime = await serviceStartTime();
-    if (_isRunning) {
-      globalState.lastConfigMd5 = await preferences.getAppliedConfigMd5();
+    _startTime = startTime;
+    if (running) {
+      globalState.lastConfigMd5 = digest;
       await _run(true, initialize: true, resume: true);
     } else if (ref.read(appSettingProvider).autoRun) {
       await setRunning(true, initialize: true);
@@ -248,10 +290,12 @@ class SetupAction extends _$SetupAction {
     commonPrint.log(
       'run running=$running initialize=$initialize resume=$resume',
     );
-    if (request.initialize) {
-      globalState.needInitStatus = false;
+    final task = running ? _start(request) : _stop(request);
+    if (initialize || _initialRun != null && !ref.read(initProvider)) {
+      // The caller reports the outcome. Bootstrap waits for the transition to settle.
+      _initialRun = task.then<void>((_) {}, onError: (Object _) {});
     }
-    return running ? _start(request) : _stop(request);
+    return task;
   }
 
   Future<bool> _start(_RunRequest request) async {
@@ -303,7 +347,6 @@ class SetupAction extends _$SetupAction {
   Future<bool> _stop(_RunRequest request) async {
     (Object, StackTrace)? unanswered;
     try {
-      await _handListenersToAppCoreForStop();
       await _setCoreRunning(request);
     } catch (error, stackTrace) {
       if (!_isUnanswered(error)) {
@@ -421,16 +464,16 @@ class SetupAction extends _$SetupAction {
         return true;
       }
       commonPrint.log('tunnel enabled=$enable');
-      // Stop the listeners the switch just left, then start them on the side
-      // it now selects: the tunnel, or the App core itself with VPN off.
-      await setCoreRunning(false);
+      // The extension core owns the listeners, so a flip only starts or
+      // stops the tunnel: turning it off leaves no core behind.
       if (enable) {
         // The extension reads the shared state when the tunnel starts.
         await _syncSharedState();
+        await setCoreRunning(true);
       } else {
+        await setCoreRunning(false);
         await _waitForTunnelStopped();
       }
-      await setCoreRunning(true);
       return true;
     });
   }
@@ -443,38 +486,13 @@ class SetupAction extends _$SetupAction {
     while (ref.read(tunnelStateProvider) != TunnelState.disconnected) {
       if (DateTime.now().isAfter(deadline)) {
         commonPrint.log(
-          'tunnel settle timed out; handing listeners over anyway',
+          'tunnel settle timed out; stopping anyway',
           logLevel: LogLevel.warning,
         );
         return;
       }
       await Future.delayed(tunnelSettlePollInterval);
     }
-  }
-
-  @visibleForTesting
-  Duration get stopProbeWait => const Duration(seconds: 1);
-
-  Future<void> _handListenersToAppCoreForStop() async {
-    if (!isIOSHandover) {
-      return;
-    }
-    if (ref.read(tunnelStateProvider) != TunnelState.connected) {
-      return;
-    }
-    try {
-      await _core.handListenersToAppCore(
-        waitForServiceStopped: _waitForTunnelStopped,
-      );
-    } catch (error) {
-      commonPrint.log(
-        'handing listeners to the App core failed: ${compactError(error)}',
-        logLevel: LogLevel.warning,
-      );
-      return;
-    }
-    // Let the route settle and the probe land before the App core stops.
-    await Future.delayed(stopProbeWait);
   }
 
   void _rollbackRunning(_RunRequest request) {
@@ -550,6 +568,13 @@ class SetupAction extends _$SetupAction {
       final patched = await _patchExtensionConfig(params, effective);
       try {
         await _core.updateConfig(params);
+      } on XpcSupersededException {
+        // A newer push superseded this one in the XPC queue; it carries
+        // the same fields, so there is nothing left to deliver.
+        commonPrint.log(
+          'updateConfig: superseded by a newer push; skipping',
+          logLevel: LogLevel.warning,
+        );
       } on CoreMethodException catch (error) {
         if (error.code == 'extension_config_failed') {
           if (patched) {
@@ -580,20 +605,6 @@ class SetupAction extends _$SetupAction {
           );
         } else {
           rethrow;
-        }
-      }
-      // The routed call above reached the extension only while the tunnel
-      // is up, but the status and service probes ask the App core: mirror
-      // the UpdateParams there so its mode follows the switch. A failure
-      // only leaves the probes on the old mode.
-      if (ref.read(runningVpnOptionsProvider)?.enable == true) {
-        try {
-          await _core.updateConfig(params, route: CoreRoute.app);
-        } catch (error) {
-          commonPrint.log(
-            'updateConfig: app core sync failed: $error',
-            logLevel: LogLevel.warning,
-          );
         }
       }
       // A push may have changed the routing core's mode, so the mode
@@ -751,10 +762,21 @@ class SetupAction extends _$SetupAction {
     try {
       return await ref.read(coreActionProvider.notifier).restartCore();
     } catch (_) {
-      ref.read(authorizedTunEnableProvider.notifier).value =
-          TunAuthorizationState.none;
+      _forgetTunAuthorization();
       rethrow;
     }
+  }
+
+  /// A restart asks first, as [_setupConfig] would before handing off to it:
+  /// the apply inside the restart must not hand off to the restart it runs in.
+  /// Returns whether it was granted now.
+  Future<bool> _authorizeTunBeforeRestart() async {
+    return !await requestAdmin(ref.read(patchClashConfigProvider).tun.enable);
+  }
+
+  void _forgetTunAuthorization() {
+    ref.read(authorizedTunEnableProvider.notifier).value =
+        TunAuthorizationState.none;
   }
 
   /// With a base, [BuiltProfile.yaml] is only the overlay the Core applies.
@@ -966,13 +988,14 @@ class SetupAction extends _$SetupAction {
     final authorized =
         ref.read(authorizedTunEnableProvider) ==
         TunAuthorizationState.authorized;
-    // An SSID direct override only switches the extension core; the App
-    // core follows the config, so the probes pinned to it keep showing the
-    // proxied records. Mirror it here, in memory only: the stored config
-    // keeps the user's mode. The stored mode must still equal the recorded
-    // restore mode, otherwise the user took the mode over and their choice
-    // stands. Gated on the tunnel being up, so a stale flag from a killed
-    // extension run cannot switch the App core while it is the routing core.
+    // An SSID direct override only switches the extension core; the
+    // effective patch config still carries the stored mode, so the probes
+    // keep showing the proxied records. Mirror it here, in memory only:
+    // the stored config keeps the user's mode. The stored mode must still
+    // equal the recorded restore mode, otherwise the user took the mode
+    // over and their choice stands. Gated on the tunnel being up, so a
+    // stale flag from a killed extension run cannot switch a core that is
+    // not running.
     final override = ref.read(ssidDirectOverrideProvider);
     final mode =
         ref.read(runningVpnOptionsProvider)?.enable == true &&
@@ -1162,12 +1185,12 @@ class SetupAction extends _$SetupAction {
             );
           } on CoreMethodException catch (error) {
             if (error.code == 'extension_config_failed') {
-              // The App core applied the config; only the best-effort push
-              // to the extension failed (XPC empty_response while the tunnel
-              // is up). The extension reads the new config from shared state
-              // at its next start, so this must not fail the setup or roll
-              // the running tunnel back. The missed push is logged once,
-              // unless a restart follows and picks it up at start.
+              // The push to the extension failed (XPC empty_response while
+              // the tunnel is up). The extension reads the new config from
+              // shared state at its next start, so this must not fail the
+              // setup or roll the running tunnel back. The missed push is
+              // logged once, unless a restart follows and picks it up at
+              // start.
               if (!restartFollows) {
                 commonPrint.log(
                   'extension did not receive the config: ${error.message}',
@@ -1190,6 +1213,7 @@ class SetupAction extends _$SetupAction {
           rethrow;
         }
         globalState.lastConfigMd5 = yamlMd5;
+        ref.invalidate(activeRulesProvider);
         globalState.lastConfigCounts =
             realProfile?.counts ?? configCountsOf(const {});
         _appliedInputs = inputs;

@@ -1,8 +1,9 @@
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/service_probe.dart';
-import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'app.dart';
 import 'core.dart';
 import 'route_state.dart';
 import 'routed_probe.dart';
@@ -25,12 +26,22 @@ class OutboundIpProbe extends _$OutboundIpProbe
     final proxyName = target == routedOutbound && !route.proxied
         ? directOutbound
         : target;
-    // The App core answers the lookup: the extension core is not asked.
-    final result = await lookupOutboundIp(
-      ref.read(coreHandlerProvider),
-      proxyName,
-      route: CoreRoute.app,
-    );
+    // 9090 first; XPC reaches the extension core when 9090 is gone.
+    final via9090 =
+        externalControllerUp(
+          tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+        )
+        ? await ref.read(externalControllerClientProvider).fetchOutboundIp(
+            OutboundIpParams(
+              proxyName: proxyName,
+              urls: ipInfoSources.keys.toList(),
+              timeout: outboundIpTimeoutDuration.inMilliseconds,
+            ),
+          )
+        : null;
+    final result =
+        via9090 ??
+        await lookupOutboundIp(ref.read(coreHandlerProvider), proxyName);
     final value = parseOutboundIp(result);
     final exit = result.chains.firstOrNull;
     return {

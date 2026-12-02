@@ -104,11 +104,17 @@ class CoreAction extends _$CoreAction {
   }
 
   // A crash never answers, so the call ends in the bounded timeout. That timeout is the crash having happened, not a failure.
+  // With no tunnel there is no routing core to crash either.
   Future<void> crash() async {
     try {
       await _core.crash();
     } on TimeoutException {
       return;
+    } on CoreMethodException catch (error) {
+      if (error.isCoreUnavailable) {
+        return;
+      }
+      rethrow;
     }
   }
 
@@ -125,8 +131,11 @@ class CoreAction extends _$CoreAction {
   }
 
   Future<bool> _runRestartWorker() async {
+    final setup = ref.read(setupActionProvider.notifier);
+    var authorizedNow = false;
     try {
       ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
+      authorizedNow = await setup._authorizeTunBeforeRestart();
       final result = await restartLifecycle();
       if (!await _applyLifecycleResult(result, statusFirst: true)) {
         return false;
@@ -149,6 +158,9 @@ class CoreAction extends _$CoreAction {
       }
       return applied;
     } catch (error) {
+      if (authorizedNow) {
+        setup._forgetTunAuthorization();
+      }
       _markStopped(error);
       rethrow;
     } finally {
