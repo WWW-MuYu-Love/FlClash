@@ -93,7 +93,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m33(label) => "${label}はすでに存在します";
 
-  static String m34(reason) => "アプリコアは設定を適用しましたが、拡張コアが受け取れませんでした：${reason}";
+  static String m34(reason) => "拡張コアが設定を受け取れませんでした：${reason}";
 
   static String m35(count) => "${count} 件が失敗しました。タップして表示";
 
@@ -833,7 +833,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "extendScript": MessageLookupByLibrary.simpleMessage("拡張スクリプト"),
     "extensionConfigFailed": m34,
     "extensionConfigNotReceived": MessageLookupByLibrary.simpleMessage(
-      "アプリコアは設定を適用しましたが、拡張コアが受け取れませんでした",
+      "拡張コアが設定を受け取れませんでした",
     ),
     "extensionCore": MessageLookupByLibrary.simpleMessage("拡張コア"),
     "externalController": MessageLookupByLibrary.simpleMessage("外部コントローラー"),

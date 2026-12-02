@@ -109,7 +109,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m33(label) => "${label} ya existe";
 
   static String m34(reason) =>
-      "El núcleo de la app aplicó la configuración, pero el núcleo de la extensión no la recibió: ${reason}";
+      "El núcleo de la extensión no recibió la configuración: ${reason}";
 
   static String m35(count) => "${count} elementos fallaron. Toca para ver";
 
@@ -1059,7 +1059,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "extendScript": MessageLookupByLibrary.simpleMessage("Script de extensión"),
     "extensionConfigFailed": m34,
     "extensionConfigNotReceived": MessageLookupByLibrary.simpleMessage(
-      "El núcleo de la app aplicó la configuración, pero el núcleo de la extensión no la recibió",
+      "El núcleo de la extensión no recibió la configuración",
     ),
     "extensionCore": MessageLookupByLibrary.simpleMessage(
       "Núcleo de extensión",

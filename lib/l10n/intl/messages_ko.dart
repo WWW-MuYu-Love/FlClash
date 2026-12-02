@@ -93,7 +93,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m33(label) => "${label}이(가) 이미 있습니다";
 
-  static String m34(reason) => "앱 코어가 설정을 적용했지만 확장 코어가 받지 못했습니다: ${reason}";
+  static String m34(reason) => "확장 코어가 설정을 받지 못했습니다: ${reason}";
 
   static String m35(count) => "${count}개 항목 실패. 눌러서 보기";
 
@@ -826,7 +826,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "extendScript": MessageLookupByLibrary.simpleMessage("확장 스크립트"),
     "extensionConfigFailed": m34,
     "extensionConfigNotReceived": MessageLookupByLibrary.simpleMessage(
-      "앱 코어가 설정을 적용했지만 확장 코어가 받지 못했습니다",
+      "확장 코어가 설정을 받지 못했습니다",
     ),
     "extensionCore": MessageLookupByLibrary.simpleMessage("확장 코어"),
     "externalController": MessageLookupByLibrary.simpleMessage("외부 컨트롤러"),

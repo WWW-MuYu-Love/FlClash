@@ -106,7 +106,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m33(label) => "${label} already exists";
 
   static String m34(reason) =>
-      "App core applied the config, but the extension core did not receive it: ${reason}";
+      "The extension core did not receive the config: ${reason}";
 
   static String m35(count) => "${count} items failed. Tap to view";
 
@@ -992,7 +992,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "extendScript": MessageLookupByLibrary.simpleMessage("Extend script"),
     "extensionConfigFailed": m34,
     "extensionConfigNotReceived": MessageLookupByLibrary.simpleMessage(
-      "App core applied the config, but the extension core did not receive it",
+      "The extension core did not receive the config",
     ),
     "extensionCore": MessageLookupByLibrary.simpleMessage("Extension core"),
     "externalController": MessageLookupByLibrary.simpleMessage(

@@ -104,7 +104,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m33(label) => "«${label}» уже существует";
 
   static String m34(reason) =>
-      "Ядро приложения применило конфигурацию, но ядро расширения её не получило: ${reason}";
+      "Ядро расширения не получило конфигурацию: ${reason}";
 
   static String m35(count) => "Ошибок: ${count}. Нажмите, чтобы посмотреть";
 
@@ -1030,7 +1030,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "extendScript": MessageLookupByLibrary.simpleMessage("Скрипт расширения"),
     "extensionConfigFailed": m34,
     "extensionConfigNotReceived": MessageLookupByLibrary.simpleMessage(
-      "Ядро приложения применило конфигурацию, но ядро расширения её не получило",
+      "Ядро расширения не получило конфигурацию",
     ),
     "extensionCore": MessageLookupByLibrary.simpleMessage("Ядро расширения"),
     "externalController": MessageLookupByLibrary.simpleMessage(

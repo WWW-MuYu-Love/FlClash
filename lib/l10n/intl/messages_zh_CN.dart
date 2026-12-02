@@ -92,7 +92,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m33(label) => "${label}当前已存在";
 
-  static String m34(reason) => "App 核心已应用配置，但扩展核心未收到：${reason}";
+  static String m34(reason) => "扩展核心未收到配置：${reason}";
 
   static String m35(count) => "${count} 项失败，点击查看";
 
@@ -763,7 +763,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "extendScript": MessageLookupByLibrary.simpleMessage("扩展脚本"),
     "extensionConfigFailed": m34,
     "extensionConfigNotReceived": MessageLookupByLibrary.simpleMessage(
-      "App 核心已应用配置，但扩展核心未收到",
+      "扩展核心未收到配置",
     ),
     "extensionCore": MessageLookupByLibrary.simpleMessage("扩展内核"),
     "externalController": MessageLookupByLibrary.simpleMessage("外部控制器"),

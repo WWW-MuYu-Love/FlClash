@@ -110,7 +110,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m33(label) => "${label} existe déjà";
 
   static String m34(reason) =>
-      "Le cœur de l\'app a appliqué la configuration, mais le cœur de l\'extension ne l\'a pas reçue : ${reason}";
+      "Le cœur de l\'extension n\'a pas reçu la configuration : ${reason}";
 
   static String m35(count) =>
       "${count} éléments en échec. Appuyez pour afficher";
@@ -1054,7 +1054,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "extendScript": MessageLookupByLibrary.simpleMessage("Script d’extension"),
     "extensionConfigFailed": m34,
     "extensionConfigNotReceived": MessageLookupByLibrary.simpleMessage(
-      "Le cœur de l\'app a appliqué la configuration, mais le cœur de l\'extension ne l\'a pas reçue",
+      "Le cœur de l\'extension n\'a pas reçu la configuration",
     ),
     "extensionCore": MessageLookupByLibrary.simpleMessage("Cœur d’extension"),
     "externalController": MessageLookupByLibrary.simpleMessage(
