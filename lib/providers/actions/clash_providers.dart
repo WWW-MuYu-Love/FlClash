@@ -250,6 +250,9 @@ class ClashProvidersAction extends _$ClashProvidersAction {
       return;
     }
     try {
+      if (await _updateRuleProviderViaExternalController(provider.label)) {
+        return;
+      }
       await _core.updateExternalProvider(provider.label);
       return;
     } catch (error) {
@@ -261,6 +264,19 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     ref
         .read(setupActionProvider.notifier)
         .applyProfileDebounce(silence: true, force: true);
+  }
+
+  // 9090 first; a false answer falls back to XPC. This reload only ever
+  // concerns rule providers, so the rules route is the right one.
+  Future<bool> _updateRuleProviderViaExternalController(String name) async {
+    if (!externalControllerUp(
+      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+    )) {
+      return false;
+    }
+    return ref
+        .read(externalControllerClientProvider)
+        .updateProvider(name, isRule: true);
   }
 
   Future<bool> _currentUses(

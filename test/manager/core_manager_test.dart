@@ -106,6 +106,22 @@ _MockCoreHandlerInterface _coreInterface() {
   return coreInterface;
 }
 
+// The immediate group read onLoaded arms runs on a real isolate through
+// toGroupsTask, so drain it outside the fake-async zone.
+Future<void> _waitForGroups(
+  WidgetTester tester,
+  ProviderContainer container,
+) async {
+  await tester.runAsync(() async {
+    final deadline = DateTime.now().add(const Duration(seconds: 5));
+    while (container.read(groupsProvider).isEmpty &&
+        DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+  });
+  await tester.pump();
+}
+
 Future<ProviderContainer> _pumpCoreManager(
   WidgetTester tester,
   CoreHandlerInterface coreInterface, {
@@ -164,6 +180,7 @@ void main() {
   late Directory profileSwitchTempDir;
 
   setUpAll(() async {
+    registerFallbackValue(Duration.zero);
     registerFallbackValue(
       const SetupParams(
         selectedMap: {},
@@ -195,7 +212,40 @@ void main() {
       vehicleType: 'HTTP',
       updateAt: DateTime.utc(2026),
     );
+    when(() => client.fetchSettled<ExternalProvider>(any(), any())).thenAnswer((
+      invocation,
+    ) async {
+      final attempt =
+          invocation.positionalArguments[1]
+              as Future<ExternalProvider?> Function();
+      return attempt();
+    });
+    when(() => client.fetchSettled<ProxiesData>(any(), any())).thenAnswer((
+      invocation,
+    ) async {
+      final attempt =
+          invocation.positionalArguments[1] as Future<ProxiesData?> Function();
+      return attempt();
+    });
     when(() => client.fetchProvider(any())).thenAnswer((_) async => refreshed);
+    when(
+      () => client.fetchProxiesData(
+        orderedGroupNames: any(named: 'orderedGroupNames'),
+      ),
+    ).thenAnswer(
+      (_) async => const ProxiesData(
+        all: ['Proxy'],
+        proxies: {
+          'Proxy': {
+            'name': 'Proxy',
+            'type': 'Selector',
+            'now': 'HK-01',
+            'all': ['HK-01'],
+          },
+          'HK-01': {'name': 'HK-01', 'type': 'ss'},
+        },
+      ),
+    );
     final container = await _pumpCoreManager(
       tester,
       coreInterface,
@@ -217,7 +267,7 @@ void main() {
     // test's fake async zone, so a bus-driven handler never resumes later.
     final coreState = tester.state(find.byType(CoreManager)) as dynamic;
     await coreState.onLoaded('geo');
-    await tester.pump();
+    await _waitForGroups(tester, container);
 
     expect(container.read(providersProvider), [refreshed]);
     verify(() => client.fetchProvider('geo')).called(1);
@@ -232,6 +282,91 @@ void main() {
   });
 
   testWidgets(
+    'a loaded provider reads the groups at once when none are loaded',
+    (tester) async {
+      final coreInterface = _coreInterface();
+      final client = _MockExternalControllerClient();
+      when(
+        () => client.fetchSettled<ExternalProvider>(any(), any()),
+      ).thenAnswer((invocation) async {
+        final attempt =
+            invocation.positionalArguments[1]
+                as Future<ExternalProvider?> Function();
+        return attempt();
+      });
+      when(() => client.fetchSettled<ProxiesData>(any(), any())).thenAnswer((
+        invocation,
+      ) async {
+        final attempt =
+            invocation.positionalArguments[1]
+                as Future<ProxiesData?> Function();
+        return attempt();
+      });
+      when(() => client.fetchProvider(any())).thenAnswer(
+        (_) async => ExternalProvider(
+          name: 'geo',
+          type: 'Proxy',
+          count: 5,
+          vehicleType: 'HTTP',
+          updateAt: DateTime.utc(2026),
+        ),
+      );
+      when(
+        () => client.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).thenAnswer(
+        (_) async => const ProxiesData(
+          all: ['Proxy'],
+          proxies: {
+            'Proxy': {
+              'name': 'Proxy',
+              'type': 'Selector',
+              'now': 'HK-01',
+              'all': ['HK-01'],
+            },
+            'HK-01': {'name': 'HK-01', 'type': 'ss'},
+          },
+        ),
+      );
+      final container = await _pumpCoreManager(
+        tester,
+        coreInterface,
+        overrides: [externalControllerClientProvider.overrideWithValue(client)],
+      );
+      container.read(runningVpnOptionsProvider.notifier).value =
+          _runningVpnOptions;
+      container.read(providersProvider.notifier).value = [
+        ExternalProvider(
+          name: 'geo',
+          type: 'Proxy',
+          count: 1,
+          vehicleType: 'HTTP',
+          updateAt: DateTime.utc(2026),
+        ),
+      ];
+
+      final coreState = tester.state(find.byType(CoreManager)) as dynamic;
+      await coreState.onLoaded('geo');
+      await _waitForGroups(tester, container);
+
+      expect(container.read(groupsProvider).map((group) => group.name), [
+        'Proxy',
+      ]);
+      verify(
+        () => client.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).called(1);
+
+      debouncer.cancel(FunctionTag.loadedProvider);
+      debouncer.cancel(FunctionTag.updateGroups);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
     'a loaded provider falls back to the Core when 9090 answers nothing',
     (tester) async {
       final coreInterface = _coreInterface();
@@ -243,7 +378,42 @@ void main() {
         vehicleType: 'HTTP',
         updateAt: DateTime.utc(2026),
       );
+      when(
+        () => client.fetchSettled<ExternalProvider>(any(), any()),
+      ).thenAnswer((invocation) async {
+        final attempt =
+            invocation.positionalArguments[1]
+                as Future<ExternalProvider?> Function();
+        return attempt();
+      });
+      when(() => client.fetchSettled<ProxiesData>(any(), any())).thenAnswer((
+        invocation,
+      ) async {
+        final attempt =
+            invocation.positionalArguments[1]
+                as Future<ProxiesData?> Function();
+        return attempt();
+      });
       when(() => client.fetchProvider(any())).thenAnswer((_) async => null);
+      when(
+        () => client.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).thenAnswer((_) async => null);
+      when(() => coreInterface.getProxies()).thenAnswer(
+        (_) async => const ProxiesData(
+          all: ['Proxy'],
+          proxies: {
+            'Proxy': {
+              'name': 'Proxy',
+              'type': 'Selector',
+              'now': 'HK-01',
+              'all': ['HK-01'],
+            },
+            'HK-01': {'name': 'HK-01', 'type': 'ss'},
+          },
+        ),
+      );
       when(
         () => coreInterface.getExternalProvider('geo'),
       ).thenAnswer((_) async => refreshed);
@@ -267,7 +437,9 @@ void main() {
       // Same direct await as the test above.
       final coreState = tester.state(find.byType(CoreManager)) as dynamic;
       await coreState.onLoaded('geo');
-      await tester.pump();
+      // Let the immediate group read the loaded event armed finish before
+      // the container is disposed.
+      await _waitForGroups(tester, container);
 
       expect(container.read(providersProvider), [refreshed]);
       verify(() => client.fetchProvider('geo')).called(1);

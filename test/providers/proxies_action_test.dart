@@ -28,6 +28,17 @@ class MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 class MockExternalControllerClient extends Mock
     implements ExternalControllerClient {}
 
+/// Stubs a settled read to run its attempt once, as the real client does
+/// once the controller has answered before.
+void _stubFetchSettled<T>(MockExternalControllerClient client) {
+  when(() => client.fetchSettled<T>(any(), any())).thenAnswer((
+    invocation,
+  ) async {
+    final attempt = invocation.positionalArguments[1] as Future<T?> Function();
+    return attempt();
+  });
+}
+
 const _runningVpnOptions = VpnOptions(
   enable: true,
   port: 7890,
@@ -106,6 +117,7 @@ void main() {
   late MockCoreHandlerInterface core;
 
   setUpAll(() async {
+    registerFallbackValue(Duration.zero);
     registerFallbackValue(
       const ChangeProxyParams(groupName: 'G', proxyName: 'P'),
     );
@@ -273,6 +285,7 @@ void main() {
 
     test('reads the groups from 9090 when the tunnel is up', () async {
       final externalController = MockExternalControllerClient();
+      _stubFetchSettled<ProxiesData>(externalController);
       when(
         () => externalController.fetchProxiesData(
           orderedGroupNames: any(named: 'orderedGroupNames'),
@@ -305,6 +318,7 @@ void main() {
 
     test('passes the current group order to 9090', () async {
       final externalController = MockExternalControllerClient();
+      _stubFetchSettled<ProxiesData>(externalController);
       List<String>? ordered;
       when(
         () => externalController.fetchProxiesData(
@@ -330,6 +344,7 @@ void main() {
 
     test('an empty 9090 answer settles the read without retrying', () async {
       final externalController = MockExternalControllerClient();
+      _stubFetchSettled<ProxiesData>(externalController);
       when(
         () => externalController.fetchProxiesData(
           orderedGroupNames: any(named: 'orderedGroupNames'),
@@ -357,6 +372,7 @@ void main() {
 
     test('falls back to XPC when 9090 answers nothing', () async {
       final externalController = MockExternalControllerClient();
+      _stubFetchSettled<ProxiesData>(externalController);
       when(
         () => externalController.fetchProxiesData(
           orderedGroupNames: any(named: 'orderedGroupNames'),
@@ -455,6 +471,9 @@ void main() {
     test('closes connections when enabled', () async {
       final externalController = MockExternalControllerClient();
       when(
+        () => externalController.fetchResetResolver(),
+      ).thenAnswer((_) async => false);
+      when(
         () => externalController.selectProxy(any(), any()),
       ).thenAnswer((_) async => true);
       when(
@@ -479,6 +498,9 @@ void main() {
     test('resets connections instead when the setting is off', () async {
       final externalController = MockExternalControllerClient();
       when(
+        () => externalController.fetchResetResolver(),
+      ).thenAnswer((_) async => false);
+      when(
         () => externalController.selectProxy(any(), any()),
       ).thenAnswer((_) async => true);
       final container = runningVpnContainer(
@@ -496,8 +518,37 @@ void main() {
       verifyNever(() => externalController.closeConnections());
     });
 
+    test('resets the resolver over 9090 when the setting is off', () async {
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.fetchResetResolver(),
+      ).thenAnswer((_) async => false);
+      when(
+        () => externalController.selectProxy(any(), any()),
+      ).thenAnswer((_) async => true);
+      when(
+        () => externalController.fetchResetResolver(),
+      ).thenAnswer((_) async => true);
+      final container = runningVpnContainer(
+        externalController: externalController,
+      );
+      container.read(appSettingProvider.notifier).value = const AppSettingProps(
+        closeConnections: false,
+      );
+
+      await actionOf(
+        container,
+      ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
+
+      verify(() => externalController.fetchResetResolver()).called(1);
+      verifyNever(core.resetConnections);
+    });
+
     test('a failing connection reset does not fail the switch', () async {
       final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.fetchResetResolver(),
+      ).thenAnswer((_) async => false);
       when(
         () => externalController.selectProxy(any(), any()),
       ).thenAnswer((_) async => true);
@@ -1231,6 +1282,13 @@ void main() {
       () async {
         final refreshed = _provider('geo', count: 5);
         final externalController = MockExternalControllerClient();
+        _stubFetchSettled<ExternalProvider>(externalController);
+        when(
+          () => externalController.updateProvider(
+            any(),
+            isRule: any(named: 'isRule'),
+          ),
+        ).thenAnswer((_) async => false);
         when(
           () => externalController.fetchProvider(any()),
         ).thenAnswer((_) async => refreshed);
@@ -1248,6 +1306,56 @@ void main() {
         expect(container.read(routeTrackerProvider).live, isTrue);
       },
     );
+
+    test('updates the provider over 9090 and never calls XPC', () async {
+      final refreshed = _provider('geo', count: 5);
+      final externalController = MockExternalControllerClient();
+      _stubFetchSettled<ExternalProvider>(externalController);
+      when(
+        () => externalController.updateProvider('geo', isRule: false),
+      ).thenAnswer((_) async => true);
+      when(
+        () => externalController.fetchProvider(any()),
+      ).thenAnswer((_) async => refreshed);
+      final container = runningVpnContainer(
+        externalController: externalController,
+      );
+      container.read(providersProvider.notifier).value = [_provider('geo')];
+
+      await actionOf(container).updateProvider(_provider('geo'));
+
+      expect(container.read(providersProvider), [refreshed]);
+      verifyNever(() => core.updateExternalProvider(any()));
+    });
+
+    test('updates a rule provider through the rules route', () async {
+      final rule = ExternalProvider(
+        name: 'ads',
+        type: 'Rule',
+        count: 3,
+        vehicleType: 'HTTP',
+        updateAt: DateTime.utc(2026),
+      );
+      final externalController = MockExternalControllerClient();
+      _stubFetchSettled<ExternalProvider>(externalController);
+      when(
+        () => externalController.updateProvider('ads', isRule: true),
+      ).thenAnswer((_) async => true);
+      when(
+        () => externalController.fetchProvider(any()),
+      ).thenAnswer((_) async => rule);
+      final container = runningVpnContainer(
+        externalController: externalController,
+      );
+      container.read(providersProvider.notifier).value = [rule];
+
+      await actionOf(container).updateProvider(rule);
+
+      verify(
+        () => externalController.updateProvider('ads', isRule: true),
+      ).called(1);
+      verifyNever(() => core.updateExternalProvider(any()));
+    });
 
     testWidgets('the stale sweep does not interrupt the provider update', (
       tester,
@@ -1377,6 +1485,7 @@ void main() {
       () async {
         final refreshed = _provider('rules', count: 3);
         final externalController = MockExternalControllerClient();
+        _stubFetchSettled<ExternalProvider>(externalController);
         when(
           () => externalController.fetchProvider(any()),
         ).thenAnswer((_) async => refreshed);

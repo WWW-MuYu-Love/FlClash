@@ -1272,6 +1272,12 @@ void main() {
           'find-process-mode': 'strict',
           'ipv6': true,
           'tcp-concurrent': false,
+          'tun': {
+            'enable': false,
+            'device': 'FlClash',
+            'stack': 'mips',
+            'auto-route': true,
+          },
         });
         final params =
             verify(() => core.updateConfig(captureAny())).captured.single
@@ -1380,6 +1386,63 @@ void main() {
           verify(() => core.updateConfig(captureAny())).captured.single
               as UpdateParams;
       expect(params.mode, Mode.rule);
+    });
+
+    test('retries a failed patch before falling back to XPC', () async {
+      final order = <String>[];
+      var attempts = 0;
+      final core = _MockCoreHandlerInterface();
+      when(() => core.updateConfig(any())).thenAnswer((_) async {
+        order.add('xpc');
+      });
+      final patchScope = buildPatchScoped(core: core);
+      when(() => patchScope.externalController.patchConfigs(any())).thenAnswer((
+        _,
+      ) async {
+        order.add('patch');
+        return ++attempts >= 3;
+      });
+
+      await patchScope.action.updateConfig();
+
+      expect(order, ['patch', 'patch', 'patch', 'xpc']);
+      verify(() => patchScope.externalController.patchConfigs(any())).called(3);
+      verify(() => core.updateConfig(any())).called(1);
+    });
+
+    test('a patched config swallows a dead XPC channel', () async {
+      await AppLocalizations.load(const Locale('en'));
+      final printed = capturePrints();
+      final core = _MockCoreHandlerInterface();
+      when(() => core.updateConfig(any())).thenThrow(
+        const CoreMethodException(
+          code: 'empty_response',
+          message: 'empty network extension response',
+        ),
+      );
+      final patchScope = buildPatchScoped(core: core);
+      when(
+        () => patchScope.externalController.patchConfigs(any()),
+      ).thenAnswer((_) async => true);
+
+      await patchScope.action.updateConfig();
+
+      expect(
+        printed.where((line) => line?.contains('banner: ') ?? false),
+        isEmpty,
+      );
+      expect(
+        printed.any(
+          (line) =>
+              line?.contains(
+                'updateConfig: extension received the config via 9090; '
+                'XPC did not answer (empty_response)',
+              ) ??
+              false,
+        ),
+        isTrue,
+      );
+      verify(() => core.updateConfig(any())).called(1);
     });
 
     test('a patched config that XPC also accepts shows no banner', () async {
@@ -1520,9 +1583,9 @@ void main() {
       await AppLocalizations.load(const Locale('en'));
       final printed = capturePrints();
       final core = _MockCoreHandlerInterface();
-      when(() => core.updateConfig(any())).thenThrow(
-        const XpcSupersededException('config.update'),
-      );
+      when(
+        () => core.updateConfig(any()),
+      ).thenThrow(const XpcSupersededException('config.update'));
       final patchScope = buildPatchScoped(core: core);
       when(
         () => patchScope.externalController.patchConfigs(any()),

@@ -178,6 +178,15 @@ class RouteTracker extends _$RouteTracker {
         _dropSync();
       }
     });
+    // On iOS the controller lives in the VPN extension while
+    // runningVpnOptionsProvider is still null after a cold start, so a
+    // watch started in that window falls back to XPC; re-subscribe once
+    // the listener state is restored and 9090 is reachable.
+    ref.listen(runningVpnOptionsProvider, (previous, next) {
+      if (next?.enable == true && previous?.enable != true) {
+        _subscribe();
+      }
+    });
     return RouteState(proxied: _hostProxied);
   }
 
@@ -274,7 +283,9 @@ class RouteTracker extends _$RouteTracker {
     final generation = ++_generation;
     RouteSnapshot? snapshot;
     try {
-      snapshot = await ref.read(coreHandlerProvider).watchRoute(true);
+      snapshot =
+          await _watchViaExternalController(true) ??
+          await ref.read(coreHandlerProvider).watchRoute(true);
     } catch (error) {
       commonPrint.log(
         'watchRoute failed: $error',
@@ -311,6 +322,18 @@ class RouteTracker extends _$RouteTracker {
     _failures = 0;
   }
 
+  /// The watch over 9090, or null when the controller is not expected to
+  /// answer. A null answer falls back to XPC; a thrown one never happens,
+  /// the client answers null instead.
+  Future<RouteSnapshot?> _watchViaExternalController(bool watch) {
+    if (!externalControllerUp(
+      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+    )) {
+      return Future.value();
+    }
+    return ref.read(externalControllerClientProvider).fetchRouteWatch(watch);
+  }
+
   /// Deferred because a widget releases its target from dispose.
   void _unsubscribe() {
     _cancelRetry();
@@ -323,20 +346,28 @@ class RouteTracker extends _$RouteTracker {
     if (ref.read(coreStatusProvider) != CoreStatus.connected) {
       return;
     }
-    unawaited(
-      ref
-          .read(coreHandlerProvider)
-          .watchRoute(false)
-          .then<void>(
-            (_) {},
-            onError: (Object error) {
-              commonPrint.log(
-                'watchRoute release failed: $error',
-                logLevel: coreFailureLogLevel(error),
-              );
-            },
-          ),
-    );
+    unawaited(_releaseWatch());
+  }
+
+  Future<void> _releaseWatch() async {
+    try {
+      if (await _watchViaExternalController(false) != null) {
+        return;
+      }
+    } catch (error) {
+      commonPrint.log(
+        'watchRoute release via 9090 failed: $error',
+        logLevel: coreFailureLogLevel(error),
+      );
+    }
+    try {
+      await ref.read(coreHandlerProvider).watchRoute(false);
+    } catch (error) {
+      commonPrint.log(
+        'watchRoute release failed: $error',
+        logLevel: coreFailureLogLevel(error),
+      );
+    }
   }
 
   void _dropSync() {

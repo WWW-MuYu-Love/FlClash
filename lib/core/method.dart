@@ -226,10 +226,12 @@ class CoreMethodException implements Exception {
 }
 
 /// A Core that never answered, as opposed to one that answered with an error.
+/// `empty_response` is the iOS channel's form of it: the extension returned
+/// no message at all, and the app core answered with nothing.
 bool isUnansweredCoreError(Object? error) => switch (error) {
   TimeoutException() => true,
   CoreMethodException(:final code, :final isCoreUnavailable) =>
-    isCoreUnavailable || code == 'no_response',
+    isCoreUnavailable || code == 'no_response' || code == 'empty_response',
   _ => false,
 };
 

@@ -33,6 +33,21 @@ ProviderContainer _tunnelUpContainer({
   required _MockCore core,
   required _MockExternalControllerClient client,
 }) {
+  when(() => client.fetchSettled<RuleTable>(any(), any())).thenAnswer((
+    invocation,
+  ) async {
+    final attempt =
+        invocation.positionalArguments[1] as Future<RuleTable?> Function();
+    return attempt();
+  });
+  when(
+    () => client.fetchSettled<List<ExternalProvider>>(any(), any()),
+  ).thenAnswer((invocation) async {
+    final attempt =
+        invocation.positionalArguments[1]
+            as Future<List<ExternalProvider>?> Function();
+    return attempt();
+  });
   final container = ProviderContainer(
     overrides: [
       coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
@@ -46,6 +61,8 @@ ProviderContainer _tunnelUpContainer({
 
 void main() {
   late ProviderContainer container;
+
+  setUpAll(() => registerFallbackValue(Duration.zero));
 
   setUp(() {
     container = ProviderContainer();
@@ -64,9 +81,20 @@ void main() {
       calls++;
       return calls == 1 ? throw StateError('stopped') : rules;
     });
+    // The Core re-listing is what this tests, not the 9090 wait.
+    final client = _MockExternalControllerClient();
+    when(() => client.fetchSettled<RuleTable>(any(), any())).thenAnswer((
+      invocation,
+    ) async {
+      final attempt =
+          invocation.positionalArguments[1] as Future<RuleTable?> Function();
+      return attempt();
+    });
+    when(() => client.fetchRules()).thenAnswer((_) async => null);
     final container = ProviderContainer(
       overrides: [
-        coreHandlerProvider.overrideWithValue(CoreController.test(core)),
+        coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+        externalControllerClientProvider.overrideWithValue(client),
       ],
     );
     addTearDown(container.dispose);

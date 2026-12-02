@@ -46,7 +46,9 @@ Future<bool> _pushToExternalController(Future<bool> Function() attempt) async {
   }
 }
 
-// mihomo's PATCH /configs schema decodes only these fields.
+// The fields mihomo's PATCH /configs schema decodes, including the tun
+// block: its coreJson carries enable, device, stack and auto-route, which
+// is every tun field the schema takes that this config owns.
 Map<String, Object?> _patchConfigsBody(UpdateParams params) {
   final json = params.toJson();
   final body = <String, Object?>{
@@ -55,6 +57,7 @@ Map<String, Object?> _patchConfigsBody(UpdateParams params) {
     'mixed-port': json['mixed-port'],
     'allow-lan': json['allow-lan'],
     'find-process-mode': json['find-process-mode'],
+    'tun': json['tun'],
   };
   if (params.ipv6 != null) {
     body['ipv6'] = params.ipv6;
@@ -92,7 +95,9 @@ class SetupAction extends _$SetupAction {
   _SetupInputs? _appliedInputs;
   var _lastPushDuration = Duration.zero;
   var _pendingForceApply = false;
-  Map<String, Object?>? _lastPatchedConfigBody;
+  // The last PATCH body, encoded: mapEquals is shallow and the tun block
+  // is a nested map, so a fresh equal body would otherwise patch again.
+  String? _lastPatchedConfigBody;
 
   @override
   void build() {
@@ -536,20 +541,33 @@ class SetupAction extends _$SetupAction {
     PatchClashConfig effective,
   ) async {
     if (ref.read(runningVpnOptionsProvider)?.enable != true) {
+      commonPrint.log(
+        'updateConfig: 9090 PATCH skipped, the tunnel is not running',
+        logLevel: LogLevel.warning,
+      );
       return false;
     }
     if (effective.externalController.value.isEmpty) {
+      commonPrint.log(
+        'updateConfig: 9090 PATCH skipped, no external controller address',
+        logLevel: LogLevel.warning,
+      );
       return false;
     }
     final body = _patchConfigsBody(params);
-    if (mapEquals(body, _lastPatchedConfigBody)) {
+    final encodedBody = jsonEncode(body);
+    if (encodedBody == _lastPatchedConfigBody) {
+      commonPrint.log(
+        'updateConfig: 9090 PATCH skipped, the body is unchanged',
+        logLevel: LogLevel.debug,
+      );
       return false;
     }
-    final patched = await ref
-        .read(externalControllerClientProvider)
-        .patchConfigs(body);
+    final patched = await _pushToExternalController(
+      () => ref.read(externalControllerClientProvider).patchConfigs(body),
+    );
     if (patched) {
-      _lastPatchedConfigBody = body;
+      _lastPatchedConfigBody = encodedBody;
       commonPrint.log(
         'updateConfig: pushed UpdateParams to the extension via 9090',
       );
@@ -592,7 +610,7 @@ class SetupAction extends _$SetupAction {
           if (patched) {
             commonPrint.log(
               'updateConfig: extension received the UpdateParams fields via '
-              '9090; XPC-only fields (tun, external-controller, secret, '
+              '9090; XPC-only fields (external-controller, secret, '
               'unified-delay, authentication, geo-*, options) were not '
               'delivered: ${error.message}',
               logLevel: LogLevel.warning,
@@ -604,6 +622,14 @@ class SetupAction extends _$SetupAction {
               logLevel: LogLevel.warning,
             );
           }
+        } else if (patched && isUnansweredCoreError(error)) {
+          // The PATCH already delivered every field it can, so a dead XPC
+          // channel is a warning, not a failure to surface.
+          commonPrint.log(
+            'updateConfig: extension received the config via 9090; XPC '
+            'did not answer (${error.code})',
+            logLevel: LogLevel.warning,
+          );
         } else if (error.code == 'core_error' &&
             error.message == 'config is not applied') {
           // A push that lands before the core applied any config is a
@@ -613,6 +639,16 @@ class SetupAction extends _$SetupAction {
           commonPrint.log(
             'updateConfig: core has no config applied yet; the setup push '
             'carries the mode',
+            logLevel: LogLevel.warning,
+          );
+        } else {
+          rethrow;
+        }
+      } on TimeoutException catch (error) {
+        if (patched) {
+          commonPrint.log(
+            'updateConfig: extension received the config via 9090; XPC '
+            'timed out: $error',
             logLevel: LogLevel.warning,
           );
         } else {

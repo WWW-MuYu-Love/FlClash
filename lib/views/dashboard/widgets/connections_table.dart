@@ -9,6 +9,7 @@ import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/route_state.dart';
 import 'package:fl_clash/views/connection/requests.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
@@ -121,7 +122,7 @@ mixin ConnectionsPolling<T extends ConsumerStatefulWidget>
       if (pollsConnections) {
         final lineage = ref.read(requestsProvider).lineage;
         final requestedAt = DateTime.now();
-        final snapshot = await _core.getConnectionsWith(_asListed);
+        final snapshot = await _readConnectionsList();
         if (!isCurrent()) return;
         final requests = ref.read(requestsProvider.notifier);
         if (!requests.sync(
@@ -159,13 +160,29 @@ mixin ConnectionsPolling<T extends ConsumerStatefulWidget>
     }
   }
 
+  // 9090 answers the connections first; XPC reaches the extension core
+  // when it is gone.
+  Future<List<TrackerInfo>> _readConnectionsList() async {
+    final snapshot = await _readExternalConnections();
+    if (snapshot != null) {
+      return snapshot.connections;
+    }
+    return _core.getConnectionsWith(_asListed);
+  }
+
   Future<ExternalControllerSnapshot?> _readExternalConnections() async {
     if (!externalControllerUp(
       tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
     )) {
       return null;
     }
-    return ref.read(externalControllerClientProvider).fetchConnections();
+    final snapshot = await ref
+        .read(externalControllerClientProvider)
+        .fetchConnections();
+    if (snapshot != null) {
+      ref.read(routeTrackerProvider.notifier).markControllerLive();
+    }
+    return snapshot;
   }
 
   Future<int> _readConnectionCount() async {

@@ -192,7 +192,11 @@ Future<RuleTable> activeRules(Ref ref) async {
   if (externalControllerUp(
     tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
   )) {
-    final rules = await ref.read(externalControllerClientProvider).fetchRules();
+    final client = ref.read(externalControllerClientProvider);
+    final rules = await client.fetchSettled(
+      const Duration(seconds: 30),
+      client.fetchRules,
+    );
     if (rules != null) {
       ref.read(routeTrackerProvider.notifier).markControllerLive();
       return rules;
@@ -236,9 +240,11 @@ class Providers extends _$Providers with AutoDisposeNotifierMixin {
     if (externalControllerUp(
       tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
     )) {
-      final providers = await ref
-          .read(externalControllerClientProvider)
-          .fetchProviders();
+      final client = ref.read(externalControllerClientProvider);
+      final providers = await client.fetchSettled(
+        const Duration(seconds: 30),
+        client.fetchProviders,
+      );
       if (providers != null) {
         ref.read(routeTrackerProvider.notifier).markControllerLive();
         value = providers;

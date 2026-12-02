@@ -31,14 +31,19 @@ class OutboundIpProbe extends _$OutboundIpProbe
         externalControllerUp(
           tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
         )
-        ? await ref.read(externalControllerClientProvider).fetchOutboundIp(
-            OutboundIpParams(
-              proxyName: proxyName,
-              urls: ipInfoSources.keys.toList(),
-              timeout: outboundIpTimeoutDuration.inMilliseconds,
-            ),
-          )
+        ? await ref
+              .read(externalControllerClientProvider)
+              .fetchOutboundIp(
+                OutboundIpParams(
+                  proxyName: proxyName,
+                  urls: ipInfoSources.keys.toList(),
+                  timeout: outboundIpTimeoutDuration.inMilliseconds,
+                ),
+              )
         : null;
+    if (via9090 != null) {
+      ref.read(routeTrackerProvider.notifier).markControllerLive();
+    }
     final result =
         via9090 ??
         await lookupOutboundIp(ref.read(coreHandlerProvider), proxyName);

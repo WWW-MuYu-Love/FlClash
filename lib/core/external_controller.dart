@@ -204,7 +204,13 @@ class ExternalControllerClient {
 
   DateTime? get controllerReachableSince => _reachableSince;
 
-  bool _skipWhileRefused() => refusedBackoffActive;
+  bool _skipWhileRefused() {
+    if (!refusedBackoffActive) {
+      return false;
+    }
+    _reportFailure('controller-backoff', 'backed off after refused connection');
+    return true;
+  }
 
   void _noteRefused(Object error) {
     if (!_isConnectionRefused(error)) {
@@ -221,6 +227,7 @@ class ExternalControllerClient {
     _reachableSince ??= _clock();
     _refusedStreak = 0;
     _refusedUntil = null;
+    _reportSuccess('controller-backoff');
   }
 
   static bool _isConnectionRefused(Object error) {
@@ -418,6 +425,21 @@ class ExternalControllerClient {
       }
       final response = await request.close().timeout(httpTimeout);
       _noteStatus(response);
+      if (response.statusCode == HttpStatus.serviceUnavailable ||
+          response.statusCode == HttpStatus.gatewayTimeout) {
+        final body = await response
+            .transform(utf8.decoder)
+            .join()
+            .timeout(_fetchTimeout);
+        final json = jsonDecode(body);
+        final delay = json is Map<String, Object?> ? json['delay'] : null;
+        if (delay is num) {
+          _reportSuccess('delay');
+          return delay.toInt();
+        }
+        _reportFailure('delay', 'HTTP ${response.statusCode}');
+        return delayTimedOutValue;
+      }
       if (response.statusCode != HttpStatus.ok) {
         await response.drain<void>();
         _reportFailure('delay', 'HTTP ${response.statusCode}');
@@ -606,22 +628,27 @@ class ExternalControllerClient {
   }
 
   // GET /providers/proxies and /providers/rules list the core's providers
-  // behind 9090, merged with the first entry winning a shared name.
+  // behind 9090, merged with the first entry winning a shared name. Each
+  // leg is tried even when the other fails, so one bad endpoint cannot
+  // hide the providers the other one answers.
   Future<List<ExternalProvider>?> fetchProviders() async {
     if (_skipWhileRefused()) {
       return null;
     }
-    final proxyEntries = await _fetchProviderEntries(['providers', 'proxies']);
-    if (proxyEntries == null) {
-      return null;
-    }
-    final ruleEntries = await _fetchProviderEntries(['providers', 'rules']);
-    if (ruleEntries == null) {
+    final proxyEntries = await _fetchProviderEntries([
+      'providers',
+      'proxies',
+    ], 'providers-proxies');
+    final ruleEntries = await _fetchProviderEntries([
+      'providers',
+      'rules',
+    ], 'providers-rules');
+    if (proxyEntries == null && ruleEntries == null) {
       return null;
     }
     final providers = <ExternalProvider>[];
     final seen = <String>{};
-    for (final entry in [...proxyEntries, ...ruleEntries]) {
+    for (final entry in [...?proxyEntries, ...?ruleEntries]) {
       final provider = _externalProviderFromRest(entry);
       if (provider == null || !seen.add(provider.name)) {
         continue;
@@ -642,7 +669,10 @@ class ExternalControllerClient {
     return providers.where((provider) => provider.name == name).firstOrNull;
   }
 
-  Future<List<Object?>?> _fetchProviderEntries(List<String> segments) async {
+  Future<List<Object?>?> _fetchProviderEntries(
+    List<String> segments,
+    String key,
+  ) async {
     if (_skipWhileRefused()) {
       return null;
     }
@@ -661,7 +691,7 @@ class ExternalControllerClient {
       _noteStatus(response);
       if (response.statusCode != HttpStatus.ok) {
         await response.drain<void>();
-        _reportFailure('providers', 'HTTP ${response.statusCode}');
+        _reportFailure(key, 'HTTP ${response.statusCode}');
         return null;
       }
       final body = await response
@@ -670,13 +700,13 @@ class ExternalControllerClient {
           .timeout(_fetchTimeout);
       final json = jsonDecode(body);
       if (json is! Map<String, Object?> || json['providers'] is! Map) {
-        _reportFailure('providers', 'bad response');
+        _reportFailure(key, 'bad response');
         return null;
       }
-      _reportSuccess('providers');
+      _reportSuccess(key);
       return (json['providers'] as Map).values.toList();
     } catch (error) {
-      _reportFailure('providers', compactError(error));
+      _reportFailure(key, compactError(error));
       _noteRefused(error);
       unauthorized = false;
       return null;
@@ -745,6 +775,9 @@ class ExternalControllerClient {
 
   // PATCH /configs applies the given fields on the core behind 9090.
   Future<bool> patchConfigs(Map<String, Object?> body) async {
+    if (_skipWhileRefused()) {
+      return false;
+    }
     try {
       final request = await _http
           .patchUrl(baseUri.replace(path: '/configs'))
@@ -775,6 +808,9 @@ class ExternalControllerClient {
   }
 
   Future<bool> selectProxy(String groupName, String proxyName) async {
+    if (_skipWhileRefused()) {
+      return false;
+    }
     try {
       final request = await _http
           .putUrl(
@@ -802,6 +838,172 @@ class ExternalControllerClient {
       return ok;
     } catch (error) {
       _reportFailure('select-proxy', compactError(error));
+      _noteRefused(error);
+      unauthorized = false;
+      return false;
+    }
+  }
+
+  // PUT /providers/proxies/{name} or /providers/rules/{name} refreshes
+  // one provider on the core behind 9090, the same Update the XPC call
+  // runs. A false return means the request itself failed, or the core
+  // answered that the update failed; the provider keeps its old content.
+  Future<bool> updateProvider(String name, {required bool isRule}) async {
+    if (_skipWhileRefused()) {
+      return false;
+    }
+    try {
+      final request = await _http
+          .putUrl(
+            baseUri.replace(
+              pathSegments: [
+                ...baseUri.pathSegments,
+                'providers',
+                isRule ? 'rules' : 'proxies',
+                name,
+              ],
+            ),
+          )
+          .timeout(_fetchTimeout);
+      if (secret.isNotEmpty) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $secret');
+      }
+      final response = await request.close().timeout(_fetchTimeout);
+      _noteStatus(response);
+      await response.drain<void>();
+      final ok =
+          response.statusCode == HttpStatus.noContent ||
+          response.statusCode == HttpStatus.ok;
+      if (ok) {
+        _reportSuccess('update-provider');
+      } else {
+        _reportFailure('update-provider', 'HTTP ${response.statusCode}');
+      }
+      return ok;
+    } catch (error) {
+      _reportFailure('update-provider', compactError(error));
+      _noteRefused(error);
+      unauthorized = false;
+      return false;
+    }
+  }
+
+  // POST /configs/geo refreshes every geo database on the core behind
+  // 9090. There is no per-type REST call: the endpoint updates MMDB, ASN,
+  // GEOIP and GEOSITE together, which is the same end state the per-type
+  // XPC call reaches one resource at a time.
+  Future<bool> updateGeoDatabases() async {
+    if (_skipWhileRefused()) {
+      return false;
+    }
+    try {
+      final request = await _http
+          .postUrl(
+            baseUri.replace(
+              pathSegments: [...baseUri.pathSegments, 'configs', 'geo'],
+            ),
+          )
+          .timeout(_fetchTimeout);
+      if (secret.isNotEmpty) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $secret');
+      }
+      final response = await request.close().timeout(_fetchTimeout);
+      _noteStatus(response);
+      await response.drain<void>();
+      final ok =
+          response.statusCode == HttpStatus.noContent ||
+          response.statusCode == HttpStatus.ok;
+      if (ok) {
+        _reportSuccess('update-geo');
+      } else {
+        _reportFailure('update-geo', 'HTTP ${response.statusCode}');
+      }
+      return ok;
+    } catch (error) {
+      _reportFailure('update-geo', compactError(error));
+      _noteRefused(error);
+      unauthorized = false;
+      return false;
+    }
+  }
+
+  // POST /route/watch is the route watch over 9090: it refreshes the
+  // counters, arms the core's one-second poll while watched, and answers
+  // the snapshot. Null means the controller did not answer.
+  Future<RouteSnapshot?> fetchRouteWatch(bool watch) async {
+    if (_skipWhileRefused()) {
+      return null;
+    }
+    try {
+      final request = await _http
+          .postUrl(
+            baseUri.replace(
+              pathSegments: [...baseUri.pathSegments, 'route', 'watch'],
+            ),
+          )
+          .timeout(_fetchTimeout);
+      if (secret.isNotEmpty) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $secret');
+      }
+      request.headers.contentType = ContentType.json;
+      request.write(jsonEncode({'watch': watch}));
+      final response = await request.close().timeout(_fetchTimeout);
+      _noteStatus(response);
+      if (response.statusCode != HttpStatus.ok) {
+        await response.drain<void>();
+        _reportFailure('route-watch', 'HTTP ${response.statusCode}');
+        return null;
+      }
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_fetchTimeout);
+      final json = jsonDecode(body);
+      if (json is! Map<String, Object?>) {
+        _reportFailure('route-watch', 'bad response');
+        return null;
+      }
+      _reportSuccess('route-watch');
+      return RouteSnapshot.fromJson(json);
+    } catch (error) {
+      _reportFailure('route-watch', compactError(error));
+      _noteRefused(error);
+      unauthorized = false;
+      return null;
+    }
+  }
+
+  // POST /reset/resolver drops the pooled connections a network change
+  // leaves hanging. It is not the DELETE /connections close-all.
+  Future<bool> fetchResetResolver() async {
+    if (_skipWhileRefused()) {
+      return false;
+    }
+    try {
+      final request = await _http
+          .postUrl(
+            baseUri.replace(
+              pathSegments: [...baseUri.pathSegments, 'reset', 'resolver'],
+            ),
+          )
+          .timeout(_fetchTimeout);
+      if (secret.isNotEmpty) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $secret');
+      }
+      final response = await request.close().timeout(_fetchTimeout);
+      _noteStatus(response);
+      await response.drain<void>();
+      final ok =
+          response.statusCode == HttpStatus.noContent ||
+          response.statusCode == HttpStatus.ok;
+      if (ok) {
+        _reportSuccess('reset-resolver');
+      } else {
+        _reportFailure('reset-resolver', 'HTTP ${response.statusCode}');
+      }
+      return ok;
+    } catch (error) {
+      _reportFailure('reset-resolver', compactError(error));
       _noteRefused(error);
       unauthorized = false;
       return false;
@@ -957,6 +1159,9 @@ class ExternalControllerClient {
   // The core answers 204; a false return means the request itself failed
   // (the tunnel is down or 9090 is unreachable).
   Future<bool> clearDnsCache() async {
+    if (_skipWhileRefused()) {
+      return false;
+    }
     try {
       final request = await _http
           .postUrl(
@@ -1042,6 +1247,9 @@ class ExternalControllerClient {
 
   // GET /mitm/exchanges returns the recorded exchanges for one host.
   Future<MitmExchangeList?> fetchMitmExchangesByHost(String host) async {
+    if (_skipWhileRefused()) {
+      return null;
+    }
     try {
       final request = await _http
           .getUrl(
@@ -1085,6 +1293,9 @@ class ExternalControllerClient {
 
   // GET /mitm/exchange returns one recorded exchange, or null.
   Future<MitmExchange?> fetchMitmExchange(int id) async {
+    if (_skipWhileRefused()) {
+      return null;
+    }
     try {
       final request = await _http
           .getUrl(
@@ -1128,6 +1339,9 @@ class ExternalControllerClient {
 
   // GET /mitm/body returns one side of a recorded exchange, or null.
   Future<MitmBody?> fetchMitmBody(int id, {required bool response}) async {
+    if (_skipWhileRefused()) {
+      return null;
+    }
     try {
       final request = await _http
           .getUrl(
@@ -1178,6 +1392,9 @@ class ExternalControllerClient {
   Future<bool> closeConnection(String id) => _delete(['connections', id]);
 
   Future<bool> _delete(List<String> pathSegments) async {
+    if (_skipWhileRefused()) {
+      return false;
+    }
     try {
       final request = await _http
           .deleteUrl(

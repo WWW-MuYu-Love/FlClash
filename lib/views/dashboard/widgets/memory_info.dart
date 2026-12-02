@@ -8,6 +8,7 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/route_state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
@@ -109,10 +110,21 @@ Future<MemorySnapshot> _readSnapshot(WidgetRef ref) async {
 }
 
 /// The core reading; [isExtension] when it is the extension core's memory
-/// (the XPC reading on iOS, or the 9090 fallback).
+/// (the 9090 reading on iOS, or the XPC reading there).
 typedef CoreMemoryReading = ({CoreMemoryStats stats, bool isExtension});
 
 Future<CoreMemoryReading?> _readCoreMemory(WidgetRef ref) async {
+  // On iOS 9090 answers first: XPC is dead there. Elsewhere XPC stays
+  // first: its heap breakdown is what 9090 lacks.
+  if (system.isIOS && ref.read(runningVpnOptionsProvider)?.enable == true) {
+    final inuse = await ref
+        .read(externalControllerClientProvider)
+        .fetchMemory();
+    if (inuse != null) {
+      ref.read(routeTrackerProvider.notifier).markControllerLive();
+      return (stats: CoreMemoryStats(rss: inuse), isExtension: true);
+    }
+  }
   try {
     final stats = await ref.read(coreHandlerProvider).getMemoryStats();
     return (stats: stats, isExtension: system.isIOS);
@@ -127,6 +139,7 @@ Future<CoreMemoryReading?> _readCoreMemory(WidgetRef ref) async {
     if (inuse == null) {
       rethrow;
     }
+    ref.read(routeTrackerProvider.notifier).markControllerLive();
     return (stats: CoreMemoryStats(rss: inuse), isExtension: true);
   }
 }
@@ -138,7 +151,11 @@ Future<int?> _readExtensionMemory(WidgetRef ref) async {
   if (ref.read(runningVpnOptionsProvider)?.enable != true) {
     return null;
   }
-  return ref.read(externalControllerClientProvider).fetchMemory();
+  final inuse = await ref.read(externalControllerClientProvider).fetchMemory();
+  if (inuse != null) {
+    ref.read(routeTrackerProvider.notifier).markControllerLive();
+  }
+  return inuse;
 }
 
 class MemoryInfo extends ConsumerStatefulWidget {

@@ -52,7 +52,12 @@ class GeoResourceAction extends _$GeoResourceAction {
     _manualUpdates[geoResource] = announceSuccess;
     final operation = _startUpdating(geoResource);
     try {
-      await _core.updateGeoData(geoResource.name);
+      // 9090 first; a false answer falls back to XPC. The REST endpoint
+      // refreshes every geo database at once, which is the same end state
+      // the per-type call reaches one resource at a time.
+      if (!await _updateGeoViaExternalController()) {
+        await _core.updateGeoData(geoResource.name);
+      }
     } catch (_) {
       if (previous != null) {
         _manualUpdates[geoResource] = previous;
@@ -64,6 +69,16 @@ class GeoResourceAction extends _$GeoResourceAction {
       }
       rethrow;
     }
+  }
+
+  // 9090 first; a false answer falls back to XPC.
+  Future<bool> _updateGeoViaExternalController() async {
+    if (!externalControllerUp(
+      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+    )) {
+      return false;
+    }
+    return ref.read(externalControllerClientProvider).updateGeoDatabases();
   }
 
   void handleCoreUpdate(

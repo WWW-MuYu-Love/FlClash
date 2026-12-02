@@ -204,9 +204,13 @@ class ProxiesAction extends _$ProxiesAction {
       ],
       _ => null,
     };
-    final proxiesData = await ref
-        .read(externalControllerClientProvider)
-        .fetchProxiesData(orderedGroupNames: orderedGroupNames);
+    // The listener comes up seconds after the tunnel, so the first read
+    // waits for it instead of failing in the retry window.
+    final client = ref.read(externalControllerClientProvider);
+    final proxiesData = await client.fetchSettled(
+      const Duration(seconds: 30),
+      () => client.fetchProxiesData(orderedGroupNames: orderedGroupNames),
+    );
     if (proxiesData == null) {
       return null;
     }
@@ -293,7 +297,7 @@ class ProxiesAction extends _$ProxiesAction {
       if (ref.read(runningVpnOptionsProvider)?.enable == true) {
         if (ref.read(appSettingProvider).closeConnections) {
           await _closeConnectionsAfterSelection();
-        } else {
+        } else if (!await _resetResolverViaExternalController()) {
           await _core.resetConnections();
         }
       }
@@ -305,6 +309,15 @@ class ProxiesAction extends _$ProxiesAction {
     }
     // After the reset, which closes the probes out through the tunnel too.
     ref.read(routeTrackerProvider.notifier).markPicked();
+  }
+
+  Future<bool> _resetResolverViaExternalController() async {
+    if (!externalControllerUp(
+      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+    )) {
+      return false;
+    }
+    return ref.read(externalControllerClientProvider).fetchResetResolver();
   }
 
   // 9090 first.
@@ -353,13 +366,30 @@ class ProxiesAction extends _$ProxiesAction {
     )) {
       return null;
     }
-    final provider = await ref
-        .read(externalControllerClientProvider)
-        .fetchProvider(name);
+    final client = ref.read(externalControllerClientProvider);
+    final provider = await client.fetchSettled(
+      const Duration(seconds: 30),
+      () => client.fetchProvider(name),
+    );
     if (provider != null) {
       ref.read(routeTrackerProvider.notifier).markControllerLive();
     }
     return provider;
+  }
+
+  // REST runs the same provider Update as XPC, minus its in-flight claim
+  // and route refresh; the one-second route poll heals the route instead.
+  Future<bool> _updateProviderViaExternalController(
+    ExternalProvider provider,
+  ) async {
+    if (!externalControllerUp(
+      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+    )) {
+      return false;
+    }
+    return ref
+        .read(externalControllerClientProvider)
+        .updateProvider(provider.name, isRule: provider.type == 'Rule');
   }
 
   Future<void> updateProvider(
@@ -379,7 +409,9 @@ class ProxiesAction extends _$ProxiesAction {
       if (ruleSet != null && !await clashProvidersAction.syncRemote(ruleSet)) {
         return;
       }
-      await _core.updateExternalProvider(provider.name);
+      if (!await _updateProviderViaExternalController(provider)) {
+        await _core.updateExternalProvider(provider.name);
+      }
       final refreshed =
           await _providerFromExternalController(provider.name) ??
           await _core.getExternalProvider(provider.name);
@@ -608,6 +640,7 @@ class ProxiesAction extends _$ProxiesAction {
             timeout: job.timeout.inMilliseconds,
           );
       if (value != null) {
+        ref.read(routeTrackerProvider.notifier).markControllerLive();
         return Delay(name: target.proxyName, url: target.testUrl, value: value);
       }
       return _core.testDelay(params);

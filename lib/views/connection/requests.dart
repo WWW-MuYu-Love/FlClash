@@ -258,12 +258,14 @@ class _RequestsViewState extends ConsumerState<RequestsView>
   // 9090 answers the connections first; XPC reaches the extension core
   // when it is gone.
   Future<List<TrackerInfo>> _readCoreConnections() async {
-    final snapshot = externalControllerUp(
-      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
-    )
+    final snapshot =
+        externalControllerUp(
+          tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+        )
         ? await ref.read(externalControllerClientProvider).fetchConnections()
         : null;
     if (snapshot != null) {
+      ref.read(routeTrackerProvider.notifier).markControllerLive();
       return snapshot.connections;
     }
     return _core.getConnections();

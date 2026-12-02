@@ -300,14 +300,12 @@ mixin RoutedProbe<K, V>
   void _launch() {
     _scheduled = false;
     if (!ref.mounted || !_route.live || !ref.read(appVisibleProvider)) {
-      if (_due.values.any((due) => due.forced)) {
-        final reason = !ref.mounted
-            ? 'not mounted'
-            : !_route.live
-            ? 'route not live'
-            : 'app hidden';
-        commonPrint.log('probe skip: $reason', logLevel: LogLevel.warning);
-      }
+      final reason = !ref.mounted
+          ? 'not mounted'
+          : !_route.live
+          ? 'route not live'
+          : 'app hidden';
+      commonPrint.log('probe skip: $reason', logLevel: LogLevel.warning);
       return;
     }
     final route = _route;
@@ -396,6 +394,9 @@ mixin RoutedProbe<K, V>
       return;
     }
     _inFlight.remove(target);
+    if (!answers.containsKey(target)) {
+      commonPrint.log('probe no answer: $target', logLevel: LogLevel.warning);
+    }
     final current = _route;
     final entries = Map<K, ProbeEntry<V>>.of(state.entries);
     final answer = answers[target] ?? const ProbeAnswer();

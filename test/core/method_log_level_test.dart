@@ -68,7 +68,11 @@ void main() {
 
   group('isUnansweredCoreError', () {
     test('is true for a call the transport dropped before an answer', () {
-      for (final code in ['transport_disconnected', 'transport_error']) {
+      for (final code in [
+        'transport_disconnected',
+        'transport_error',
+        'empty_response',
+      ]) {
         expect(
           isUnansweredCoreError(CoreMethodException(code: code, message: '')),
           isTrue,

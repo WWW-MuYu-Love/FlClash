@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fl_clash/common/task.dart';
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/external_controller.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -149,6 +149,22 @@ Future<HttpServer> _serveRest({bool globalIsGroup = true}) {
         await _serveJson(request, _proxyProvidersPayload);
       case '/providers/rules':
         await _serveJson(request, _ruleProvidersPayload);
+      case '/route/watch':
+        await _serveJson(request, {
+          'core-epoch': 3,
+          'route-version': 5,
+          'running': true,
+        });
+      case '/reset/resolver':
+        request.response.statusCode = HttpStatus.noContent;
+        await request.response.close();
+      case '/providers/proxies/airport':
+      case '/providers/rules/ads':
+        request.response.statusCode = HttpStatus.noContent;
+        await request.response.close();
+      case '/configs/geo':
+        request.response.statusCode = HttpStatus.noContent;
+        await request.response.close();
       default:
         request.response.statusCode = HttpStatus.notFound;
         await request.response.close();
@@ -424,7 +440,7 @@ void main() {
       expect(ads.updateAt, DateTime.utc(2026, 12, 2, 11));
     });
 
-    test('returns null when one endpoint fails', () async {
+    test('returns the working leg when one endpoint fails', () async {
       await server.close(force: true);
       server = await _serve((request) async {
         if (request.uri.path == '/providers/rules') {
@@ -433,6 +449,23 @@ void main() {
           return;
         }
         await _serveJson(request, _proxyProvidersPayload);
+      });
+      client = _client(server);
+
+      final providers = await client.fetchProviders();
+
+      expect(providers, isNotNull);
+      expect(providers!.map((provider) => provider.name), [
+        'airport',
+        'shared',
+      ]);
+    });
+
+    test('returns null when both endpoints fail', () async {
+      await server.close(force: true);
+      server = await _serve((request) async {
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
       });
       client = _client(server);
 
@@ -498,6 +531,209 @@ void main() {
       addTearDown(dead.close);
 
       expect(await dead.fetchProvider('airport'), isNull);
+    });
+  });
+
+  group('ExternalControllerClient.fetchRouteWatch', () {
+    late HttpServer server;
+    late ExternalControllerClient client;
+
+    setUp(() async {
+      server = await _serveRest();
+      client = _client(server);
+    });
+
+    tearDown(() async {
+      client.close();
+      await server.close(force: true);
+    });
+
+    test('reads the snapshot the core answers', () async {
+      final snapshot = await client.fetchRouteWatch(true);
+
+      expect(snapshot, isNotNull);
+      expect(snapshot!.coreEpoch, 3);
+      expect(snapshot.routeVersion, 5);
+      expect(snapshot.running, isTrue);
+    });
+
+    test('returns null when the controller answers 404', () async {
+      await server.close(force: true);
+      server = await _serve((request) async {
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+      });
+      client = _client(server);
+
+      expect(await client.fetchRouteWatch(true), isNull);
+    });
+
+    test('returns null when nothing listens', () async {
+      final port = server.port;
+      await server.close(force: true);
+      final dead = ExternalControllerClient(
+        baseUri: Uri.parse('http://127.0.0.1:$port'),
+      );
+      addTearDown(dead.close);
+
+      expect(await dead.fetchRouteWatch(true), isNull);
+    });
+  });
+
+  group('ExternalControllerClient.fetchResetResolver', () {
+    late HttpServer server;
+    late ExternalControllerClient client;
+
+    setUp(() async {
+      server = await _serveRest();
+      client = _client(server);
+    });
+
+    tearDown(() async {
+      client.close();
+      await server.close(force: true);
+    });
+
+    test('answers true on 204', () async {
+      expect(await client.fetchResetResolver(), isTrue);
+    });
+
+    test('answers false when the controller answers 500', () async {
+      await server.close(force: true);
+      server = await _serve((request) async {
+        request.response.statusCode = HttpStatus.internalServerError;
+        await request.response.close();
+      });
+      client = _client(server);
+
+      expect(await client.fetchResetResolver(), isFalse);
+    });
+  });
+
+  group('ExternalControllerClient.updateProvider', () {
+    late HttpServer server;
+    late ExternalControllerClient client;
+
+    setUp(() async {
+      server = await _serveRest();
+      client = _client(server);
+    });
+
+    tearDown(() async {
+      client.close();
+      await server.close(force: true);
+    });
+
+    test('updates a proxy provider', () async {
+      expect(await client.updateProvider('airport', isRule: false), isTrue);
+    });
+
+    test('updates a rule provider', () async {
+      expect(await client.updateProvider('ads', isRule: true), isTrue);
+    });
+
+    test('answers false for an unknown provider', () async {
+      expect(
+        await client.updateProvider('no-such-provider', isRule: false),
+        isFalse,
+      );
+    });
+  });
+
+  group('ExternalControllerClient.updateGeoDatabases', () {
+    late HttpServer server;
+    late ExternalControllerClient client;
+
+    setUp(() async {
+      server = await _serveRest();
+      client = _client(server);
+    });
+
+    tearDown(() async {
+      client.close();
+      await server.close(force: true);
+    });
+
+    test('answers true on 204', () async {
+      expect(await client.updateGeoDatabases(), isTrue);
+    });
+
+    test('answers false when the controller answers 500', () async {
+      await server.close(force: true);
+      server = await _serve((request) async {
+        request.response.statusCode = HttpStatus.internalServerError;
+        await request.response.close();
+      });
+      client = _client(server);
+
+      expect(await client.updateGeoDatabases(), isFalse);
+    });
+  });
+
+  group('ExternalControllerClient.fetchDelay failure verdicts', () {
+    test('a 503 without a delay reads as timed out', () async {
+      final server = await _serve((request) async {
+        request.response.statusCode = HttpStatus.serviceUnavailable;
+        await _serveJson(request, {
+          'message': 'An error occurred in the delay test',
+        });
+      });
+      final client = _client(server);
+      addTearDown(() async {
+        client.close();
+        await server.close(force: true);
+      });
+
+      expect(
+        await client.fetchDelay(
+          proxyName: 'node-a',
+          testUrl: 'http://example.com',
+          timeout: 1000,
+        ),
+        delayTimedOutValue,
+      );
+    });
+
+    test('a 503 carrying a delay returns that delay', () async {
+      final server = await _serve((request) async {
+        request.response.statusCode = HttpStatus.serviceUnavailable;
+        await _serveJson(request, {'delay': 42});
+      });
+      final client = _client(server);
+      addTearDown(() async {
+        client.close();
+        await server.close(force: true);
+      });
+
+      expect(
+        await client.fetchDelay(
+          proxyName: 'node-a',
+          testUrl: 'http://example.com',
+          timeout: 1000,
+        ),
+        42,
+      );
+    });
+
+    test('a 504 reads as timed out', () async {
+      final server = await _serve((request) async {
+        request.response.statusCode = HttpStatus.gatewayTimeout;
+        await _serveJson(request, {'message': 'request timeout'});
+      });
+      final client = _client(server);
+      addTearDown(() async {
+        client.close();
+        await server.close(force: true);
+      });
+
+      expect(
+        await client.fetchDelay(
+          proxyName: 'node-a',
+          testUrl: 'http://example.com',
+          timeout: 1000,
+        ),
+        delayTimedOutValue,
+      );
     });
   });
 }

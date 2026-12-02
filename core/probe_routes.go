@@ -17,6 +17,8 @@ func init() {
 		r.Post("/probe/services", handleServiceCheckRoute)
 		r.Post("/route/check", handleCheckRoutesRoute)
 		r.Post("/probe/outbound-ip", handleOutboundIpRoute)
+		r.Post("/route/watch", handleWatchRouteRoute)
+		r.Post("/reset/resolver", handleResetResolverRoute)
 	})
 }
 
@@ -48,4 +50,26 @@ func handleOutboundIpRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	render.JSON(w, r, handleOutboundIp(&params))
+}
+
+// The route watch is the same call the host used to make over XPC: it
+// refreshes the counters, arms the one-second poll while watched, and
+// answers the snapshot. The sequence is minted here so a later watch
+// cannot be overtaken by an older one, as dispatchMethodCall does for XPC.
+func handleWatchRouteRoute(w http.ResponseWriter, r *http.Request) {
+	var params WatchParams
+	if err := render.DecodeJSON(r.Body, &params); err != nil {
+		render.Status(r, http.StatusBadRequest)
+		render.JSON(w, r, route.ErrBadRequest)
+		return
+	}
+	render.JSON(w, r, handleWatchRoute(params.Watch, methodCallSeq.Add(1)))
+}
+
+// Resetting the resolver drops the pooled connections a network change
+// leaves hanging; it is not the connection close-all DELETE /connections
+// answers, which only closes tracked connections.
+func handleResetResolverRoute(w http.ResponseWriter, r *http.Request) {
+	handleResetConnections()
+	render.NoContent(w, r)
 }

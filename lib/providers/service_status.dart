@@ -36,14 +36,19 @@ class ServiceStatus extends _$ServiceStatus
         externalControllerUp(
           tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
         )
-        ? await ref.read(externalControllerClientProvider).fetchServiceCheck(
-            ServiceCheckParams(
-              proxyName: route.proxied ? '' : directOutbound,
-              names: [target.id],
-              timeout: probeTimeoutDuration.inMilliseconds,
-            ),
-          )
+        ? await ref
+              .read(externalControllerClientProvider)
+              .fetchServiceCheck(
+                ServiceCheckParams(
+                  proxyName: route.proxied ? '' : directOutbound,
+                  names: [target.id],
+                  timeout: probeTimeoutDuration.inMilliseconds,
+                ),
+              )
         : null;
+    if (via9090 != null) {
+      ref.read(routeTrackerProvider.notifier).markControllerLive();
+    }
     final checks = via9090 != null
         ? serviceChecksOf(via9090)
         : await checkServices(

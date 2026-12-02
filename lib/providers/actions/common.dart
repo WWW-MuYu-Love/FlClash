@@ -96,6 +96,7 @@ class CommonAction extends _$CommonAction {
     if (snapshot == null) {
       return null;
     }
+    ref.read(routeTrackerProvider.notifier).markControllerLive();
     final onlyStatisticsProxy = ref.read(
       appSettingProvider.select((state) => state.onlyStatisticsProxy),
     );

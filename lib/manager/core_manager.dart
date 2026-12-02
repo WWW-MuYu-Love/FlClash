@@ -124,6 +124,12 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     super.onDelay(delay);
     final proxiesAction = ref.read(proxiesActionProvider.notifier);
     proxiesAction.setDelay(delay);
+    // No groups yet means the first read is still owed: run it now
+    // instead of waiting out the refresh debounce.
+    if (ref.read(groupsProvider).isEmpty) {
+      unawaited(proxiesAction.updateGroups());
+      return;
+    }
     debouncer.call(FunctionTag.updateDelay, () async {
       proxiesAction.updateGroupsDebounce();
     }, duration: const Duration(milliseconds: 5000));
@@ -189,9 +195,11 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     )) {
       return null;
     }
-    final provider = await ref
-        .read(externalControllerClientProvider)
-        .fetchProvider(name);
+    final client = ref.read(externalControllerClientProvider);
+    final provider = await client.fetchSettled(
+      const Duration(seconds: 30),
+      () => client.fetchProvider(name),
+    );
     if (provider != null) {
       ref.read(routeTrackerProvider.notifier).markControllerLive();
     }
@@ -207,6 +215,13 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       return;
     }
     ref.read(providersProvider.notifier).setProvider(provider);
+    // No groups yet means the first read is still owed: run it now
+    // instead of waiting out the refresh debounce.
+    if (ref.read(groupsProvider).isEmpty) {
+      unawaited(ref.read(proxiesActionProvider.notifier).updateGroups());
+      super.onLoaded(providerName);
+      return;
+    }
     debouncer.call(FunctionTag.loadedProvider, () async {
       if (!mounted) {
         return;

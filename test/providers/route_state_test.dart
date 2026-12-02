@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/core/controller.dart';
+import 'package:fl_clash/core/external_controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -15,6 +16,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockCore extends Mock implements CoreHandlerInterface {}
+
+class _MockExternalControllerClient extends Mock
+    implements ExternalControllerClient {}
 
 class _RunStateReader extends ConsumerStatefulWidget {
   const _RunStateReader();
@@ -232,6 +236,59 @@ void main() {
         await pumpEventQueue();
 
         verify(() => core.watchRoute(false)).called(1);
+      },
+    );
+
+    test(
+      'reads the watch over 9090 and never calls XPC while it answers',
+      () async {
+        const snapshot = RouteSnapshot(
+          coreEpoch: 7,
+          routeVersion: 2,
+          running: true,
+        );
+        final client = _MockExternalControllerClient();
+        when(
+          () => client.fetchRouteWatch(any()),
+        ).thenAnswer((_) async => snapshot);
+        when(() => core.watchRoute(any())).thenThrow(
+          const CoreMethodException(
+            code: 'empty_response',
+            message: 'empty network extension response',
+          ),
+        );
+        final container = ProviderContainer(
+          overrides: [
+            safeModeProvider.overrideWithValue(false),
+            initProvider.overrideWithBuild((_, _) => true),
+            coreStatusProvider.overrideWithBuild(
+              (_, _) => CoreStatus.connected,
+            ),
+            runTimeProvider.overrideWithBuild((_, _) => 1),
+            suspendProvider.overrideWithValue(false),
+            coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+            externalControllerClientProvider.overrideWithValue(client),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.listen(routeTrackerProvider, (_, _) {});
+
+        final tracker = trackerOf(container)..attach();
+        await pumpEventQueue();
+
+        verify(() => client.fetchRouteWatch(true)).called(1);
+        verifyNever(() => core.watchRoute(any()));
+        final state = stateOf(container);
+        expect(state.synced, isTrue);
+        expect(state.live, isTrue);
+        expect(state.coreEpoch, 7);
+        expect(state.routeVersion, 2);
+
+        tracker.detach();
+        await pumpEventQueue();
+
+        verify(() => client.fetchRouteWatch(false)).called(1);
+        verifyNever(() => core.watchRoute(any()));
       },
     );
 
