@@ -272,6 +272,14 @@ final class TunnelCoordinator {
         continue
       }
 
+      if let fresh = await managerStore.freshTunnelStatus(),
+        fresh.tunnelState == .running
+      {
+        recordObservedTunnelStatus(fresh, notifyExternal: false)
+        finishTunnelRequest(request, actualState: .running)
+        return
+      }
+
       manager.isEnabled = true
       managerStore.applyNetworkExtensionOptions(to: manager, enableOnDemand: true)
       log("start save preferences")
@@ -630,7 +638,13 @@ final class TunnelCoordinator {
     let generation = requestGeneration
     do {
       let manager = try await managerStore.loadManager(createIfNeeded: false)
-      let status = manager?.connection.status ?? .invalid
+      var status = manager?.connection.status ?? .invalid
+      if status.tunnelState != .running,
+        let fresh = await managerStore.freshTunnelStatus(),
+        fresh.tunnelState == .running
+      {
+        status = fresh
+      }
       recordObservedTunnelStatus(
         status,
         notifyExternal: false

@@ -10,6 +10,7 @@ import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/plugins/app_icon.dart';
 import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/route_state.dart';
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -181,12 +182,22 @@ Duration? _noRetry(int retryCount, Object error) => null;
 /// listed again once a config is applied, the Core connects, or the route
 /// goes live; never retried before that.
 @Riverpod(keepAlive: true, retry: _noRetry)
-Future<RuleTable> activeRules(Ref ref) {
+Future<RuleTable> activeRules(Ref ref) async {
   ref.listen(coreStatusProvider, (previous, next) {
     if (next == CoreStatus.connected && previous != CoreStatus.connected) {
       ref.invalidateSelf();
     }
   });
+  // 9090 first; XPC reaches the extension core when 9090 is gone.
+  if (externalControllerUp(
+    tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+  )) {
+    final rules = await ref.read(externalControllerClientProvider).fetchRules();
+    if (rules != null) {
+      ref.read(routeTrackerProvider.notifier).markControllerLive();
+      return rules;
+    }
+  }
   return ref.read(coreHandlerProvider).getRules();
 }
 
@@ -222,6 +233,18 @@ class Providers extends _$Providers with AutoDisposeNotifierMixin {
   }
 
   Future<void> syncProviders() async {
+    if (externalControllerUp(
+      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+    )) {
+      final providers = await ref
+          .read(externalControllerClientProvider)
+          .fetchProviders();
+      if (providers != null) {
+        ref.read(routeTrackerProvider.notifier).markControllerLive();
+        value = providers;
+        return;
+      }
+    }
     value = await ref.read(coreHandlerProvider).getExternalProviders();
   }
 }

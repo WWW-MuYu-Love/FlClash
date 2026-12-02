@@ -129,7 +129,7 @@ class ProxiesAction extends _$ProxiesAction {
 
   Future<void> updateGroups() async {
     try {
-      ref.read(groupsProvider.notifier).value = await retry(
+      final (:groups, :settled) = await retry(
         task: () async {
           final sortType = ref.read(
             proxiesStyleSettingProvider.select((state) => state.sortType),
@@ -141,23 +141,39 @@ class ProxiesAction extends _$ProxiesAction {
           final selectedMap = ref.read(
             currentProfileProvider.select((state) => state?.selectedMap ?? {}),
           );
+          final controllerGroups = await _groupsFromExternalController(
+            sortType: sortType,
+            delayMap: delayMap,
+            selectedMap: selectedMap,
+            defaultTestUrl: testUrl,
+          );
+          if (controllerGroups != null) {
+            return (groups: controllerGroups, settled: true);
+          }
           try {
-            return await _core.getProxiesGroups(
-              selectedMap: selectedMap,
-              sortType: sortType,
-              delayMap: delayMap,
-              defaultTestUrl: testUrl,
+            return (
+              groups: await _core.getProxiesGroups(
+                selectedMap: selectedMap,
+                sortType: sortType,
+                delayMap: delayMap,
+                defaultTestUrl: testUrl,
+              ),
+              settled: false,
             );
           } catch (e) {
             commonPrint.log(
               'updateGroups error: $e',
               logLevel: coreFailureLogLevel(e),
             );
-            return [];
+            return (groups: const <Group>[], settled: false);
           }
         },
-        retryIf: (res) => res.isEmpty,
+        retryIf: (res) => res.groups.isEmpty && !res.settled,
       );
+      ref.read(groupsProvider.notifier).value = groups;
+      if (settled) {
+        ref.read(routeTrackerProvider.notifier).markControllerLive();
+      }
     } catch (e) {
       // The Core failure path already runs inside the retry task above; a
       // throw here only means ref.read hit a disposed container or the
@@ -167,6 +183,42 @@ class ProxiesAction extends _$ProxiesAction {
         logLevel: coreFailureLogLevel(e),
       );
     }
+  }
+
+  // 9090 first; null falls back to XPC, and the group order is the last
+  // one published.
+  Future<List<Group>?> _groupsFromExternalController({
+    required ProxiesSortType sortType,
+    required DelayMap delayMap,
+    required Map<String, String> selectedMap,
+    required String defaultTestUrl,
+  }) async {
+    if (!externalControllerUp(
+      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+    )) {
+      return null;
+    }
+    final orderedGroupNames = switch (ref.read(groupsProvider)) {
+      final groups when groups.isNotEmpty => [
+        for (final group in groups) group.name,
+      ],
+      _ => null,
+    };
+    final proxiesData = await ref
+        .read(externalControllerClientProvider)
+        .fetchProxiesData(orderedGroupNames: orderedGroupNames);
+    if (proxiesData == null) {
+      return null;
+    }
+    return toGroupsTask(
+      ComputeGroupsState(
+        proxiesData: proxiesData,
+        sortType: sortType,
+        delayMap: delayMap,
+        selectedMap: selectedMap,
+        defaultTestUrl: defaultTestUrl,
+      ),
+    );
   }
 
   void updateCurrentGroupName(String groupName) {
@@ -294,6 +346,22 @@ class ProxiesAction extends _$ProxiesAction {
     return applied;
   }
 
+  // 9090 first; null falls back to XPC.
+  Future<ExternalProvider?> _providerFromExternalController(String name) async {
+    if (!externalControllerUp(
+      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+    )) {
+      return null;
+    }
+    final provider = await ref
+        .read(externalControllerClientProvider)
+        .fetchProvider(name);
+    if (provider != null) {
+      ref.read(routeTrackerProvider.notifier).markControllerLive();
+    }
+    return provider;
+  }
+
   Future<void> updateProvider(
     ExternalProvider provider, {
     bool showLoading = false,
@@ -312,9 +380,10 @@ class ProxiesAction extends _$ProxiesAction {
         return;
       }
       await _core.updateExternalProvider(provider.name);
-      ref
-          .read(providersProvider.notifier)
-          .setProvider(await _core.getExternalProvider(provider.name));
+      final refreshed =
+          await _providerFromExternalController(provider.name) ??
+          await _core.getExternalProvider(provider.name);
+      ref.read(providersProvider.notifier).setProvider(refreshed);
     } finally {
       if (operation != null) {
         ref
@@ -339,9 +408,10 @@ class ProxiesAction extends _$ProxiesAction {
         providerName: provider.name,
         data: data,
       );
-      ref
-          .read(providersProvider.notifier)
-          .setProvider(await _core.getExternalProvider(provider.name));
+      final refreshed =
+          await _providerFromExternalController(provider.name) ??
+          await _core.getExternalProvider(provider.name);
+      ref.read(providersProvider.notifier).setProvider(refreshed);
     } finally {
       if (operation != null) {
         ref

@@ -270,6 +270,9 @@ final class CoreMessageRouter {
     guard networkExtensionActive,
       currentRoute == .networkExtension
     else {
+      // Faked as applied: the extension reads shared state at its next
+      // start, so a stale route silently drops this live update.
+      log("config \(method.rawValue) skipped: route is not live")
       return methodSuccessResponse(data: data)
     }
 

@@ -183,9 +183,26 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     super.onDns(dnsQuery);
   }
 
+  Future<ExternalProvider?> _providerFromExternalController(String name) async {
+    if (!externalControllerUp(
+      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+    )) {
+      return null;
+    }
+    final provider = await ref
+        .read(externalControllerClientProvider)
+        .fetchProvider(name);
+    if (provider != null) {
+      ref.read(routeTrackerProvider.notifier).markControllerLive();
+    }
+    return provider;
+  }
+
   @override
   Future<void> onLoaded(String providerName) async {
-    final provider = await _core.getExternalProvider(providerName);
+    final provider =
+        await _providerFromExternalController(providerName) ??
+        await _core.getExternalProvider(providerName);
     if (!mounted) {
       return;
     }

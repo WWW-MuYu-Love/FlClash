@@ -156,6 +156,23 @@ void main() {
       expect(stateOf(container).proxied, isFalse);
     });
 
+    test('markControllerLive sets the route live once', () {
+      final container = build();
+      final tracker = trackerOf(container);
+
+      tracker.markControllerLive();
+
+      final state = stateOf(container);
+      expect(state.live, isTrue);
+      expect(state.synced, isTrue);
+      expect(state.hostEpoch, 1);
+
+      tracker.markControllerLive();
+
+      expect(stateOf(container).hostEpoch, 1);
+      expect(stateOf(container), state);
+    });
+
     test('in safe mode proxied follows the run the app shows', () async {
       final container = build(running: false, safeMode: true);
       expect(stateOf(container).proxied, isFalse);

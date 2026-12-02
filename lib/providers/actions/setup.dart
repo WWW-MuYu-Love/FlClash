@@ -393,6 +393,11 @@ class SetupAction extends _$SetupAction {
         adoptRunning &&
         running &&
         ref.read(tunnelStateProvider) == TunnelState.connected;
+    commonPrint.log(
+      'flag set listening: ${adopt ? 'adopt running tunnel' : 'drive service'} '
+      'tunnelState=${ref.read(tunnelStateProvider)}',
+      logLevel: LogLevel.warning,
+    );
     if (!adopt) {
       try {
         await setCoreRunning(running);

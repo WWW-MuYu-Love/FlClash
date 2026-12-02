@@ -1,16 +1,48 @@
 import 'package:fl_clash/common/fixed.dart';
 import 'package:fl_clash/core/controller.dart';
+import 'package:fl_clash/core/external_controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/route_state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:riverpod/riverpod.dart';
 
 class _MockCore extends Mock implements CoreHandlerInterface {}
+
+class _MockExternalControllerClient extends Mock
+    implements ExternalControllerClient {}
+
+const _runningVpnOptions = VpnOptions(
+  enable: true,
+  port: 7890,
+  ipv6: false,
+  dnsHijacking: false,
+  accessControlProps: AccessControlProps(),
+  allowBypass: false,
+  systemProxy: false,
+  bypassDomain: [],
+  stack: 'gvisor',
+);
+
+ProviderContainer _tunnelUpContainer({
+  required _MockCore core,
+  required _MockExternalControllerClient client,
+}) {
+  final container = ProviderContainer(
+    overrides: [
+      coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+      externalControllerClientProvider.overrideWithValue(client),
+    ],
+  );
+  addTearDown(container.dispose);
+  container.read(runningVpnOptionsProvider.notifier).value = _runningVpnOptions;
+  return container;
+}
 
 void main() {
   late ProviderContainer container;
@@ -53,6 +85,39 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(container.read(activeRulesProvider).value, rules);
     expect(calls, 2);
+  });
+
+  group('activeRules over 9090', () {
+    test('takes the rules from 9090 when the tunnel is up', () async {
+      final core = _MockCore();
+      final client = _MockExternalControllerClient();
+      final rules = RuleTable.of(const [(type: 'MATCH', payload: '')]);
+      when(() => client.fetchRules()).thenAnswer((_) async => rules);
+      final container = _tunnelUpContainer(core: core, client: client);
+      container.listen(activeRulesProvider, (_, _) {}, onError: (_, _) {});
+
+      expect(await container.read(activeRulesProvider.future), rules);
+
+      verify(() => client.fetchRules()).called(1);
+      verifyNever(() => core.getRules());
+      expect(container.read(routeTrackerProvider).live, isTrue);
+    });
+
+    test('falls back to the Core when 9090 answers nothing', () async {
+      final core = _MockCore();
+      final client = _MockExternalControllerClient();
+      final rules = RuleTable.of(const [(type: 'MATCH', payload: '')]);
+      when(() => client.fetchRules()).thenAnswer((_) async => null);
+      when(core.getRules).thenAnswer((_) async => rules);
+      final container = _tunnelUpContainer(core: core, client: client);
+      container.listen(activeRulesProvider, (_, _) {}, onError: (_, _) {});
+
+      expect(await container.read(activeRulesProvider.future), rules);
+
+      verify(() => client.fetchRules()).called(1);
+      verify(core.getRules).called(1);
+      expect(container.read(routeTrackerProvider).live, isFalse);
+    });
   });
 
   group('AuthorizedTunEnable provider', () {
@@ -131,6 +196,55 @@ void main() {
 
       expect(container.read(providersProvider).single, provider);
     });
+
+    test(
+      'syncProviders takes the list from 9090 when the tunnel is up',
+      () async {
+        final core = _MockCore();
+        final client = _MockExternalControllerClient();
+        final provider = ExternalProvider(
+          name: 'Proxy',
+          type: 'Proxy',
+          count: 1,
+          vehicleType: 'HTTP',
+          updateAt: DateTime(2026),
+        );
+        when(() => client.fetchProviders()).thenAnswer((_) async => [provider]);
+        final tunnelContainer = _tunnelUpContainer(core: core, client: client);
+
+        await tunnelContainer.read(providersProvider.notifier).syncProviders();
+
+        expect(tunnelContainer.read(providersProvider), [provider]);
+        verify(() => client.fetchProviders()).called(1);
+        verifyNever(() => core.getExternalProviders());
+        expect(tunnelContainer.read(routeTrackerProvider).live, isTrue);
+      },
+    );
+
+    test(
+      'syncProviders falls back to the Core when 9090 answers nothing',
+      () async {
+        final core = _MockCore();
+        final client = _MockExternalControllerClient();
+        final provider = ExternalProvider(
+          name: 'Proxy',
+          type: 'Proxy',
+          count: 1,
+          vehicleType: 'HTTP',
+          updateAt: DateTime(2026),
+        );
+        when(() => client.fetchProviders()).thenAnswer((_) async => null);
+        when(core.getExternalProviders).thenAnswer((_) async => [provider]);
+        final tunnelContainer = _tunnelUpContainer(core: core, client: client);
+
+        await tunnelContainer.read(providersProvider.notifier).syncProviders();
+
+        expect(tunnelContainer.read(providersProvider), [provider]);
+        verify(() => client.fetchProviders()).called(1);
+        verify(core.getExternalProviders).called(1);
+        expect(tunnelContainer.read(routeTrackerProvider).live, isFalse);
+      },
+    );
   });
 
   group('SystemBrightness provider', () {

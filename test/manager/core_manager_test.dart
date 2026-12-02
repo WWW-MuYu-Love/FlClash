@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/function.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -27,6 +28,21 @@ import '../helpers/test_profiles.dart';
 import '../helpers/test_app.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
+
+class _MockExternalControllerClient extends Mock
+    implements ExternalControllerClient {}
+
+const _runningVpnOptions = VpnOptions(
+  enable: true,
+  port: 7890,
+  ipv6: false,
+  dnsHijacking: false,
+  accessControlProps: AccessControlProps(),
+  allowBypass: false,
+  systemProxy: false,
+  bypassDomain: [],
+  stack: 'gvisor',
+);
 
 const _nullProfileSetupState = SetupState(
   profileId: null,
@@ -167,6 +183,104 @@ void main() {
     } catch (_) {}
   });
 
+  testWidgets('a loaded provider is read from 9090 when the tunnel is up', (
+    tester,
+  ) async {
+    final coreInterface = _coreInterface();
+    final client = _MockExternalControllerClient();
+    final refreshed = ExternalProvider(
+      name: 'geo',
+      type: 'Proxy',
+      count: 5,
+      vehicleType: 'HTTP',
+      updateAt: DateTime.utc(2026),
+    );
+    when(() => client.fetchProvider(any())).thenAnswer((_) async => refreshed);
+    final container = await _pumpCoreManager(
+      tester,
+      coreInterface,
+      overrides: [externalControllerClientProvider.overrideWithValue(client)],
+    );
+    container.read(runningVpnOptionsProvider.notifier).value =
+        _runningVpnOptions;
+    container.read(providersProvider.notifier).value = [
+      ExternalProvider(
+        name: 'geo',
+        type: 'Proxy',
+        count: 1,
+        vehicleType: 'HTTP',
+        updateAt: DateTime.utc(2026),
+      ),
+    ];
+
+    // Await the handler directly: the bus subscription captures the first
+    // test's fake async zone, so a bus-driven handler never resumes later.
+    final coreState = tester.state(find.byType(CoreManager)) as dynamic;
+    await coreState.onLoaded('geo');
+    await tester.pump();
+
+    expect(container.read(providersProvider), [refreshed]);
+    verify(() => client.fetchProvider('geo')).called(1);
+    verifyNever(() => coreInterface.getExternalProvider(any()));
+    expect(container.read(routeTrackerProvider).live, isTrue);
+
+    // Cancel the timers the loaded event armed.
+    debouncer.cancel(FunctionTag.loadedProvider);
+    debouncer.cancel(FunctionTag.updateGroups);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'a loaded provider falls back to the Core when 9090 answers nothing',
+    (tester) async {
+      final coreInterface = _coreInterface();
+      final client = _MockExternalControllerClient();
+      final refreshed = ExternalProvider(
+        name: 'geo',
+        type: 'Proxy',
+        count: 5,
+        vehicleType: 'HTTP',
+        updateAt: DateTime.utc(2026),
+      );
+      when(() => client.fetchProvider(any())).thenAnswer((_) async => null);
+      when(
+        () => coreInterface.getExternalProvider('geo'),
+      ).thenAnswer((_) async => refreshed);
+      final container = await _pumpCoreManager(
+        tester,
+        coreInterface,
+        overrides: [externalControllerClientProvider.overrideWithValue(client)],
+      );
+      container.read(runningVpnOptionsProvider.notifier).value =
+          _runningVpnOptions;
+      container.read(providersProvider.notifier).value = [
+        ExternalProvider(
+          name: 'geo',
+          type: 'Proxy',
+          count: 1,
+          vehicleType: 'HTTP',
+          updateAt: DateTime.utc(2026),
+        ),
+      ];
+
+      // Same direct await as the test above.
+      final coreState = tester.state(find.byType(CoreManager)) as dynamic;
+      await coreState.onLoaded('geo');
+      await tester.pump();
+
+      expect(container.read(providersProvider), [refreshed]);
+      verify(() => client.fetchProvider('geo')).called(1);
+      verify(() => coreInterface.getExternalProvider('geo')).called(1);
+      expect(container.read(routeTrackerProvider).live, isFalse);
+
+      // Cancel the re-fetch timer the loaded event armed.
+      debouncer.cancel(FunctionTag.loadedProvider);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('duplicate crash events disconnect the core only once', (
     tester,
   ) async {
@@ -247,7 +361,6 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   });
-
   testWidgets('connections still open close once the core is gone', (
     tester,
   ) async {

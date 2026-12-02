@@ -493,6 +493,256 @@ class ExternalControllerClient {
     }
   }
 
+  // GET /proxies returns every proxy and group the core behind 9090 holds.
+  // `all` is the caller's order, then the rest in the order sent, with an
+  // unlisted GLOBAL first; an empty proxy map returns empty data, not null.
+  Future<ProxiesData?> fetchProxiesData({
+    List<String>? orderedGroupNames,
+  }) async {
+    if (_skipWhileRefused()) {
+      return null;
+    }
+    try {
+      final request = await _http
+          .getUrl(
+            baseUri.replace(pathSegments: [...baseUri.pathSegments, 'proxies']),
+          )
+          .timeout(_fetchTimeout);
+      if (secret.isNotEmpty) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $secret');
+      }
+      final response = await request.close().timeout(_fetchTimeout);
+      _noteStatus(response);
+      if (response.statusCode != HttpStatus.ok) {
+        await response.drain<void>();
+        _reportFailure('proxies', 'HTTP ${response.statusCode}');
+        return null;
+      }
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_fetchTimeout);
+      final json = jsonDecode(body);
+      if (json is! Map<String, Object?> || json['proxies'] is! Map) {
+        _reportFailure('proxies', 'bad response');
+        return null;
+      }
+      final proxies = Map<String, dynamic>.from(json['proxies'] as Map);
+      if (proxies.isEmpty) {
+        _reportSuccess('proxies');
+        return const ProxiesData(proxies: {}, all: []);
+      }
+      final groupNames = <String>[];
+      for (final name in orderedGroupNames ?? const <String>[]) {
+        if (_isProxyGroup(proxies[name]) && !groupNames.contains(name)) {
+          groupNames.add(name);
+        }
+      }
+      for (final name in proxies.keys) {
+        if (name == 'GLOBAL') {
+          continue;
+        }
+        if (_isProxyGroup(proxies[name]) && !groupNames.contains(name)) {
+          groupNames.add(name);
+        }
+      }
+      // GLOBAL keeps its listed place, or leads when it was not listed.
+      if (_isProxyGroup(proxies['GLOBAL']) && !groupNames.contains('GLOBAL')) {
+        groupNames.insert(0, 'GLOBAL');
+      }
+      _reportSuccess('proxies');
+      return ProxiesData(proxies: proxies, all: groupNames);
+    } catch (error) {
+      _reportFailure('proxies', compactError(error));
+      _noteRefused(error);
+      unauthorized = false;
+      return null;
+    }
+  }
+
+  static bool _isProxyGroup(Object? entry) {
+    return entry is Map && GroupTypeExtension.valueList.contains(entry['type']);
+  }
+
+  // GET /rules returns the core's rule list behind 9090. RuleTable only
+  // reads each rule's type and payload, which the REST shape carries.
+  Future<RuleTable?> fetchRules() async {
+    if (_skipWhileRefused()) {
+      return null;
+    }
+    try {
+      final request = await _http
+          .getUrl(
+            baseUri.replace(pathSegments: [...baseUri.pathSegments, 'rules']),
+          )
+          .timeout(_fetchTimeout);
+      if (secret.isNotEmpty) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $secret');
+      }
+      final response = await request.close().timeout(_fetchTimeout);
+      _noteStatus(response);
+      if (response.statusCode != HttpStatus.ok) {
+        await response.drain<void>();
+        _reportFailure('rules', 'HTTP ${response.statusCode}');
+        return null;
+      }
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_fetchTimeout);
+      final json = jsonDecode(body);
+      if (json is! Map<String, Object?> || json['rules'] is! List) {
+        _reportFailure('rules', 'bad response');
+        return null;
+      }
+      _reportSuccess('rules');
+      return RuleTable.fromJson(json);
+    } catch (error) {
+      _reportFailure('rules', compactError(error));
+      _noteRefused(error);
+      unauthorized = false;
+      return null;
+    }
+  }
+
+  // GET /providers/proxies and /providers/rules list the core's providers
+  // behind 9090, merged with the first entry winning a shared name.
+  Future<List<ExternalProvider>?> fetchProviders() async {
+    if (_skipWhileRefused()) {
+      return null;
+    }
+    final proxyEntries = await _fetchProviderEntries(['providers', 'proxies']);
+    if (proxyEntries == null) {
+      return null;
+    }
+    final ruleEntries = await _fetchProviderEntries(['providers', 'rules']);
+    if (ruleEntries == null) {
+      return null;
+    }
+    final providers = <ExternalProvider>[];
+    final seen = <String>{};
+    for (final entry in [...proxyEntries, ...ruleEntries]) {
+      final provider = _externalProviderFromRest(entry);
+      if (provider == null || !seen.add(provider.name)) {
+        continue;
+      }
+      providers.add(provider);
+    }
+    return providers;
+  }
+
+  Future<ExternalProvider?> fetchProvider(String name) async {
+    if (_skipWhileRefused()) {
+      return null;
+    }
+    final providers = await fetchProviders();
+    if (providers == null) {
+      return null;
+    }
+    return providers.where((provider) => provider.name == name).firstOrNull;
+  }
+
+  Future<List<Object?>?> _fetchProviderEntries(List<String> segments) async {
+    if (_skipWhileRefused()) {
+      return null;
+    }
+    try {
+      final request = await _http
+          .getUrl(
+            baseUri.replace(
+              pathSegments: [...baseUri.pathSegments, ...segments],
+            ),
+          )
+          .timeout(_fetchTimeout);
+      if (secret.isNotEmpty) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $secret');
+      }
+      final response = await request.close().timeout(_fetchTimeout);
+      _noteStatus(response);
+      if (response.statusCode != HttpStatus.ok) {
+        await response.drain<void>();
+        _reportFailure('providers', 'HTTP ${response.statusCode}');
+        return null;
+      }
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_fetchTimeout);
+      final json = jsonDecode(body);
+      if (json is! Map<String, Object?> || json['providers'] is! Map) {
+        _reportFailure('providers', 'bad response');
+        return null;
+      }
+      _reportSuccess('providers');
+      return (json['providers'] as Map).values.toList();
+    } catch (error) {
+      _reportFailure('providers', compactError(error));
+      _noteRefused(error);
+      unauthorized = false;
+      return null;
+    }
+  }
+
+  static ExternalProvider? _externalProviderFromRest(Object? entry) {
+    if (entry is! Map<String, Object?>) {
+      return null;
+    }
+    final name = entry['name'];
+    final type = entry['type'];
+    final vehicleType = entry['vehicleType'];
+    final updatedAt = entry['updatedAt'];
+    // The Go list skips inline providers, whose vehicle type is Compatible.
+    if (name is! String ||
+        type is! String ||
+        vehicleType is! String ||
+        vehicleType == 'Compatible' ||
+        updatedAt is! String) {
+      return null;
+    }
+    final vehiclePath = _providerVehiclePath(entry);
+    final mapped = <String, Object?>{
+      'name': name,
+      'type': type,
+      'count': _providerEntryCount(entry),
+      'vehicle-type': vehicleType,
+      'update-at': updatedAt,
+      if (entry['subscriptionInfo'] is Map<String, Object?>)
+        'subscription-info': entry['subscriptionInfo'],
+      'path': ?vehiclePath,
+    };
+    try {
+      return ExternalProvider.fromJson(mapped);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Rule providers carry no `rules` list, only a `ruleCount`.
+  static int _providerEntryCount(Map<String, Object?> entry) {
+    final proxies = entry['proxies'];
+    if (proxies is List) {
+      return proxies.length;
+    }
+    final rules = entry['rules'];
+    if (rules is List) {
+      return rules.length;
+    }
+    final ruleCount = entry['ruleCount'];
+    if (ruleCount is num) {
+      return ruleCount.toInt();
+    }
+    return 0;
+  }
+
+  static String? _providerVehiclePath(Map<String, Object?> entry) {
+    final vehicle = entry['vehicle'];
+    if (vehicle is! Map) {
+      return null;
+    }
+    final path = vehicle['path'];
+    return path is String && path.isNotEmpty ? path : null;
+  }
+
   // PATCH /configs applies the given fields on the core behind 9090.
   Future<bool> patchConfigs(Map<String, Object?> body) async {
     try {

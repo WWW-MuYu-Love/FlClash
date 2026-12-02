@@ -302,7 +302,7 @@ class CoreLib extends CoreHandlerInterface {
       if (error.code == 'empty_response') {
         // Name the unanswered call so the log shows which piece failed.
         commonPrint.log(
-          'xpc empty_response: ${method.wireName}',
+          'xpc empty_response: ${method.wireName} (${error.message})',
           logLevel: LogLevel.warning,
         );
       }

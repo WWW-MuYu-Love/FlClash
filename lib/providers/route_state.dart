@@ -220,6 +220,17 @@ class RouteTracker extends _$RouteTracker {
     );
   }
 
+  void markControllerLive() {
+    if (state.live) {
+      return;
+    }
+    state = state.copyWith(
+      live: true,
+      synced: true,
+      hostEpoch: state.hostEpoch + 1,
+    );
+  }
+
   void bumpHostEpoch() {
     state = state.copyWith(hostEpoch: state.hostEpoch + 1);
   }

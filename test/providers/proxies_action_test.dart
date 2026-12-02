@@ -86,6 +86,20 @@ ExternalProvider _provider(String name, {int count = 1}) => ExternalProvider(
   updateAt: DateTime.utc(2026),
 );
 
+ProxiesData _proxiesData() => ProxiesData(
+  all: const ['Proxy', 'Direct'],
+  proxies: Map<String, dynamic>.from({
+    'Proxy': Map<String, dynamic>.from({
+      'name': 'Proxy',
+      'type': 'Selector',
+      'now': 'HK-01',
+      'all': ['HK-01'],
+    }),
+    'Direct': Map<String, dynamic>.from({'name': 'Direct', 'type': 'Direct'}),
+    'HK-01': Map<String, dynamic>.from({'name': 'HK-01', 'type': 'ss'}),
+  }),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -255,6 +269,116 @@ void main() {
       expect(container.read(groupsProvider).map((group) => group.name), [
         'Stale',
       ]);
+    });
+
+    test('reads the groups from 9090 when the tunnel is up', () async {
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).thenAnswer((_) async => _proxiesData());
+      final container = runningVpnContainer(
+        externalController: externalController,
+      );
+
+      await actionOf(container).updateGroups();
+
+      expect(container.read(groupsProvider).map((group) => group.name), [
+        'Proxy',
+      ]);
+      expect(
+        container.read(groupsProvider).single.all.map((proxy) => proxy.name),
+        ['HK-01'],
+      );
+      verify(
+        () => externalController.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).called(1);
+      verifyNever(() => core.getProxies());
+      final route = container.read(routeTrackerProvider);
+      expect(route.live, isTrue);
+      expect(route.synced, isTrue);
+      expect(route.hostEpoch, 1);
+    });
+
+    test('passes the current group order to 9090', () async {
+      final externalController = MockExternalControllerClient();
+      List<String>? ordered;
+      when(
+        () => externalController.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).thenAnswer((invocation) async {
+        ordered =
+            invocation.namedArguments[#orderedGroupNames] as List<String>?;
+        return _proxiesData();
+      });
+      final container = runningVpnContainer(
+        externalController: externalController,
+      );
+      container.read(groupsProvider.notifier).value = [
+        _group('Proxy', const []),
+        _group('Auto', const []),
+      ];
+
+      await actionOf(container).updateGroups();
+
+      expect(ordered, ['Proxy', 'Auto']);
+    });
+
+    test('an empty 9090 answer settles the read without retrying', () async {
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).thenAnswer((_) async => const ProxiesData(all: [], proxies: {}));
+      final container = runningVpnContainer(
+        externalController: externalController,
+      );
+      container.read(groupsProvider.notifier).value = [
+        _group('Stale', const []),
+      ];
+
+      await actionOf(container).updateGroups();
+
+      expect(container.read(groupsProvider), isEmpty);
+      verify(
+        () => externalController.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).called(1);
+      verifyNever(() => core.getProxies());
+      expect(container.read(routeTrackerProvider).live, isTrue);
+      debouncer.cancel(FunctionTag.updateGroups);
+    });
+
+    test('falls back to XPC when 9090 answers nothing', () async {
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).thenAnswer((_) async => null);
+      when(core.getProxies).thenAnswer((_) async => _proxiesData());
+      final container = runningVpnContainer(
+        externalController: externalController,
+      );
+
+      await actionOf(container).updateGroups();
+
+      expect(container.read(groupsProvider).map((group) => group.name), [
+        'Proxy',
+      ]);
+      verify(
+        () => externalController.fetchProxiesData(
+          orderedGroupNames: any(named: 'orderedGroupNames'),
+        ),
+      ).called(1);
+      verify(core.getProxies).called(1);
+      expect(container.read(routeTrackerProvider).live, isFalse);
     });
   });
 
@@ -1046,8 +1170,8 @@ void main() {
       ).thenAnswer((_) async => null);
       when(() => core.testDelay(any())).thenAnswer(
         (invocation) async => Delay(
-          name: (invocation.positionalArguments[0] as TestDelayParams)
-              .proxyName,
+          name:
+              (invocation.positionalArguments[0] as TestDelayParams).proxyName,
           url: _testUrl,
           value: 42,
         ),
@@ -1099,6 +1223,29 @@ void main() {
 
         expect(container.read(providersProvider), [refreshed]);
         expect(container.read(isUpdatingProvider('provider_geo')), isFalse);
+      },
+    );
+
+    test(
+      'reads the refreshed provider from 9090 when the tunnel is up',
+      () async {
+        final refreshed = _provider('geo', count: 5);
+        final externalController = MockExternalControllerClient();
+        when(
+          () => externalController.fetchProvider(any()),
+        ).thenAnswer((_) async => refreshed);
+        when(() => core.updateExternalProvider('geo')).thenAnswer((_) async {});
+        final container = runningVpnContainer(
+          externalController: externalController,
+        );
+        container.read(providersProvider.notifier).value = [_provider('geo')];
+
+        await actionOf(container).updateProvider(_provider('geo'));
+
+        expect(container.read(providersProvider), [refreshed]);
+        verify(() => externalController.fetchProvider('geo')).called(1);
+        verifyNever(() => core.getExternalProvider(any()));
+        expect(container.read(routeTrackerProvider).live, isTrue);
       },
     );
 
@@ -1224,6 +1371,36 @@ void main() {
       expect(container.read(providersProvider), [refreshed]);
       expect(container.read(isUpdatingProvider('provider_rules')), isFalse);
     });
+
+    test(
+      'reads the side-loaded provider from 9090 when the tunnel is up',
+      () async {
+        final refreshed = _provider('rules', count: 3);
+        final externalController = MockExternalControllerClient();
+        when(
+          () => externalController.fetchProvider(any()),
+        ).thenAnswer((_) async => refreshed);
+        when(
+          () => core.sideLoadExternalProvider(
+            providerName: 'rules',
+            data: 'payload',
+          ),
+        ).thenAnswer((_) async {});
+        final container = runningVpnContainer(
+          externalController: externalController,
+        );
+        container.read(providersProvider.notifier).value = [_provider('rules')];
+
+        await actionOf(
+          container,
+        ).sideLoadExternalProvider(_provider('rules'), 'payload');
+
+        expect(container.read(providersProvider), [refreshed]);
+        verify(() => externalController.fetchProvider('rules')).called(1);
+        verifyNever(() => core.getExternalProvider(any()));
+        expect(container.read(routeTrackerProvider).live, isTrue);
+      },
+    );
 
     test('surfaces the core error and skips the refresh', () async {
       when(
