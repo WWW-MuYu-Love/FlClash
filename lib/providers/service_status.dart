@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/service_probe.dart';
+import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -31,23 +32,27 @@ class ServiceStatus extends _$ServiceStatus
     ServiceTarget target,
     RouteState route,
   ) async {
-    // 9090 first; XPC reaches the extension core when 9090 is gone.
+    // 9090 first; the Core runs the check when 9090 is gone, except
+    // on iOS, where the extension never answers XPC.
     final via9090 =
         externalControllerUp(
           tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
         )
-        ? await ref
-              .read(externalControllerClientProvider)
-              .fetchServiceCheck(
-                ServiceCheckParams(
-                  proxyName: route.proxied ? '' : directOutbound,
-                  names: [target.id],
-                  timeout: probeTimeoutDuration.inMilliseconds,
-                ),
-              )
+        ? await ref.read(externalControllerClientProvider).fetchServiceCheck(
+            ServiceCheckParams(
+              proxyName: route.proxied ? '' : directOutbound,
+              names: [target.id],
+              timeout: probeTimeoutDuration.inMilliseconds,
+            ),
+          )
         : null;
-    if (via9090 != null) {
-      ref.read(routeTrackerProvider.notifier).markControllerLive();
+    // iOS only: the extension never answers XPC, so a dead controller
+    // fails the probe the same way a stopped tunnel does.
+    if (via9090 == null && system.isIOS) {
+      throw const CoreMethodException(
+        code: 'core_unavailable',
+        message: 'Core is not connected for probe.services',
+      );
     }
     final checks = via9090 != null
         ? serviceChecksOf(via9090)

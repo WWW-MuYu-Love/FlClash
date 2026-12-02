@@ -160,12 +160,16 @@ mixin ConnectionsPolling<T extends ConsumerStatefulWidget>
     }
   }
 
-  // 9090 answers the connections first; XPC reaches the extension core
-  // when it is gone.
+  // 9090 answers the connections first; on iOS a dead controller reads
+  // as an empty list instead of falling back to XPC, which the
+  // extension never answers.
   Future<List<TrackerInfo>> _readConnectionsList() async {
     final snapshot = await _readExternalConnections();
     if (snapshot != null) {
       return snapshot.connections;
+    }
+    if (system.isIOS) {
+      return const [];
     }
     return _core.getConnectionsWith(_asListed);
   }
@@ -190,7 +194,11 @@ mixin ConnectionsPolling<T extends ConsumerStatefulWidget>
     if (snapshot != null) {
       return snapshot.connections.length;
     }
-    // 9090 is gone: XPC reaches the extension core.
+    // iOS only: the extension never answers XPC, so a dead controller
+    // counts as no connections instead of falling back.
+    if (system.isIOS) {
+      return 0;
+    }
     return _core.getConnectionCount();
   }
 }

@@ -93,10 +93,7 @@ Future<MemorySnapshot?> _readMemory(WidgetRef ref, MemoryReader? reader) async {
 Future<MemorySnapshot> _readSnapshot(WidgetRef ref) async {
   final rss = ProcessInfo.currentRss;
   final coreConnected = ref.read(coreStatusProvider) == CoreStatus.connected;
-  // An adopt leaves coreStatus disconnected; the tunnel flag is what says
-  // the extension is up.
-  final tunnelUp = system.isIOS && ref.read(runningVpnOptionsProvider) != null;
-  final reading = coreConnected || tunnelUp ? await _readCoreMemory(ref) : null;
+  final reading = coreConnected ? await _readCoreMemory(ref) : null;
   // A 9090-fallback core reading already is the extension's memory, so
   // it belongs in the extension split, not the core split.
   final isExtension = reading?.isExtension == true;
@@ -113,7 +110,7 @@ Future<MemorySnapshot> _readSnapshot(WidgetRef ref) async {
 }
 
 /// The core reading; [isExtension] when it is the extension core's memory
-/// (the 9090 reading on iOS, or the XPC reading there).
+/// (the 9090 reading on iOS).
 typedef CoreMemoryReading = ({CoreMemoryStats stats, bool isExtension});
 
 Future<CoreMemoryReading?> _readCoreMemory(WidgetRef ref) async {
@@ -127,6 +124,7 @@ Future<CoreMemoryReading?> _readCoreMemory(WidgetRef ref) async {
       ref.read(routeTrackerProvider.notifier).markControllerLive();
       return (stats: CoreMemoryStats(rss: inuse), isExtension: true);
     }
+    return null;
   }
   try {
     final stats = await ref.read(coreHandlerProvider).getMemoryStats();
@@ -407,7 +405,10 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
   /// Resolves to the bytes freed.
   Future<int> _release() async {
     final before = _snapshot.total;
-    await ref.read(coreHandlerProvider).forceGc();
+    // iOS only: core.gc is XPC-only and the extension never answers it.
+    if (!system.isIOS) {
+      await ref.read(coreHandlerProvider).forceGc();
+    }
     if (!mounted) {
       return 0;
     }
@@ -425,7 +426,7 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
     }
     setState(() => _isReleasing = true);
     final appLocalizations = context.appLocalizations;
-    String? message;
+    String message;
     var level = BannerLevel.success;
     try {
       final (freed, _) = await (
@@ -440,20 +441,14 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
         'releaseMemory error: $error',
         logLevel: coreFailureLogLevel(error),
       );
-      // A dead channel is not a failed release: the core never heard the
-      // request, so there is nothing to report to the user.
-      if (!isUnansweredCoreError(error)) {
-        message = appLocalizations.releaseMemoryFailed;
-        level = BannerLevel.error;
-      }
+      message = appLocalizations.releaseMemoryFailed;
+      level = BannerLevel.error;
     }
     if (!mounted) {
       return;
     }
     setState(() => _isReleasing = false);
-    if (message != null) {
-      dialogs.showBanner(message, level: level);
-    }
+    dialogs.showBanner(message, level: level);
   }
 
   List<Widget> _appItems(

@@ -200,8 +200,6 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
             final method? => appLocalizations.coreDidNotAnswer(method),
             _ => appLocalizations.coreNoResponse,
           },
-        CoreMethodException(code: 'empty_response') =>
-          appLocalizations.coreUnavailable,
         CoreMethodException(code: 'session_mismatch') =>
           appLocalizations.coreSessionMismatch,
         CoreMethodException(code: 'lifecycle_closed') =>

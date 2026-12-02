@@ -52,10 +52,17 @@ class GeoResourceAction extends _$GeoResourceAction {
     _manualUpdates[geoResource] = announceSuccess;
     final operation = _startUpdating(geoResource);
     try {
-      // 9090 first; a false answer falls back to XPC. The REST endpoint
+      // 9090 first; a false answer falls back to the Core, except on
+      // iOS, where the extension never answers XPC. The REST endpoint
       // refreshes every geo database at once, which is the same end state
       // the per-type call reaches one resource at a time.
       if (!await _updateGeoViaExternalController()) {
+        if (system.isIOS) {
+          throw const CoreMethodException(
+            code: 'core_unavailable',
+            message: 'Core is not connected for geo.update',
+          );
+        }
         await _core.updateGeoData(geoResource.name);
       }
     } catch (_) {
@@ -71,7 +78,8 @@ class GeoResourceAction extends _$GeoResourceAction {
     }
   }
 
-  // 9090 first; a false answer falls back to XPC.
+  // 9090 first; a false answer falls back to the Core, except on iOS,
+  // where the extension never answers XPC.
   Future<bool> _updateGeoViaExternalController() async {
     if (!externalControllerUp(
       tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,

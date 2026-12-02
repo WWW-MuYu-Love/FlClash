@@ -63,11 +63,7 @@ class EffectiveMode extends _$EffectiveMode {
     if (ref.read(tunnelStateProvider) != TunnelState.connected) {
       return null;
     }
-    final mode = await ref.read(externalControllerClientProvider).fetchMode();
-    if (mode != null) {
-      ref.read(routeTrackerProvider.notifier).markControllerLive();
-    }
-    return mode;
+    return ref.read(externalControllerClientProvider).fetchMode();
   }
 }
 

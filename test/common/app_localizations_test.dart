@@ -495,12 +495,6 @@ void main() {
         ('peer_pid_mismatch', '', (l) => l.corePeerPidMismatch),
         ('process_cleanup_failed', '', (l) => l.coreProcessCleanupFailed),
         ('process_exit_unconfirmed', '', (l) => l.coreProcessExitUnconfirmed),
-        (
-          'empty_response',
-          'empty network extension response',
-          (l) => l.coreUnavailable,
-        ),
-        ('core_unavailable', '', (l) => l.coreUnavailable),
       };
       for (final (code, message, expected) in cases) {
         expect(
@@ -511,18 +505,6 @@ void main() {
           expected(appLocalizations),
         );
       }
-      // The raw iOS refusal text never reaches a banner: the unanswered
-      // channel maps to the localized generic wording instead.
-      expect(
-        userFacingErrorMessage(
-          const CoreMethodException(
-            code: 'empty_response',
-            message: 'empty network extension response',
-          ),
-          appLocalizations,
-        ),
-        isNot(contains('empty network extension response')),
-      );
       expect(
         userFacingErrorMessage(
           const CoreMethodException(

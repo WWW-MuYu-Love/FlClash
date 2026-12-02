@@ -484,7 +484,11 @@ class ProfilesAction extends _$ProfilesAction {
       await profileFile.safeDelete(recursive: true);
     }
     try {
-      await _core.clearEffect(profileId);
+      // iOS only: profile.clearEffect is XPC-only and the extension
+      // never answers it.
+      if (!system.isIOS) {
+        await _core.clearEffect(profileId);
+      }
     } catch (error) {
       commonPrint.log(
         'clearEffect($profileId) failed: $error',

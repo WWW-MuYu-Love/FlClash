@@ -533,7 +533,11 @@ class SetupAction extends _$SetupAction {
 
   @protected
   void resetCoreTraffic() {
-    _core.resetTraffic();
+    // iOS only: traffic.reset is XPC-only and the extension never
+    // answers it.
+    if (!system.isIOS) {
+      _core.resetTraffic();
+    }
   }
 
   Future<bool> _patchExtensionConfig(
@@ -573,7 +577,7 @@ class SetupAction extends _$SetupAction {
       );
     } else {
       commonPrint.log(
-        'updateConfig: 9090 PATCH /configs failed, falling back to XPC',
+        'updateConfig: 9090 PATCH /configs failed',
         logLevel: LogLevel.warning,
       );
     }
@@ -596,63 +600,68 @@ class SetupAction extends _$SetupAction {
         options: ref.read(coreOptionsProvider),
       );
       final patched = await _patchExtensionConfig(params, effective);
-      try {
-        await _core.updateConfig(params);
-      } on XpcSupersededException {
-        // A newer push superseded this one in the XPC queue; it carries
-        // the same fields, so there is nothing left to deliver.
-        commonPrint.log(
-          'updateConfig: superseded by a newer push; skipping',
-          logLevel: LogLevel.warning,
-        );
-      } on CoreMethodException catch (error) {
-        if (error.code == 'extension_config_failed') {
-          if (patched) {
+      // iOS only: the extension never answers XPC, so the live push
+      // ends at the 9090 PATCH above; the XPC-only fields wait for the
+      // next start, when the extension reads the shared state.
+      if (!isIOSHandover) {
+        try {
+          await _core.updateConfig(params);
+        } on XpcSupersededException {
+          // A newer push superseded this one in the XPC queue; it carries
+          // the same fields, so there is nothing left to deliver.
+          commonPrint.log(
+            'updateConfig: superseded by a newer push; skipping',
+            logLevel: LogLevel.warning,
+          );
+        } on CoreMethodException catch (error) {
+          if (error.code == 'extension_config_failed') {
+            if (patched) {
+              commonPrint.log(
+                'updateConfig: extension received the UpdateParams fields '
+                'via 9090; XPC-only fields (external-controller, secret, '
+                'unified-delay, authentication, geo-*, options) were not '
+                'delivered: ${error.message}',
+                logLevel: LogLevel.warning,
+              );
+            } else {
+              commonPrint.log(
+                'updateConfig: extension did not receive the config: '
+                '${error.message}',
+                logLevel: LogLevel.warning,
+              );
+            }
+          } else if (patched && isUnansweredCoreError(error)) {
+            // The PATCH already delivered every field it can, so a dead XPC
+            // channel is a warning, not a failure to surface.
             commonPrint.log(
-              'updateConfig: extension received the UpdateParams fields via '
-              '9090; XPC-only fields (external-controller, secret, '
-              'unified-delay, authentication, geo-*, options) were not '
-              'delivered: ${error.message}',
+              'updateConfig: extension received the config via 9090; XPC '
+              'did not answer (${error.code})',
+              logLevel: LogLevel.warning,
+            );
+          } else if (error.code == 'core_error' &&
+              error.message == 'config is not applied') {
+            // A push that lands before the core applied any config is a
+            // no-op: the core takes its config from setup, which uses the
+            // effective config, so the mode still lands. Swallow it instead
+            // of surfacing a banner on a cold start.
+            commonPrint.log(
+              'updateConfig: core has no config applied yet; the setup '
+              'push carries the mode',
               logLevel: LogLevel.warning,
             );
           } else {
+            rethrow;
+          }
+        } on TimeoutException catch (error) {
+          if (patched) {
             commonPrint.log(
-              'updateConfig: extension did not receive the config: '
-              '${error.message}',
+              'updateConfig: extension received the config via 9090; XPC '
+              'timed out: $error',
               logLevel: LogLevel.warning,
             );
+          } else {
+            rethrow;
           }
-        } else if (patched && isUnansweredCoreError(error)) {
-          // The PATCH already delivered every field it can, so a dead XPC
-          // channel is a warning, not a failure to surface.
-          commonPrint.log(
-            'updateConfig: extension received the config via 9090; XPC '
-            'did not answer (${error.code})',
-            logLevel: LogLevel.warning,
-          );
-        } else if (error.code == 'core_error' &&
-            error.message == 'config is not applied') {
-          // A push that lands before the core applied any config is a
-          // no-op: the core takes its config from setup, which uses the
-          // effective config, so the mode still lands. Swallow it instead
-          // of surfacing a banner on a cold start.
-          commonPrint.log(
-            'updateConfig: core has no config applied yet; the setup push '
-            'carries the mode',
-            logLevel: LogLevel.warning,
-          );
-        } else {
-          rethrow;
-        }
-      } on TimeoutException catch (error) {
-        if (patched) {
-          commonPrint.log(
-            'updateConfig: extension received the config via 9090; XPC '
-            'timed out: $error',
-            logLevel: LogLevel.warning,
-          );
-        } else {
-          rethrow;
         }
       }
       // A push may have changed the routing core's mode, so the mode
@@ -1224,13 +1233,21 @@ class SetupAction extends _$SetupAction {
             await _syncSharedState();
           }
           try {
-            await _core.setupConfig(
-              params: setupParams.copyWith(
-                skipDnsListen: system.isIOS,
-                skipExternalController: system.isIOS,
-              ),
-              preloadInvoke: preloadInvoke,
-            );
+            if (isIOSHandover) {
+              // The extension reads the new config from shared state at
+              // its next start; the XPC push never answers, so the shared
+              // files are synced and the preload runs without it.
+              await appPath.syncSharedIOSFiles();
+              await preloadInvoke?.call();
+            } else {
+              await _core.setupConfig(
+                params: setupParams.copyWith(
+                  skipDnsListen: system.isIOS,
+                  skipExternalController: system.isIOS,
+                ),
+                preloadInvoke: preloadInvoke,
+              );
+            }
           } on CoreMethodException catch (error) {
             if (error.code == 'extension_config_failed') {
               // The push to the extension failed (XPC empty_response while

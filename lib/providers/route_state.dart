@@ -180,7 +180,7 @@ class RouteTracker extends _$RouteTracker {
     });
     // On iOS the controller lives in the VPN extension while
     // runningVpnOptionsProvider is still null after a cold start, so a
-    // watch started in that window falls back to XPC; re-subscribe once
+    // watch started in that window answers nothing; re-subscribe once
     // the listener state is restored and 9090 is reachable.
     ref.listen(runningVpnOptionsProvider, (previous, next) {
       if (next?.enable == true && previous?.enable != true) {
@@ -283,9 +283,12 @@ class RouteTracker extends _$RouteTracker {
     final generation = ++_generation;
     RouteSnapshot? snapshot;
     try {
-      snapshot =
-          await _watchViaExternalController(true) ??
-          await ref.read(coreHandlerProvider).watchRoute(true);
+      snapshot = await _watchViaExternalController(true);
+      // iOS only: the extension never answers XPC, so a dead controller
+      // leaves the snapshot empty and the retry below runs instead.
+      snapshot ??= system.isIOS
+          ? null
+          : await ref.read(coreHandlerProvider).watchRoute(true);
     } catch (error) {
       commonPrint.log(
         'watchRoute failed: $error',
@@ -323,8 +326,9 @@ class RouteTracker extends _$RouteTracker {
   }
 
   /// The watch over 9090, or null when the controller is not expected to
-  /// answer. A null answer falls back to XPC; a thrown one never happens,
-  /// the client answers null instead.
+  /// answer. A null answer falls back to the Core, except on iOS, where
+  /// the extension never answers XPC; a thrown one never happens, the
+  /// client answers null instead.
   Future<RouteSnapshot?> _watchViaExternalController(bool watch) {
     if (!externalControllerUp(
       tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
@@ -359,6 +363,11 @@ class RouteTracker extends _$RouteTracker {
         'watchRoute release via 9090 failed: $error',
         logLevel: coreFailureLogLevel(error),
       );
+    }
+    // iOS only: the extension never answers XPC, so there is no
+    // release to send when 9090 is gone.
+    if (system.isIOS) {
+      return;
     }
     try {
       await ref.read(coreHandlerProvider).watchRoute(false);

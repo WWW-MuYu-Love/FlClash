@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -25,11 +23,6 @@ class _RestartRecordingSetupAction extends SetupAction {
   bool? lastTunnelEnabled;
   int setRunningCalls = 0;
   bool? lastSetRunning;
-  // Holds an in-flight setRunning open before it records the flag, like
-  // the production start, which only sets the flag after syncing shared
-  // state. A second report arriving in that window must be deduped by the
-  // pending sync, not by the flag.
-  Completer<void>? setRunningGate;
   // False mirrors the real method off iOS; set true to simulate the iOS
   // fast path.
   bool tunnelToggleHandled = false;
@@ -44,10 +37,6 @@ class _RestartRecordingSetupAction extends SetupAction {
   Future<bool> setRunning(bool running, {bool initialize = false}) async {
     setRunningCalls++;
     lastSetRunning = running;
-    final gate = setRunningGate;
-    if (gate != null) {
-      await gate.future;
-    }
     // Mirror the real method: starting the core records the running flag.
     final container = globalState.container;
     if (running) {
@@ -568,26 +557,4 @@ void main() {
     expect(setupAction.lastSetRunning, isTrue);
     await drainTimers(tester);
   });
-
-  testWidgets(
-    'a tile report and a connected tunnelState together start the core once',
-    (tester) async {
-      await pumpVpnManager(tester);
-      container.read(initProvider.notifier).state = true;
-      // runTime left null: isStart false, so both reports may start it.
-      final gate = Completer<void>();
-      setupAction.setRunningGate = gate;
-
-      container.read(tunnelStateOverride.notifier).set(TunnelState.connected);
-      syncTunnelRunning(tester);
-      await settle(tester);
-
-      expect(setupAction.setRunningCalls, 1);
-      expect(setupAction.lastSetRunning, isTrue);
-
-      gate.complete();
-      await settle(tester);
-      await drainTimers(tester);
-    },
-  );
 }

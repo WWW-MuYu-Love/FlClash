@@ -39,16 +39,21 @@ String normalizeMitmHost(String host) {
   return trimmed.substring(0, port);
 }
 
-/// A MITM read goes to the extension core over 9090 first, then XPC.
+/// A MITM read goes to the extension core over 9090 first. On iOS there
+/// is no XPC fallback: a dead controller answers [empty] instead.
 /// With the tunnel down there is no core holding captures, so the fallback
 /// answers empty there.
 Future<T> _readRoutedMitm<T>({
   required Future<T?> Function() fetchVia9090,
   required Future<T> Function() readCore,
+  required T empty,
 }) async {
   final via9090 = await fetchVia9090();
   if (via9090 != null) {
     return via9090;
+  }
+  if (system.isIOS) {
+    return empty;
   }
   return readCore();
 }
@@ -62,6 +67,7 @@ Future<MitmBody?> readRoutedMitmBody({
 }) => _readRoutedMitm(
   fetchVia9090: () => client.fetchMitmBody(id, response: response),
   readCore: () => coreHandler.getMitmBody(id, response: response),
+  empty: null,
 );
 
 @riverpod
@@ -78,6 +84,7 @@ Future<Set<String>> mitmDecryptedHosts(Ref ref) async {
         ? ref.read(externalControllerClientProvider).fetchMitmDecryptedHosts()
         : Future.value(null),
     readCore: () => ref.read(coreHandlerProvider).getMitmDecryptedHosts(),
+    empty: const MitmDecryptedHosts(),
   );
   return {for (final host in hosts.hosts) normalizeMitmHost(host)};
 }
@@ -276,9 +283,8 @@ Future<MitmExchangeList> mitmExchanges(Ref ref, String host) async {
     fetchVia9090: () => ref
         .read(externalControllerClientProvider)
         .fetchMitmExchangesByHost(host),
-    readCore: () => ref
-        .read(coreHandlerProvider)
-        .getMitmExchangesByHost(host),
+    readCore: () => ref.read(coreHandlerProvider).getMitmExchangesByHost(host),
+    empty: const MitmExchangeList(),
   );
   final settled =
       list.closed && !list.exchanges.any((exchange) => exchange.pending);
@@ -296,6 +302,7 @@ Future<MitmExchange?> mitmExchange(Ref ref, int id) async {
     fetchVia9090: () =>
         ref.read(externalControllerClientProvider).fetchMitmExchange(id),
     readCore: () => ref.read(coreHandlerProvider).getMitmExchange(id),
+    empty: null,
   );
   if (exchange != null && exchange.pending && running && ref.mounted) {
     final timer = Timer(_exchangesRefreshInterval, ref.invalidateSelf);

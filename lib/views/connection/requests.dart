@@ -221,9 +221,11 @@ class _RequestsViewState extends ConsumerState<RequestsView>
   }
 
   Future<void> _readHttp() async {
+    // iOS only: mitm.query is XPC-only and the extension never answers
+    // it, so the HTTP segment stays empty there.
     final query =
         widget.httpQuery ??
-        (ref.read(coreStatusProvider) == CoreStatus.connected
+        (ref.read(coreStatusProvider) == CoreStatus.connected && !system.isIOS
             ? _core.queryMitmExchanges
             : null);
     if (query == null || !httpCapturing(ref.read(patchClashConfigProvider))) {
@@ -255,18 +257,20 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     mounted: () => mounted,
   );
 
-  // 9090 answers the connections first; XPC reaches the extension core
-  // when it is gone.
+  // 9090 answers the connections first; on iOS a dead controller reads
+  // as an empty list instead of falling back to XPC, which the
+  // extension never answers.
   Future<List<TrackerInfo>> _readCoreConnections() async {
-    final snapshot =
-        externalControllerUp(
-          tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
-        )
+    final snapshot = externalControllerUp(
+      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+    )
         ? await ref.read(externalControllerClientProvider).fetchConnections()
         : null;
     if (snapshot != null) {
-      ref.read(routeTrackerProvider.notifier).markControllerLive();
       return snapshot.connections;
+    }
+    if (system.isIOS) {
+      return const [];
     }
     return _core.getConnections();
   }
@@ -400,11 +404,12 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     final appLocalizations = context.appLocalizations;
     var cleared = false;
     try {
-      // 9090 first; XPC reaches the extension core when 9090 is gone.
+      // 9090 first; on iOS a dead controller fails the clear instead of
+      // falling back to XPC, which the extension never answers.
       cleared = await ref
           .read(externalControllerClientProvider)
           .clearDnsCache();
-      if (!cleared) {
+      if (!cleared && !system.isIOS) {
         await _core.clearDnsCache();
         cleared = true;
       }
@@ -533,6 +538,11 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     }
     if (ref.read(runningVpnOptionsProvider)?.enable == true) {
       throw MessageException(currentAppLocalizations.closeConnectionsFailedTip);
+    }
+    // iOS only: connection.close is XPC-only and the extension never
+    // answers it; with the tunnel down there is nothing to close.
+    if (system.isIOS) {
+      return;
     }
     await _core.closeConnection(id);
   }

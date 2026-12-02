@@ -144,12 +144,19 @@ mixin RoutedProbe<K, V>
                 .fetchRouteCheck(params)
           : null;
     } catch (_) {
-      // Fall through to the XPC fallback below.
+      // Fall through to the Core call below.
     }
     if (via9090 != null) {
       return via9090;
     }
-    // 9090 is gone: XPC reaches the extension core.
+    // iOS only: the extension never answers XPC, so a dead controller
+    // fails the check instead of falling back.
+    if (system.isIOS) {
+      throw const CoreMethodException(
+        code: 'core_unavailable',
+        message: 'Core is not connected for route.check',
+      );
+    }
     return ref.read(coreHandlerProvider).checkRoutes(params);
   }
 
@@ -192,8 +199,8 @@ mixin RoutedProbe<K, V>
     // On iOS the external controller lives in the VPN extension. After a
     // cold app restart, the persisted tunnel can still be connected while
     // runningVpnOptionsProvider is initially null. Probes started in that
-    // window fall back to the App Core (or fail); when the listener state is
-    // restored, rerun every visible target against the now-live controller.
+    // window fail; when the listener state is restored, rerun every
+    // visible target against the now-live controller.
     ref.listen(runningVpnOptionsProvider, (previous, next) {
       if (!system.isIOS ||
           previous?.enable == next?.enable ||
@@ -300,12 +307,14 @@ mixin RoutedProbe<K, V>
   void _launch() {
     _scheduled = false;
     if (!ref.mounted || !_route.live || !ref.read(appVisibleProvider)) {
-      final reason = !ref.mounted
-          ? 'not mounted'
-          : !_route.live
-          ? 'route not live'
-          : 'app hidden';
-      commonPrint.log('probe skip: $reason', logLevel: LogLevel.warning);
+      if (_due.values.any((due) => due.forced)) {
+        final reason = !ref.mounted
+            ? 'not mounted'
+            : !_route.live
+            ? 'route not live'
+            : 'app hidden';
+        commonPrint.log('probe skip: $reason', logLevel: LogLevel.warning);
+      }
       return;
     }
     final route = _route;
@@ -394,9 +403,6 @@ mixin RoutedProbe<K, V>
       return;
     }
     _inFlight.remove(target);
-    if (!answers.containsKey(target)) {
-      commonPrint.log('probe no answer: $target', logLevel: LogLevel.warning);
-    }
     final current = _route;
     final entries = Map<K, ProbeEntry<V>>.of(state.entries);
     final answer = answers[target] ?? const ProbeAnswer();

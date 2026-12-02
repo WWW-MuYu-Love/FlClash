@@ -253,8 +253,12 @@ class ClashProvidersAction extends _$ClashProvidersAction {
       if (await _updateRuleProviderViaExternalController(provider.label)) {
         return;
       }
-      await _core.updateExternalProvider(provider.label);
-      return;
+      // iOS only: the extension never answers XPC, so a dead controller
+      // falls through to the reapply below instead.
+      if (!system.isIOS) {
+        await _core.updateExternalProvider(provider.label);
+        return;
+      }
     } catch (error) {
       commonPrint.log(
         'reload ${provider.label} failed: $error',
@@ -266,7 +270,8 @@ class ClashProvidersAction extends _$ClashProvidersAction {
         .applyProfileDebounce(silence: true, force: true);
   }
 
-  // 9090 first; a false answer falls back to XPC. This reload only ever
+  // 9090 first; a false answer falls back to the Core, except on iOS,
+  // where the extension never answers XPC. This reload only ever
   // concerns rule providers, so the rules route is the right one.
   Future<bool> _updateRuleProviderViaExternalController(String name) async {
     if (!externalControllerUp(

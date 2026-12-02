@@ -119,20 +119,13 @@ class _VpnContainerState extends ConsumerState<VpnManager> with TileListener {
   }
 
   void _syncFlagIfTunnelUp() {
-    if (ref.read(runningVpnOptionsProvider) != null) {
-      return;
-    }
-    if (ref.read(tunnelStateProvider) != TunnelState.connected) {
-      return;
-    }
-    _adoptRunningTunnel();
-  }
-
-  void _adoptRunningTunnel() {
     if (_flagSyncPending) {
       return;
     }
     if (ref.read(runningVpnOptionsProvider) != null) {
+      return;
+    }
+    if (ref.read(tunnelStateProvider) != TunnelState.connected) {
       return;
     }
     _flagSyncPending = true;
@@ -164,7 +157,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> with TileListener {
           .read(vpnSettingProvider.notifier)
           .update((state) => state.copyWith(enable: true));
       if (!ref.read(isStartProvider)) {
-        _adoptRunningTunnel();
+        unawaited(ref.read(setupActionProvider.notifier).setRunning(true));
       }
       return;
     }

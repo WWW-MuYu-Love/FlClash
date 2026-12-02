@@ -19,8 +19,8 @@ class CoreLib extends CoreHandlerInterface {
   final Service? _service;
   final bool _listenerManagedByService;
 
-  /// iOS only: serializes the XPC calls to the extension core, so a burst
-  /// of config pushes only ever delivers the newest one.
+  /// iOS only: serializes the core calls, so a burst of them only ever
+  /// delivers one at a time.
   final XpcRequestQueue _xpcQueue;
 
   /// Whether [_xpcQueue] gates [invokeMethod] (true on iOS).
@@ -289,8 +289,7 @@ class CoreLib extends CoreHandlerInterface {
     }
 
     try {
-      // iOS only: XPC to the extension is one call at a time, and a burst
-      // of config pushes keeps only the newest.
+      // iOS only: core calls go one at a time through the queue.
       return _useXpcQueue
           ? await _xpcQueue.enqueue(
               key: method.wireName,

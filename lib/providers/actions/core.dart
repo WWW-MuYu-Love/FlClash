@@ -29,11 +29,6 @@ class CoreAction extends _$CoreAction {
       await _applyLifecycleResult(result);
     } catch (error) {
       _markStopped(error);
-      if (error is CoreMethodException && error.isCoreUnavailable) {
-        // No tunnel, no core: the expected state at launch, not an error.
-        ref.read(coreStopReasonProvider.notifier).value = null;
-        return;
-      }
       dialogs.showBanner(
         ref.read(coreStopReasonProvider) ?? '',
         level: BannerLevel.error,
@@ -94,6 +89,11 @@ class CoreAction extends _$CoreAction {
     if (ref.read(coreStatusProvider) != CoreStatus.connected) {
       return;
     }
+    // iOS only: network.changed is XPC-only and the extension never
+    // answers it; the extension watches the network itself.
+    if (system.isIOS) {
+      return;
+    }
     try {
       await _core.reportNetworkChange();
     } catch (error) {
@@ -110,7 +110,11 @@ class CoreAction extends _$CoreAction {
 
   // A crash never answers, so the call ends in the bounded timeout. That timeout is the crash having happened, not a failure.
   // With no tunnel there is no routing core to crash either.
+  // iOS only: core.crash is XPC-only and the extension never answers it.
   Future<void> crash() async {
+    if (system.isIOS) {
+      return;
+    }
     try {
       await _core.crash();
     } on TimeoutException {

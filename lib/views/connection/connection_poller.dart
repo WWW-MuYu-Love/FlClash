@@ -29,7 +29,8 @@ class ConnectionPoller {
     try {
       final polled = reader != null
           ? poll(await reader())
-          : ref.read(coreStatusProvider) == CoreStatus.connected
+          : ref.read(coreStatusProvider) == CoreStatus.connected &&
+                !system.isIOS
           ? await ref.read(coreHandlerProvider).getConnectionsWith(poll)
           : poll(const []);
       // A refresh after closing a connection can overlap a poll.

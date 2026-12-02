@@ -145,19 +145,6 @@ void main() {
     expect(probe.calls, hasLength(1));
   });
 
-  test('a probe due while the route is down runs once it goes live', () async {
-    final container = build(route: _route.copyWith(live: false));
-    final probe = container.read(_probeProvider.notifier);
-
-    probe.watch('a');
-    await pumpEventQueue();
-    expect(probe.calls, isEmpty);
-
-    container.read(routeTrackerProvider.notifier).markControllerLive();
-    await pumpEventQueue();
-    expect(probe.calls, ['a']);
-  });
-
   test('probes nothing that nobody watches', () async {
     final container = build();
     final probe = container.read(_probeProvider.notifier);

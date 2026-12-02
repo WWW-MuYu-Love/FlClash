@@ -228,32 +228,21 @@ final class TunnelManagerStore {
     sharedStateStore.clearTunnelStage()
   }
 
-  // Disabling on-demand is what keeps a manual stop from being undone by
-  // the system: with a connect rule still enabled, iOS restarts the tunnel
-  // on its own. A save that fails must fail the stop instead of being
-  // swallowed, or the tunnel comes back a second after the user stopped it.
-  func disableOnDemand(manager: NETunnelProviderManager) async throws {
+  func disableOnDemand(manager: NETunnelProviderManager) async {
     manager.isOnDemandEnabled = false
     do {
-      try await savePreferences(manager)
-    } catch {
-      log("disableOnDemand save failed, retrying: \(error.localizedDescription)")
-      try await savePreferences(manager)
-    }
-  }
-
-  private func savePreferences(
-    _ manager: NETunnelProviderManager
-  ) async throws {
-    try await withCheckedThrowingContinuation {
-      (continuation: CheckedContinuation<Void, Error>) in
-      manager.saveToPreferences { error in
-        if let error {
-          continuation.resume(throwing: error)
-        } else {
-          continuation.resume()
+      try await withCheckedThrowingContinuation {
+        (continuation: CheckedContinuation<Void, Error>) in
+        manager.saveToPreferences { error in
+          if let error {
+            continuation.resume(throwing: error)
+          } else {
+            continuation.resume()
+          }
         }
       }
+    } catch {
+      log("disableOnDemand save failed: \(error.localizedDescription)")
     }
   }
 

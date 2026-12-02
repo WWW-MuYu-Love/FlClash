@@ -55,7 +55,11 @@ class StoreAction extends _$StoreAction {
     await Future.wait(
       profileIds.map((profileId) async {
         try {
-          await _core.clearEffect(profileId);
+          // iOS only: profile.clearEffect is XPC-only and the extension
+          // never answers it.
+          if (!system.isIOS) {
+            await _core.clearEffect(profileId);
+          }
         } catch (error) {
           commonPrint.log(
             'clearEffect($profileId) failed: $error',
