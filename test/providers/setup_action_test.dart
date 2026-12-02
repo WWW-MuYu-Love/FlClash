@@ -3125,5 +3125,46 @@ void main() {
         expect(handoverAction.coreRunningCalls, contains(false));
       },
     );
+
+    test(
+      'a non-initialize start adopts a tunnel already up without starting it',
+      () async {
+        final scoped = buildScopedContainer();
+        scoped.read(initProvider.notifier).value = true;
+        tunnelState.set(TunnelState.connected);
+
+        expect(await handoverAction.setRunning(true), isTrue);
+
+        expect(handoverAction.coreRunningCalls, isEmpty);
+        expect(scoped.read(runningVpnOptionsProvider), isNotNull);
+      },
+    );
+
+    test(
+      'a non-initialize start still starts the service when the tunnel is down',
+      () async {
+        final scoped = buildScopedContainer();
+        scoped.read(initProvider.notifier).value = true;
+        tunnelState.set(TunnelState.disconnected);
+
+        expect(await handoverAction.setRunning(true), isTrue);
+
+        expect(handoverAction.coreRunningCalls, [true]);
+        expect(scoped.read(runningVpnOptionsProvider), isNotNull);
+      },
+    );
+
+    test(
+      'an initialize start still starts the service when the tunnel is up',
+      () async {
+        final scoped = buildScopedContainer();
+        scoped.read(initProvider.notifier).value = true;
+        tunnelState.set(TunnelState.connected);
+
+        expect(await handoverAction.setRunning(true, initialize: true), isTrue);
+
+        expect(handoverAction.coreRunningCalls, [true]);
+      },
+    );
   });
 }

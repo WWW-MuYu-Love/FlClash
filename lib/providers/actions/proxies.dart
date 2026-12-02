@@ -54,6 +54,16 @@ class ProxiesAction extends _$ProxiesAction {
         cancelDelayTests();
       }
     });
+    // The route going live means the extension core is reachable again, so
+    // re-fetch the reads that failed while it was not.
+    ref.listen(routeTrackerProvider, (previous, next) {
+      if (next.live && previous?.live != true) {
+        if (ref.read(groupsProvider).isEmpty) {
+          updateGroupsDebounce();
+        }
+        ref.invalidate(activeRulesProvider);
+      }
+    });
   }
 
   void cancelDelayTests() {

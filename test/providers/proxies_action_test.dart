@@ -258,6 +258,67 @@ void main() {
     });
   });
 
+  group('route-live recovery', () {
+    test(
+      'a live route re-fetches the groups and rules that failed while it was down',
+      () async {
+        final rules = RuleTable.of(const [(type: 'MATCH', payload: '')]);
+        var ruleCalls = 0;
+        when(core.getRules).thenAnswer((_) async {
+          ruleCalls++;
+          if (ruleCalls == 1) {
+            throw const CoreMethodException(
+              code: 'empty_response',
+              message: 'empty network extension response',
+            );
+          }
+          return rules;
+        });
+        when(core.getProxies).thenAnswer(
+          (_) async => ProxiesData(
+            all: const ['Proxy', 'Direct'],
+            proxies: Map<String, dynamic>.from({
+              'Proxy': Map<String, dynamic>.from({
+                'name': 'Proxy',
+                'type': 'Selector',
+                'now': 'HK-01',
+                'all': ['HK-01'],
+              }),
+              'Direct': Map<String, dynamic>.from({
+                'name': 'Direct',
+                'type': 'Direct',
+              }),
+              'HK-01': Map<String, dynamic>.from({
+                'name': 'HK-01',
+                'type': 'ss',
+              }),
+            }),
+          ),
+        );
+        final container = buildContainer();
+        container.listen(activeRulesProvider, (_, _) {}, onError: (_, _) {});
+        actionOf(container);
+
+        await expectLater(
+          container.read(activeRulesProvider.future),
+          throwsA(isA<CoreMethodException>()),
+        );
+        expect(container.read(groupsProvider), isEmpty);
+
+        container
+            .read(routeTrackerProvider.notifier)
+            .applySnapshot(const RouteSnapshot(coreEpoch: 1, routeVersion: 1));
+
+        expect(await container.read(activeRulesProvider.future), rules);
+        expect(ruleCalls, 2);
+        await Future<void>.delayed(const Duration(milliseconds: 800));
+        expect(container.read(groupsProvider).map((group) => group.name), [
+          'Proxy',
+        ]);
+      },
+    );
+  });
+
   group('changeProxy', () {
     setUp(() {
       when(

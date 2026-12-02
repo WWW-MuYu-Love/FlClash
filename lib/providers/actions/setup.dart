@@ -382,23 +382,30 @@ class SetupAction extends _$SetupAction {
         commonPrint.log('flag skip: $reason', logLevel: LogLevel.warning);
         return;
       }
-      await _setListening(request.running);
+      await _setListening(request.running, adoptRunning: !request.initialize);
     });
   }
 
-  Future<void> _setListening(bool running) async {
+  Future<void> _setListening(bool running, {bool adoptRunning = false}) async {
     final vpnOptions = await ref.read(vpnOptionsProvider.future);
-    try {
-      await setCoreRunning(running);
-    } catch (error) {
-      commonPrint.log(
-        'flag set failed: ${compactError(error)}',
-        logLevel: LogLevel.warning,
-      );
-      if (_isUnanswered(error)) {
-        ref.read(runningVpnOptionsProvider.notifier).value = null;
+    // Adopting a live tunnel must not restart it via the service.
+    final adopt =
+        adoptRunning &&
+        running &&
+        ref.read(tunnelStateProvider) == TunnelState.connected;
+    if (!adopt) {
+      try {
+        await setCoreRunning(running);
+      } catch (error) {
+        commonPrint.log(
+          'flag set failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
+        if (_isUnanswered(error)) {
+          ref.read(runningVpnOptionsProvider.notifier).value = null;
+        }
+        rethrow;
       }
-      rethrow;
     }
     ref.read(runningVpnOptionsProvider.notifier).value = running
         ? vpnOptions

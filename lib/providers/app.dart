@@ -178,8 +178,8 @@ bool _sameDnsQuery(DnsQuery a, DnsQuery b) {
 Duration? _noRetry(int retryCount, Object error) => null;
 
 /// The rules the Core routes by, each named as a request names its rule;
-/// listed again once a config is applied or the Core connects, never retried
-/// before that.
+/// listed again once a config is applied, the Core connects, or the route
+/// goes live; never retried before that.
 @Riverpod(keepAlive: true, retry: _noRetry)
 Future<RuleTable> activeRules(Ref ref) {
   ref.listen(coreStatusProvider, (previous, next) {
