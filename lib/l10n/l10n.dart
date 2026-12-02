@@ -485,6 +485,36 @@ class AppLocalizations {
     );
   }
 
+  /// `Update channel`
+  String get updateChannel {
+    return Intl.message(
+      'Update channel',
+      name: 'updateChannel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stable`
+  String get updateChannelStable {
+    return Intl.message(
+      'Stable',
+      name: 'updateChannelStable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prerelease`
+  String get updateChannelPre {
+    return Intl.message(
+      'Prerelease',
+      name: 'updateChannelPre',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Verify TLS certificates`
   String get checkCertificate {
     return Intl.message(
@@ -1226,10 +1256,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The external controller lets you control the core on port 9090.`
+  /// `The external controller listens on port 9090.`
   String get externalControllerDesc {
     return Intl.message(
-      'The external controller lets you control the core on port 9090.',
+      'The external controller listens on port 9090.',
       name: 'externalControllerDesc',
       desc: '',
       args: [],
@@ -1271,16 +1301,6 @@ class AppLocalizations {
     return Intl.message(
       'Startup and background',
       name: 'startupAndBackground',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Requests and updates`
-  String get requestsAndUpdates {
-    return Intl.message(
-      'Requests and updates',
-      name: 'requestsAndUpdates',
       desc: '',
       args: [],
     );
@@ -1346,6 +1366,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Always find process`
+  String get alwaysFindProcess {
+    return Intl.message(
+      'Always find process',
+      name: 'alwaysFindProcess',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Init`
   String get init {
     return Intl.message('Init', name: 'init', desc: '', args: []);
@@ -1374,6 +1404,596 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Speed`
+  String get speed {
+    return Intl.message('Speed', name: 'speed', desc: '', args: []);
+  }
+
+  /// `Close all active connections`
+  String get closeActiveConnections {
+    return Intl.message(
+      'Close all active connections',
+      name: 'closeActiveConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 active connection will close.} other{{count} active connections will close.}} Apps using them reconnect on their own, though downloads and calls in progress may drop.`
+  String closeActiveConnectionsTip(int count) {
+    return Intl.message(
+      '${Intl.plural(count, one: '1 active connection will close.', other: '$count active connections will close.')} Apps using them reconnect on their own, though downloads and calls in progress may drop.',
+      name: 'closeActiveConnectionsTip',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `All`
+  String get connectionsAll {
+    return Intl.message('All', name: 'connectionsAll', desc: '', args: []);
+  }
+
+  /// `Active`
+  String get connectionsActive {
+    return Intl.message(
+      'Active',
+      name: 'connectionsActive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failed`
+  String get connectionsFailed {
+    return Intl.message(
+      'Failed',
+      name: 'connectionsFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Decrypted`
+  String get connectionsDecrypted {
+    return Intl.message(
+      'Decrypted',
+      name: 'connectionsDecrypted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Global mode`
+  String get connectionRuleGlobal {
+    return Intl.message(
+      'Global mode',
+      name: 'connectionRuleGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No rule`
+  String get connectionRuleNone {
+    return Intl.message(
+      'No rule',
+      name: 'connectionRuleNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Refused`
+  String get failureRefused {
+    return Intl.message('Refused', name: 'failureRefused', desc: '', args: []);
+  }
+
+  /// `Unreachable`
+  String get failureUnreachable {
+    return Intl.message(
+      'Unreachable',
+      name: 'failureUnreachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS failed`
+  String get failureDns {
+    return Intl.message('DNS failed', name: 'failureDns', desc: '', args: []);
+  }
+
+  /// `No such domain`
+  String get dnsNoSuchDomain {
+    return Intl.message(
+      'No such domain',
+      name: 'dnsNoSuchDomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The upstream failed`
+  String get dnsServerFailure {
+    return Intl.message(
+      'The upstream failed',
+      name: 'dnsServerFailure',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Refused by the upstream`
+  String get dnsRefused {
+    return Intl.message(
+      'Refused by the upstream',
+      name: 'dnsRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Query timed out`
+  String get dnsTimedOut {
+    return Intl.message(
+      'Query timed out',
+      name: 'dnsTimedOut',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Blocked by a rule`
+  String get dnsBlockedByRule {
+    return Intl.message(
+      'Blocked by a rule',
+      name: 'dnsBlockedByRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Handshake failed`
+  String get failureHandshake {
+    return Intl.message(
+      'Handshake failed',
+      name: 'failureHandshake',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Other error`
+  String get failureOther {
+    return Intl.message(
+      'Other error',
+      name: 'failureOther',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Closed`
+  String get connectionClosed {
+    return Intl.message('Closed', name: 'connectionClosed', desc: '', args: []);
+  }
+
+  /// `Timeline`
+  String get timeline {
+    return Intl.message('Timeline', name: 'timeline', desc: '', args: []);
+  }
+
+  /// `Info`
+  String get connectionInfo {
+    return Intl.message('Info', name: 'connectionInfo', desc: '', args: []);
+  }
+
+  /// `Decryption`
+  String get decryption {
+    return Intl.message('Decryption', name: 'decryption', desc: '', args: []);
+  }
+
+  /// `#{number}`
+  String connectionRuleIndex(Object number) {
+    return Intl.message(
+      '#$number',
+      name: 'connectionRuleIndex',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Handshake`
+  String get handshake {
+    return Intl.message('Handshake', name: 'handshake', desc: '', args: []);
+  }
+
+  /// `Now`
+  String get now {
+    return Intl.message('Now', name: 'now', desc: '', args: []);
+  }
+
+  /// `Certificate refused`
+  String get mitmCertificateRefused {
+    return Intl.message(
+      'Certificate refused',
+      name: 'mitmCertificateRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Closed locally`
+  String get connectionEndLocal {
+    return Intl.message(
+      'Closed locally',
+      name: 'connectionEndLocal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Closed by the remote`
+  String get connectionEndRemote {
+    return Intl.message(
+      'Closed by the remote',
+      name: 'connectionEndRemote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Finished`
+  String get connectionEndFinished {
+    return Intl.message(
+      'Finished',
+      name: 'connectionEndFinished',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reset`
+  String get connectionEndReset {
+    return Intl.message(
+      'Reset',
+      name: 'connectionEndReset',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Closed by the Core`
+  String get connectionEndCore {
+    return Intl.message(
+      'Closed by the Core',
+      name: 'connectionEndCore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `fake-ip mapping`
+  String get fakeIpMapping {
+    return Intl.message(
+      'fake-ip mapping',
+      name: 'fakeIpMapping',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From hosts`
+  String get dnsFromHosts {
+    return Intl.message('From hosts', name: 'dnsFromHosts', desc: '', args: []);
+  }
+
+  /// `Condition`
+  String get condition {
+    return Intl.message('Condition', name: 'condition', desc: '', args: []);
+  }
+
+  /// `Add condition`
+  String get addCondition {
+    return Intl.message(
+      'Add condition',
+      name: 'addCondition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Field`
+  String get conditionField {
+    return Intl.message('Field', name: 'conditionField', desc: '', args: []);
+  }
+
+  /// `Contains`
+  String get conditionContains {
+    return Intl.message(
+      'Contains',
+      name: 'conditionContains',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Equals`
+  String get conditionEquals {
+    return Intl.message('Equals', name: 'conditionEquals', desc: '', args: []);
+  }
+
+  /// `Conditions on one field match any of them, on different fields all. Search takes the same form, as in host:github.com -app:chrome.`
+  String get conditionTip {
+    return Intl.message(
+      'Conditions on one field match any of them, on different fields all. Search takes the same form, as in host:github.com -app:chrome.',
+      name: 'conditionTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Excludes`
+  String get conditionNotContains {
+    return Intl.message(
+      'Excludes',
+      name: 'conditionNotContains',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not equal`
+  String get conditionNotEquals {
+    return Intl.message(
+      'Not equal',
+      name: 'conditionNotEquals',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit condition`
+  String get editCondition {
+    return Intl.message(
+      'Edit condition',
+      name: 'editCondition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{field} in the list`
+  String conditionValuesIn(String field) {
+    return Intl.message(
+      '$field in the list',
+      name: 'conditionValuesIn',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `Connections shown: {count}`
+  String conditionShows(String count) {
+    return Intl.message(
+      'Connections shown: $count',
+      name: 'conditionShows',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Any in a row, every row`
+  String get conditionRows {
+    return Intl.message(
+      'Any in a row, every row',
+      name: 'conditionRows',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear all`
+  String get clearAll {
+    return Intl.message('Clear all', name: 'clearAll', desc: '', args: []);
+  }
+
+  /// `or`
+  String get conditionOr {
+    return Intl.message('or', name: 'conditionOr', desc: '', args: []);
+  }
+
+  /// `Select a connection`
+  String get selectConnection {
+    return Intl.message(
+      'Select a connection',
+      name: 'selectConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Its timeline, HTTP requests and connection details appear here`
+  String get selectConnectionHint {
+    return Intl.message(
+      'Its timeline, HTTP requests and connection details appear here',
+      name: 'selectConnectionHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select a query`
+  String get selectDnsQuery {
+    return Intl.message(
+      'Select a query',
+      name: 'selectDnsQuery',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Its answers, upstream and related connections appear here`
+  String get selectDnsQueryHint {
+    return Intl.message(
+      'Its answers, upstream and related connections appear here',
+      name: 'selectDnsQueryHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Related connections`
+  String get relatedConnections {
+    return Intl.message(
+      'Related connections',
+      name: 'relatedConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Upstream`
+  String get upstream {
+    return Intl.message('Upstream', name: 'upstream', desc: '', args: []);
+  }
+
+  /// `Query`
+  String get dnsQueryFields {
+    return Intl.message('Query', name: 'dnsQueryFields', desc: '', args: []);
+  }
+
+  /// `Asked by {initiator}`
+  String dnsQueryAskedBy(String initiator) {
+    return Intl.message(
+      'Asked by $initiator',
+      name: 'dnsQueryAskedBy',
+      desc: '',
+      args: [initiator],
+    );
+  }
+
+  /// `Conditions on one field match any of them, on different fields all.`
+  String get dnsConditionTip {
+    return Intl.message(
+      'Conditions on one field match any of them, on different fields all.',
+      name: 'dnsConditionTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{field} in the list`
+  String dnsConditionValuesIn(String field) {
+    return Intl.message(
+      '$field in the list',
+      name: 'dnsConditionValuesIn',
+      desc: '',
+      args: [field],
+    );
+  }
+
+  /// `Queries shown: {count}`
+  String dnsConditionShows(String count) {
+    return Intl.message(
+      'Queries shown: $count',
+      name: 'dnsConditionShows',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Path`
+  String get connectionPath {
+    return Intl.message('Path', name: 'connectionPath', desc: '', args: []);
+  }
+
+  /// `Process path`
+  String get processPath {
+    return Intl.message(
+      'Process path',
+      name: 'processPath',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node`
+  String get proxyNode {
+    return Intl.message('Node', name: 'proxyNode', desc: '', args: []);
+  }
+
+  /// `Closed at`
+  String get closingTime {
+    return Intl.message('Closed at', name: 'closingTime', desc: '', args: []);
+  }
+
+  /// `UID {uid}`
+  String processUid(int uid) {
+    return Intl.message('UID $uid', name: 'processUid', desc: '', args: [uid]);
+  }
+
+  /// `Only this app`
+  String get onlyThisApp {
+    return Intl.message(
+      'Only this app',
+      name: 'onlyThisApp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only this domain`
+  String get onlyThisDomain {
+    return Intl.message(
+      'Only this domain',
+      name: 'onlyThisDomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hide this host`
+  String get hideThisHost {
+    return Intl.message(
+      'Hide this host',
+      name: 'hideThisHost',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy summary`
+  String get copySummary {
+    return Intl.message(
+      'Copy summary',
+      name: 'copySummary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy domain`
+  String get copyDomain {
+    return Intl.message('Copy domain', name: 'copyDomain', desc: '', args: []);
+  }
+
+  /// `Copy answers`
+  String get copyAnswers {
+    return Intl.message(
+      'Copy answers',
+      name: 'copyAnswers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `View HTTP`
+  String get viewHttp {
+    return Intl.message('View HTTP', name: 'viewHttp', desc: '', args: []);
   }
 
   /// `Inbound`
@@ -1876,10 +2496,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Write to system also sets the system clock; Android ignores it.`
+  /// `Write to system has no effect on Android.`
   String get writeToSystemDesc {
     return Intl.message(
-      'Write to system also sets the system clock; Android ignores it.',
+      'Write to system has no effect on Android.',
       name: 'writeToSystemDesc',
       desc: '',
       args: [],
@@ -1906,16 +2526,6 @@ class AppLocalizations {
     return Intl.message(
       'Force DNS mapping',
       name: 'forceDnsMapping',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Force DNS mapping also sniffs connections whose domain came from a DNS mapping.`
-  String get forceDnsMappingDesc {
-    return Intl.message(
-      'Force DNS mapping also sniffs connections whose domain came from a DNS mapping.',
-      name: 'forceDnsMappingDesc',
       desc: '',
       args: [],
     );
@@ -2011,10 +2621,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Entries added here replace the DNS of every URL and file profile; anything not added keeps the profile's own setting. Custom profiles set their DNS in their content.`
+  /// `Added entries replace the DNS of URL and file profiles.`
   String get dnsOverrideDesc {
     return Intl.message(
-      'Entries added here replace the DNS of every URL and file profile; anything not added keeps the profile\'s own setting. Custom profiles set their DNS in their content.',
+      'Added entries replace the DNS of URL and file profiles.',
       name: 'dnsOverrideDesc',
       desc: '',
       args: [],
@@ -2096,10 +2706,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Respect rules routes DNS connections by the rules and needs a Proxy Server Nameserver.`
+  /// `Respect rules needs a Proxy Server Nameserver.`
   String get respectRulesDesc {
     return Intl.message(
-      'Respect rules routes DNS connections by the rules and needs a Proxy Server Nameserver.',
+      'Respect rules needs a Proxy Server Nameserver.',
       name: 'respectRulesDesc',
       desc: '',
       args: [],
@@ -2731,11 +3341,6 @@ class AppLocalizations {
     return Intl.message('Filter', name: 'filter', desc: '', args: []);
   }
 
-  /// `Group by`
-  String get groupBy {
-    return Intl.message('Group by', name: 'groupBy', desc: '', args: []);
-  }
-
   /// `Hide timed-out proxies`
   String get hideTimeoutProxies {
     return Intl.message(
@@ -2766,11 +3371,31 @@ class AppLocalizations {
     );
   }
 
+  /// `PAC mode`
+  String get pacMode {
+    return Intl.message('PAC mode', name: 'pacMode', desc: '', args: []);
+  }
+
+  /// `PAC script`
+  String get pacScript {
+    return Intl.message('PAC script', name: 'pacScript', desc: '', args: []);
+  }
+
   /// `Bypass domains apply only while the system proxy is on.`
   String get bypassDomainDesc {
     return Intl.message(
       'Bypass domains apply only while the system proxy is on.',
       name: 'bypassDomainDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Windows only: host names without a dot`
+  String get bypassLocalWindowsOnly {
+    return Intl.message(
+      'Windows only: host names without a dot',
+      name: 'bypassLocalWindowsOnly',
       desc: '',
       args: [],
     );
@@ -3159,6 +3784,36 @@ class AppLocalizations {
   /// `Rule target`
   String get ruleTarget {
     return Intl.message('Rule target', name: 'ruleTarget', desc: '', args: []);
+  }
+
+  /// `Default`
+  String get exitDefault {
+    return Intl.message('Default', name: 'exitDefault', desc: '', args: []);
+  }
+
+  /// `Custom exit`
+  String get customExit {
+    return Intl.message('Custom exit', name: 'customExit', desc: '', args: []);
+  }
+
+  /// `Enter the exit name`
+  String get inputExitName {
+    return Intl.message(
+      'Enter the exit name',
+      name: 'inputExitName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The script failed`
+  String get scriptFailed {
+    return Intl.message(
+      'The script failed',
+      name: 'scriptFailed',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Source IP`
@@ -3944,6 +4599,16 @@ class AppLocalizations {
   /// `Added rules`
   String get addedRules {
     return Intl.message('Added rules', name: 'addedRules', desc: '', args: []);
+  }
+
+  /// `Inserted after the script runs, ahead of the profile's rules`
+  String get addedRulesAfterScript {
+    return Intl.message(
+      'Inserted after the script runs, ahead of the profile\'s rules',
+      name: 'addedRulesAfterScript',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Control global added rules`
@@ -5406,10 +6071,10 @@ class AppLocalizations {
     );
   }
 
-  /// `When connected to Wi-Fi with an excluded SSID, the app automatically disconnects or switches to direct mode as set for that SSID.`
+  /// `When connected to Wi-Fi with an excluded SSID, the app's running state switches automatically.`
   String get excludeSsidsDesc {
     return Intl.message(
-      'When connected to Wi-Fi with an excluded SSID, the app automatically disconnects or switches to direct mode as set for that SSID.',
+      'When connected to Wi-Fi with an excluded SSID, the app\'s running state switches automatically.',
       name: 'excludeSsidsDesc',
       desc: '',
       args: [],
@@ -5689,16 +6354,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Close connections`
-  String get closeConnections {
-    return Intl.message(
-      'Close connections',
-      name: 'closeConnections',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Scroll to selected`
   String get scrollToSelected {
     return Intl.message(
@@ -5749,6 +6404,66 @@ class AppLocalizations {
     return Intl.message(
       'No matching results',
       name: 'noSearchResults',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No active connections`
+  String get noActiveConnections {
+    return Intl.message(
+      'No active connections',
+      name: 'noActiveConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No failed connections`
+  String get noFailedConnections {
+    return Intl.message(
+      'No failed connections',
+      name: 'noFailedConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No failed DNS queries`
+  String get noFailedDnsQueries {
+    return Intl.message(
+      'No failed DNS queries',
+      name: 'noFailedDnsQueries',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No DNS queries answered from cache`
+  String get noCachedDnsQueries {
+    return Intl.message(
+      'No DNS queries answered from cache',
+      name: 'noCachedDnsQueries',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No failed HTTP requests`
+  String get noFailedHttpRequests {
+    return Intl.message(
+      'No failed HTTP requests',
+      name: 'noFailedHttpRequests',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No rewritten HTTP requests`
+  String get noRewrittenHttpRequests {
+    return Intl.message(
+      'No rewritten HTTP requests',
+      name: 'noRewrittenHttpRequests',
       desc: '',
       args: [],
     );
@@ -6609,10 +7324,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Strict route keeps traffic such as DNS from bypassing TUN, and with IPv6 off it blocks this device's IPv6 connections.`
+  /// `With IPv6 off, strict route also blocks this device’s IPv6 connections.`
   String get strictRouteDesc {
     return Intl.message(
-      'Strict route keeps traffic such as DNS from bypassing TUN, and with IPv6 off it blocks this device\'s IPv6 connections.',
+      'With IPv6 off, strict route also blocks this device’s IPv6 connections.',
       name: 'strictRouteDesc',
       desc: '',
       args: [],
@@ -6694,10 +7409,10 @@ class AppLocalizations {
     );
   }
 
-  /// `With ICMP forwarding disabled, TUN answers ping itself, so ping no longer shows the real latency.`
+  /// `With ICMP forwarding disabled, ping no longer shows the real latency.`
   String get disableIcmpForwardingDesc {
     return Intl.message(
-      'With ICMP forwarding disabled, TUN answers ping itself, so ping no longer shows the real latency.',
+      'With ICMP forwarding disabled, ping no longer shows the real latency.',
       name: 'disableIcmpForwardingDesc',
       desc: '',
       args: [],
@@ -6724,10 +7439,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Only traffic arriving on included interfaces goes through TUN, and excluded interfaces no longer apply.`
+  /// `Once set, excluded interfaces no longer apply.`
   String get includeInterfaceDesc {
     return Intl.message(
-      'Only traffic arriving on included interfaces goes through TUN, and excluded interfaces no longer apply.',
+      'Once set, excluded interfaces no longer apply.',
       name: 'includeInterfaceDesc',
       desc: '',
       args: [],
@@ -6799,30 +7514,30 @@ class AppLocalizations {
     );
   }
 
-  /// `Entries added here replace the TUN settings of every profile; anything not added keeps the profile's own setting. Entries a custom profile adds itself take precedence.`
+  /// `Added entries override every profile; a custom profile’s own entries win.`
   String get tunOverrideDesc {
     return Intl.message(
-      'Entries added here replace the TUN settings of every profile; anything not added keeps the profile\'s own setting. Entries a custom profile adds itself take precedence.',
+      'Added entries override every profile; a custom profile’s own entries win.',
       name: 'tunOverrideDesc',
       desc: '',
       args: [],
     );
   }
 
-  /// `Entries added here replace the setting of every profile; anything not added keeps the profile's own setting, or the core default when the profile has none.`
+  /// `Added entries replace every profile’s own setting.`
   String get generalOverrideDesc {
     return Intl.message(
-      'Entries added here replace the setting of every profile; anything not added keeps the profile\'s own setting, or the core default when the profile has none.',
+      'Added entries replace every profile’s own setting.',
       name: 'generalOverrideDesc',
       desc: '',
       args: [],
     );
   }
 
-  /// `Applies to this profile only and takes precedence over the TUN override entries in the network settings.`
+  /// `For this profile only; wins over the TUN overrides in network settings.`
   String get profileTunSettingsDesc {
     return Intl.message(
-      'Applies to this profile only and takes precedence over the TUN override entries in the network settings.',
+      'For this profile only; wins over the TUN overrides in network settings.',
       name: 'profileTunSettingsDesc',
       desc: '',
       args: [],
@@ -7559,10 +8274,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Memory the app, the core and the extension core use`
+  /// `Memory the app and the core use`
   String get memoryInfoDesc {
     return Intl.message(
-      'Memory the app, the core and the extension core use',
+      'Memory the app and the core use',
       name: 'memoryInfoDesc',
       desc: '',
       args: [],
@@ -7598,8 +8313,7 @@ class AppLocalizations {
   String customImportDroppedSubRules(num count, Object label) {
     return Intl.plural(
       count,
-      one:
-          '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
+      one: '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules',
       other:
           '$label SUB-RULE rules were dropped, since custom profiles do not support sub-rules',
       name: 'customImportDroppedSubRules',
@@ -7733,20 +8447,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Records requests to the hosts listed under Hostname, to view in connection details. Records stay in memory only.`
-  String get httpCaptureDesc {
-    return Intl.message(
-      'Records requests to the hosts listed under Hostname, to view in connection details. Records stay in memory only.',
-      name: 'httpCaptureDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No host is listed, so nothing is recorded. Add hosts under Hostname on the MITM page, or from the details of a connection.`
+  /// `Nothing is recorded until hosts are added under Hostname.`
   String get httpCaptureNoHosts {
     return Intl.message(
-      'No host is listed, so nothing is recorded. Add hosts under Hostname on the MITM page, or from the details of a connection.',
+      'Nothing is recorded until hosts are added under Hostname.',
       name: 'httpCaptureNoHosts',
       desc: '',
       args: [],
@@ -7763,11 +8467,11 @@ class AppLocalizations {
     );
   }
 
-  /// `The oldest records go first once this many are kept.`
-  String get httpCaptureLimitDesc {
+  /// `Kept in memory only`
+  String get httpCaptureMemoryOnly {
     return Intl.message(
-      'The oldest records go first once this many are kept.',
-      name: 'httpCaptureLimitDesc',
+      'Kept in memory only',
+      name: 'httpCaptureMemoryOnly',
       desc: '',
       args: [],
     );
@@ -7783,11 +8487,53 @@ class AppLocalizations {
     );
   }
 
+  /// `{count, plural, =1{1 HTTP request} other{{count} HTTP requests}}`
+  String httpRequestCount(int count) {
+    return Intl.plural(
+      count,
+      one: '1 HTTP request',
+      other: '$count HTTP requests',
+      name: 'httpRequestCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Latest {request}`
+  String latestHttpRequest(String request) {
+    return Intl.message(
+      'Latest $request',
+      name: 'latestHttpRequest',
+      desc: '',
+      args: [request],
+    );
+  }
+
   /// `Requests made before capture was on, or since cleared, are not listed.`
   String get httpRequestsMissing {
     return Intl.message(
       'Requests made before capture was on, or since cleared, are not listed.',
       name: 'httpRequestsMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No requests yet`
+  String get noHttpRequests {
+    return Intl.message(
+      'No requests yet',
+      name: 'noHttpRequests',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This connection is decrypted, and the HTTP requests on it will appear here`
+  String get noHttpRequestsHint {
+    return Intl.message(
+      'This connection is decrypted, and the HTTP requests on it will appear here',
+      name: 'noHttpRequestsHint',
       desc: '',
       args: [],
     );
@@ -7833,14 +8579,19 @@ class AppLocalizations {
     );
   }
 
-  /// `Time to first byte`
-  String get timeToFirstByte {
-    return Intl.message(
-      'Time to first byte',
-      name: 'timeToFirstByte',
-      desc: '',
-      args: [],
-    );
+  /// `Timing`
+  String get httpTiming {
+    return Intl.message('Timing', name: 'httpTiming', desc: '', args: []);
+  }
+
+  /// `Waiting`
+  String get httpWaiting {
+    return Intl.message('Waiting', name: 'httpWaiting', desc: '', args: []);
+  }
+
+  /// `Receiving`
+  String get httpReceiving {
+    return Intl.message('Receiving', name: 'httpReceiving', desc: '', args: []);
   }
 
   /// `Request body`
@@ -8203,6 +8954,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Without root, only apps that trust user certificates are decrypted.`
+  String get mitmAndroidRootDesc {
+    return Intl.message(
+      'Without root, only apps that trust user certificates are decrypted.',
+      name: 'mitmAndroidRootDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Flatpak browsers need the exported certificate imported by hand.`
   String get mitmCertificateLinuxTip {
     return Intl.message(
@@ -8228,6 +8989,56 @@ class AppLocalizations {
     return Intl.message(
       'Not yet in: $stores',
       name: 'mitmMissingStores',
+      desc: '',
+      args: [stores],
+    );
+  }
+
+  /// `Couldn't read the requests`
+  String get httpRequestsReadFailed {
+    return Intl.message(
+      'Couldn\'t read the requests',
+      name: 'httpRequestsReadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't read the request body`
+  String get requestBodyReadFailed {
+    return Intl.message(
+      'Couldn\'t read the request body',
+      name: 'requestBodyReadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't read the response body`
+  String get responseBodyReadFailed {
+    return Intl.message(
+      'Couldn\'t read the response body',
+      name: 'responseBodyReadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inflates past {size} MB; shown compressed`
+  String mitmGrpcOverLimit(Object size) {
+    return Intl.message(
+      'Inflates past $size MB; shown compressed',
+      name: 'mitmGrpcOverLimit',
+      desc: '',
+      args: [size],
+    );
+  }
+
+  /// `Installed but not trusted in: {stores}`
+  String mitmUntrustedStores(Object stores) {
+    return Intl.message(
+      'Installed but not trusted in: $stores',
+      name: 'mitmUntrustedStores',
       desc: '',
       args: [stores],
     );
@@ -8333,6 +9144,76 @@ class AppLocalizations {
     );
   }
 
+  /// `Remove certificate`
+  String get removeCertificate {
+    return Intl.message(
+      'Remove certificate',
+      name: 'removeCertificate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Certificate removed`
+  String get removeCertificateSuccess {
+    return Intl.message(
+      'Certificate removed',
+      name: 'removeCertificateSuccess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Removing the certificate from the system's trusted roots failed`
+  String get mitmSystemStoreRemoveFailed {
+    return Intl.message(
+      'Removing the certificate from the system\'s trusted roots failed',
+      name: 'mitmSystemStoreRemoveFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove in Settings`
+  String get mitmRemoveInSettings {
+    return Intl.message(
+      'Remove in Settings',
+      name: 'mitmRemoveInSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Android doesn't let apps remove user certificates. Remove {name} in Settings under Security › Encryption & credentials › Trusted credentials › User.`
+  String mitmRemoveUserCertificateTip(Object name) {
+    return Intl.message(
+      'Android doesn\'t let apps remove user certificates. Remove $name in Settings under Security › Encryption & credentials › Trusted credentials › User.',
+      name: 'mitmRemoveUserCertificateTip',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Can't remove`
+  String get mitmCannotRemove {
+    return Intl.message(
+      'Can\'t remove',
+      name: 'mitmCannotRemove',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The FlClash MITM CA root module added the certificate to the system. Allow FlClash root access in your root manager and try again, or remove the module there and restart.`
+  String get mitmRemoveSystemCertificateTip {
+    return Intl.message(
+      'The FlClash MITM CA root module added the certificate to the system. Allow FlClash root access in your root manager and try again, or remove the module there and restart.',
+      name: 'mitmRemoveSystemCertificateTip',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Decrypt this host`
   String get mitmDecryptHost {
     return Intl.message(
@@ -8413,6 +9294,36 @@ class AppLocalizations {
     return Intl.message('Map local', name: 'mapLocal', desc: '', args: []);
   }
 
+  /// `Request body mock`
+  String get requestBodyMock {
+    return Intl.message(
+      'Request body mock',
+      name: 'requestBodyMock',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Client addresses`
+  String get clientSourceAddress {
+    return Intl.message(
+      'Client addresses',
+      name: 'clientSourceAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hosts without certificate checks`
+  String get skipVerifyHostname {
+    return Intl.message(
+      'Hosts without certificate checks',
+      name: 'skipVerifyHostname',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Modules`
   String get mitmModules {
     return Intl.message('Modules', name: 'mitmModules', desc: '', args: []);
@@ -8458,11 +9369,21 @@ class AppLocalizations {
     );
   }
 
-  /// `Routing rules go in front of the profile’s own.`
+  /// `Matched before the profile’s rules.`
   String get mitmModuleRulesDesc {
     return Intl.message(
-      'Routing rules go in front of the profile’s own.',
+      'Matched before the profile’s rules.',
       name: 'mitmModuleRulesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `URL-REGEX and USER-AGENT rules run as URL rewrites, on HTTPS only for listed hosts.`
+  String get mitmRequestRulesDesc {
+    return Intl.message(
+      'URL-REGEX and USER-AGENT rules run as URL rewrites, on HTTPS only for listed hosts.',
+      name: 'mitmRequestRulesDesc',
       desc: '',
       args: [],
     );
@@ -8475,6 +9396,136 @@ class AppLocalizations {
       name: 'mitmModuleSystemTip',
       desc: '',
       args: [system],
+    );
+  }
+
+  /// `The module requires {requirement}, which this device does not meet; it may not work as intended.`
+  String mitmModuleRequirementTip(Object requirement) {
+    return Intl.message(
+      'The module requires $requirement, which this device does not meet; it may not work as intended.',
+      name: 'mitmModuleRequirementTip',
+      desc: '',
+      args: [requirement],
+    );
+  }
+
+  /// `From modules: {modules}`
+  String mitmExitModules(Object modules) {
+    return Intl.message(
+      'From modules: $modules',
+      name: 'mitmExitModules',
+      desc: '',
+      args: [modules],
+    );
+  }
+
+  /// `Turn on this module?`
+  String get mitmModuleRiskTitle {
+    return Intl.message(
+      'Turn on this module?',
+      name: 'mitmModuleRiskTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `While on, it overrides these network settings.`
+  String get mitmNetworkRisk {
+    return Intl.message(
+      'While on, it overrides these network settings.',
+      name: 'mitmNetworkRisk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turning it on stops checking the certificates of these hosts' servers, so a server posing as one of them goes unnoticed: {hosts}`
+  String mitmSkipVerifyRisk(Object hosts) {
+    return Intl.message(
+      'Turning it on stops checking the certificates of these hosts\' servers, so a server posing as one of them goes unnoticed: $hosts',
+      name: 'mitmSkipVerifyRisk',
+      desc: '',
+      args: [hosts],
+    );
+  }
+
+  /// `It decrypts only for these clients: {addresses}. With TUN on, this device's apps reach FlClash from the TUN's address, so they may be left out.`
+  String mitmClientSourceRisk(Object addresses) {
+    return Intl.message(
+      'It decrypts only for these clients: $addresses. With TUN on, this device\'s apps reach FlClash from the TUN\'s address, so they may be left out.',
+      name: 'mitmClientSourceRisk',
+      desc: '',
+      args: [addresses],
+    );
+  }
+
+  /// `With TUN on, include its address to decrypt this device’s apps.`
+  String get mitmClientSourceTunTip {
+    return Intl.message(
+      'With TUN on, include its address to decrypt this device’s apps.',
+      name: 'mitmClientSourceTunTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network settings`
+  String get mitmNetworkChanges {
+    return Intl.message(
+      'Network settings',
+      name: 'mitmNetworkChanges',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Replaced with {values}`
+  String mitmChangeReplace(Object values) {
+    return Intl.message(
+      'Replaced with $values',
+      name: 'mitmChangeReplace',
+      desc: '',
+      args: [values],
+    );
+  }
+
+  /// `Adds {values} first`
+  String mitmChangeInsert(Object values) {
+    return Intl.message(
+      'Adds $values first',
+      name: 'mitmChangeInsert',
+      desc: '',
+      args: [values],
+    );
+  }
+
+  /// `Adds {values}`
+  String mitmChangeAppend(Object values) {
+    return Intl.message(
+      'Adds $values',
+      name: 'mitmChangeAppend',
+      desc: '',
+      args: [values],
+    );
+  }
+
+  /// `Goes over your setting`
+  String get mitmChangeOverridesYours {
+    return Intl.message(
+      'Goes over your setting',
+      name: 'mitmChangeOverridesYours',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Overridden by the module {module}`
+  String mitmChangeReplacedBy(Object module) {
+    return Intl.message(
+      'Overridden by the module $module',
+      name: 'mitmChangeReplacedBy',
+      desc: '',
+      args: [module],
     );
   }
 
@@ -8518,11 +9569,101 @@ class AppLocalizations {
     );
   }
 
+  /// `URL-REGEX and USER-AGENT rules only take a REJECT policy`
+  String get mitmSkipHttpRulePolicy {
+    return Intl.message(
+      'URL-REGEX and USER-AGENT rules only take a REJECT policy',
+      name: 'mitmSkipHttpRulePolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Module rules go first, so a final rule would hide every rule after it`
+  String get mitmSkipFinalRule {
+    return Intl.message(
+      'Module rules go first, so a final rule would hide every rule after it',
+      name: 'mitmSkipFinalRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This rule needs device or network details FlClash cannot read`
+  String get mitmSkipDeviceRule {
+    return Intl.message(
+      'This rule needs device or network details FlClash cannot read',
+      name: 'mitmSkipDeviceRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This line’s requirement is not met on this device`
+  String get mitmSkipRequirement {
+    return Intl.message(
+      'This line’s requirement is not met on this device',
+      name: 'mitmSkipRequirement',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `FlClash manages the CA certificate; a module cannot change it`
+  String get mitmSkipManagedCa {
+    return Intl.message(
+      'FlClash manages the CA certificate; a module cannot change it',
+      name: 'mitmSkipManagedCa',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A module cannot change proxies or proxy groups`
+  String get mitmSkipProxies {
+    return Intl.message(
+      'A module cannot change proxies or proxy groups',
+      name: 'mitmSkipProxies',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A feature of the app this was written for that FlClash does not have`
+  String get mitmSkipAppOnly {
+    return Intl.message(
+      'A feature of the app this was written for that FlClash does not have',
+      name: 'mitmSkipAppOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `FlClash cannot send packets back to their sender`
+  String get mitmSkipReflect {
+    return Intl.message(
+      'FlClash cannot send packets back to their sender',
+      name: 'mitmSkipReflect',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Conditional rewrites are not supported`
   String get mitmSkipConditional {
     return Intl.message(
       'Conditional rewrites are not supported',
       name: 'mitmSkipConditional',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Certificate checks are not turned off for every host`
+  String get mitmSkipSkipVerifyAll {
+    return Intl.message(
+      'Certificate checks are not turned off for every host',
+      name: 'mitmSkipSkipVerifyAll',
       desc: '',
       args: [],
     );
@@ -8633,6 +9774,36 @@ class AppLocalizations {
     return Intl.message('Run now', name: 'mitmRunScript', desc: '', args: []);
   }
 
+  /// `Scheduled`
+  String get mitmScriptCron {
+    return Intl.message(
+      'Scheduled',
+      name: 'mitmScriptCron',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Event`
+  String get mitmScriptEvent {
+    return Intl.message('Event', name: 'mitmScriptEvent', desc: '', args: []);
+  }
+
+  /// `Generic`
+  String get mitmScriptGeneric {
+    return Intl.message(
+      'Generic',
+      name: 'mitmScriptGeneric',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Excluded`
+  String get mitmExcluded {
+    return Intl.message('Excluded', name: 'mitmExcluded', desc: '', args: []);
+  }
+
   /// `The script finished without output`
   String get mitmScriptNoOutput {
     return Intl.message(
@@ -8653,11 +9824,53 @@ class AppLocalizations {
     );
   }
 
+  /// `Modules turned off`
+  String get mitmModulesTurnedOff {
+    return Intl.message(
+      'Modules turned off',
+      name: 'mitmModulesTurnedOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `An update to {name} brought scripts or network changes you have not agreed to`
+  String mitmModuleTurnedOffDesc(Object name) {
+    return Intl.message(
+      'An update to $name brought scripts or network changes you have not agreed to',
+      name: 'mitmModuleTurnedOffDesc',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `{count, plural, other{{count} modules got updates with scripts or network changes you have not agreed to}}`
+  String mitmModulesTurnedOffDesc(num count) {
+    return Intl.plural(
+      count,
+      other:
+          '$count modules got updates with scripts or network changes you have not agreed to',
+      name: 'mitmModulesTurnedOffDesc',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Its scripts read and change the traffic of the hosts they match, cookies and tokens included, and can send requests of their own. Turn it on only if you trust where it comes from. Once on, its updates take effect without asking again.`
   String get mitmScriptRisk {
     return Intl.message(
       'Its scripts read and change the traffic of the hosts they match, cookies and tokens included, and can send requests of their own. Turn it on only if you trust where it comes from. Once on, its updates take effect without asking again.',
       name: 'mitmScriptRisk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The module file could not be read, so what it changes is unknown. Turn it on only if you trust where it comes from.`
+  String get mitmModuleUnreadableRisk {
+    return Intl.message(
+      'The module file could not be read, so what it changes is unknown. Turn it on only if you trust where it comes from.',
+      name: 'mitmModuleUnreadableRisk',
       desc: '',
       args: [],
     );
@@ -8743,6 +9956,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Live status cards test`
+  String get liveStatusTest {
+    return Intl.message(
+      'Live status cards test',
+      name: 'liveStatusTest',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Downloading the update. Follow its progress on the dashboard.`
   String get updateDownloadStarted {
     return Intl.message(
@@ -8783,6 +10006,41 @@ class AppLocalizations {
     );
   }
 
+  /// `Force restart the core?`
+  String get forceRestartCoreAsk {
+    return Intl.message(
+      'Force restart the core?',
+      name: 'forceRestartCoreAsk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connections in progress will drop`
+  String get forceRestartCoreAskDesc {
+    return Intl.message(
+      'Connections in progress will drop',
+      name: 'forceRestartCoreAskDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What has downloaded is deleted`
+  String get stopUpdateDownloadDesc {
+    return Intl.message(
+      'What has downloaded is deleted',
+      name: 'stopUpdateDownloadDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stop`
+  String get stopDownload {
+    return Intl.message('Stop', name: 'stopDownload', desc: '', args: []);
+  }
+
   /// `The update could not be installed. You can download it from the release page instead.`
   String get updateInstallFailed {
     return Intl.message(
@@ -8818,6 +10076,16 @@ class AppLocalizations {
     return Intl.message(
       'The update could not be downloaded.',
       name: 'updateDownloadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The update file is not in the release. Download it from the release page.`
+  String get updateFileMissing {
+    return Intl.message(
+      'The update file is not in the release. Download it from the release page.',
+      name: 'updateFileMissing',
       desc: '',
       args: [],
     );
@@ -8931,1380 +10199,6 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Traffic statistics`
-  String get trafficStatistics {
-    return Intl.message(
-      'Traffic statistics',
-      name: 'trafficStatistics',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Daily, weekly and monthly traffic by rule, domain and proxy`
-  String get trafficStatisticsDesc {
-    return Intl.message(
-      'Daily, weekly and monthly traffic by rule, domain and proxy',
-      name: 'trafficStatisticsDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Day`
-  String get trafficStatisticsDay {
-    return Intl.message(
-      'Day',
-      name: 'trafficStatisticsDay',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Week`
-  String get trafficStatisticsWeek {
-    return Intl.message(
-      'Week',
-      name: 'trafficStatisticsWeek',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Month`
-  String get trafficStatisticsMonth {
-    return Intl.message(
-      'Month',
-      name: 'trafficStatisticsMonth',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Today`
-  String get trafficStatisticsToday {
-    return Intl.message(
-      'Today',
-      name: 'trafficStatisticsToday',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Trend`
-  String get trafficStatisticsTrend {
-    return Intl.message(
-      'Trend',
-      name: 'trafficStatisticsTrend',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Rule hits`
-  String get trafficStatisticsRuleHits {
-    return Intl.message(
-      'Rule hits',
-      name: 'trafficStatisticsRuleHits',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Rankings`
-  String get trafficStatisticsRankings {
-    return Intl.message(
-      'Rankings',
-      name: 'trafficStatisticsRankings',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Proxy`
-  String get trafficStatisticsProxy {
-    return Intl.message(
-      'Proxy',
-      name: 'trafficStatisticsProxy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No traffic recorded yet. Keep the tunnel on and come back after some connections close.`
-  String get trafficStatisticsNoData {
-    return Intl.message(
-      'No traffic recorded yet. Keep the tunnel on and come back after some connections close.',
-      name: 'trafficStatisticsNoData',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Uptime`
-  String get trafficStatisticsUptime {
-    return Intl.message(
-      'Uptime',
-      name: 'trafficStatisticsUptime',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Refresh`
-  String get trafficStatisticsRefresh {
-    return Intl.message(
-      'Refresh',
-      name: 'trafficStatisticsRefresh',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Clear statistics`
-  String get trafficStatisticsClear {
-    return Intl.message(
-      'Clear statistics',
-      name: 'trafficStatisticsClear',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Clearing removes the last 90 days of traffic records and the total uptime. This can't be undone.`
-  String get trafficStatisticsClearConfirm {
-    return Intl.message(
-      'Clearing removes the last 90 days of traffic records and the total uptime. This can\'t be undone.',
-      name: 'trafficStatisticsClearConfirm',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Previous`
-  String get trafficStatisticsPrevious {
-    return Intl.message(
-      'Previous',
-      name: 'trafficStatisticsPrevious',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Next`
-  String get trafficStatisticsNext {
-    return Intl.message(
-      'Next',
-      name: 'trafficStatisticsNext',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{count, plural, =1{1 hit} other{{count} hits}}`
-  String trafficStatisticsHits(num count) {
-    return Intl.plural(
-      count,
-      one: '1 hit',
-      other: '$count hits',
-      name: 'trafficStatisticsHits',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `Traffic summary`
-  String get trafficStatisticsOverview {
-    return Intl.message(
-      'Traffic summary',
-      name: 'trafficStatisticsOverview',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Extension core`
-  String get extensionCore {
-    return Intl.message(
-      'Extension core',
-      name: 'extensionCore',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The controller secret is out of sync. Restart the tunnel to sync it again.`
-  String get externalControllerSecretMismatch {
-    return Intl.message(
-      'The controller secret is out of sync. Restart the tunnel to sync it again.',
-      name: 'externalControllerSecretMismatch',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Couldn't sync this change to the tunnel; it may not have applied`
-  String get externalControllerSyncFailed {
-    return Intl.message(
-      'Couldn\'t sync this change to the tunnel; it may not have applied',
-      name: 'externalControllerSyncFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Show environment watermark`
-  String get showEnvBanner {
-    return Intl.message(
-      'Show environment watermark',
-      name: 'showEnvBanner',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Cards`
-  String get icons {
-    return Intl.message('Cards', name: 'icons', desc: '', args: []);
-  }
-
-  /// `All`
-  String get proxyFolderAll {
-    return Intl.message('All', name: 'proxyFolderAll', desc: '', args: []);
-  }
-
-  /// `Strategy`
-  String get proxyFolderStrategy {
-    return Intl.message(
-      'Strategy',
-      name: 'proxyFolderStrategy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Nodes`
-  String get proxyFolderNodes {
-    return Intl.message('Nodes', name: 'proxyFolderNodes', desc: '', args: []);
-  }
-
-  /// `Leaf Nodes`
-  String get proxyFolderLeafNodes {
-    return Intl.message(
-      'Leaf Nodes',
-      name: 'proxyFolderLeafNodes',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Load Balance`
-  String get loadBalance {
-    return Intl.message(
-      'Load Balance',
-      name: 'loadBalance',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hosts`
-  String get hosts {
-    return Intl.message('Hosts', name: 'hosts', desc: '', args: []);
-  }
-
-  /// `Disconnect`
-  String get disconnect {
-    return Intl.message('Disconnect', name: 'disconnect', desc: '', args: []);
-  }
-
-  /// `Couldn't close the connections; the tunnel controller is unreachable`
-  String get closeConnectionsFailedTip {
-    return Intl.message(
-      'Couldn\'t close the connections; the tunnel controller is unreachable',
-      name: 'closeConnectionsFailedTip',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `DNS hijack list`
-  String get dnsHijackList {
-    return Intl.message(
-      'DNS hijack list',
-      name: 'dnsHijackList',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Endpoint-independent NAT`
-  String get endpointIndependentNat {
-    return Intl.message(
-      'Endpoint-independent NAT',
-      name: 'endpointIndependentNat',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Batch receive`
-  String get recvMsgX {
-    return Intl.message('Batch receive', name: 'recvMsgX', desc: '', args: []);
-  }
-
-  /// `Batch send`
-  String get sendMsgX {
-    return Intl.message('Batch send', name: 'sendMsgX', desc: '', args: []);
-  }
-
-  /// `Loopback 10.7.0.1`
-  String get loopbackDevice {
-    return Intl.message(
-      'Loopback 10.7.0.1',
-      name: 'loopbackDevice',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Include All Networks`
-  String get includeAllNetworks {
-    return Intl.message(
-      'Include All Networks',
-      name: 'includeAllNetworks',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Exclude Local Networks`
-  String get excludeLocalNetworks {
-    return Intl.message(
-      'Exclude Local Networks',
-      name: 'excludeLocalNetworks',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Exclude APNs`
-  String get excludeAPNs {
-    return Intl.message(
-      'Exclude APNs',
-      name: 'excludeAPNs',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Exclude Cellular Services`
-  String get excludeCellularServices {
-    return Intl.message(
-      'Exclude Cellular Services',
-      name: 'excludeCellularServices',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Enforce Routes`
-  String get enforceRoutes {
-    return Intl.message(
-      'Enforce Routes',
-      name: 'enforceRoutes',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Exclude Device Communication`
-  String get excludeDeviceCommunication {
-    return Intl.message(
-      'Exclude Device Communication',
-      name: 'excludeDeviceCommunication',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Install the certificate from Files, then enable full trust for it in Settings → General → About → Certificate Trust Settings.`
-  String get mitmIosTrustSteps {
-    return Intl.message(
-      'Install the certificate from Files, then enable full trust for it in Settings → General → About → Certificate Trust Settings.',
-      name: 'mitmIosTrustSteps',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Safari opened the certificate download. Tap 'Allow', then install it from 'Downloaded Profile' at the top of Settings, and turn on full trust in 'Settings → General → About → Certificate Trust Settings'. A downloaded profile is deleted if it is not installed within 8 minutes.`
-  String get mitmIosSafariTrustSteps {
-    return Intl.message(
-      'Safari opened the certificate download. Tap \'Allow\', then install it from \'Downloaded Profile\' at the top of Settings, and turn on full trust in \'Settings → General → About → Certificate Trust Settings\'. A downloaded profile is deleted if it is not installed within 8 minutes.',
-      name: 'mitmIosSafariTrustSteps',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The old profile stays in Settings → VPN & Device Management. Remove it there, restart the tunnel, then install and trust the new certificate.`
-  String get mitmRemoveIosProfileTip {
-    return Intl.message(
-      'The old profile stays in Settings → VPN & Device Management. Remove it there, restart the tunnel, then install and trust the new certificate.',
-      name: 'mitmRemoveIosProfileTip',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Restart tunnel`
-  String get mitmRestartTunnel {
-    return Intl.message(
-      'Restart tunnel',
-      name: 'mitmRestartTunnel',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `MITM changes take effect after the tunnel restarts.`
-  String get mitmRestartTunnelTip {
-    return Intl.message(
-      'MITM changes take effect after the tunnel restarts.',
-      name: 'mitmRestartTunnelTip',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The service did not start`
-  String get serviceDidNotStart {
-    return Intl.message(
-      'The service did not start',
-      name: 'serviceDidNotStart',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The service did not stop`
-  String get serviceDidNotStop {
-    return Intl.message(
-      'The service did not stop',
-      name: 'serviceDidNotStop',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core is not connected for {method}`
-  String coreNotConnected(Object method) {
-    return Intl.message(
-      'Core is not connected for $method',
-      name: 'coreNotConnected',
-      desc: '',
-      args: [method],
-    );
-  }
-
-  /// `Core method {method} timed out`
-  String coreMethodTimedOut(Object method) {
-    return Intl.message(
-      'Core method $method timed out',
-      name: 'coreMethodTimedOut',
-      desc: '',
-      args: [method],
-    );
-  }
-
-  /// `Core answered {method} with nothing`
-  String coreAnsweredNothing(Object method) {
-    return Intl.message(
-      'Core answered $method with nothing',
-      name: 'coreAnsweredNothing',
-      desc: '',
-      args: [method],
-    );
-  }
-
-  /// `Core RPC client is closed`
-  String get coreRpcClientClosed {
-    return Intl.message(
-      'Core RPC client is closed',
-      name: 'coreRpcClientClosed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Unable to send {method} to Core`
-  String coreSendFailed(Object method) {
-    return Intl.message(
-      'Unable to send $method to Core',
-      name: 'coreSendFailed',
-      desc: '',
-      args: [method],
-    );
-  }
-
-  /// `Core transport disconnected`
-  String get coreTransportDisconnected {
-    return Intl.message(
-      'Core transport disconnected',
-      name: 'coreTransportDisconnected',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core transport failed`
-  String get coreTransportFailed {
-    return Intl.message(
-      'Core transport failed',
-      name: 'coreTransportFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core wrote a file outside its spill directory: {path}`
-  String spillOutsideDirectory(Object path) {
-    return Intl.message(
-      'Core wrote a file outside its spill directory: $path',
-      name: 'spillOutsideDirectory',
-      desc: '',
-      args: [path],
-    );
-  }
-
-  /// `script did not return a configuration object`
-  String get scriptDidNotReturnConfig {
-    return Intl.message(
-      'script did not return a configuration object',
-      name: 'scriptDidNotReturnConfig',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Geo database update failed: {detail}`
-  String geoUpdateFailed(Object detail) {
-    return Intl.message(
-      'Geo database update failed: $detail',
-      name: 'geoUpdateFailed',
-      desc: '',
-      args: [detail],
-    );
-  }
-
-  /// `Core failed to start`
-  String get coreStartFailed {
-    return Intl.message(
-      'Core failed to start',
-      name: 'coreStartFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core failed to stop`
-  String get coreStopFailed {
-    return Intl.message(
-      'Core failed to stop',
-      name: 'coreStopFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core disconnected unexpectedly`
-  String get coreUnexpectedDisconnect {
-    return Intl.message(
-      'Core disconnected unexpectedly',
-      name: 'coreUnexpectedDisconnect',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core did not answer {method}`
-  String coreDidNotAnswer(Object method) {
-    return Intl.message(
-      'Core did not answer $method',
-      name: 'coreDidNotAnswer',
-      desc: '',
-      args: [method],
-    );
-  }
-
-  /// `Core did not respond`
-  String get coreNoResponse {
-    return Intl.message(
-      'Core did not respond',
-      name: 'coreNoResponse',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Session mismatch`
-  String get coreSessionMismatch {
-    return Intl.message(
-      'Session mismatch',
-      name: 'coreSessionMismatch',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core is closed`
-  String get coreLifecycleClosed {
-    return Intl.message(
-      'Core is closed',
-      name: 'coreLifecycleClosed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core lifecycle error`
-  String get coreLifecycleError {
-    return Intl.message(
-      'Core lifecycle error',
-      name: 'coreLifecycleError',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Peer process mismatch`
-  String get corePeerPidMismatch {
-    return Intl.message(
-      'Peer process mismatch',
-      name: 'corePeerPidMismatch',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Process cleanup failed`
-  String get coreProcessCleanupFailed {
-    return Intl.message(
-      'Process cleanup failed',
-      name: 'coreProcessCleanupFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core process exit unconfirmed`
-  String get coreProcessExitUnconfirmed {
-    return Intl.message(
-      'Core process exit unconfirmed',
-      name: 'coreProcessExitUnconfirmed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core is not connected`
-  String get coreUnavailable {
-    return Intl.message(
-      'Core is not connected',
-      name: 'coreUnavailable',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core answered with nothing`
-  String get coreEmptyResult {
-    return Intl.message(
-      'Core answered with nothing',
-      name: 'coreEmptyResult',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core wrote a file outside its spill directory`
-  String get coreSpillOutsideDirectory {
-    return Intl.message(
-      'Core wrote a file outside its spill directory',
-      name: 'coreSpillOutsideDirectory',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The VPN configuration is invalid or stale. Try turning the VPN off and on again.`
-  String get tunnelStartConfigInvalid {
-    return Intl.message(
-      'The VPN configuration is invalid or stale. Try turning the VPN off and on again.',
-      name: 'tunnelStartConfigInvalid',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The VPN configuration is disabled. Allow FlClash VPN in Settings.`
-  String get tunnelStartConfigDisabled {
-    return Intl.message(
-      'The VPN configuration is disabled. Allow FlClash VPN in Settings.',
-      name: 'tunnelStartConfigDisabled',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The extension failed to start: {detail}`
-  String tunnelStartExtensionFailed(Object detail) {
-    return Intl.message(
-      'The extension failed to start: $detail',
-      name: 'tunnelStartExtensionFailed',
-      desc: '',
-      args: [detail],
-    );
-  }
-
-  /// `The tunnel did not connect`
-  String get tunnelStartNotStarted {
-    return Intl.message(
-      'The tunnel did not connect',
-      name: 'tunnelStartNotStarted',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The tunnel did not connect: {detail}`
-  String tunnelStartNotStartedDetail(Object detail) {
-    return Intl.message(
-      'The tunnel did not connect: $detail',
-      name: 'tunnelStartNotStartedDetail',
-      desc: '',
-      args: [detail],
-    );
-  }
-
-  /// `The tunnel failed to start`
-  String get tunnelStartFailed {
-    return Intl.message(
-      'The tunnel failed to start',
-      name: 'tunnelStartFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The tunnel failed to start: {detail}`
-  String tunnelStartFailedDetail(Object detail) {
-    return Intl.message(
-      'The tunnel failed to start: $detail',
-      name: 'tunnelStartFailedDetail',
-      desc: '',
-      args: [detail],
-    );
-  }
-
-  /// `The extension core did not receive the config: {reason}`
-  String extensionConfigFailed(Object reason) {
-    return Intl.message(
-      'The extension core did not receive the config: $reason',
-      name: 'extensionConfigFailed',
-      desc: '',
-      args: [reason],
-    );
-  }
-
-  /// `The extension core did not receive the config`
-  String get extensionConfigNotReceived {
-    return Intl.message(
-      'The extension core did not receive the config',
-      name: 'extensionConfigNotReceived',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Always find process`
-  String get alwaysFindProcess {
-    return Intl.message(
-      'Always find process',
-      name: 'alwaysFindProcess',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `PAC mode`
-  String get pacMode {
-    return Intl.message('PAC mode', name: 'pacMode', desc: '', args: []);
-  }
-
-  /// `PAC script`
-  String get pacScript {
-    return Intl.message('PAC script', name: 'pacScript', desc: '', args: []);
-  }
-
-  /// `Windows only: host names without a dot`
-  String get bypassLocalWindowsOnly {
-    return Intl.message(
-      'Windows only: host names without a dot',
-      name: 'bypassLocalWindowsOnly',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Default`
-  String get exitDefault {
-    return Intl.message('Default', name: 'exitDefault', desc: '', args: []);
-  }
-
-  /// `Custom exit`
-  String get customExit {
-    return Intl.message('Custom exit', name: 'customExit', desc: '', args: []);
-  }
-
-  /// `Enter the exit name`
-  String get inputExitName {
-    return Intl.message(
-      'Enter the exit name',
-      name: 'inputExitName',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The script failed`
-  String get scriptFailed {
-    return Intl.message(
-      'The script failed',
-      name: 'scriptFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Inserted after the script runs, ahead of the profile's rules`
-  String get addedRulesAfterScript {
-    return Intl.message(
-      'Inserted after the script runs, ahead of the profile\'s rules',
-      name: 'addedRulesAfterScript',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Without root, only apps that trust user certificates, mostly browsers, can be decrypted. With root, every app can.`
-  String get mitmAndroidRootDesc {
-    return Intl.message(
-      'Without root, only apps that trust user certificates, mostly browsers, can be decrypted. With root, every app can.',
-      name: 'mitmAndroidRootDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Couldn't read the requests`
-  String get httpRequestsReadFailed {
-    return Intl.message(
-      'Couldn\'t read the requests',
-      name: 'httpRequestsReadFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Couldn't read the request body`
-  String get requestBodyReadFailed {
-    return Intl.message(
-      'Couldn\'t read the request body',
-      name: 'requestBodyReadFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Couldn't read the response body`
-  String get responseBodyReadFailed {
-    return Intl.message(
-      'Couldn\'t read the response body',
-      name: 'responseBodyReadFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Inflates past {size} MB; shown compressed`
-  String mitmGrpcOverLimit(Object size) {
-    return Intl.message(
-      'Inflates past $size MB; shown compressed',
-      name: 'mitmGrpcOverLimit',
-      desc: '',
-      args: [size],
-    );
-  }
-
-  /// `Installed but not trusted in: {stores}`
-  String mitmUntrustedStores(Object stores) {
-    return Intl.message(
-      'Installed but not trusted in: $stores',
-      name: 'mitmUntrustedStores',
-      desc: '',
-      args: [stores],
-    );
-  }
-
-  /// `Remove certificate`
-  String get removeCertificate {
-    return Intl.message(
-      'Remove certificate',
-      name: 'removeCertificate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Certificate removed`
-  String get removeCertificateSuccess {
-    return Intl.message(
-      'Certificate removed',
-      name: 'removeCertificateSuccess',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Removing the certificate from the system's trusted roots failed`
-  String get mitmSystemStoreRemoveFailed {
-    return Intl.message(
-      'Removing the certificate from the system\'s trusted roots failed',
-      name: 'mitmSystemStoreRemoveFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Remove in Settings`
-  String get mitmRemoveInSettings {
-    return Intl.message(
-      'Remove in Settings',
-      name: 'mitmRemoveInSettings',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Android doesn't let apps remove user certificates. Remove {name} in Settings under Security › Encryption & credentials › Trusted credentials › User.`
-  String mitmRemoveUserCertificateTip(Object name) {
-    return Intl.message(
-      'Android doesn\'t let apps remove user certificates. Remove $name in Settings under Security › Encryption & credentials › Trusted credentials › User.',
-      name: 'mitmRemoveUserCertificateTip',
-      desc: '',
-      args: [name],
-    );
-  }
-
-  /// `Can't remove`
-  String get mitmCannotRemove {
-    return Intl.message(
-      'Can\'t remove',
-      name: 'mitmCannotRemove',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The FlClash MITM CA root module added the certificate to the system. Allow FlClash root access in your root manager and try again, or remove the module there and restart.`
-  String get mitmRemoveSystemCertificateTip {
-    return Intl.message(
-      'The FlClash MITM CA root module added the certificate to the system. Allow FlClash root access in your root manager and try again, or remove the module there and restart.',
-      name: 'mitmRemoveSystemCertificateTip',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Request body mock`
-  String get requestBodyMock {
-    return Intl.message(
-      'Request body mock',
-      name: 'requestBodyMock',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Client addresses`
-  String get clientSourceAddress {
-    return Intl.message(
-      'Client addresses',
-      name: 'clientSourceAddress',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hosts without certificate checks`
-  String get skipVerifyHostname {
-    return Intl.message(
-      'Hosts without certificate checks',
-      name: 'skipVerifyHostname',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The module’s URL-REGEX and USER-AGENT rules became URL rewrites, judged request by request: on every plain HTTP request, and on HTTPS only for hosts in the MITM hostname list.`
-  String get mitmRequestRulesDesc {
-    return Intl.message(
-      'The module’s URL-REGEX and USER-AGENT rules became URL rewrites, judged request by request: on every plain HTTP request, and on HTTPS only for hosts in the MITM hostname list.',
-      name: 'mitmRequestRulesDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The module requires {requirement}, which this device does not meet; it may not work as intended.`
-  String mitmModuleRequirementTip(Object requirement) {
-    return Intl.message(
-      'The module requires $requirement, which this device does not meet; it may not work as intended.',
-      name: 'mitmModuleRequirementTip',
-      desc: '',
-      args: [requirement],
-    );
-  }
-
-  /// `From modules: {modules}`
-  String mitmExitModules(Object modules) {
-    return Intl.message(
-      'From modules: $modules',
-      name: 'mitmExitModules',
-      desc: '',
-      args: [modules],
-    );
-  }
-
-  /// `Turn on this module?`
-  String get mitmModuleRiskTitle {
-    return Intl.message(
-      'Turn on this module?',
-      name: 'mitmModuleRiskTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `When the config is generated, it changes the network settings below, ahead of what you set for the same ones in FlClash. Turning the module off or deleting it undoes this.`
-  String get mitmNetworkRisk {
-    return Intl.message(
-      'When the config is generated, it changes the network settings below, ahead of what you set for the same ones in FlClash. Turning the module off or deleting it undoes this.',
-      name: 'mitmNetworkRisk',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Turning it on stops checking the certificates of these hosts' servers, so a server posing as one of them goes unnoticed: {hosts}`
-  String mitmSkipVerifyRisk(Object hosts) {
-    return Intl.message(
-      'Turning it on stops checking the certificates of these hosts\' servers, so a server posing as one of them goes unnoticed: $hosts',
-      name: 'mitmSkipVerifyRisk',
-      desc: '',
-      args: [hosts],
-    );
-  }
-
-  /// `It decrypts only for these clients: {addresses}. With TUN on, this device's apps reach FlClash from the TUN's address, so they may be left out.`
-  String mitmClientSourceRisk(Object addresses) {
-    return Intl.message(
-      'It decrypts only for these clients: $addresses. With TUN on, this device\'s apps reach FlClash from the TUN\'s address, so they may be left out.',
-      name: 'mitmClientSourceRisk',
-      desc: '',
-      args: [addresses],
-    );
-  }
-
-  /// `With TUN on, this device's apps come from the TUN's address; a list that leaves it out leaves their traffic undecrypted.`
-  String get mitmClientSourceTunTip {
-    return Intl.message(
-      'With TUN on, this device\'s apps come from the TUN\'s address; a list that leaves it out leaves their traffic undecrypted.',
-      name: 'mitmClientSourceTunTip',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Network settings`
-  String get mitmNetworkChanges {
-    return Intl.message(
-      'Network settings',
-      name: 'mitmNetworkChanges',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Replaced with {values}`
-  String mitmChangeReplace(Object values) {
-    return Intl.message(
-      'Replaced with $values',
-      name: 'mitmChangeReplace',
-      desc: '',
-      args: [values],
-    );
-  }
-
-  /// `Adds {values} first`
-  String mitmChangeInsert(Object values) {
-    return Intl.message(
-      'Adds $values first',
-      name: 'mitmChangeInsert',
-      desc: '',
-      args: [values],
-    );
-  }
-
-  /// `Adds {values}`
-  String mitmChangeAppend(Object values) {
-    return Intl.message(
-      'Adds $values',
-      name: 'mitmChangeAppend',
-      desc: '',
-      args: [values],
-    );
-  }
-
-  /// `Goes over your setting`
-  String get mitmChangeOverridesYours {
-    return Intl.message(
-      'Goes over your setting',
-      name: 'mitmChangeOverridesYours',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Overridden by the module {module}`
-  String mitmChangeReplacedBy(Object module) {
-    return Intl.message(
-      'Overridden by the module $module',
-      name: 'mitmChangeReplacedBy',
-      desc: '',
-      args: [module],
-    );
-  }
-
-  /// `URL-REGEX and USER-AGENT rules only take a REJECT policy`
-  String get mitmSkipHttpRulePolicy {
-    return Intl.message(
-      'URL-REGEX and USER-AGENT rules only take a REJECT policy',
-      name: 'mitmSkipHttpRulePolicy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Module rules go first, so a final rule would hide every rule after it`
-  String get mitmSkipFinalRule {
-    return Intl.message(
-      'Module rules go first, so a final rule would hide every rule after it',
-      name: 'mitmSkipFinalRule',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `This rule needs device or network details FlClash cannot read`
-  String get mitmSkipDeviceRule {
-    return Intl.message(
-      'This rule needs device or network details FlClash cannot read',
-      name: 'mitmSkipDeviceRule',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `This line’s requirement is not met on this device`
-  String get mitmSkipRequirement {
-    return Intl.message(
-      'This line’s requirement is not met on this device',
-      name: 'mitmSkipRequirement',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `FlClash manages the CA certificate; a module cannot change it`
-  String get mitmSkipManagedCa {
-    return Intl.message(
-      'FlClash manages the CA certificate; a module cannot change it',
-      name: 'mitmSkipManagedCa',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `A module cannot change proxies or proxy groups`
-  String get mitmSkipProxies {
-    return Intl.message(
-      'A module cannot change proxies or proxy groups',
-      name: 'mitmSkipProxies',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `A feature of the app this was written for that FlClash does not have`
-  String get mitmSkipAppOnly {
-    return Intl.message(
-      'A feature of the app this was written for that FlClash does not have',
-      name: 'mitmSkipAppOnly',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `FlClash cannot send packets back to their sender`
-  String get mitmSkipReflect {
-    return Intl.message(
-      'FlClash cannot send packets back to their sender',
-      name: 'mitmSkipReflect',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Certificate checks are not turned off for every host`
-  String get mitmSkipSkipVerifyAll {
-    return Intl.message(
-      'Certificate checks are not turned off for every host',
-      name: 'mitmSkipSkipVerifyAll',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Scheduled`
-  String get mitmScriptCron {
-    return Intl.message(
-      'Scheduled',
-      name: 'mitmScriptCron',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Event`
-  String get mitmScriptEvent {
-    return Intl.message('Event', name: 'mitmScriptEvent', desc: '', args: []);
-  }
-
-  /// `Generic`
-  String get mitmScriptGeneric {
-    return Intl.message(
-      'Generic',
-      name: 'mitmScriptGeneric',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Excluded`
-  String get mitmExcluded {
-    return Intl.message('Excluded', name: 'mitmExcluded', desc: '', args: []);
-  }
-
-  /// `Modules turned off`
-  String get mitmModulesTurnedOff {
-    return Intl.message(
-      'Modules turned off',
-      name: 'mitmModulesTurnedOff',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `An update to {name} brought scripts or network changes you have not agreed to`
-  String mitmModuleTurnedOffDesc(Object name) {
-    return Intl.message(
-      'An update to $name brought scripts or network changes you have not agreed to',
-      name: 'mitmModuleTurnedOffDesc',
-      desc: '',
-      args: [name],
-    );
-  }
-
-  /// `{count, plural, other{{count} modules got updates with scripts or network changes you have not agreed to}}`
-  String mitmModulesTurnedOffDesc(num count) {
-    return Intl.plural(
-      count,
-      other:
-          '$count modules got updates with scripts or network changes you have not agreed to',
-      name: 'mitmModulesTurnedOffDesc',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `The module file could not be read, so what it changes is unknown. Turn it on only if you trust where it comes from.`
-  String get mitmModuleUnreadableRisk {
-    return Intl.message(
-      'The module file could not be read, so what it changes is unknown. Turn it on only if you trust where it comes from.',
-      name: 'mitmModuleUnreadableRisk',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Live status cards test`
-  String get liveStatusTest {
-    return Intl.message(
-      'Live status cards test',
-      name: 'liveStatusTest',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Force restart the core?`
-  String get forceRestartCoreAsk {
-    return Intl.message(
-      'Force restart the core?',
-      name: 'forceRestartCoreAsk',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Connections in progress will drop`
-  String get forceRestartCoreAskDesc {
-    return Intl.message(
-      'Connections in progress will drop',
-      name: 'forceRestartCoreAskDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `What has downloaded is deleted`
-  String get stopUpdateDownloadDesc {
-    return Intl.message(
-      'What has downloaded is deleted',
-      name: 'stopUpdateDownloadDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Stop`
-  String get stopDownload {
-    return Intl.message('Stop', name: 'stopDownload', desc: '', args: []);
   }
 
   /// `Live status`
@@ -10452,861 +10346,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Find process`
-  String get findProcessMode {
-    return Intl.message(
-      'Find process',
-      name: 'findProcessMode',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `MATCH-TARGET`
-  String get matchTarget {
-    return Intl.message(
-      'MATCH-TARGET',
-      name: 'matchTarget',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Certificate`
-  String get certificate {
-    return Intl.message('Certificate', name: 'certificate', desc: '', args: []);
-  }
-
-  /// `Trust certificate`
-  String get trustCertificate {
-    return Intl.message(
-      'Trust certificate',
-      name: 'trustCertificate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `A leading - excludes a host, and the first match decides.`
-  String get mitmHostnameDesc {
-    return Intl.message(
-      'A leading - excludes a host, and the first match decides.',
-      name: 'mitmHostnameDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Only the DIRECT and REJECT policies are supported`
-  String get mitmSkipPolicy {
-    return Intl.message(
-      'Only the DIRECT and REJECT policies are supported',
-      name: 'mitmSkipPolicy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `jq rewrites are not supported`
-  String get mitmSkipJq {
-    return Intl.message(
-      'jq rewrites are not supported',
-      name: 'mitmSkipJq',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `JSON body rewrites are not supported`
-  String get mitmSkipJsonBody {
-    return Intl.message(
-      'JSON body rewrites are not supported',
-      name: 'mitmSkipJsonBody',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Rewriting all headers as one text is not supported`
-  String get mitmSkipRawHeader {
-    return Intl.message(
-      'Rewriting all headers as one text is not supported',
-      name: 'mitmSkipRawHeader',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{name} changed its scripts and was turned off`
-  String mitmModuleScriptsChanged(Object name) {
-    return Intl.message(
-      '$name changed its scripts and was turned off',
-      name: 'mitmModuleScriptsChanged',
-      desc: '',
-      args: [name],
-    );
-  }
-
-  /// `Update channel`
-  String get updateChannel {
-    return Intl.message(
-      'Update channel',
-      name: 'updateChannel',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Stable`
-  String get updateChannelStable {
-    return Intl.message(
-      'Stable',
-      name: 'updateChannelStable',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Prerelease`
-  String get updateChannelPre {
-    return Intl.message(
-      'Prerelease',
-      name: 'updateChannelPre',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Speed`
-  String get speed {
-    return Intl.message('Speed', name: 'speed', desc: '', args: []);
-  }
-
-  /// `Close all active connections`
-  String get closeActiveConnections {
-    return Intl.message(
-      'Close all active connections',
-      name: 'closeActiveConnections',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{count, plural, =1{1 active connection will close.} other{{count} active connections will close.}} Apps using them reconnect on their own, though downloads and calls in progress may drop.`
-  String closeActiveConnectionsTip(num count) {
-    return Intl.plural(
-          count,
-          one: '1 active connection will close.',
-          other: '$count active connections will close.',
-          name: 'closeActiveConnectionsTip',
-          desc: '',
-          args: [count],
-        ) +
-        ' Apps using them reconnect on their own, though downloads and calls in progress may drop.';
-  }
-
-  /// `All`
-  String get connectionsAll {
-    return Intl.message('All', name: 'connectionsAll', desc: '', args: []);
-  }
-
-  /// `Active`
-  String get connectionsActive {
-    return Intl.message(
-      'Active',
-      name: 'connectionsActive',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Failed`
-  String get connectionsFailed {
-    return Intl.message(
-      'Failed',
-      name: 'connectionsFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Decrypted`
-  String get connectionsDecrypted {
-    return Intl.message(
-      'Decrypted',
-      name: 'connectionsDecrypted',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Global mode`
-  String get connectionRuleGlobal {
-    return Intl.message(
-      'Global mode',
-      name: 'connectionRuleGlobal',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No rule`
-  String get connectionRuleNone {
-    return Intl.message(
-      'No rule',
-      name: 'connectionRuleNone',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Refused`
-  String get failureRefused {
-    return Intl.message('Refused', name: 'failureRefused', desc: '', args: []);
-  }
-
-  /// `Unreachable`
-  String get failureUnreachable {
-    return Intl.message(
-      'Unreachable',
-      name: 'failureUnreachable',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `DNS failed`
-  String get failureDns {
-    return Intl.message('DNS failed', name: 'failureDns', desc: '', args: []);
-  }
-
-  /// `No such domain`
-  String get dnsNoSuchDomain {
-    return Intl.message(
-      'No such domain',
-      name: 'dnsNoSuchDomain',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The upstream failed`
-  String get dnsServerFailure {
-    return Intl.message(
-      'The upstream failed',
-      name: 'dnsServerFailure',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Refused by the upstream`
-  String get dnsRefused {
-    return Intl.message(
-      'Refused by the upstream',
-      name: 'dnsRefused',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Query timed out`
-  String get dnsTimedOut {
-    return Intl.message(
-      'Query timed out',
-      name: 'dnsTimedOut',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Blocked by a rule`
-  String get dnsBlockedByRule {
-    return Intl.message(
-      'Blocked by a rule',
-      name: 'dnsBlockedByRule',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Handshake failed`
-  String get failureHandshake {
-    return Intl.message(
-      'Handshake failed',
-      name: 'failureHandshake',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Other error`
-  String get failureOther {
-    return Intl.message(
-      'Other error',
-      name: 'failureOther',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Closed`
-  String get connectionClosed {
-    return Intl.message('Closed', name: 'connectionClosed', desc: '', args: []);
-  }
-
-  /// `Timeline`
-  String get timeline {
-    return Intl.message('Timeline', name: 'timeline', desc: '', args: []);
-  }
-
-  /// `Info`
-  String get connectionInfo {
-    return Intl.message('Info', name: 'connectionInfo', desc: '', args: []);
-  }
-
-  /// `Decryption`
-  String get decryption {
-    return Intl.message('Decryption', name: 'decryption', desc: '', args: []);
-  }
-
-  /// `#{number}`
-  String connectionRuleIndex(Object number) {
-    return Intl.message(
-      '#$number',
-      name: 'connectionRuleIndex',
-      desc: '',
-      args: [number],
-    );
-  }
-
-  /// `Handshake`
-  String get handshake {
-    return Intl.message('Handshake', name: 'handshake', desc: '', args: []);
-  }
-
-  /// `Now`
-  String get now {
-    return Intl.message('Now', name: 'now', desc: '', args: []);
-  }
-
-  /// `Certificate refused`
-  String get mitmCertificateRefused {
-    return Intl.message(
-      'Certificate refused',
-      name: 'mitmCertificateRefused',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Closed locally`
-  String get connectionEndLocal {
-    return Intl.message(
-      'Closed locally',
-      name: 'connectionEndLocal',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Closed by the remote`
-  String get connectionEndRemote {
-    return Intl.message(
-      'Closed by the remote',
-      name: 'connectionEndRemote',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Finished`
-  String get connectionEndFinished {
-    return Intl.message(
-      'Finished',
-      name: 'connectionEndFinished',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Reset`
-  String get connectionEndReset {
-    return Intl.message(
-      'Reset',
-      name: 'connectionEndReset',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Closed by the Core`
-  String get connectionEndCore {
-    return Intl.message(
-      'Closed by the Core',
-      name: 'connectionEndCore',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `fake-ip mapping`
-  String get fakeIpMapping {
-    return Intl.message(
-      'fake-ip mapping',
-      name: 'fakeIpMapping',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `From hosts`
-  String get dnsFromHosts {
-    return Intl.message('From hosts', name: 'dnsFromHosts', desc: '', args: []);
-  }
-
-  /// `Condition`
-  String get condition {
-    return Intl.message('Condition', name: 'condition', desc: '', args: []);
-  }
-
-  /// `Add condition`
-  String get addCondition {
-    return Intl.message(
-      'Add condition',
-      name: 'addCondition',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Field`
-  String get conditionField {
-    return Intl.message('Field', name: 'conditionField', desc: '', args: []);
-  }
-
-  /// `Contains`
-  String get conditionContains {
-    return Intl.message(
-      'Contains',
-      name: 'conditionContains',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Equals`
-  String get conditionEquals {
-    return Intl.message('Equals', name: 'conditionEquals', desc: '', args: []);
-  }
-
-  /// `Conditions on one field match any of them, on different fields all. Search takes the same form, as in host:github.com -app:chrome.`
-  String get conditionTip {
-    return Intl.message(
-      'Conditions on one field match any of them, on different fields all. Search takes the same form, as in host:github.com -app:chrome.',
-      name: 'conditionTip',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Excludes`
-  String get conditionNotContains {
-    return Intl.message(
-      'Excludes',
-      name: 'conditionNotContains',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Not equal`
-  String get conditionNotEquals {
-    return Intl.message(
-      'Not equal',
-      name: 'conditionNotEquals',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Edit condition`
-  String get editCondition {
-    return Intl.message(
-      'Edit condition',
-      name: 'editCondition',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{field} in the list`
-  String conditionValuesIn(Object field) {
-    return Intl.message(
-      '$field in the list',
-      name: 'conditionValuesIn',
-      desc: '',
-      args: [field],
-    );
-  }
-
-  /// `Connections shown: {count}`
-  String conditionShows(Object count) {
-    return Intl.message(
-      'Connections shown: $count',
-      name: 'conditionShows',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `Any in a row, every row`
-  String get conditionRows {
-    return Intl.message(
-      'Any in a row, every row',
-      name: 'conditionRows',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Clear all`
-  String get clearAll {
-    return Intl.message('Clear all', name: 'clearAll', desc: '', args: []);
-  }
-
-  /// `or`
-  String get conditionOr {
-    return Intl.message('or', name: 'conditionOr', desc: '', args: []);
-  }
-
-  /// `Select a connection`
-  String get selectConnection {
-    return Intl.message(
-      'Select a connection',
-      name: 'selectConnection',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Its timeline, HTTP requests and connection details appear here`
-  String get selectConnectionHint {
-    return Intl.message(
-      'Its timeline, HTTP requests and connection details appear here',
-      name: 'selectConnectionHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Select a query`
-  String get selectDnsQuery {
-    return Intl.message(
-      'Select a query',
-      name: 'selectDnsQuery',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Its answers, upstream and related connections appear here`
-  String get selectDnsQueryHint {
-    return Intl.message(
-      'Its answers, upstream and related connections appear here',
-      name: 'selectDnsQueryHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Related connections`
-  String get relatedConnections {
-    return Intl.message(
-      'Related connections',
-      name: 'relatedConnections',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Upstream`
-  String get upstream {
-    return Intl.message('Upstream', name: 'upstream', desc: '', args: []);
-  }
-
-  /// `Query`
-  String get dnsQueryFields {
-    return Intl.message('Query', name: 'dnsQueryFields', desc: '', args: []);
-  }
-
-  /// `Asked by {initiator}`
-  String dnsQueryAskedBy(Object initiator) {
-    return Intl.message(
-      'Asked by $initiator',
-      name: 'dnsQueryAskedBy',
-      desc: '',
-      args: [initiator],
-    );
-  }
-
-  /// `Conditions on one field match any of them, on different fields all.`
-  String get dnsConditionTip {
-    return Intl.message(
-      'Conditions on one field match any of them, on different fields all.',
-      name: 'dnsConditionTip',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{field} in the list`
-  String dnsConditionValuesIn(Object field) {
-    return Intl.message(
-      '$field in the list',
-      name: 'dnsConditionValuesIn',
-      desc: '',
-      args: [field],
-    );
-  }
-
-  /// `Queries shown: {count}`
-  String dnsConditionShows(Object count) {
-    return Intl.message(
-      'Queries shown: $count',
-      name: 'dnsConditionShows',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `Path`
-  String get connectionPath {
-    return Intl.message('Path', name: 'connectionPath', desc: '', args: []);
-  }
-
-  /// `Process path`
-  String get processPath {
-    return Intl.message(
-      'Process path',
-      name: 'processPath',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Node`
-  String get proxyNode {
-    return Intl.message('Node', name: 'proxyNode', desc: '', args: []);
-  }
-
-  /// `Closed at`
-  String get closingTime {
-    return Intl.message('Closed at', name: 'closingTime', desc: '', args: []);
-  }
-
-  /// `UID {uid}`
-  String processUid(Object uid) {
-    return Intl.message('UID $uid', name: 'processUid', desc: '', args: [uid]);
-  }
-
-  /// `Only this app`
-  String get onlyThisApp {
-    return Intl.message(
-      'Only this app',
-      name: 'onlyThisApp',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Only this domain`
-  String get onlyThisDomain {
-    return Intl.message(
-      'Only this domain',
-      name: 'onlyThisDomain',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hide this host`
-  String get hideThisHost {
-    return Intl.message(
-      'Hide this host',
-      name: 'hideThisHost',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Copy summary`
-  String get copySummary {
-    return Intl.message(
-      'Copy summary',
-      name: 'copySummary',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Copy domain`
-  String get copyDomain {
-    return Intl.message('Copy domain', name: 'copyDomain', desc: '', args: []);
-  }
-
-  /// `Copy answers`
-  String get copyAnswers {
-    return Intl.message(
-      'Copy answers',
-      name: 'copyAnswers',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `View HTTP`
-  String get viewHttp {
-    return Intl.message('View HTTP', name: 'viewHttp', desc: '', args: []);
-  }
-
-  /// `No active connections`
-  String get noActiveConnections {
-    return Intl.message(
-      'No active connections',
-      name: 'noActiveConnections',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No failed connections`
-  String get noFailedConnections {
-    return Intl.message(
-      'No failed connections',
-      name: 'noFailedConnections',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No failed DNS queries`
-  String get noFailedDnsQueries {
-    return Intl.message(
-      'No failed DNS queries',
-      name: 'noFailedDnsQueries',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No DNS queries answered from cache`
-  String get noCachedDnsQueries {
-    return Intl.message(
-      'No DNS queries answered from cache',
-      name: 'noCachedDnsQueries',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No failed HTTP requests`
-  String get noFailedHttpRequests {
-    return Intl.message(
-      'No failed HTTP requests',
-      name: 'noFailedHttpRequests',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No rewritten HTTP requests`
-  String get noRewrittenHttpRequests {
-    return Intl.message(
-      'No rewritten HTTP requests',
-      name: 'noRewrittenHttpRequests',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Kept in memory only`
-  String get httpCaptureMemoryOnly {
-    return Intl.message(
-      'Kept in memory only',
-      name: 'httpCaptureMemoryOnly',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{count, plural, =1{1 HTTP request} other{{count} HTTP requests}}`
-  String httpRequestCount(num count) {
-    return Intl.plural(
-      count,
-      one: '1 HTTP request',
-      other: '$count HTTP requests',
-      name: 'httpRequestCount',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `Latest {request}`
-  String latestHttpRequest(Object request) {
-    return Intl.message(
-      'Latest $request',
-      name: 'latestHttpRequest',
-      desc: '',
-      args: [request],
-    );
-  }
-
-  /// `No requests yet`
-  String get noHttpRequests {
-    return Intl.message(
-      'No requests yet',
-      name: 'noHttpRequests',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `This connection is decrypted, and the HTTP requests on it will appear here`
-  String get noHttpRequestsHint {
-    return Intl.message(
-      'This connection is decrypted, and the HTTP requests on it will appear here',
-      name: 'noHttpRequestsHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Timing`
-  String get httpTiming {
-    return Intl.message('Timing', name: 'httpTiming', desc: '', args: []);
-  }
-
-  /// `Waiting`
-  String get httpWaiting {
-    return Intl.message('Waiting', name: 'httpWaiting', desc: '', args: []);
-  }
-
-  /// `Receiving`
-  String get httpReceiving {
-    return Intl.message('Receiving', name: 'httpReceiving', desc: '', args: []);
-  }
-
-  /// `The update file is not in the release. Download it from the release page.`
-  String get updateFileMissing {
-    return Intl.message(
-      'The update file is not in the release. Download it from the release page.',
-      name: 'updateFileMissing',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Path`
   String get requestPath {
     return Intl.message('Path', name: 'requestPath', desc: '', args: []);
@@ -11408,7 +10447,7 @@ class AppLocalizations {
   }
 
   /// `Requests shown: {count}`
-  String httpConditionShows(Object count) {
+  String httpConditionShows(String count) {
     return Intl.message(
       'Requests shown: $count',
       name: 'httpConditionShows',
@@ -11418,7 +10457,7 @@ class AppLocalizations {
   }
 
   /// `{field} in the list`
-  String httpConditionValuesIn(Object field) {
+  String httpConditionValuesIn(String field) {
     return Intl.message(
       '$field in the list',
       name: 'httpConditionValuesIn',
@@ -11434,6 +10473,963 @@ class AppLocalizations {
       name: 'httpConditionTip',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Certificate`
+  String get certificate {
+    return Intl.message('Certificate', name: 'certificate', desc: '', args: []);
+  }
+
+  /// `Close connections`
+  String get closeConnections {
+    return Intl.message(
+      'Close connections',
+      name: 'closeConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't close the connections; the tunnel controller is unreachable`
+  String get closeConnectionsFailedTip {
+    return Intl.message(
+      'Couldn\'t close the connections; the tunnel controller is unreachable',
+      name: 'closeConnectionsFailedTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core answered {method} with nothing`
+  String coreAnsweredNothing(Object method) {
+    return Intl.message(
+      'Core answered $method with nothing',
+      name: 'coreAnsweredNothing',
+      desc: '',
+      args: [method],
+    );
+  }
+
+  /// `Core did not answer {method}`
+  String coreDidNotAnswer(Object method) {
+    return Intl.message(
+      'Core did not answer $method',
+      name: 'coreDidNotAnswer',
+      desc: '',
+      args: [method],
+    );
+  }
+
+  /// `Core answered with nothing`
+  String get coreEmptyResult {
+    return Intl.message(
+      'Core answered with nothing',
+      name: 'coreEmptyResult',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core is closed`
+  String get coreLifecycleClosed {
+    return Intl.message(
+      'Core is closed',
+      name: 'coreLifecycleClosed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core lifecycle error`
+  String get coreLifecycleError {
+    return Intl.message(
+      'Core lifecycle error',
+      name: 'coreLifecycleError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core method {method} timed out`
+  String coreMethodTimedOut(Object method) {
+    return Intl.message(
+      'Core method $method timed out',
+      name: 'coreMethodTimedOut',
+      desc: '',
+      args: [method],
+    );
+  }
+
+  /// `Core did not respond`
+  String get coreNoResponse {
+    return Intl.message(
+      'Core did not respond',
+      name: 'coreNoResponse',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core is not connected for {method}`
+  String coreNotConnected(Object method) {
+    return Intl.message(
+      'Core is not connected for $method',
+      name: 'coreNotConnected',
+      desc: '',
+      args: [method],
+    );
+  }
+
+  /// `Peer process mismatch`
+  String get corePeerPidMismatch {
+    return Intl.message(
+      'Peer process mismatch',
+      name: 'corePeerPidMismatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Process cleanup failed`
+  String get coreProcessCleanupFailed {
+    return Intl.message(
+      'Process cleanup failed',
+      name: 'coreProcessCleanupFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core process exit unconfirmed`
+  String get coreProcessExitUnconfirmed {
+    return Intl.message(
+      'Core process exit unconfirmed',
+      name: 'coreProcessExitUnconfirmed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core RPC client is closed`
+  String get coreRpcClientClosed {
+    return Intl.message(
+      'Core RPC client is closed',
+      name: 'coreRpcClientClosed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unable to send {method} to Core`
+  String coreSendFailed(Object method) {
+    return Intl.message(
+      'Unable to send $method to Core',
+      name: 'coreSendFailed',
+      desc: '',
+      args: [method],
+    );
+  }
+
+  /// `Session mismatch`
+  String get coreSessionMismatch {
+    return Intl.message(
+      'Session mismatch',
+      name: 'coreSessionMismatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core wrote a file outside its spill directory`
+  String get coreSpillOutsideDirectory {
+    return Intl.message(
+      'Core wrote a file outside its spill directory',
+      name: 'coreSpillOutsideDirectory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core failed to start`
+  String get coreStartFailed {
+    return Intl.message(
+      'Core failed to start',
+      name: 'coreStartFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core failed to stop`
+  String get coreStopFailed {
+    return Intl.message(
+      'Core failed to stop',
+      name: 'coreStopFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core transport disconnected`
+  String get coreTransportDisconnected {
+    return Intl.message(
+      'Core transport disconnected',
+      name: 'coreTransportDisconnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core transport failed`
+  String get coreTransportFailed {
+    return Intl.message(
+      'Core transport failed',
+      name: 'coreTransportFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core is not connected`
+  String get coreUnavailable {
+    return Intl.message(
+      'Core is not connected',
+      name: 'coreUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core disconnected unexpectedly`
+  String get coreUnexpectedDisconnect {
+    return Intl.message(
+      'Core disconnected unexpectedly',
+      name: 'coreUnexpectedDisconnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disconnect`
+  String get disconnect {
+    return Intl.message('Disconnect', name: 'disconnect', desc: '', args: []);
+  }
+
+  /// `DNS hijack list`
+  String get dnsHijackList {
+    return Intl.message(
+      'DNS hijack list',
+      name: 'dnsHijackList',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Endpoint-independent NAT`
+  String get endpointIndependentNat {
+    return Intl.message(
+      'Endpoint-independent NAT',
+      name: 'endpointIndependentNat',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enforce Routes`
+  String get enforceRoutes {
+    return Intl.message(
+      'Enforce Routes',
+      name: 'enforceRoutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exclude APNs`
+  String get excludeAPNs {
+    return Intl.message(
+      'Exclude APNs',
+      name: 'excludeAPNs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exclude Cellular Services`
+  String get excludeCellularServices {
+    return Intl.message(
+      'Exclude Cellular Services',
+      name: 'excludeCellularServices',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exclude Device Communication`
+  String get excludeDeviceCommunication {
+    return Intl.message(
+      'Exclude Device Communication',
+      name: 'excludeDeviceCommunication',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exclude Local Networks`
+  String get excludeLocalNetworks {
+    return Intl.message(
+      'Exclude Local Networks',
+      name: 'excludeLocalNetworks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The extension core did not receive the config: {reason}`
+  String extensionConfigFailed(Object reason) {
+    return Intl.message(
+      'The extension core did not receive the config: $reason',
+      name: 'extensionConfigFailed',
+      desc: '',
+      args: [reason],
+    );
+  }
+
+  /// `The extension core did not receive the config`
+  String get extensionConfigNotReceived {
+    return Intl.message(
+      'The extension core did not receive the config',
+      name: 'extensionConfigNotReceived',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Extension core`
+  String get extensionCore {
+    return Intl.message(
+      'Extension core',
+      name: 'extensionCore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The controller secret is out of sync. Restart the tunnel to sync it again.`
+  String get externalControllerSecretMismatch {
+    return Intl.message(
+      'The controller secret is out of sync. Restart the tunnel to sync it again.',
+      name: 'externalControllerSecretMismatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't sync this change to the tunnel; it may not have applied`
+  String get externalControllerSyncFailed {
+    return Intl.message(
+      'Couldn\'t sync this change to the tunnel; it may not have applied',
+      name: 'externalControllerSyncFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Find process`
+  String get findProcessMode {
+    return Intl.message(
+      'Find process',
+      name: 'findProcessMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Force DNS mapping also sniffs connections whose domain came from a DNS mapping.`
+  String get forceDnsMappingDesc {
+    return Intl.message(
+      'Force DNS mapping also sniffs connections whose domain came from a DNS mapping.',
+      name: 'forceDnsMappingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Geo database update failed: {detail}`
+  String geoUpdateFailed(Object detail) {
+    return Intl.message(
+      'Geo database update failed: $detail',
+      name: 'geoUpdateFailed',
+      desc: '',
+      args: [detail],
+    );
+  }
+
+  /// `Group by`
+  String get groupBy {
+    return Intl.message('Group by', name: 'groupBy', desc: '', args: []);
+  }
+
+  /// `Hosts`
+  String get hosts {
+    return Intl.message('Hosts', name: 'hosts', desc: '', args: []);
+  }
+
+  /// `Records requests to the hosts listed under Hostname, to view in connection details. Records stay in memory only.`
+  String get httpCaptureDesc {
+    return Intl.message(
+      'Records requests to the hosts listed under Hostname, to view in connection details. Records stay in memory only.',
+      name: 'httpCaptureDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The oldest records go first once this many are kept.`
+  String get httpCaptureLimitDesc {
+    return Intl.message(
+      'The oldest records go first once this many are kept.',
+      name: 'httpCaptureLimitDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cards`
+  String get icons {
+    return Intl.message('Cards', name: 'icons', desc: '', args: []);
+  }
+
+  /// `Include All Networks`
+  String get includeAllNetworks {
+    return Intl.message(
+      'Include All Networks',
+      name: 'includeAllNetworks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Load Balance`
+  String get loadBalance {
+    return Intl.message(
+      'Load Balance',
+      name: 'loadBalance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Loopback 10.7.0.1`
+  String get loopbackDevice {
+    return Intl.message(
+      'Loopback 10.7.0.1',
+      name: 'loopbackDevice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `MATCH-TARGET`
+  String get matchTarget {
+    return Intl.message(
+      'MATCH-TARGET',
+      name: 'matchTarget',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A leading - excludes a host, and the first match decides.`
+  String get mitmHostnameDesc {
+    return Intl.message(
+      'A leading - excludes a host, and the first match decides.',
+      name: 'mitmHostnameDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Safari opened the certificate download. Tap 'Allow', then install it from 'Downloaded Profile' at the top of Settings, and turn on full trust in 'Settings → General → About → Certificate Trust Settings'. A downloaded profile is deleted if it is not installed within 8 minutes.`
+  String get mitmIosSafariTrustSteps {
+    return Intl.message(
+      'Safari opened the certificate download. Tap \'Allow\', then install it from \'Downloaded Profile\' at the top of Settings, and turn on full trust in \'Settings → General → About → Certificate Trust Settings\'. A downloaded profile is deleted if it is not installed within 8 minutes.',
+      name: 'mitmIosSafariTrustSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Install the certificate from Files, then enable full trust for it in Settings → General → About → Certificate Trust Settings.`
+  String get mitmIosTrustSteps {
+    return Intl.message(
+      'Install the certificate from Files, then enable full trust for it in Settings → General → About → Certificate Trust Settings.',
+      name: 'mitmIosTrustSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{name} changed its scripts and was turned off`
+  String mitmModuleScriptsChanged(Object name) {
+    return Intl.message(
+      '$name changed its scripts and was turned off',
+      name: 'mitmModuleScriptsChanged',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `The old profile stays in Settings → VPN & Device Management. Remove it there, restart the tunnel, then install and trust the new certificate.`
+  String get mitmRemoveIosProfileTip {
+    return Intl.message(
+      'The old profile stays in Settings → VPN & Device Management. Remove it there, restart the tunnel, then install and trust the new certificate.',
+      name: 'mitmRemoveIosProfileTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restart tunnel`
+  String get mitmRestartTunnel {
+    return Intl.message(
+      'Restart tunnel',
+      name: 'mitmRestartTunnel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `MITM changes take effect after the tunnel restarts.`
+  String get mitmRestartTunnelTip {
+    return Intl.message(
+      'MITM changes take effect after the tunnel restarts.',
+      name: 'mitmRestartTunnelTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `jq rewrites are not supported`
+  String get mitmSkipJq {
+    return Intl.message(
+      'jq rewrites are not supported',
+      name: 'mitmSkipJq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `JSON body rewrites are not supported`
+  String get mitmSkipJsonBody {
+    return Intl.message(
+      'JSON body rewrites are not supported',
+      name: 'mitmSkipJsonBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the DIRECT and REJECT policies are supported`
+  String get mitmSkipPolicy {
+    return Intl.message(
+      'Only the DIRECT and REJECT policies are supported',
+      name: 'mitmSkipPolicy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rewriting all headers as one text is not supported`
+  String get mitmSkipRawHeader {
+    return Intl.message(
+      'Rewriting all headers as one text is not supported',
+      name: 'mitmSkipRawHeader',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All`
+  String get proxyFolderAll {
+    return Intl.message('All', name: 'proxyFolderAll', desc: '', args: []);
+  }
+
+  /// `Leaf Nodes`
+  String get proxyFolderLeafNodes {
+    return Intl.message(
+      'Leaf Nodes',
+      name: 'proxyFolderLeafNodes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nodes`
+  String get proxyFolderNodes {
+    return Intl.message('Nodes', name: 'proxyFolderNodes', desc: '', args: []);
+  }
+
+  /// `Strategy`
+  String get proxyFolderStrategy {
+    return Intl.message(
+      'Strategy',
+      name: 'proxyFolderStrategy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Batch receive`
+  String get recvMsgX {
+    return Intl.message('Batch receive', name: 'recvMsgX', desc: '', args: []);
+  }
+
+  /// `Requests and updates`
+  String get requestsAndUpdates {
+    return Intl.message(
+      'Requests and updates',
+      name: 'requestsAndUpdates',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `script did not return a configuration object`
+  String get scriptDidNotReturnConfig {
+    return Intl.message(
+      'script did not return a configuration object',
+      name: 'scriptDidNotReturnConfig',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Batch send`
+  String get sendMsgX {
+    return Intl.message('Batch send', name: 'sendMsgX', desc: '', args: []);
+  }
+
+  /// `The service did not start`
+  String get serviceDidNotStart {
+    return Intl.message(
+      'The service did not start',
+      name: 'serviceDidNotStart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The service did not stop`
+  String get serviceDidNotStop {
+    return Intl.message(
+      'The service did not stop',
+      name: 'serviceDidNotStop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show environment watermark`
+  String get showEnvBanner {
+    return Intl.message(
+      'Show environment watermark',
+      name: 'showEnvBanner',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core wrote a file outside its spill directory: {path}`
+  String spillOutsideDirectory(Object path) {
+    return Intl.message(
+      'Core wrote a file outside its spill directory: $path',
+      name: 'spillOutsideDirectory',
+      desc: '',
+      args: [path],
+    );
+  }
+
+  /// `Time to first byte`
+  String get timeToFirstByte {
+    return Intl.message(
+      'Time to first byte',
+      name: 'timeToFirstByte',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Traffic statistics`
+  String get trafficStatistics {
+    return Intl.message(
+      'Traffic statistics',
+      name: 'trafficStatistics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear statistics`
+  String get trafficStatisticsClear {
+    return Intl.message(
+      'Clear statistics',
+      name: 'trafficStatisticsClear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clearing removes the last 90 days of traffic records and the total uptime. This can't be undone.`
+  String get trafficStatisticsClearConfirm {
+    return Intl.message(
+      'Clearing removes the last 90 days of traffic records and the total uptime. This can\'t be undone.',
+      name: 'trafficStatisticsClearConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Day`
+  String get trafficStatisticsDay {
+    return Intl.message(
+      'Day',
+      name: 'trafficStatisticsDay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Daily, weekly and monthly traffic by rule, domain and proxy`
+  String get trafficStatisticsDesc {
+    return Intl.message(
+      'Daily, weekly and monthly traffic by rule, domain and proxy',
+      name: 'trafficStatisticsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, one {1 hit} other {{count} hits}}`
+  String trafficStatisticsHits(num count) {
+    return Intl.plural(
+      count,
+      one: '1 hit',
+      other: '$count hits',
+      name: 'trafficStatisticsHits',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Month`
+  String get trafficStatisticsMonth {
+    return Intl.message(
+      'Month',
+      name: 'trafficStatisticsMonth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Next`
+  String get trafficStatisticsNext {
+    return Intl.message(
+      'Next',
+      name: 'trafficStatisticsNext',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No traffic recorded yet. Keep the tunnel on and come back after some connections close.`
+  String get trafficStatisticsNoData {
+    return Intl.message(
+      'No traffic recorded yet. Keep the tunnel on and come back after some connections close.',
+      name: 'trafficStatisticsNoData',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Traffic summary`
+  String get trafficStatisticsOverview {
+    return Intl.message(
+      'Traffic summary',
+      name: 'trafficStatisticsOverview',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Previous`
+  String get trafficStatisticsPrevious {
+    return Intl.message(
+      'Previous',
+      name: 'trafficStatisticsPrevious',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxy`
+  String get trafficStatisticsProxy {
+    return Intl.message(
+      'Proxy',
+      name: 'trafficStatisticsProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rankings`
+  String get trafficStatisticsRankings {
+    return Intl.message(
+      'Rankings',
+      name: 'trafficStatisticsRankings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Refresh`
+  String get trafficStatisticsRefresh {
+    return Intl.message(
+      'Refresh',
+      name: 'trafficStatisticsRefresh',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule hits`
+  String get trafficStatisticsRuleHits {
+    return Intl.message(
+      'Rule hits',
+      name: 'trafficStatisticsRuleHits',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Today`
+  String get trafficStatisticsToday {
+    return Intl.message(
+      'Today',
+      name: 'trafficStatisticsToday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Trend`
+  String get trafficStatisticsTrend {
+    return Intl.message(
+      'Trend',
+      name: 'trafficStatisticsTrend',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Uptime`
+  String get trafficStatisticsUptime {
+    return Intl.message(
+      'Uptime',
+      name: 'trafficStatisticsUptime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Week`
+  String get trafficStatisticsWeek {
+    return Intl.message(
+      'Week',
+      name: 'trafficStatisticsWeek',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Trust certificate`
+  String get trustCertificate {
+    return Intl.message(
+      'Trust certificate',
+      name: 'trustCertificate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The VPN configuration is disabled. Allow FlClash VPN in Settings.`
+  String get tunnelStartConfigDisabled {
+    return Intl.message(
+      'The VPN configuration is disabled. Allow FlClash VPN in Settings.',
+      name: 'tunnelStartConfigDisabled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The VPN configuration is invalid or stale. Try turning the VPN off and on again.`
+  String get tunnelStartConfigInvalid {
+    return Intl.message(
+      'The VPN configuration is invalid or stale. Try turning the VPN off and on again.',
+      name: 'tunnelStartConfigInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The extension failed to start: {detail}`
+  String tunnelStartExtensionFailed(Object detail) {
+    return Intl.message(
+      'The extension failed to start: $detail',
+      name: 'tunnelStartExtensionFailed',
+      desc: '',
+      args: [detail],
+    );
+  }
+
+  /// `The tunnel failed to start`
+  String get tunnelStartFailed {
+    return Intl.message(
+      'The tunnel failed to start',
+      name: 'tunnelStartFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The tunnel failed to start: {detail}`
+  String tunnelStartFailedDetail(Object detail) {
+    return Intl.message(
+      'The tunnel failed to start: $detail',
+      name: 'tunnelStartFailedDetail',
+      desc: '',
+      args: [detail],
+    );
+  }
+
+  /// `The tunnel did not connect`
+  String get tunnelStartNotStarted {
+    return Intl.message(
+      'The tunnel did not connect',
+      name: 'tunnelStartNotStarted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The tunnel did not connect: {detail}`
+  String tunnelStartNotStartedDetail(Object detail) {
+    return Intl.message(
+      'The tunnel did not connect: $detail',
+      name: 'tunnelStartNotStartedDetail',
+      desc: '',
+      args: [detail],
     );
   }
 }

@@ -32,312 +32,338 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m4(detail) => "Couldn\'t clear the data: ${detail}";
 
-  static String m5(method) => "Core answered ${method} with nothing";
+  static String m5(count) =>
+      "${Intl.plural(count, one: '1 active connection will close.', other: '${count} active connections will close.')} Apps using them reconnect on their own, though downloads and calls in progress may drop.";
 
-  static String m6(code) =>
+  static String m6(count) => "Connections shown: ${count}";
+
+  static String m7(field) => "${field} in the list";
+
+  static String m8(number) => "#${number}";
+
+  static String m9(method) => "Core answered ${method} with nothing";
+
+  static String m10(code) =>
       "Windows refused to run FlClashCore.exe (error ${code}). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow FlClash in that policy or turn it off, then try again.";
 
-  static String m7(method) => "Core did not answer ${method}";
+  static String m11(method) => "Core did not answer ${method}";
 
-  static String m8(method) => "Core method ${method} timed out";
+  static String m12(method) => "Core method ${method} timed out";
 
-  static String m9(method) => "Core is not connected for ${method}";
+  static String m13(method) => "Core is not connected for ${method}";
 
-  static String m10(method) => "Unable to send ${method} to Core";
+  static String m14(method) => "Unable to send ${method} to Core";
 
-  static String m11(reason) =>
+  static String m15(reason) =>
       "The app lost its connection to the core: ${reason}";
 
-  static String m12(name) =>
+  static String m16(name) =>
       "The app failed to finish launching twice in a row. To break the loop, the profile ${name} has been deselected and automatic setup was skipped. You can select it again at any time.";
 
-  static String m13(url) => "Do you want to create a profile from ${url}?";
+  static String m17(url) => "Do you want to create a profile from ${url}?";
 
-  static String m14(count, label) =>
+  static String m18(count, label) =>
       "${Intl.plural(count, one: '1 SUB-RULE rule was dropped, since custom profiles do not support sub-rules', other: '${label} SUB-RULE rules were dropped, since custom profiles do not support sub-rules')}";
 
-  static String m15(message) => "The core cannot parse this proxy: ${message}";
+  static String m19(message) => "The core cannot parse this proxy: ${message}";
 
-  static String m16(proxy, target) =>
+  static String m20(proxy, target) =>
       "${proxy} dials through ${target}, which leads back to ${proxy}, so the dial loops";
 
-  static String m17(name) =>
+  static String m21(name) =>
       "The name ${name} is already used by another proxy or proxy group";
 
-  static String m18(path) =>
+  static String m22(path) =>
       "Proxy groups reference each other in a loop: ${path}";
 
-  static String m19(name) =>
+  static String m23(name) =>
       "The empty fallback must be a proxy, but ${name} does not exist or is a proxy group";
 
-  static String m20(name, message) =>
+  static String m24(name, message) =>
       "${name} is not a valid regex: ${message}";
 
-  static String m21(name) => "The dialer proxy ${name} does not exist";
+  static String m25(name) => "The dialer proxy ${name} does not exist";
 
-  static String m22(names) => "These proxy providers do not exist: ${names}";
+  static String m26(names) => "These proxy providers do not exist: ${names}";
 
-  static String m23(names) =>
+  static String m27(names) =>
       "These proxies or policies do not exist: ${names}";
 
-  static String m24(name) =>
+  static String m28(name) =>
       "${name} is a built-in policy name and cannot be used here";
 
-  static String m25(count) =>
+  static String m29(count) =>
       "${count} items have problems, and applying this profile may fail";
 
-  static String m26(count) =>
+  static String m30(count) =>
       "${Intl.plural(count, one: '1 day ago', other: '${count} days ago')}";
 
-  static String m27(count) => "${Intl.plural(count, other: '${count}d ago')}";
+  static String m31(count) => "${Intl.plural(count, other: '${count}d ago')}";
 
-  static String m28(label) =>
+  static String m32(label) =>
       "Are you sure you want to delete the selected ${label}?";
 
-  static String m29(label) => "Are you sure you want to delete this ${label}?";
+  static String m33(label) => "Are you sure you want to delete this ${label}?";
 
-  static String m30(label) => "${label} details";
+  static String m34(label) => "${label} details";
 
-  static String m31(name) =>
+  static String m35(name) =>
       "Dialing through ${name} leads back to the proxy that uses it, so the connection was stopped";
 
-  static String m32(label) => "${label} cannot be empty";
+  static String m36(count) => "Queries shown: ${count}";
 
-  static String m33(label) => "${label} already exists";
+  static String m37(field) => "${field} in the list";
 
-  static String m34(reason) =>
+  static String m38(initiator) => "Asked by ${initiator}";
+
+  static String m39(label) => "${label} cannot be empty";
+
+  static String m40(label) => "${label} already exists";
+
+  static String m41(reason) =>
       "The extension core did not receive the config: ${reason}";
 
-  static String m35(count) => "${count} items failed. Tap to view";
+  static String m42(count) => "${count} items failed. Tap to view";
 
-  static String m36(label, message) => "${label}: ${message}";
+  static String m43(label, message) => "${label}: ${message}";
 
-  static String m37(name) => "${name} is already up to date";
+  static String m44(name) => "${name} is already up to date";
 
-  static String m38(detail) => "Geo database update failed: ${detail}";
+  static String m45(detail) => "Geo database update failed: ${detail}";
 
-  static String m39(name) => "${name} updated";
+  static String m46(name) => "${name} updated";
 
-  static String m40(count) =>
+  static String m47(count) =>
       "${Intl.plural(count, one: '1 group', other: '${count} groups')}";
 
-  static String m41(count) => "${count} timed out";
+  static String m48(count) => "${count} timed out";
 
-  static String m42(action) =>
+  static String m49(action) =>
       "Already used by “${action}”. Saving moves it here.";
 
-  static String m43(modifiers) => "Include at least one of ${modifiers}";
+  static String m50(modifiers) => "Include at least one of ${modifiers}";
 
-  static String m44(count) =>
+  static String m51(count) =>
       "${Intl.plural(count, one: '1 hour ago', other: '${count} hours ago')}";
 
-  static String m45(count) => "${Intl.plural(count, other: '${count}h ago')}";
+  static String m52(count) => "${Intl.plural(count, other: '${count}h ago')}";
 
-  static String m46(encoding) =>
+  static String m53(encoding) =>
       "Could not decode ${encoding}, so this is the data as it was sent.";
 
-  static String m47(invalid, total) => "${invalid} of ${total} invalid";
+  static String m54(count) => "Requests shown: ${count}";
 
-  static String m48(target) => "${target} is an invalid policy";
+  static String m55(field) => "${field} in the list";
 
-  static String m49(proxyName) => "${proxyName} is an invalid proxy";
+  static String m56(count) =>
+      "${Intl.plural(count, one: '1 HTTP request', other: '${count} HTTP requests')}";
 
-  static String m50(providerName) =>
+  static String m57(invalid, total) => "${invalid} of ${total} invalid";
+
+  static String m58(target) => "${target} is an invalid policy";
+
+  static String m59(proxyName) => "${proxyName} is an invalid proxy";
+
+  static String m60(providerName) =>
       "${providerName} is an invalid proxy provider";
 
-  static String m51(ruleSet) => "${ruleSet} is an invalid rule set";
+  static String m61(ruleSet) => "${ruleSet} is an invalid rule set";
 
-  static String m52(subRule) => "${subRule} is an invalid SUB_RULE";
+  static String m62(subRule) => "${subRule} is an invalid SUB_RULE";
 
-  static String m53(count) =>
+  static String m63(count) =>
       "${Intl.plural(count, one: '1 item', other: '${count} items')}";
 
-  static String m54(line, message) => "Line ${line}: ${message}";
+  static String m64(request) => "Latest ${request}";
 
-  static String m55(index, count) => "${index} of ${count}";
+  static String m65(line, message) => "Line ${line}: ${message}";
 
-  static String m56(appName) =>
+  static String m66(index, count) => "${index} of ${count}";
+
+  static String m67(appName) =>
       "1. Open System Settings > Privacy & Security\n2. Choose Location Services\n3. Find and check ${appName} in the list\n\nWhen you are done, return to the app to continue. Thank you for your cooperation.";
 
-  static String m57(label, max) => "${label} must be at most ${max} characters";
+  static String m68(label, max) => "${label} must be at most ${max} characters";
 
-  static String m58(size) => "Released ${size}";
+  static String m69(size) => "Released ${size}";
 
-  static String m59(count) =>
+  static String m70(count) =>
       "${Intl.plural(count, one: '1 minute ago', other: '${count} minutes ago')}";
 
-  static String m60(count) => "${Intl.plural(count, other: '${count}m ago')}";
+  static String m71(count) => "${Intl.plural(count, other: '${count}m ago')}";
 
-  static String m61(fileName) =>
+  static String m72(fileName) =>
       "Saved ${fileName} to Downloads. Install it in Settings under Security › Encryption & credentials › Install a certificate › CA certificate.";
 
-  static String m62(command) =>
+  static String m73(command) =>
       "Chrome and Firefox keep their own certificate stores, which need certutil: ${command}";
 
-  static String m63(values) => "Adds ${values}";
+  static String m74(values) => "Adds ${values}";
 
-  static String m64(values) => "Adds ${values} first";
+  static String m75(values) => "Adds ${values} first";
 
-  static String m65(values) => "Replaced with ${values}";
+  static String m76(values) => "Replaced with ${values}";
 
-  static String m66(module) => "Overridden by the module ${module}";
+  static String m77(module) => "Overridden by the module ${module}";
 
-  static String m67(addresses) =>
+  static String m78(addresses) =>
       "It decrypts only for these clients: ${addresses}. With TUN on, this device\'s apps reach FlClash from the TUN\'s address, so they may be left out.";
 
-  static String m68(host) =>
+  static String m79(host) =>
       "Add ${host} to the hostname list? FlClash can then read what is sent to it, cookies and passwords included.";
 
-  static String m69(host) =>
+  static String m80(host) =>
       "Add -${host} to the top of the hostname list? The host is then never decrypted.";
 
-  static String m70(modules) => "From modules: ${modules}";
+  static String m81(modules) => "From modules: ${modules}";
 
-  static String m71(size) => "The file is larger than ${size} MB";
+  static String m82(size) => "The file is larger than ${size} MB";
 
-  static String m72(size) => "Inflates past ${size} MB; shown compressed";
+  static String m83(size) => "Inflates past ${size} MB; shown compressed";
 
-  static String m73(stores) => "Not yet in: ${stores}";
+  static String m84(stores) => "Not yet in: ${stores}";
 
-  static String m74(requirement) =>
+  static String m85(requirement) =>
       "The module requires ${requirement}, which this device does not meet; it may not work as intended.";
 
-  static String m75(name) => "${name} changed its scripts and was turned off";
+  static String m86(name) => "${name} changed its scripts and was turned off";
 
-  static String m76(system) =>
+  static String m87(system) =>
       "Written for ${system}; some lines may not match apps on this device.";
 
-  static String m77(name) =>
+  static String m88(name) =>
       "An update to ${name} brought scripts or network changes you have not agreed to";
 
-  static String m78(count) =>
+  static String m89(count) =>
       "${Intl.plural(count, other: '${count} modules got updates with scripts or network changes you have not agreed to')}";
 
-  static String m79(name) =>
+  static String m90(name) =>
       "The old certificate, ${name}, could not be removed. Remove it from the trusted roots yourself.";
 
-  static String m80(name) =>
+  static String m91(name) =>
       "The old certificate, ${name}, is still among the system\'s trusted CAs. Allow FlClash root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.";
 
-  static String m81(name) =>
+  static String m92(name) =>
       "Remove the old certificate, ${name}, in Settings under Security › Encryption & credentials › Trusted credentials › User, then install the new one.";
 
-  static String m82(name) =>
+  static String m93(name) =>
       "Android doesn\'t let apps remove user certificates. Remove ${name} in Settings under Security › Encryption & credentials › Trusted credentials › User.";
 
-  static String m83(section) => "The [${section}] section is not supported";
+  static String m94(section) => "The [${section}] section is not supported";
 
-  static String m84(hosts) =>
+  static String m95(hosts) =>
       "Turning it on stops checking the certificates of these hosts\' servers, so a server posing as one of them goes unnoticed: ${hosts}";
 
-  static String m85(stores) => "Installed but not trusted in: ${stores}";
+  static String m96(stores) => "Installed but not trusted in: ${stores}";
 
-  static String m86(value, port) =>
+  static String m97(value, port) =>
       "The mixed port cannot be ${value}, so it was set back to ${port}";
 
-  static String m87(count) =>
+  static String m98(count) =>
       "${Intl.plural(count, one: '1 month ago', other: '${count} months ago')}";
 
-  static String m88(count) => "${Intl.plural(count, other: '${count}mo ago')}";
+  static String m99(count) => "${Intl.plural(count, other: '${count}mo ago')}";
 
-  static String m89(code) =>
+  static String m100(code) =>
       "The server denied access (HTTP ${code}). The link may have expired, or the credentials are wrong";
 
-  static String m90(code) => "The server rejected the request (HTTP ${code})";
+  static String m101(code) => "The server rejected the request (HTTP ${code})";
 
-  static String m91(code) =>
+  static String m102(code) =>
       "Nothing was found at this address (HTTP ${code}). Check that the URL is correct";
 
-  static String m92(detail) => "Network request failed: ${detail}";
+  static String m103(detail) => "Network request failed: ${detail}";
 
-  static String m93(code) =>
+  static String m104(code) =>
       "The server ran into a problem (HTTP ${code}). Try again later";
 
-  static String m94(label) => "No ${label} yet";
+  static String m105(label) => "No ${label} yet";
 
-  static String m95(label, min, max) =>
+  static String m106(label, min, max) =>
       "${label} must be between ${min} and ${max}";
 
-  static String m96(label) => "${label} must be a number";
+  static String m107(label) => "${label} must be a number";
 
-  static String m97(label) => "${label} must be between 1024 and 49151";
+  static String m108(label) => "${label} must be between 1024 and 49151";
 
-  static String m98(port) => "Port ${port}";
+  static String m109(port) => "Port ${port}";
 
-  static String m99(days) =>
+  static String m110(uid) => "UID ${uid}";
+
+  static String m111(days) =>
       "${Intl.plural(days, one: '1 day left', other: '${days} days left')}";
 
-  static String m100(date, days) =>
+  static String m112(date, days) =>
       "Expires ${date}, ${Intl.plural(days, one: '1 day', other: '${days} days')} left";
 
-  static String m101(time) => "Updated ${time}";
+  static String m113(time) => "Updated ${time}";
 
-  static String m102(label, profiles) =>
+  static String m114(label, profiles) =>
       "${label} is still used by ${profiles}, which will not work properly once it is deleted. Are you sure you want to delete it?";
 
-  static String m103(count, label) =>
+  static String m115(count, label) =>
       "${Intl.plural(count, one: '1 proxy', other: '${label} proxies')}";
 
-  static String m104(name, count) => "${name} and others (${count} proxies)";
+  static String m116(name, count) => "${name} and others (${count} proxies)";
 
-  static String m105(removed) =>
+  static String m117(removed) =>
       "These proxies will be deleted: ${removed}. A line whose name changed counts as a new proxy, and custom profiles naming the deleted ones will flag them as missing. Apply anyway?";
 
-  static String m106(removed, added) =>
+  static String m118(removed, added) =>
       "These proxies will be deleted: ${removed}. These will be added: ${added}. A line whose name changed counts as a new proxy, and custom profiles naming the deleted ones will flag them as missing. Apply anyway?";
 
-  static String m107(label) =>
+  static String m119(label) =>
       "${label} is still named by rules, proxy groups, dialer proxies, DNS or NTP in this profile, which stop working once it is deleted. Are you sure you want to delete it?";
 
-  static String m108(count, label) =>
+  static String m120(count, label) =>
       "${Intl.plural(count, one: '1 proxy group', other: '${label} proxy groups')}";
 
-  static String m109(count, label) =>
+  static String m121(count, label) =>
       "${Intl.plural(count, one: '1 rule', other: '${label} rules')}";
 
-  static String m110(appName) => "${appName} (Safe mode)";
+  static String m122(appName) => "${appName} (Safe mode)";
 
-  static String m111(count) =>
+  static String m123(count) =>
       "${Intl.plural(count, one: '1 second', other: '${count} seconds')}";
 
-  static String m112(count) => "${count} in effect";
+  static String m124(count) => "${count} in effect";
 
-  static String m113(count) =>
+  static String m125(count) =>
       "${Intl.plural(count, one: '1 issue', other: '${count} issues')}";
 
-  static String m114(count) =>
+  static String m126(count) =>
       "${Intl.plural(count, one: '1 setting', other: '${count} settings')}";
 
-  static String m115(link) => "No proxy could be read from ${link}";
+  static String m127(link) => "No proxy could be read from ${link}";
 
-  static String m116(label) => "${label} must be a single item";
+  static String m128(label) => "${label} must be a single item";
 
-  static String m117(path) =>
+  static String m129(path) =>
       "Core wrote a file outside its spill directory: ${path}";
 
-  static String m118(value) => "Peak ${value}";
+  static String m130(value) => "Peak ${value}";
 
-  static String m119(count) =>
+  static String m131(count) =>
       "${Intl.plural(count, one: '1 hit', other: '${count} hits')}";
 
-  static String m120(value) => "Total ${value}";
+  static String m132(value) => "Total ${value}";
 
-  static String m121(transport) => "${transport} Headers";
+  static String m133(transport) => "${transport} Headers";
 
-  static String m122(detail) => "The extension failed to start: ${detail}";
+  static String m134(detail) => "The extension failed to start: ${detail}";
 
-  static String m123(detail) => "The tunnel failed to start: ${detail}";
+  static String m135(detail) => "The tunnel failed to start: ${detail}";
 
-  static String m124(detail) => "The tunnel did not connect: ${detail}";
+  static String m136(detail) => "The tunnel did not connect: ${detail}";
 
-  static String m125(label) => "${label} must be a URL";
+  static String m137(label) => "${label} must be a URL";
 
-  static String m126(date) => "Valid until ${date}";
+  static String m138(date) => "Valid until ${date}";
 
-  static String m127(count) =>
+  static String m139(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
-  static String m128(count) => "${Intl.plural(count, other: '${count}y ago')}";
+  static String m140(count) => "${Intl.plural(count, other: '${count}y ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -368,6 +394,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "actionView": MessageLookupByLibrary.simpleMessage("Show/Hide"),
     "add": MessageLookupByLibrary.simpleMessage("Add"),
+    "addCondition": MessageLookupByLibrary.simpleMessage("Add condition"),
     "addCustomProxy": MessageLookupByLibrary.simpleMessage("Add proxy"),
     "addFilters": MessageLookupByLibrary.simpleMessage("Add filters"),
     "addNodes": MessageLookupByLibrary.simpleMessage("Add nodes"),
@@ -537,6 +564,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "The app is already up to date",
     ),
     "cipher": MessageLookupByLibrary.simpleMessage("Cipher"),
+    "clearAll": MessageLookupByLibrary.simpleMessage("Clear all"),
     "clearData": MessageLookupByLibrary.simpleMessage("Clear data"),
     "clearDataAndExitTip": MessageLookupByLibrary.simpleMessage(
       "This deletes all profiles, settings, and local data, then closes the app. Open it again to start fresh.",
@@ -566,6 +594,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Couldn\'t copy to the clipboard. The selection may be too large",
     ),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
+    "closeActiveConnections": MessageLookupByLibrary.simpleMessage(
+      "Close all active connections",
+    ),
+    "closeActiveConnectionsTip": m5,
     "closeConnection": MessageLookupByLibrary.simpleMessage("Close connection"),
     "closeConnections": MessageLookupByLibrary.simpleMessage(
       "Close connections",
@@ -573,11 +605,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "closeConnectionsFailedTip": MessageLookupByLibrary.simpleMessage(
       "Couldn\'t close the connections; the tunnel controller is unreachable",
     ),
+    "closingTime": MessageLookupByLibrary.simpleMessage("Closed at"),
     "color": MessageLookupByLibrary.simpleMessage("Color"),
     "colorStyle": MessageLookupByLibrary.simpleMessage("Color style"),
     "columns": MessageLookupByLibrary.simpleMessage("Columns"),
     "compact": MessageLookupByLibrary.simpleMessage("Compact"),
     "compatible": MessageLookupByLibrary.simpleMessage("Compatibility mode"),
+    "condition": MessageLookupByLibrary.simpleMessage("Condition"),
+    "conditionContains": MessageLookupByLibrary.simpleMessage("Contains"),
+    "conditionEquals": MessageLookupByLibrary.simpleMessage("Equals"),
+    "conditionField": MessageLookupByLibrary.simpleMessage("Field"),
+    "conditionNotContains": MessageLookupByLibrary.simpleMessage("Excludes"),
+    "conditionNotEquals": MessageLookupByLibrary.simpleMessage("Not equal"),
+    "conditionOr": MessageLookupByLibrary.simpleMessage("or"),
+    "conditionRows": MessageLookupByLibrary.simpleMessage(
+      "Any in a row, every row",
+    ),
+    "conditionShows": m6,
+    "conditionTip": MessageLookupByLibrary.simpleMessage(
+      "Conditions on one field match any of them, on different fields all. Search takes the same form, as in host:github.com -app:chrome.",
+    ),
+    "conditionValuesIn": m7,
     "confirm": MessageLookupByLibrary.simpleMessage("Confirm"),
     "confirmClearAllData": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to clear all data?",
@@ -603,13 +651,35 @@ class MessageLookup extends MessageLookupByLibrary {
     "connected": MessageLookupByLibrary.simpleMessage("Connected"),
     "connecting": MessageLookupByLibrary.simpleMessage("Connecting…"),
     "connection": MessageLookupByLibrary.simpleMessage("Connection"),
+    "connectionClosed": MessageLookupByLibrary.simpleMessage("Closed"),
+    "connectionEndCore": MessageLookupByLibrary.simpleMessage(
+      "Closed by the Core",
+    ),
+    "connectionEndFinished": MessageLookupByLibrary.simpleMessage("Finished"),
+    "connectionEndLocal": MessageLookupByLibrary.simpleMessage(
+      "Closed locally",
+    ),
+    "connectionEndRemote": MessageLookupByLibrary.simpleMessage(
+      "Closed by the remote",
+    ),
+    "connectionEndReset": MessageLookupByLibrary.simpleMessage("Reset"),
+    "connectionInfo": MessageLookupByLibrary.simpleMessage("Info"),
+    "connectionPath": MessageLookupByLibrary.simpleMessage("Path"),
+    "connectionRuleGlobal": MessageLookupByLibrary.simpleMessage("Global mode"),
+    "connectionRuleIndex": m8,
+    "connectionRuleNone": MessageLookupByLibrary.simpleMessage("No rule"),
     "connectionStats": MessageLookupByLibrary.simpleMessage("Connection stats"),
     "connectionStatsDesc": MessageLookupByLibrary.simpleMessage(
       "Live connections, recent requests and DNS queries",
     ),
     "connections": MessageLookupByLibrary.simpleMessage("Connections"),
+    "connectionsActive": MessageLookupByLibrary.simpleMessage("Active"),
+    "connectionsAll": MessageLookupByLibrary.simpleMessage("All"),
+    "connectionsDecrypted": MessageLookupByLibrary.simpleMessage("Decrypted"),
+    "connectionsFailed": MessageLookupByLibrary.simpleMessage("Failed"),
     "connectivity": MessageLookupByLibrary.simpleMessage("Connectivity: "),
     "content": MessageLookupByLibrary.simpleMessage("Content"),
+    "contentKind": MessageLookupByLibrary.simpleMessage("Type"),
     "contentNotEmpty": MessageLookupByLibrary.simpleMessage(
       "Content cannot be empty",
     ),
@@ -617,9 +687,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Control global added rules",
     ),
     "copy": MessageLookupByLibrary.simpleMessage("Copy"),
+    "copyAnswers": MessageLookupByLibrary.simpleMessage("Copy answers"),
     "copyAsBase64": MessageLookupByLibrary.simpleMessage("Copy as Base64"),
     "copyAsCurl": MessageLookupByLibrary.simpleMessage("Copy as cURL"),
     "copyDestination": MessageLookupByLibrary.simpleMessage("Copy destination"),
+    "copyDomain": MessageLookupByLibrary.simpleMessage("Copy domain"),
     "copyEnvVar": MessageLookupByLibrary.simpleMessage(
       "Copy environment variables",
     ),
@@ -631,13 +703,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Copy response body",
     ),
     "copySuccess": MessageLookupByLibrary.simpleMessage("Copied successfully"),
+    "copySummary": MessageLookupByLibrary.simpleMessage("Copy summary"),
     "core": MessageLookupByLibrary.simpleMessage("Core"),
-    "coreAnsweredNothing": m5,
-    "coreBlockedByPolicyTip": m6,
+    "coreAnsweredNothing": m9,
+    "coreBlockedByPolicyTip": m10,
     "coreBlockedBySmartAppControlTip": MessageLookupByLibrary.simpleMessage(
       "Windows Smart App Control blocked FlClashCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start FlClash again. Smart App Control cannot be turned back on without reinstalling Windows.",
     ),
-    "coreDidNotAnswer": m7,
+    "coreDidNotAnswer": m11,
     "coreEmptyResult": MessageLookupByLibrary.simpleMessage(
       "Core answered with nothing",
     ),
@@ -647,11 +720,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreLifecycleError": MessageLookupByLibrary.simpleMessage(
       "Core lifecycle error",
     ),
-    "coreMethodTimedOut": m8,
+    "coreMethodTimedOut": m12,
     "coreNoResponse": MessageLookupByLibrary.simpleMessage(
       "Core did not respond",
     ),
-    "coreNotConnected": m9,
+    "coreNotConnected": m13,
     "corePeerPidMismatch": MessageLookupByLibrary.simpleMessage(
       "Peer process mismatch",
     ),
@@ -668,7 +741,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreRunningDesc": MessageLookupByLibrary.simpleMessage(
       "The app is connected to the core",
     ),
-    "coreSendFailed": m10,
+    "coreSendFailed": m14,
     "coreSessionMismatch": MessageLookupByLibrary.simpleMessage(
       "Session mismatch",
     ),
@@ -690,7 +763,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreStoppedDesc": MessageLookupByLibrary.simpleMessage(
       "The app lost its connection to the core",
     ),
-    "coreStoppedWithReason": m11,
+    "coreStoppedWithReason": m15,
     "coreTransportDisconnected": MessageLookupByLibrary.simpleMessage(
       "Core transport disconnected",
     ),
@@ -705,10 +778,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "country": MessageLookupByLibrary.simpleMessage("Region"),
     "crashDetected": MessageLookupByLibrary.simpleMessage("Crash detected"),
-    "crashDetectedTip": m12,
+    "crashDetectedTip": m16,
     "crashTest": MessageLookupByLibrary.simpleMessage("Crash test"),
     "create": MessageLookupByLibrary.simpleMessage("Create"),
-    "createProfileFromUrlTip": m13,
+    "createProfileFromUrlTip": m17,
     "creationTime": MessageLookupByLibrary.simpleMessage("Creation time"),
     "currentOutboundDesc": MessageLookupByLibrary.simpleMessage(
       "Holds the start button and can\'t be removed",
@@ -716,24 +789,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "custom": MessageLookupByLibrary.simpleMessage("Custom"),
     "customColor": MessageLookupByLibrary.simpleMessage("Custom color"),
     "customExit": MessageLookupByLibrary.simpleMessage("Custom exit"),
-    "customImportDroppedSubRules": m14,
-    "customIssueCoreRejected": m15,
-    "customIssueDialerLoop": m16,
-    "customIssueDuplicateName": m17,
+    "customImportDroppedSubRules": m18,
+    "customIssueCoreRejected": m19,
+    "customIssueDialerLoop": m20,
+    "customIssueDuplicateName": m21,
     "customIssueEmptyName": MessageLookupByLibrary.simpleMessage(
       "The name is empty",
     ),
-    "customIssueGroupLoop": m18,
-    "customIssueInvalidEmptyFallback": m19,
-    "customIssueInvalidFilter": m20,
-    "customIssueMissingDialer": m21,
-    "customIssueMissingProviders": m22,
-    "customIssueMissingProxies": m23,
+    "customIssueGroupLoop": m22,
+    "customIssueInvalidEmptyFallback": m23,
+    "customIssueInvalidFilter": m24,
+    "customIssueMissingDialer": m25,
+    "customIssueMissingProviders": m26,
+    "customIssueMissingProxies": m27,
     "customIssueNoProxySource": MessageLookupByLibrary.simpleMessage(
       "No proxies or proxy providers are selected, so the core rejects this group",
     ),
-    "customIssueReservedName": m24,
-    "customIssuesSummary": m25,
+    "customIssueReservedName": m28,
+    "customIssuesSummary": m29,
     "customProfile": MessageLookupByLibrary.simpleMessage("Custom"),
     "customResources": MessageLookupByLibrary.simpleMessage("Custom"),
     "cut": MessageLookupByLibrary.simpleMessage("Cut"),
@@ -745,11 +818,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "databaseWriteFailedTip": MessageLookupByLibrary.simpleMessage(
       "Failed to save the change; it has been rolled back",
     ),
-    "daysAgo": m26,
-    "daysAgoShort": m27,
+    "daysAgo": m30,
+    "daysAgoShort": m31,
     "decryptUntrusted": MessageLookupByLibrary.simpleMessage(
       "Decrypt without local trust",
     ),
+    "decryption": MessageLookupByLibrary.simpleMessage("Decryption"),
     "defaultNameserverDesc": MessageLookupByLibrary.simpleMessage(
       "Resolves the hostnames of the other DNS servers. Use IP addresses only.",
     ),
@@ -767,8 +841,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Delay test timeout",
     ),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
-    "deleteMultipTip": m28,
-    "deleteTip": m29,
+    "deleteMultipTip": m32,
+    "deleteTip": m33,
     "desc": MessageLookupByLibrary.simpleMessage(
       "A multi-platform proxy client based on ClashMeta, simple and easy to use, open-source and ad-free.",
     ),
@@ -779,7 +853,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "destinationIPASN": MessageLookupByLibrary.simpleMessage(
       "Destination IP ASN",
     ),
-    "details": m30,
+    "details": m34,
     "detectionTip": MessageLookupByLibrary.simpleMessage(
       "Relies on a third-party API; for reference only",
     ),
@@ -788,7 +862,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Developer mode is enabled.",
     ),
     "dialerProxy": MessageLookupByLibrary.simpleMessage("Dialer proxy"),
-    "dialerProxyLoopStopped": m31,
+    "dialerProxyLoopStopped": m35,
     "dialog": MessageLookupByLibrary.simpleMessage("Dialog"),
     "direct": MessageLookupByLibrary.simpleMessage("Direct"),
     "directNameserverDesc": MessageLookupByLibrary.simpleMessage(
@@ -798,7 +872,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Disable ICMP forwarding",
     ),
     "disableIcmpForwardingDesc": MessageLookupByLibrary.simpleMessage(
-      "With ICMP forwarding disabled, TUN answers ping itself, so ping no longer shows the real latency.",
+      "With ICMP forwarding disabled, ping no longer shows the real latency.",
     ),
     "disableKeepAlive": MessageLookupByLibrary.simpleMessage(
       "Disable TCP keep-alive",
@@ -899,19 +973,38 @@ class MessageLookup extends MessageLookupByLibrary {
     "discoverNewVersion": MessageLookupByLibrary.simpleMessage(
       "New version found",
     ),
+    "dnsBlockedByRule": MessageLookupByLibrary.simpleMessage(
+      "Blocked by a rule",
+    ),
     "dnsCacheCleared": MessageLookupByLibrary.simpleMessage(
       "DNS cache cleared",
     ),
+    "dnsConditionShows": m36,
+    "dnsConditionTip": MessageLookupByLibrary.simpleMessage(
+      "Conditions on one field match any of them, on different fields all.",
+    ),
+    "dnsConditionValuesIn": m37,
+    "dnsFromHosts": MessageLookupByLibrary.simpleMessage("From hosts"),
     "dnsHijackDesc": MessageLookupByLibrary.simpleMessage(
       "Without this entry, TUN hijacks every DNS query to port 53 (any:53).",
     ),
     "dnsHijackList": MessageLookupByLibrary.simpleMessage("DNS hijack list"),
     "dnsHijacking": MessageLookupByLibrary.simpleMessage("DNS hijacking"),
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNS mode"),
+    "dnsNoSuchDomain": MessageLookupByLibrary.simpleMessage("No such domain"),
     "dnsOverrideDesc": MessageLookupByLibrary.simpleMessage(
-      "Entries added here replace the DNS of every URL and file profile; anything not added keeps the profile\'s own setting. Custom profiles set their DNS in their content.",
+      "Added entries replace the DNS of URL and file profiles.",
     ),
     "dnsQueries": MessageLookupByLibrary.simpleMessage("DNS queries"),
+    "dnsQueryAskedBy": m38,
+    "dnsQueryFields": MessageLookupByLibrary.simpleMessage("Query"),
+    "dnsRefused": MessageLookupByLibrary.simpleMessage(
+      "Refused by the upstream",
+    ),
+    "dnsServerFailure": MessageLookupByLibrary.simpleMessage(
+      "The upstream failed",
+    ),
+    "dnsTimedOut": MessageLookupByLibrary.simpleMessage("Query timed out"),
     "docked": MessageLookupByLibrary.simpleMessage("Docked"),
     "domain": MessageLookupByLibrary.simpleMessage("Domain"),
     "done": MessageLookupByLibrary.simpleMessage("Done"),
@@ -924,6 +1017,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "duration": MessageLookupByLibrary.simpleMessage("Duration"),
     "edit": MessageLookupByLibrary.simpleMessage("Edit"),
+    "editCondition": MessageLookupByLibrary.simpleMessage("Edit condition"),
     "editDashboard": MessageLookupByLibrary.simpleMessage("Edit dashboard"),
     "editGlobalRules": MessageLookupByLibrary.simpleMessage(
       "Edit global rules",
@@ -937,7 +1031,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "elapsed": MessageLookupByLibrary.simpleMessage("Took"),
     "emptyFallback": MessageLookupByLibrary.simpleMessage("Empty fallback"),
-    "emptyTip": m32,
+    "emptyTip": m39,
     "en": MessageLookupByLibrary.simpleMessage("English"),
     "enabled": MessageLookupByLibrary.simpleMessage("Enabled"),
     "endpointIndependentNat": MessageLookupByLibrary.simpleMessage(
@@ -971,10 +1065,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "excludeSsids": MessageLookupByLibrary.simpleMessage("Exclude SSIDs"),
     "excludeSsidsDesc": MessageLookupByLibrary.simpleMessage(
-      "When connected to Wi-Fi with an excluded SSID, the app automatically disconnects or switches to direct mode as set for that SSID.",
+      "When connected to Wi-Fi with an excluded SSID, the app\'s running state switches automatically.",
     ),
     "excludeUid": MessageLookupByLibrary.simpleMessage("Excluded user IDs"),
-    "existsTip": m33,
+    "existsTip": m40,
     "exit": MessageLookupByLibrary.simpleMessage("Exit"),
     "exitDefault": MessageLookupByLibrary.simpleMessage("Default"),
     "exitFullScreen": MessageLookupByLibrary.simpleMessage("Exit full screen"),
@@ -990,7 +1084,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "exportSuccess": MessageLookupByLibrary.simpleMessage("Export successful"),
     "extend": MessageLookupByLibrary.simpleMessage("Extend"),
     "extendScript": MessageLookupByLibrary.simpleMessage("Extend script"),
-    "extensionConfigFailed": m34,
+    "extensionConfigFailed": m41,
     "extensionConfigNotReceived": MessageLookupByLibrary.simpleMessage(
       "The extension core did not receive the config",
     ),
@@ -999,7 +1093,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "External controller",
     ),
     "externalControllerDesc": MessageLookupByLibrary.simpleMessage(
-      "The external controller lets you control the core on port 9090.",
+      "The external controller listens on port 9090.",
     ),
     "externalControllerSecret": MessageLookupByLibrary.simpleMessage(
       "External controller secret",
@@ -1013,8 +1107,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "externalLink": MessageLookupByLibrary.simpleMessage("External link"),
     "extraLarge": MessageLookupByLibrary.simpleMessage("Extra large"),
     "fade": MessageLookupByLibrary.simpleMessage("Fade"),
-    "failedCount": m35,
-    "failedItem": m36,
+    "failedCount": m42,
+    "failedItem": m43,
+    "failureDns": MessageLookupByLibrary.simpleMessage("DNS failed"),
+    "failureHandshake": MessageLookupByLibrary.simpleMessage(
+      "Handshake failed",
+    ),
+    "failureOther": MessageLookupByLibrary.simpleMessage("Other error"),
+    "failureRefused": MessageLookupByLibrary.simpleMessage("Refused"),
+    "failureUnreachable": MessageLookupByLibrary.simpleMessage("Unreachable"),
+    "fakeIpMapping": MessageLookupByLibrary.simpleMessage("fake-ip mapping"),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("Fake-IP filter"),
     "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
       "These domains get real IPs instead of Fake-IPs. In whitelist mode, only they get Fake-IPs.",
@@ -1074,15 +1176,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "fr": MessageLookupByLibrary.simpleMessage("French"),
     "general": MessageLookupByLibrary.simpleMessage("General"),
     "generalOverrideDesc": MessageLookupByLibrary.simpleMessage(
-      "Entries added here replace the setting of every profile; anything not added keeps the profile\'s own setting, or the core default when the profile has none.",
+      "Added entries replace every profile’s own setting.",
     ),
     "generateCertificate": MessageLookupByLibrary.simpleMessage(
       "Generate certificate",
     ),
     "geoResources": MessageLookupByLibrary.simpleMessage("Geo"),
-    "geoSkipped": m37,
-    "geoUpdateFailed": m38,
-    "geoUpdated": m39,
+    "geoSkipped": m44,
+    "geoUpdateFailed": m45,
+    "geoUpdated": m46,
     "geodataLoader": MessageLookupByLibrary.simpleMessage(
       "Geo low-memory mode",
     ),
@@ -1097,9 +1199,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "grid": MessageLookupByLibrary.simpleMessage("Grid"),
     "groupBy": MessageLookupByLibrary.simpleMessage("Group by"),
-    "groupCount": m40,
+    "groupCount": m47,
     "groupCountUnit": MessageLookupByLibrary.simpleMessage("groups"),
-    "groupTimeoutCount": m41,
+    "groupTimeoutCount": m48,
+    "handshake": MessageLookupByLibrary.simpleMessage("Handshake"),
     "hasCacheChange": MessageLookupByLibrary.simpleMessage(
       "Cache the changes?",
     ),
@@ -1115,6 +1218,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hideFromList": MessageLookupByLibrary.simpleMessage("Hide from list"),
     "hideIp": MessageLookupByLibrary.simpleMessage("Hide IP"),
     "hidePassword": MessageLookupByLibrary.simpleMessage("Hide password"),
+    "hideThisHost": MessageLookupByLibrary.simpleMessage("Hide this host"),
     "hideTimeoutProxies": MessageLookupByLibrary.simpleMessage(
       "Hide timed-out proxies",
     ),
@@ -1122,32 +1226,37 @@ class MessageLookup extends MessageLookupByLibrary {
     "host": MessageLookupByLibrary.simpleMessage("Host"),
     "hostname": MessageLookupByLibrary.simpleMessage("Hostname"),
     "hosts": MessageLookupByLibrary.simpleMessage("Hosts"),
-    "hotkeyConflictWith": m42,
+    "hotkeyConflictWith": m49,
     "hotkeyDesc": MessageLookupByLibrary.simpleMessage(
       "Global hotkeys work even while the window is hidden. Tap an action to record its key combination.",
     ),
     "hotkeyManagement": MessageLookupByLibrary.simpleMessage(
       "Hotkey management",
     ),
-    "hotkeyNeedsModifier": m43,
+    "hotkeyNeedsModifier": m50,
     "hotkeyNotSet": MessageLookupByLibrary.simpleMessage("Not set"),
     "hotkeyUnavailable": MessageLookupByLibrary.simpleMessage(
       "Not registered, it may be taken by another app",
     ),
     "hours": MessageLookupByLibrary.simpleMessage("hours"),
-    "hoursAgo": m44,
-    "hoursAgoShort": m45,
+    "hoursAgo": m51,
+    "hoursAgoShort": m52,
     "http2": MessageLookupByLibrary.simpleMessage("HTTP/2"),
+    "httpAnswerRedirect": MessageLookupByLibrary.simpleMessage("Redirected"),
+    "httpAnswerReject": MessageLookupByLibrary.simpleMessage("Rejected"),
+    "httpAnswerScript": MessageLookupByLibrary.simpleMessage("Script response"),
+    "httpBodyImage": MessageLookupByLibrary.simpleMessage("Image"),
     "httpBodyNotKept": MessageLookupByLibrary.simpleMessage(
       "Not recorded while memory was short.",
     ),
     "httpBodyProtobufGuess": MessageLookupByLibrary.simpleMessage(
       "Read as Protobuf without its schema: field numbers only, and the types are guesses.",
     ),
+    "httpBodyText": MessageLookupByLibrary.simpleMessage("Text"),
     "httpBodyTruncated": MessageLookupByLibrary.simpleMessage(
       "Only the start of this body was recorded.",
     ),
-    "httpBodyUndecoded": m46,
+    "httpBodyUndecoded": m53,
     "httpCapture": MessageLookupByLibrary.simpleMessage("HTTP capture"),
     "httpCaptureDesc": MessageLookupByLibrary.simpleMessage(
       "Records requests to the hosts listed under Hostname, to view in connection details. Records stay in memory only.",
@@ -1156,19 +1265,29 @@ class MessageLookup extends MessageLookupByLibrary {
     "httpCaptureLimitDesc": MessageLookupByLibrary.simpleMessage(
       "The oldest records go first once this many are kept.",
     ),
+    "httpCaptureMemoryOnly": MessageLookupByLibrary.simpleMessage(
+      "Kept in memory only",
+    ),
     "httpCaptureNoHosts": MessageLookupByLibrary.simpleMessage(
-      "No host is listed, so nothing is recorded. Add hosts under Hostname on the MITM page, or from the details of a connection.",
+      "Nothing is recorded until hosts are added under Hostname.",
     ),
     "httpCaptureOff": MessageLookupByLibrary.simpleMessage("Capture is off"),
+    "httpConditionShows": m54,
+    "httpConditionTip": MessageLookupByLibrary.simpleMessage(
+      "Conditions on one field match any of them, on different fields all.",
+    ),
+    "httpConditionValuesIn": m55,
     "httpExportPrivate": MessageLookupByLibrary.simpleMessage(
       "A request can carry cookies, tokens, passwords and form contents. Check what you share, and with whom.",
     ),
     "httpExportPrivateTitle": MessageLookupByLibrary.simpleMessage(
       "Contains private data",
     ),
+    "httpReceiving": MessageLookupByLibrary.simpleMessage("Receiving"),
     "httpRequestCleared": MessageLookupByLibrary.simpleMessage(
       "This request is no longer kept",
     ),
+    "httpRequestCount": m56,
     "httpRequests": MessageLookupByLibrary.simpleMessage("HTTP requests"),
     "httpRequestsMissing": MessageLookupByLibrary.simpleMessage(
       "Requests made before capture was on, or since cleared, are not listed.",
@@ -1176,6 +1295,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "httpRequestsReadFailed": MessageLookupByLibrary.simpleMessage(
       "Couldn\'t read the requests",
     ),
+    "httpRewritten": MessageLookupByLibrary.simpleMessage("Rewritten"),
+    "httpTiming": MessageLookupByLibrary.simpleMessage("Timing"),
+    "httpWaiting": MessageLookupByLibrary.simpleMessage("Waiting"),
     "httpsDecryption": MessageLookupByLibrary.simpleMessage("HTTPS decryption"),
     "hue": MessageLookupByLibrary.simpleMessage("Hue"),
     "icon": MessageLookupByLibrary.simpleMessage("Icon"),
@@ -1212,7 +1334,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Included interfaces",
     ),
     "includeInterfaceDesc": MessageLookupByLibrary.simpleMessage(
-      "Only traffic arriving on included interfaces goes through TUN, and excluded interfaces no longer apply.",
+      "Once set, excluded interfaces no longer apply.",
     ),
     "includeUid": MessageLookupByLibrary.simpleMessage("Included user IDs"),
     "infiniteTime": MessageLookupByLibrary.simpleMessage("Never expires"),
@@ -1239,9 +1361,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Certificate installed",
     ),
     "installUpdate": MessageLookupByLibrary.simpleMessage("Install update"),
-    "installedAppsPermissionDeniedMessage": MessageLookupByLibrary.simpleMessage(
-      "The app list permission was denied, so installed apps cannot be listed. Please grant it manually in system settings.",
-    ),
+    "installedAppsPermissionDeniedMessage":
+        MessageLookupByLibrary.simpleMessage(
+          "The app list permission was denied, so installed apps cannot be listed. Please grant it manually in system settings.",
+        ),
     "installedAppsPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "This system hides the installed app list until the permission is granted. Authorize it to configure the per-app proxy.",
     ),
@@ -1288,21 +1411,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "invalidNetworkContent": MessageLookupByLibrary.simpleMessage(
       "Only tcp or udp is supported",
     ),
-    "invalidOfCount": m47,
-    "invalidPolicy": m48,
+    "invalidOfCount": m57,
+    "invalidPolicy": m58,
     "invalidPortRangeContent": MessageLookupByLibrary.simpleMessage(
       "Enter a port or a range such as 443 or 8000-9000",
     ),
     "invalidProfileQrcode": MessageLookupByLibrary.simpleMessage(
       "This QR code doesn\'t contain a profile link",
     ),
-    "invalidProxy": m49,
-    "invalidProxyProvider": m50,
+    "invalidProxy": m59,
+    "invalidProxyProvider": m60,
     "invalidRangeContent": MessageLookupByLibrary.simpleMessage(
       "Enter numbers or ranges such as 80 or 8000-9000, separated by /",
     ),
-    "invalidRuleSet": m51,
-    "invalidSubRule": m52,
+    "invalidRuleSet": m61,
+    "invalidSubRule": m62,
     "ipAddress": MessageLookupByLibrary.simpleMessage("IP address"),
     "ipAsn": MessageLookupByLibrary.simpleMessage("ASN"),
     "ipFlagAbuser": MessageLookupByLibrary.simpleMessage("Abuse history"),
@@ -1338,7 +1461,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "IPv6 traffic is received only while IPv6 is on.",
     ),
     "ipv6Timeout": MessageLookupByLibrary.simpleMessage("IPv6 timeout (ms)"),
-    "itemsCount": m53,
+    "itemsCount": m63,
     "ja": MessageLookupByLibrary.simpleMessage("Japanese"),
     "justNow": MessageLookupByLibrary.simpleMessage("Just now"),
     "keepAliveIdle": MessageLookupByLibrary.simpleMessage(
@@ -1353,6 +1476,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "language": MessageLookupByLibrary.simpleMessage("Language"),
     "large": MessageLookupByLibrary.simpleMessage("Large"),
     "lastUpdated": MessageLookupByLibrary.simpleMessage("Last updated"),
+    "latestHttpRequest": m64,
     "launchInterrupted": MessageLookupByLibrary.simpleMessage(
       "Launch did not finish",
     ),
@@ -1361,7 +1485,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "layout": MessageLookupByLibrary.simpleMessage("Layout"),
     "light": MessageLookupByLibrary.simpleMessage("Light"),
-    "lineIssueTip": m54,
+    "lineIssueTip": m65,
     "lineWrap": MessageLookupByLibrary.simpleMessage("Word wrap"),
     "link": MessageLookupByLibrary.simpleMessage("Link"),
     "liquidGlass": MessageLookupByLibrary.simpleMessage("Liquid Glass"),
@@ -1375,7 +1499,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "liveConnections": MessageLookupByLibrary.simpleMessage("Live connections"),
     "liveStatus": MessageLookupByLibrary.simpleMessage("Live status"),
-    "liveStatusPosition": m55,
+    "liveStatusPosition": m66,
     "liveStatusTest": MessageLookupByLibrary.simpleMessage(
       "Live status cards test",
     ),
@@ -1396,7 +1520,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "locationPermissionDesc": MessageLookupByLibrary.simpleMessage(
       "The system requires location permission to read the Wi-Fi name. On Android choose \"Allow all the time\", otherwise the Wi-Fi name cannot be read while the app is in the background.",
     ),
-    "locationPermissionGuide": m56,
+    "locationPermissionGuide": m67,
     "locationPermissionRequired": MessageLookupByLibrary.simpleMessage(
       "Location permission required",
     ),
@@ -1420,7 +1544,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "matchTarget": MessageLookupByLibrary.simpleMessage("MATCH-TARGET"),
     "matchedRules": MessageLookupByLibrary.simpleMessage("Matched rules"),
     "maxFailedTimes": MessageLookupByLibrary.simpleMessage("Max failures"),
-    "maxLengthTip": m57,
+    "maxLengthTip": m68,
     "maximize": MessageLookupByLibrary.simpleMessage("Maximize"),
     "memoryAppResident": MessageLookupByLibrary.simpleMessage(
       "Resident memory",
@@ -1443,10 +1567,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "memoryInfo": MessageLookupByLibrary.simpleMessage("Memory info"),
     "memoryInfoDesc": MessageLookupByLibrary.simpleMessage(
-      "Memory the app, the core and the extension core use",
+      "Memory the app and the core use",
     ),
     "memoryReleased": MessageLookupByLibrary.simpleMessage("Memory released"),
-    "memoryReleasedSize": m58,
+    "memoryReleasedSize": m69,
     "messageTest": MessageLookupByLibrary.simpleMessage("Message test"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage(
       "This is a message.",
@@ -1455,8 +1579,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "minimize": MessageLookupByLibrary.simpleMessage("Minimize"),
     "minimizeOnExit": MessageLookupByLibrary.simpleMessage("Minimize on exit"),
     "minutes": MessageLookupByLibrary.simpleMessage("minutes"),
-    "minutesAgo": m59,
-    "minutesAgoShort": m60,
+    "minutesAgo": m70,
+    "minutesAgoShort": m71,
     "mitm": MessageLookupByLibrary.simpleMessage("MITM"),
     "mitmAddLocalFile": MessageLookupByLibrary.simpleMessage(
       "Add a local file",
@@ -1468,7 +1592,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Add a reject rule",
     ),
     "mitmAndroidRootDesc": MessageLookupByLibrary.simpleMessage(
-      "Without root, only apps that trust user certificates, mostly browsers, can be decrypted. With root, every app can.",
+      "Without root, only apps that trust user certificates are decrypted.",
     ),
     "mitmAttachments": MessageLookupByLibrary.simpleMessage("Attachments"),
     "mitmAttachmentsDesc": MessageLookupByLibrary.simpleMessage(
@@ -1484,37 +1608,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "mitmCertificateLinuxTip": MessageLookupByLibrary.simpleMessage(
       "Flatpak browsers need the exported certificate imported by hand.",
     ),
-    "mitmCertificateSavedTip": m61,
-    "mitmCertutilMissing": m62,
-    "mitmChangeAppend": m63,
-    "mitmChangeInsert": m64,
+    "mitmCertificateRefused": MessageLookupByLibrary.simpleMessage(
+      "Certificate refused",
+    ),
+    "mitmCertificateSavedTip": m72,
+    "mitmCertutilMissing": m73,
+    "mitmChangeAppend": m74,
+    "mitmChangeInsert": m75,
     "mitmChangeOverridesYours": MessageLookupByLibrary.simpleMessage(
       "Goes over your setting",
     ),
-    "mitmChangeReplace": m65,
-    "mitmChangeReplacedBy": m66,
+    "mitmChangeReplace": m76,
+    "mitmChangeReplacedBy": m77,
     "mitmClientRefusedCertificate": MessageLookupByLibrary.simpleMessage(
       "The client refused the certificate. Install the CA, or exclude this host if the app pins its certificate.",
     ),
-    "mitmClientSourceRisk": m67,
+    "mitmClientSourceRisk": m78,
     "mitmClientSourceTunTip": MessageLookupByLibrary.simpleMessage(
-      "With TUN on, this device\'s apps come from the TUN\'s address; a list that leaves it out leaves their traffic undecrypted.",
+      "With TUN on, include its address to decrypt this device’s apps.",
     ),
     "mitmDecryptHost": MessageLookupByLibrary.simpleMessage(
       "Decrypt this host",
     ),
-    "mitmDecryptHostTip": m68,
+    "mitmDecryptHostTip": m79,
     "mitmEnableTip": MessageLookupByLibrary.simpleMessage(
       "FlClash will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.",
     ),
     "mitmExcludeHost": MessageLookupByLibrary.simpleMessage(
       "Exclude from decryption",
     ),
-    "mitmExcludeHostTip": m69,
+    "mitmExcludeHostTip": m80,
     "mitmExcluded": MessageLookupByLibrary.simpleMessage("Excluded"),
-    "mitmExitModules": m70,
-    "mitmFileTooLarge": m71,
-    "mitmGrpcOverLimit": m72,
+    "mitmExitModules": m81,
+    "mitmFileTooLarge": m82,
+    "mitmGrpcOverLimit": m83,
     "mitmHostnameDesc": MessageLookupByLibrary.simpleMessage(
       "A leading - excludes a host, and the first match decides.",
     ),
@@ -1531,21 +1658,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "mitmIosTrustSteps": MessageLookupByLibrary.simpleMessage(
       "Install the certificate from Files, then enable full trust for it in Settings → General → About → Certificate Trust Settings.",
     ),
-    "mitmMissingStores": m73,
+    "mitmMissingStores": m84,
     "mitmModule": MessageLookupByLibrary.simpleMessage("Module"),
     "mitmModuleInvalid": MessageLookupByLibrary.simpleMessage(
       "This is not a Surge module, a Loon plugin, a Quantumult X snippet or a Stash override",
     ),
-    "mitmModuleRequirementTip": m74,
+    "mitmModuleRequirementTip": m85,
     "mitmModuleRiskTitle": MessageLookupByLibrary.simpleMessage(
       "Turn on this module?",
     ),
     "mitmModuleRulesDesc": MessageLookupByLibrary.simpleMessage(
-      "Routing rules go in front of the profile’s own.",
+      "Matched before the profile’s rules.",
     ),
-    "mitmModuleScriptsChanged": m75,
-    "mitmModuleSystemTip": m76,
-    "mitmModuleTurnedOffDesc": m77,
+    "mitmModuleScriptsChanged": m86,
+    "mitmModuleSystemTip": m87,
+    "mitmModuleTurnedOffDesc": m88,
     "mitmModuleUnreadableRisk": MessageLookupByLibrary.simpleMessage(
       "The module file could not be read, so what it changes is unknown. Turn it on only if you trust where it comes from.",
     ),
@@ -1553,29 +1680,29 @@ class MessageLookup extends MessageLookupByLibrary {
     "mitmModulesTurnedOff": MessageLookupByLibrary.simpleMessage(
       "Modules turned off",
     ),
-    "mitmModulesTurnedOffDesc": m78,
+    "mitmModulesTurnedOffDesc": m89,
     "mitmNetworkChanges": MessageLookupByLibrary.simpleMessage(
       "Network settings",
     ),
     "mitmNetworkRisk": MessageLookupByLibrary.simpleMessage(
-      "When the config is generated, it changes the network settings below, ahead of what you set for the same ones in FlClash. Turning the module off or deleting it undoes this.",
+      "While on, it overrides these network settings.",
     ),
     "mitmNewModule": MessageLookupByLibrary.simpleMessage("New module"),
-    "mitmOldCertificateLeftTip": m79,
-    "mitmOldSystemCertificateLeftTip": m80,
+    "mitmOldCertificateLeftTip": m90,
+    "mitmOldSystemCertificateLeftTip": m91,
     "mitmRemoveInSettings": MessageLookupByLibrary.simpleMessage(
       "Remove in Settings",
     ),
     "mitmRemoveIosProfileTip": MessageLookupByLibrary.simpleMessage(
       "The old profile stays in Settings → VPN & Device Management. Remove it there, restart the tunnel, then install and trust the new certificate.",
     ),
-    "mitmRemoveOldCertificateTip": m81,
+    "mitmRemoveOldCertificateTip": m92,
     "mitmRemoveSystemCertificateTip": MessageLookupByLibrary.simpleMessage(
       "The FlClash MITM CA root module added the certificate to the system. Allow FlClash root access in your root manager and try again, or remove the module there and restart.",
     ),
-    "mitmRemoveUserCertificateTip": m82,
+    "mitmRemoveUserCertificateTip": m93,
     "mitmRequestRulesDesc": MessageLookupByLibrary.simpleMessage(
-      "The module’s URL-REGEX and USER-AGENT rules became URL rewrites, judged request by request: on every plain HTTP request, and on HTTPS only for hosts in the MITM hostname list.",
+      "URL-REGEX and USER-AGENT rules run as URL rewrites, on HTTPS only for listed hosts.",
     ),
     "mitmRestartTunnel": MessageLookupByLibrary.simpleMessage("Restart tunnel"),
     "mitmRestartTunnelTip": MessageLookupByLibrary.simpleMessage(
@@ -1661,7 +1788,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mitmSkipScriptType": MessageLookupByLibrary.simpleMessage(
       "This script type is not supported",
     ),
-    "mitmSkipSection": m83,
+    "mitmSkipSection": m94,
     "mitmSkipSetting": MessageLookupByLibrary.simpleMessage(
       "This setting is not supported",
     ),
@@ -1671,7 +1798,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mitmSkipUnreadable": MessageLookupByLibrary.simpleMessage(
       "This line cannot be read",
     ),
-    "mitmSkipVerifyRisk": m84,
+    "mitmSkipVerifyRisk": m95,
     "mitmSystemStoreFailed": MessageLookupByLibrary.simpleMessage(
       "Adding the certificate to the system\'s trusted roots failed",
     ),
@@ -1686,14 +1813,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "mitmTrustUntrusted": MessageLookupByLibrary.simpleMessage(
       "Not fully trusted",
     ),
-    "mitmUntrustedStores": m85,
+    "mitmUntrustedStores": m96,
     "mixedPort": MessageLookupByLibrary.simpleMessage("Mixed port"),
-    "mixedPortReset": m86,
+    "mixedPortReset": m97,
     "mode": MessageLookupByLibrary.simpleMessage("Mode"),
     "monochromeIcon": MessageLookupByLibrary.simpleMessage("Monochrome icon"),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("Monochrome"),
-    "monthsAgo": m87,
-    "monthsAgoShort": m88,
+    "monthsAgo": m98,
+    "monthsAgoShort": m99,
     "more": MessageLookupByLibrary.simpleMessage("More"),
     "name": MessageLookupByLibrary.simpleMessage("Name"),
     "nameserverDesc": MessageLookupByLibrary.simpleMessage(
@@ -1704,8 +1831,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "navigationBarStyle": MessageLookupByLibrary.simpleMessage("Bottom bar"),
     "network": MessageLookupByLibrary.simpleMessage("Network"),
-    "networkAccessDeniedError": m89,
-    "networkBadResponseError": m90,
+    "networkAccessDeniedError": m100,
+    "networkBadResponseError": m101,
     "networkCancelledError": MessageLookupByLibrary.simpleMessage(
       "The request was cancelled",
     ),
@@ -1716,13 +1843,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Couldn\'t resolve the server address. Check that the URL is correct and DNS is working",
     ),
     "networkName": MessageLookupByLibrary.simpleMessage("Network name"),
-    "networkNotFoundError": m91,
+    "networkNotFoundError": m102,
     "networkRateLimitedError": MessageLookupByLibrary.simpleMessage(
       "Too many requests (HTTP 429). Wait a moment and try again",
     ),
-    "networkRequestFailed": m92,
+    "networkRequestFailed": m103,
     "networkSecret": MessageLookupByLibrary.simpleMessage("Network secret"),
-    "networkServerError": m93,
+    "networkServerError": m104,
     "networkSpeed": MessageLookupByLibrary.simpleMessage("Network speed"),
     "networkTakeover": MessageLookupByLibrary.simpleMessage("Traffic takeover"),
     "networkTimeoutError": MessageLookupByLibrary.simpleMessage(
@@ -1734,7 +1861,26 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkType": MessageLookupByLibrary.simpleMessage("Network type"),
     "nextMatch": MessageLookupByLibrary.simpleMessage("Next match"),
     "no": MessageLookupByLibrary.simpleMessage("No"),
+    "noActiveConnections": MessageLookupByLibrary.simpleMessage(
+      "No active connections",
+    ),
+    "noCachedDnsQueries": MessageLookupByLibrary.simpleMessage(
+      "No DNS queries answered from cache",
+    ),
     "noData": MessageLookupByLibrary.simpleMessage("No data"),
+    "noFailedConnections": MessageLookupByLibrary.simpleMessage(
+      "No failed connections",
+    ),
+    "noFailedDnsQueries": MessageLookupByLibrary.simpleMessage(
+      "No failed DNS queries",
+    ),
+    "noFailedHttpRequests": MessageLookupByLibrary.simpleMessage(
+      "No failed HTTP requests",
+    ),
+    "noHttpRequests": MessageLookupByLibrary.simpleMessage("No requests yet"),
+    "noHttpRequestsHint": MessageLookupByLibrary.simpleMessage(
+      "This connection is decrypted, and the HTTP requests on it will appear here",
+    ),
     "noInfo": MessageLookupByLibrary.simpleMessage("No info"),
     "noLongerRemind": MessageLookupByLibrary.simpleMessage(
       "Don\'t remind me again",
@@ -1744,6 +1890,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noResolve": MessageLookupByLibrary.simpleMessage("Don\'t resolve IP"),
     "noResolveHostname": MessageLookupByLibrary.simpleMessage(
       "Don\'t resolve hostname",
+    ),
+    "noRewrittenHttpRequests": MessageLookupByLibrary.simpleMessage(
+      "No rewritten HTTP requests",
     ),
     "noSearchResults": MessageLookupByLibrary.simpleMessage(
       "No matching results",
@@ -1757,15 +1906,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "notSelectedTip": MessageLookupByLibrary.simpleMessage(
       "The current proxy group cannot be selected",
     ),
+    "now": MessageLookupByLibrary.simpleMessage("Now"),
     "ntpInterval": MessageLookupByLibrary.simpleMessage(
       "Sync interval (minutes)",
     ),
     "nullProfileDesc": MessageLookupByLibrary.simpleMessage(
       "Add a profile to get started",
     ),
-    "nullTip": m94,
-    "numberRangeTip": m95,
-    "numberTip": m96,
+    "nullTip": m105,
+    "numberRangeTip": m106,
+    "numberTip": m107,
     "obfs": MessageLookupByLibrary.simpleMessage("Obfuscation"),
     "obfsHost": MessageLookupByLibrary.simpleMessage("Obfuscation host"),
     "obfsMode": MessageLookupByLibrary.simpleMessage("Obfuscation mode"),
@@ -1777,6 +1927,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "onlyStatisticsProxy": MessageLookupByLibrary.simpleMessage(
       "Only count proxy traffic",
     ),
+    "onlyThisApp": MessageLookupByLibrary.simpleMessage("Only this app"),
+    "onlyThisDomain": MessageLookupByLibrary.simpleMessage("Only this domain"),
     "openSettings": MessageLookupByLibrary.simpleMessage("Open settings"),
     "optional": MessageLookupByLibrary.simpleMessage("Optional"),
     "options": MessageLookupByLibrary.simpleMessage("Options"),
@@ -1794,6 +1946,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "overrideEntries": MessageLookupByLibrary.simpleMessage("Override entries"),
     "overview": MessageLookupByLibrary.simpleMessage("Overview"),
+    "owningConnection": MessageLookupByLibrary.simpleMessage("Connection"),
     "pacMode": MessageLookupByLibrary.simpleMessage("PAC mode"),
     "pacScript": MessageLookupByLibrary.simpleMessage("PAC script"),
     "parsePureIp": MessageLookupByLibrary.simpleMessage("Parse pure IP"),
@@ -1823,8 +1976,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Please enter a different port",
     ),
     "portHopping": MessageLookupByLibrary.simpleMessage("Port hopping"),
-    "portTip": m97,
-    "portValue": m98,
+    "portTip": m108,
+    "portValue": m109,
     "ports": MessageLookupByLibrary.simpleMessage("Ports"),
     "preSharedKey": MessageLookupByLibrary.simpleMessage("Pre-shared key"),
     "preferred": MessageLookupByLibrary.simpleMessage("Preferred"),
@@ -1839,6 +1992,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Private key passphrase",
     ),
     "process": MessageLookupByLibrary.simpleMessage("Process"),
+    "processPath": MessageLookupByLibrary.simpleMessage("Process path"),
+    "processUid": m110,
     "profile": MessageLookupByLibrary.simpleMessage("Profile"),
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage("Please enter a valid interval"),
@@ -1846,8 +2001,8 @@ class MessageLookup extends MessageLookupByLibrary {
         MessageLookupByLibrary.simpleMessage(
           "Please enter the auto-update interval",
         ),
-    "profileDaysLeft": m99,
-    "profileExpiresIn": m100,
+    "profileDaysLeft": m111,
+    "profileExpiresIn": m112,
     "profileHasUpdate": MessageLookupByLibrary.simpleMessage(
       "The profile has been modified. Turn off auto update?",
     ),
@@ -1858,9 +2013,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Applies to this profile only; anything not added uses its default.",
     ),
     "profileTunSettingsDesc": MessageLookupByLibrary.simpleMessage(
-      "Applies to this profile only and takes precedence over the TUN override entries in the network settings.",
+      "For this profile only; wins over the TUN overrides in network settings.",
     ),
-    "profileUpdatedAt": m101,
+    "profileUpdatedAt": m113,
     "profileUrlInvalidValidationDesc": MessageLookupByLibrary.simpleMessage(
       "Please enter a valid profile URL",
     ),
@@ -1873,16 +2028,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "protocol": MessageLookupByLibrary.simpleMessage("Protocol"),
     "protocolParam": MessageLookupByLibrary.simpleMessage("Protocol parameter"),
     "protocolVersion": MessageLookupByLibrary.simpleMessage("Protocol version"),
-    "providerInUse": m102,
+    "providerInUse": m114,
     "providerUrlTip": MessageLookupByLibrary.simpleMessage(
       "Only remote providers are supported",
     ),
     "providers": MessageLookupByLibrary.simpleMessage("External resources"),
     "proxies": MessageLookupByLibrary.simpleMessage("Proxies"),
-    "proxiesCount": m103,
-    "proxiesProfileLabel": m104,
-    "proxiesRemovedTip": m105,
-    "proxiesReplacedTip": m106,
+    "proxiesCount": m115,
+    "proxiesProfileLabel": m116,
+    "proxiesRemovedTip": m117,
+    "proxiesReplacedTip": m118,
     "proxyChains": MessageLookupByLibrary.simpleMessage("Proxy chain"),
     "proxyFolderAll": MessageLookupByLibrary.simpleMessage("All"),
     "proxyFolderLeafNodes": MessageLookupByLibrary.simpleMessage("Leaf Nodes"),
@@ -1892,11 +2047,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyGroupEmpty": MessageLookupByLibrary.simpleMessage(
       "Proxy group is empty",
     ),
-    "proxyGroupInUse": m107,
+    "proxyGroupInUse": m119,
     "proxyGroupsAfterStart": MessageLookupByLibrary.simpleMessage(
       "Groups show up here once the core starts",
     ),
-    "proxyGroupsCount": m108,
+    "proxyGroupsCount": m120,
+    "proxyNode": MessageLookupByLibrary.simpleMessage("Node"),
     "proxyProviders": MessageLookupByLibrary.simpleMessage("Proxy providers"),
     "proxyServerNameserverDesc": MessageLookupByLibrary.simpleMessage(
       "Resolves proxy server hostnames only.",
@@ -1931,6 +2087,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "The new certificate replaces the current one, which FlClash takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.",
     ),
     "regex": MessageLookupByLibrary.simpleMessage("Regex"),
+    "regexReplace": MessageLookupByLibrary.simpleMessage("Regex replace"),
+    "relatedConnections": MessageLookupByLibrary.simpleMessage(
+      "Related connections",
+    ),
     "releaseMemory": MessageLookupByLibrary.simpleMessage("Release memory"),
     "releaseMemoryFailed": MessageLookupByLibrary.simpleMessage(
       "Failed to release memory",
@@ -1961,6 +2121,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Couldn\'t read the request body",
     ),
     "requestHeaders": MessageLookupByLibrary.simpleMessage("Request headers"),
+    "requestPath": MessageLookupByLibrary.simpleMessage("Path"),
     "requests": MessageLookupByLibrary.simpleMessage("Requests"),
     "requestsAndUpdates": MessageLookupByLibrary.simpleMessage(
       "Requests and updates",
@@ -1982,7 +2143,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resources": MessageLookupByLibrary.simpleMessage("Resources"),
     "respectRules": MessageLookupByLibrary.simpleMessage("Respect rules"),
     "respectRulesDesc": MessageLookupByLibrary.simpleMessage(
-      "Respect rules routes DNS connections by the rules and needs a Proxy Server Nameserver.",
+      "Respect rules needs a Proxy Server Nameserver.",
     ),
     "response": MessageLookupByLibrary.simpleMessage("Response"),
     "responseBody": MessageLookupByLibrary.simpleMessage("Response body"),
@@ -2163,12 +2324,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "The rule must start with a supported type, such as DOMAIN,example.com,DIRECT",
     ),
     "rules": MessageLookupByLibrary.simpleMessage("Rules"),
-    "rulesCount": m109,
+    "rulesCount": m121,
     "runTime": MessageLookupByLibrary.simpleMessage("Run time"),
     "running": MessageLookupByLibrary.simpleMessage("Running"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("Runtime config"),
     "safeMode": MessageLookupByLibrary.simpleMessage("Safe mode"),
-    "safeModeAppTitle": m110,
+    "safeModeAppTitle": m122,
     "saturation": MessageLookupByLibrary.simpleMessage("Saturation"),
     "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("Save the changes?"),
@@ -2182,11 +2343,27 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "search": MessageLookupByLibrary.simpleMessage("Search"),
     "seconds": MessageLookupByLibrary.simpleMessage("seconds"),
-    "secondsCount": m111,
+    "secondsCount": m123,
     "secretKey": MessageLookupByLibrary.simpleMessage("Key"),
-    "sectionsInEffect": m112,
+    "sectionsInEffect": m124,
     "select": MessageLookupByLibrary.simpleMessage("Select"),
     "selectAll": MessageLookupByLibrary.simpleMessage("Select all"),
+    "selectConnection": MessageLookupByLibrary.simpleMessage(
+      "Select a connection",
+    ),
+    "selectConnectionHint": MessageLookupByLibrary.simpleMessage(
+      "Its timeline, HTTP requests and connection details appear here",
+    ),
+    "selectDnsQuery": MessageLookupByLibrary.simpleMessage("Select a query"),
+    "selectDnsQueryHint": MessageLookupByLibrary.simpleMessage(
+      "Its answers, upstream and related connections appear here",
+    ),
+    "selectHttpRequest": MessageLookupByLibrary.simpleMessage(
+      "Select a request",
+    ),
+    "selectHttpRequestHint": MessageLookupByLibrary.simpleMessage(
+      "Its request, response and timing appear here",
+    ),
     "selectRuleSet": MessageLookupByLibrary.simpleMessage(
       "Please select a rule set",
     ),
@@ -2218,7 +2395,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "sendMsgX": MessageLookupByLibrary.simpleMessage("Batch send"),
     "server": MessageLookupByLibrary.simpleMessage("Server"),
-    "serviceAbnormalCount": m113,
+    "serviceAbnormalCount": m125,
     "serviceAllAvailable": MessageLookupByLibrary.simpleMessage(
       "All available",
     ),
@@ -2254,8 +2431,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "settingEntries": MessageLookupByLibrary.simpleMessage("settings"),
     "settings": MessageLookupByLibrary.simpleMessage("Settings"),
-    "settingsCount": m114,
-    "shareLinkUnreadable": m115,
+    "settingsCount": m126,
+    "shareLinkUnreadable": m127,
     "shareLinksInvalid": MessageLookupByLibrary.simpleMessage(
       "No proxy could be read from the links",
     ),
@@ -2278,7 +2455,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "singleShareLinkOnly": MessageLookupByLibrary.simpleMessage(
       "Enter one link here; edit several from the quick edit of the list",
     ),
-    "singleValueTip": m116,
+    "singleValueTip": m128,
     "size": MessageLookupByLibrary.simpleMessage("Size"),
     "skipCertVerify": MessageLookupByLibrary.simpleMessage(
       "Skip certificate verification",
@@ -2308,8 +2485,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "specialProxy": MessageLookupByLibrary.simpleMessage("Special proxy"),
     "specialRules": MessageLookupByLibrary.simpleMessage("Special rules"),
     "spectrum": MessageLookupByLibrary.simpleMessage("Spectrum"),
+    "speed": MessageLookupByLibrary.simpleMessage("Speed"),
     "speedStatistics": MessageLookupByLibrary.simpleMessage("Speed statistics"),
-    "spillOutsideDirectory": m117,
+    "spillOutsideDirectory": m129,
     "splitStrategy": MessageLookupByLibrary.simpleMessage("Split strategy"),
     "splitStrategyNotEmpty": MessageLookupByLibrary.simpleMessage(
       "Split strategy cannot be empty",
@@ -2327,6 +2505,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Startup and background",
     ),
     "status": MessageLookupByLibrary.simpleMessage("Status"),
+    "statusCode": MessageLookupByLibrary.simpleMessage("Status code"),
     "statusDesc": MessageLookupByLibrary.simpleMessage(
       "With DNS off, the system DNS is used.",
     ),
@@ -2342,7 +2521,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "strategy": MessageLookupByLibrary.simpleMessage("Strategy"),
     "strictRoute": MessageLookupByLibrary.simpleMessage("Strict route"),
     "strictRouteDesc": MessageLookupByLibrary.simpleMessage(
-      "Strict route keeps traffic such as DNS from bypassing TUN, and with IPv6 off it blocks this device\'s IPv6 connections.",
+      "With IPv6 off, strict route also blocks this device’s IPv6 connections.",
     ),
     "style": MessageLookupByLibrary.simpleMessage("Style"),
     "submit": MessageLookupByLibrary.simpleMessage("Submit"),
@@ -2381,6 +2560,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "timeToFirstByte": MessageLookupByLibrary.simpleMessage(
       "Time to first byte",
     ),
+    "timeline": MessageLookupByLibrary.simpleMessage("Timeline"),
     "timeout": MessageLookupByLibrary.simpleMessage("Timeout"),
     "tintedStyle": MessageLookupByLibrary.simpleMessage("Tinted"),
     "tip": MessageLookupByLibrary.simpleMessage("Tip"),
@@ -2394,7 +2574,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "totalUpload": MessageLookupByLibrary.simpleMessage("Uploaded"),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("TProxy port"),
     "traffic": MessageLookupByLibrary.simpleMessage("Traffic"),
-    "trafficPeak": m118,
+    "trafficPeak": m130,
     "trafficStatistics": MessageLookupByLibrary.simpleMessage(
       "Traffic statistics",
     ),
@@ -2408,7 +2588,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "trafficStatisticsDesc": MessageLookupByLibrary.simpleMessage(
       "Daily, weekly and monthly traffic by rule, domain and proxy",
     ),
-    "trafficStatisticsHits": m119,
+    "trafficStatisticsHits": m131,
     "trafficStatisticsMonth": MessageLookupByLibrary.simpleMessage("Month"),
     "trafficStatisticsNext": MessageLookupByLibrary.simpleMessage("Next"),
     "trafficStatisticsNoData": MessageLookupByLibrary.simpleMessage(
@@ -2432,10 +2612,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "trafficStatisticsTrend": MessageLookupByLibrary.simpleMessage("Trend"),
     "trafficStatisticsUptime": MessageLookupByLibrary.simpleMessage("Uptime"),
     "trafficStatisticsWeek": MessageLookupByLibrary.simpleMessage("Week"),
-    "trafficTotal": m120,
+    "trafficTotal": m132,
     "trafficUsage": MessageLookupByLibrary.simpleMessage("Traffic usage"),
     "transport": MessageLookupByLibrary.simpleMessage("Transport"),
-    "transportHeaders": m121,
+    "transportHeaders": m133,
     "trustCertificate": MessageLookupByLibrary.simpleMessage(
       "Trust certificate",
     ),
@@ -2447,7 +2627,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "TUN works only in administrator mode.",
     ),
     "tunOverrideDesc": MessageLookupByLibrary.simpleMessage(
-      "Entries added here replace the TUN settings of every profile; anything not added keeps the profile\'s own setting. Entries a custom profile adds itself take precedence.",
+      "Added entries override every profile; a custom profile’s own entries win.",
     ),
     "tunnelStartConfigDisabled": MessageLookupByLibrary.simpleMessage(
       "The VPN configuration is disabled. Allow FlClash VPN in Settings.",
@@ -2455,15 +2635,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelStartConfigInvalid": MessageLookupByLibrary.simpleMessage(
       "The VPN configuration is invalid or stale. Try turning the VPN off and on again.",
     ),
-    "tunnelStartExtensionFailed": m122,
+    "tunnelStartExtensionFailed": m134,
     "tunnelStartFailed": MessageLookupByLibrary.simpleMessage(
       "The tunnel failed to start",
     ),
-    "tunnelStartFailedDetail": m123,
+    "tunnelStartFailedDetail": m135,
     "tunnelStartNotStarted": MessageLookupByLibrary.simpleMessage(
       "The tunnel did not connect",
     ),
-    "tunnelStartNotStartedDetail": m124,
+    "tunnelStartNotStartedDetail": m136,
     "turnOff": MessageLookupByLibrary.simpleMessage("Turn off"),
     "turnOn": MessageLookupByLibrary.simpleMessage("Turn on"),
     "udpRelayMode": MessageLookupByLibrary.simpleMessage("UDP relay mode"),
@@ -2482,6 +2662,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("Unpin window"),
     "update": MessageLookupByLibrary.simpleMessage("Update"),
+    "updateChannel": MessageLookupByLibrary.simpleMessage("Update channel"),
+    "updateChannelPre": MessageLookupByLibrary.simpleMessage("Prerelease"),
+    "updateChannelStable": MessageLookupByLibrary.simpleMessage("Stable"),
     "updateDownloadFailed": MessageLookupByLibrary.simpleMessage(
       "The update could not be downloaded.",
     ),
@@ -2492,6 +2675,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Update download test",
     ),
     "updateFailed": MessageLookupByLibrary.simpleMessage("Update failed"),
+    "updateFileMissing": MessageLookupByLibrary.simpleMessage(
+      "The update file is not in the release. Download it from the release page.",
+    ),
     "updateInstallFailed": MessageLookupByLibrary.simpleMessage(
       "The update could not be installed. You can download it from the release page instead.",
     ),
@@ -2507,19 +2693,21 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "upload": MessageLookupByLibrary.simpleMessage("Upload"),
     "uploadBandwidth": MessageLookupByLibrary.simpleMessage("Upload bandwidth"),
+    "upstream": MessageLookupByLibrary.simpleMessage("Upstream"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlRewrite": MessageLookupByLibrary.simpleMessage("URL rewrite"),
-    "urlTip": m125,
+    "urlTip": m137,
     "useHosts": MessageLookupByLibrary.simpleMessage("Use hosts"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("Use system hosts"),
     "usedShort": MessageLookupByLibrary.simpleMessage("used"),
     "usedTraffic": MessageLookupByLibrary.simpleMessage("Used traffic"),
     "userAgent": MessageLookupByLibrary.simpleMessage("User-Agent"),
     "username": MessageLookupByLibrary.simpleMessage("Username"),
-    "validUntil": m126,
+    "validUntil": m138,
     "value": MessageLookupByLibrary.simpleMessage("Value"),
     "view": MessageLookupByLibrary.simpleMessage("View"),
     "viewAll": MessageLookupByLibrary.simpleMessage("View all"),
+    "viewHttp": MessageLookupByLibrary.simpleMessage("View HTTP"),
     "virtualIpv4": MessageLookupByLibrary.simpleMessage("Virtual IPv4"),
     "vividStyle": MessageLookupByLibrary.simpleMessage("Vivid"),
     "vpnConfigChangeDetected": MessageLookupByLibrary.simpleMessage(
@@ -2537,10 +2725,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "whitelistMode": MessageLookupByLibrary.simpleMessage("Whitelist mode"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("Write to system"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
-      "Write to system also sets the system clock; Android ignores it.",
+      "Write to system has no effect on Android.",
     ),
-    "yearsAgo": m127,
-    "yearsAgoShort": m128,
+    "yearsAgo": m139,
+    "yearsAgoShort": m140,
     "yes": MessageLookupByLibrary.simpleMessage("Yes"),
     "zhCN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };
