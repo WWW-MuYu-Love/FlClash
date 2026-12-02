@@ -12,7 +12,6 @@ import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/views/connection/requests.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
-import 'package:fl_clash/views/dns_queries.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,13 +64,13 @@ void openDashboardFeed(BuildContext context, DashboardFeed feed) {
       builder: (_) => switch (feed) {
         DashboardFeed.connections => RequestsView(
           scrollController: controller,
-          initialFeed: RequestFeed.live,
+          status: ConnectionStatus.active,
         ),
-        DashboardFeed.requests => RequestsView(
+        DashboardFeed.requests => RequestsView(scrollController: controller),
+        DashboardFeed.dns => RequestsView(
           scrollController: controller,
-          initialFeed: RequestFeed.recent,
+          segment: RequestsSegment.dns,
         ),
-        DashboardFeed.dns => DnsQueriesView(scrollController: controller),
       },
     ),
   );
@@ -120,9 +119,26 @@ mixin ConnectionsPolling<T extends ConsumerStatefulWidget>
     }
     try {
       if (pollsConnections) {
-        final (:next, :tcp) = _newestFirst(await _readConnections());
+        final lineage = ref.read(requestsProvider).lineage;
+        final requestedAt = DateTime.now();
+        final snapshot = await _core.getConnectionsWith(_asListed);
         if (!isCurrent()) return;
-        connectionCount.value = next.length;
+        final requests = ref.read(requestsProvider.notifier);
+        if (!requests.sync(
+          snapshot,
+          requestedAt: requestedAt,
+          lineage: lineage,
+        )) {
+          return;
+        }
+        connectionCount.value = snapshot.length;
+        final next = [
+          for (final trackerInfo in requests.value.list.reversed)
+            if (trackerInfo.isActive) trackerInfo,
+        ];
+        final tcp = next
+            .where((item) => item.metadata.network.toLowerCase() == 'tcp')
+            .length;
         updateWhenRouteSettled(
           () => setState(() {
             connections = next;
@@ -152,24 +168,13 @@ mixin ConnectionsPolling<T extends ConsumerStatefulWidget>
     return ref.read(externalControllerClientProvider).fetchConnections();
   }
 
-  Future<List<TrackerInfo>> _readConnections() async {
-    final snapshot = await _readExternalConnections();
-    if (snapshot != null) {
-      return snapshot.connections;
-    }
-    // 9090 is gone: the App core answers with its own list. It owns no
-    // connections while the tunnel is up, so this is usually empty.
-    return _core.getConnections(route: CoreRoute.app);
-  }
-
   Future<int> _readConnectionCount() async {
     final snapshot = await _readExternalConnections();
     if (snapshot != null) {
       return snapshot.connections.length;
     }
-    // 9090 is gone: the App core answers with its own count, usually
-    // zero while the tunnel is up.
-    return _core.getConnectionCount(route: CoreRoute.app);
+    // 9090 is gone: XPC reaches the extension core.
+    return _core.getConnectionCount();
   }
 }
 
@@ -323,23 +328,22 @@ class _ConnectionsTableCardState extends ConsumerState<ConnectionsTableCard>
     final headerHeight = _tabHeightOf(density) * scale;
     final tabInset = _tabInsetOf(density);
     final cellStart = dashboardCardPadding(density).left - _cellInset;
-    Widget segment(DashboardFeed feed, Widget count) =>
-        DashboardConnectedButton(
-          selected: _feed == feed,
-          first: feed == DashboardFeed.values.first,
-          last: feed == DashboardFeed.values.last,
-          outer: headerHeight / 2,
-          inner: 8,
-          background: DashboardColors.of(context).tone,
-          semanticLabel: feed.label,
-          onTap: () => _select(feed),
-          builder: (foreground) => _FeedSegment(
-            label: feed.label,
-            count: count,
-            height: headerHeight,
-            foreground: foreground,
-          ),
-        );
+    Widget segment(DashboardFeed feed, Widget count) => ConnectedButton(
+      selected: _feed == feed,
+      first: feed == DashboardFeed.values.first,
+      last: feed == DashboardFeed.values.last,
+      outer: headerHeight / 2,
+      inner: 8,
+      background: DashboardColors.of(context).tone,
+      semanticLabel: feed.label,
+      onTap: () => _select(feed),
+      builder: (foreground) => _FeedSegment(
+        label: feed.label,
+        count: count,
+        height: headerHeight,
+        foreground: foreground,
+      ),
+    );
     return DashboardCard(
       semanticLabel: appLocalizations.liveConnections,
       padding: EdgeInsets.fromLTRB(cellStart, tabInset, cellStart, 0),
@@ -355,7 +359,7 @@ class _ConnectionsTableCardState extends ConsumerState<ConnectionsTableCard>
                 start: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
-                  child: DashboardConnectedGroup(
+                  child: ConnectedButtonGroup(
                     children: [
                       segment(
                         DashboardFeed.connections,
@@ -723,7 +727,7 @@ class _Exit extends StatelessWidget {
   }
 }
 
-String _timeOf(DateTime time) => time.showTime.trim();
+String _timeOf(DateTime time) => time.showTime;
 
 String _ruleKey(TrackerInfo info) =>
     '${info.rule} ${info.rulePayload}'.toLowerCase();
@@ -946,12 +950,4 @@ class _DnsResult extends StatelessWidget {
   }
 }
 
-({List<TrackerInfo> next, int tcp}) _newestFirst(
-  List<TrackerInfo> trackerInfos,
-) {
-  final next = [...trackerInfos]..sort((a, b) => b.start.compareTo(a.start));
-  final tcp = next
-      .where((item) => item.metadata.network.toLowerCase() == 'tcp')
-      .length;
-  return (next: next, tcp: tcp);
-}
+List<TrackerInfo> _asListed(List<TrackerInfo> trackerInfos) => trackerInfos;

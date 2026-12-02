@@ -16,6 +16,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
+import 'traffic_beat.dart';
 
 @immutable
 class MemorySnapshot {
@@ -102,18 +103,19 @@ Future<MemorySnapshot> _readSnapshot(WidgetRef ref) async {
   return MemorySnapshot.resolve(
     rss: rss,
     core: core,
-    coreInProcess: system.isMobile,
+    coreInProcess: system.isAndroid,
     extensionRss: extensionRss ?? 0,
   );
 }
 
-/// The core reading; [isExtension] when the 9090 fallback substituted it.
+/// The core reading; [isExtension] when it is the extension core's memory
+/// (the XPC reading on iOS, or the 9090 fallback).
 typedef CoreMemoryReading = ({CoreMemoryStats stats, bool isExtension});
 
 Future<CoreMemoryReading?> _readCoreMemory(WidgetRef ref) async {
   try {
     final stats = await ref.read(coreHandlerProvider).getMemoryStats();
-    return (stats: stats, isExtension: false);
+    return (stats: stats, isExtension: system.isIOS);
   } on CoreMethodException catch (error) {
     if (error.code != 'empty_response' ||
         ref.read(runningVpnOptionsProvider)?.enable != true) {
@@ -122,20 +124,15 @@ Future<CoreMemoryReading?> _readCoreMemory(WidgetRef ref) async {
     final inuse = await ref
         .read(externalControllerClientProvider)
         .fetchMemory();
-    if (inuse != null) {
-      return (stats: CoreMemoryStats(rss: inuse), isExtension: true);
+    if (inuse == null) {
+      rethrow;
     }
-    // Last resort: the App core answers with its own memory, not the
-    // extension core's.
-    final stats = await ref
-        .read(coreHandlerProvider)
-        .getMemoryStats(route: CoreRoute.app);
-    return (stats: stats, isExtension: false);
+    return (stats: CoreMemoryStats(rss: inuse), isExtension: true);
   }
 }
 
 // 9090 answers the extension memory; when it is gone the split stays
-// empty. The App core's memory is already the core reading, so it must
+// empty. The XPC reading is already the extension's memory, so it must
 // not be returned here.
 Future<int?> _readExtensionMemory(WidgetRef ref) async {
   if (ref.read(runningVpnOptionsProvider)?.enable != true) {
@@ -154,7 +151,10 @@ class MemoryInfo extends ConsumerStatefulWidget {
 }
 
 class _MemoryInfoState extends ConsumerState<MemoryInfo>
-    with WidgetsBindingObserver, ActivePollingMixin<MemoryInfo> {
+    with
+        WidgetsBindingObserver,
+        ActivePollingMixin<MemoryInfo>,
+        TrafficBeatMixin<MemoryInfo> {
   final _memoryStateNotifier = ValueNotifier<MemorySnapshot>(
     const MemorySnapshot(),
   );
@@ -187,7 +187,7 @@ class _MemoryInfoState extends ConsumerState<MemoryInfo>
     if (memory == null || !isCurrent()) {
       return;
     }
-    _memoryStateNotifier.value = memory;
+    showOnBeat(() => _memoryStateNotifier.value = memory);
   }
 
   // The sheet outlives the card when a resize swaps the dashboard layout, so it
@@ -313,9 +313,9 @@ class _MemorySummary extends StatelessWidget {
           maxLines: 1,
         ),
         if (mobile) const SizedBox(height: 14) else const Spacer(),
-        _MemoryBar(
+        ProportionBar(
           segments: [
-            for (final part in parts) (bytes: part.bytes, color: part.color),
+            for (final part in parts) (value: part.bytes, color: part.color),
           ],
         ),
         SizedBox(height: compact ? 8 : 10),
@@ -498,7 +498,7 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
         ),
       ],
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
+        padding: context.listInsets.page().copyWith(
           top: context.contentTopPadding,
           bottom: 20 + context.bottomInset,
         ),
@@ -580,9 +580,6 @@ class _MemorySection extends StatelessWidget {
 class _MemoryOverview extends StatelessWidget {
   const _MemoryOverview({required this.snapshot});
 
-  /// The optical edge of the xl-radius cards, not their geometric one.
-  static const _inset = 5.0;
-
   final MemorySnapshot snapshot;
 
   @override
@@ -591,7 +588,9 @@ class _MemoryOverview extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final total = snapshot.total.traffic;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(_inset, 8, _inset, 0),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.listInsets.leading,
+      ).copyWith(top: infoSectionContentGap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -622,16 +621,16 @@ class _MemoryOverview extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _MemoryBar(
+          ProportionBar(
             segments: [
-              (bytes: snapshot.app, color: colorScheme.primary),
+              (value: snapshot.app, color: colorScheme.primary),
               (
-                bytes: snapshot.coreTotal,
+                value: snapshot.coreTotal,
                 color: DashboardColors.of(context).series2,
               ),
               if (snapshot.extensionTotal > 0)
                 (
-                  bytes: snapshot.extensionTotal,
+                  value: snapshot.extensionTotal,
                   color: DashboardColors.of(context).series3,
                 ),
             ],
@@ -646,65 +645,6 @@ class _MemoryOverview extends StatelessWidget {
                 .copyWith(color: colorScheme.onSurfaceVariant),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MemoryBar extends StatelessWidget {
-  const _MemoryBar({required this.segments});
-
-  static const _gap = 2.0;
-
-  final List<({int bytes, Color color})> segments;
-
-  @override
-  Widget build(BuildContext context) {
-    final duration = context.motionDuration(commonDuration);
-    final total = segments.fold(
-      0,
-      (sum, segment) => sum + max(0, segment.bytes),
-    );
-    return ClipRSuperellipse(
-      borderRadius: AppRadius.full,
-      child: SizedBox(
-        height: 8,
-        child: total == 0
-            ? ColoredBox(color: DashboardColors.of(context).tone2)
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (index, segment) in segments.indexed) ...[
-                    if (index > 0)
-                      AnimatedContainer(
-                        duration: duration,
-                        curve: Easing.standard,
-                        width:
-                            segment.bytes > 0 &&
-                                segments
-                                    .take(index)
-                                    .any((previous) => previous.bytes > 0)
-                            ? _gap
-                            : 0,
-                      ),
-                    // Whole percents, so the drift between two polls does not
-                    // replay the animation every time.
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(
-                        end: (max(0, segment.bytes) * 100 / total)
-                            .roundToDouble(),
-                      ),
-                      duration: duration,
-                      curve: Easing.standard,
-                      builder: (_, percent, child) => Expanded(
-                        flex: (percent * 100).round(),
-                        child: child!,
-                      ),
-                      child: ColoredBox(color: segment.color),
-                    ),
-                  ],
-                ],
-              ),
       ),
     );
   }
