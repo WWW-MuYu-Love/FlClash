@@ -141,11 +141,20 @@ void main() {
   ProxiesAction actionOf(ProviderContainer container) =>
       container.read(proxiesActionProvider.notifier);
 
-  ProviderContainer runningContainer() {
-    final container = buildContainer();
-    container.read(initProvider.notifier).value = true;
-    container.read(runTimeProvider.notifier).value = 1;
-    return container;
+  /// A tunnel-up delay container whose 9090 answers nothing, so delay tests
+  /// fall back to XPC.
+  ProviderContainer delayContainerUp() {
+    final externalController = MockExternalControllerClient();
+    when(
+      () => externalController.fetchDelay(
+        proxyName: any(named: 'proxyName'),
+        testUrl: any(named: 'testUrl'),
+        timeout: any(named: 'timeout'),
+      ),
+    ).thenAnswer((_) async => null);
+    return _delayContainer(
+      () => runningVpnContainer(externalController: externalController),
+    );
   }
 
   group('updateGroups', () {
@@ -259,7 +268,16 @@ void main() {
     });
 
     test('closes connections when enabled', () async {
-      final container = runningContainer();
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.selectProxy(any(), any()),
+      ).thenAnswer((_) async => true);
+      when(
+        () => externalController.closeConnections(),
+      ).thenAnswer((_) async => true);
+      final container = runningVpnContainer(
+        externalController: externalController,
+      );
       container.read(appSettingProvider.notifier).value = const AppSettingProps(
         closeConnections: true,
       );
@@ -268,17 +286,19 @@ void main() {
         container,
       ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
 
-      verify(
-        () => core.changeProxy(
-          const ChangeProxyParams(groupName: 'Proxy', proxyName: 'HK-01'),
-        ),
-      ).called(1);
-      verify(core.closeConnections).called(1);
+      verify(() => externalController.closeConnections()).called(1);
       verifyNever(core.resetConnections);
+      verifyNever(() => core.changeProxy(any()));
     });
 
     test('resets connections instead when the setting is off', () async {
-      final container = buildContainer();
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.selectProxy(any(), any()),
+      ).thenAnswer((_) async => true);
+      final container = runningVpnContainer(
+        externalController: externalController,
+      );
       container.read(appSettingProvider.notifier).value = const AppSettingProps(
         closeConnections: false,
       );
@@ -288,26 +308,33 @@ void main() {
       ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
 
       verify(core.resetConnections).called(1);
-      verifyNever(core.closeConnections);
+      verifyNever(() => externalController.closeConnections());
     });
 
     test('a failing connection reset does not fail the switch', () async {
-      when(core.closeConnections).thenThrow(
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.selectProxy(any(), any()),
+      ).thenAnswer((_) async => true);
+      when(core.resetConnections).thenThrow(
         const CoreMethodException(
           code: 'transport_disconnected',
           message: 'Core RPC client is closed',
         ),
       );
-      final container = buildContainer(profile: _selectedProfile('HK-00'));
+      final container = runningVpnContainer(
+        profile: _selectedProfile('HK-00'),
+        externalController: externalController,
+      );
       container.read(appSettingProvider.notifier).value = const AppSettingProps(
-        closeConnections: true,
+        closeConnections: false,
       );
 
       await actionOf(
         container,
       ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
 
-      verify(core.closeConnections).called(1);
+      verify(core.resetConnections).called(1);
       expect(container.read(currentProfileProvider)?.selectedMap, {
         'Proxy': 'HK-01',
       });
@@ -315,8 +342,14 @@ void main() {
     });
 
     test('skips the connection reset when the switch itself fails', () async {
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.selectProxy(any(), any()),
+      ).thenAnswer((_) async => false);
       when(() => core.changeProxy(any())).thenThrow(StateError('core down'));
-      final container = runningContainer();
+      final container = runningVpnContainer(
+        externalController: externalController,
+      );
 
       await actionOf(
         container,
@@ -329,10 +362,16 @@ void main() {
     test(
       'skips the connection reset when the Core reports no change',
       () async {
+        final externalController = MockExternalControllerClient();
+        when(
+          () => externalController.selectProxy(any(), any()),
+        ).thenAnswer((_) async => false);
         when(
           () => core.changeProxy(any()),
         ).thenAnswer((_) async => const ChangeProxyResult(changed: false));
-        final container = runningContainer();
+        final container = runningVpnContainer(
+          externalController: externalController,
+        );
 
         await actionOf(
           container,
@@ -345,10 +384,17 @@ void main() {
     );
 
     test('rolls the selection back when the Core answers a message', () async {
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.selectProxy(any(), any()),
+      ).thenAnswer((_) async => false);
       when(() => core.changeProxy(any())).thenAnswer(
         (_) async => const ChangeProxyResult(message: 'proxy not exist'),
       );
-      final container = buildContainer(profile: _selectedProfile('HK-00'));
+      final container = runningVpnContainer(
+        profile: _selectedProfile('HK-00'),
+        externalController: externalController,
+      );
 
       await actionOf(
         container,
@@ -360,8 +406,31 @@ void main() {
       });
     });
 
-    test('commits the selection the Core accepted', () async {
-      final container = buildContainer(profile: _selectedProfile('HK-00'));
+    test(
+      'commits the selection without a core when the tunnel is down',
+      () async {
+        final container = buildContainer(profile: _selectedProfile('HK-00'));
+
+        await actionOf(
+          container,
+        ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
+
+        expect(container.read(currentProfileProvider)?.selectedMap, {
+          'Proxy': 'HK-01',
+        });
+        verifyNever(() => core.changeProxy(any()));
+      },
+    );
+
+    test('falls back to XPC when 9090 does not apply it', () async {
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.selectProxy(any(), any()),
+      ).thenAnswer((_) async => false);
+      final container = runningVpnContainer(
+        profile: _selectedProfile('HK-00'),
+        externalController: externalController,
+      );
 
       await actionOf(
         container,
@@ -370,44 +439,17 @@ void main() {
       expect(container.read(currentProfileProvider)?.selectedMap, {
         'Proxy': 'HK-01',
       });
+      verify(() => core.changeProxy(any())).called(1);
+      verify(() => externalController.selectProxy(any(), any())).called(1);
     });
 
     test(
-      'rolls the selection back when the tunnel controller sync fails',
-      () async {
-        final externalController = MockExternalControllerClient();
-        when(
-          () => externalController.selectProxy(any(), any()),
-        ).thenAnswer((_) async => false);
-        when(
-          () => core.changeProxy(any(), route: CoreRoute.app),
-        ).thenAnswer((_) async => const ChangeProxyResult(changed: true));
-        final container = runningVpnContainer(
-          profile: _selectedProfile('HK-00'),
-          externalController: externalController,
-        );
-
-        await actionOf(
-          container,
-        ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
-
-        expect(container.read(currentProfileProvider)?.selectedMap, {
-          'Proxy': 'HK-00',
-        });
-        verifyNever(() => core.changeProxy(any()));
-      },
-    );
-
-    test(
-      'applies the selection through 9090 and syncs it to the App core',
+      'applies the selection through 9090 and never asks the core',
       () async {
         final externalController = MockExternalControllerClient();
         when(
           () => externalController.selectProxy(any(), any()),
         ).thenAnswer((_) async => true);
-        when(
-          () => core.changeProxy(any(), route: CoreRoute.app),
-        ).thenAnswer((_) async => const ChangeProxyResult(changed: true));
         final container = runningVpnContainer(
           profile: _selectedProfile('HK-00'),
           externalController: externalController,
@@ -420,49 +462,16 @@ void main() {
         expect(container.read(currentProfileProvider)?.selectedMap, {
           'Proxy': 'HK-01',
         });
-        verify(
-          () => core.changeProxy(
-            const ChangeProxyParams(groupName: 'Proxy', proxyName: 'HK-01'),
-            route: CoreRoute.app,
-          ),
-        ).called(1);
         verifyNever(() => core.changeProxy(any()));
       },
     );
 
-    test('a failing App core sync does not fail the switch', () async {
-      final externalController = MockExternalControllerClient();
-      when(
-        () => externalController.selectProxy(any(), any()),
-      ).thenAnswer((_) async => true);
-      when(
-        () => core.changeProxy(any(), route: CoreRoute.app),
-      ).thenThrow(StateError('core down'));
-      final container = runningVpnContainer(
-        profile: _selectedProfile('HK-00'),
-        externalController: externalController,
-      );
-
-      await actionOf(
-        container,
-      ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
-
-      expect(container.read(currentProfileProvider)?.selectedMap, {
-        'Proxy': 'HK-01',
-      });
-    });
-
-    test('rolls the selection back when 9090 does not apply it', () async {
+    test('rolls the selection back when 9090 and XPC both fail', () async {
       final externalController = MockExternalControllerClient();
       when(
         () => externalController.selectProxy(any(), any()),
       ).thenAnswer((_) async => false);
-      when(
-        () => externalController.closeConnections(),
-      ).thenAnswer((_) async => true);
-      when(
-        () => core.changeProxy(any(), route: CoreRoute.app),
-      ).thenAnswer((_) async => const ChangeProxyResult(changed: true));
+      when(() => core.changeProxy(any())).thenThrow(StateError('core down'));
       final container = runningVpnContainer(
         profile: _selectedProfile('HK-00'),
         externalController: externalController,
@@ -472,35 +481,25 @@ void main() {
         container,
       ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
 
-      // The App core is not the routing core while the tunnel is up, so
-      // the selection rolls back when 9090 does not apply it.
       expect(container.read(currentProfileProvider)?.selectedMap, {
         'Proxy': 'HK-00',
       });
-      verifyNever(() => core.changeProxy(any()));
-      // 9090 is tried once by the select and three times by the sync
-      // retry (initial attempt plus two retries).
-      verify(() => externalController.selectProxy(any(), any())).called(4);
-    });
-
-    test('rolls the selection back when the switch fails', () async {
-      when(() => core.changeProxy(any())).thenThrow(StateError('core down'));
-      final container = buildContainer(profile: _selectedProfile('HK-00'));
-
-      await actionOf(
-        container,
-      ).changeProxy(groupName: 'Proxy', proxyName: 'HK-01');
-
-      expect(container.read(currentProfileProvider)?.selectedMap, {
-        'Proxy': 'HK-00',
-      });
+      // The switch failed outright, so no sync retry follows.
+      verify(() => externalController.selectProxy(any(), any())).called(1);
     });
 
     test(
       'rolls back to the last selection the Core applied, not the last tap',
       () async {
+        final externalController = MockExternalControllerClient();
+        when(
+          () => externalController.selectProxy(any(), any()),
+        ).thenAnswer((_) async => false);
         when(() => core.changeProxy(any())).thenThrow(StateError('core down'));
-        final container = buildContainer(profile: _selectedProfile('HK-00'));
+        final container = runningVpnContainer(
+          profile: _selectedProfile('HK-00'),
+          externalController: externalController,
+        );
         final action = actionOf(container);
 
         action.changeProxyDebounce('Proxy', 'HK-01');
@@ -531,7 +530,7 @@ void main() {
         );
         return const Delay(name: 'HK-01', url: _testUrl, value: 128);
       });
-      container = _delayContainer(buildContainer);
+      container = delayContainerUp();
 
       await actionOf(container).proxyDelayTest(_proxy);
 
@@ -544,7 +543,7 @@ void main() {
       when(
         () => core.testDelay(_delayTest(_testUrl, 'HK-01')),
       ).thenThrow(TimeoutException('no answer'));
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
       container
           .read(delayDataSourceProvider.notifier)
           .setDelay(const Delay(name: 'HK-01', url: _testUrl, value: 42));
@@ -559,7 +558,7 @@ void main() {
       when(
         () => core.testDelay(_delayTest(_testUrl, 'HK-01')),
       ).thenThrow(StateError('channel is gone'));
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
 
       await actionOf(container).proxyDelayTest(_proxy);
 
@@ -588,7 +587,7 @@ void main() {
           value: 10,
         ),
       );
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
       final before = container.read(sortNumProvider);
 
       await actionOf(
@@ -611,7 +610,7 @@ void main() {
           value: 10,
         ),
       );
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
       var delayChanges = 0;
       var pendingChanges = 0;
       container.listen(delayDataSourceProvider, (_, _) => delayChanges++);
@@ -645,7 +644,7 @@ void main() {
               )
               .future,
         );
-        final container = _delayContainer(buildContainer);
+        final container = delayContainerUp();
         final proxies = List.generate(
           maxConcurrentDelayTests + 1,
           (index) => Proxy(name: 'HK-$index', type: 'ss'),
@@ -660,6 +659,8 @@ void main() {
         expect(phaseOf(maxConcurrentDelayTests - 1), DelayTestPhase.running);
         expect(phaseOf(maxConcurrentDelayTests), DelayTestPhase.queued);
 
+        // The 9090 attempt yields before the XPC call reaches the stub.
+        await Future<void>.delayed(Duration.zero);
         answers['HK-0']!.completeError(TimeoutException('no answer'));
         await Future<void>.delayed(renderThrottleDuration * 2);
 
@@ -681,7 +682,7 @@ void main() {
       when(() => core.testDelay(_delayTest(_testUrl, 'HK-01'))).thenAnswer(
         (_) async => const Delay(name: 'HK-01', url: _testUrl, value: 10),
       );
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
 
       await actionOf(container).delayTest(const [_proxy, _proxy]);
 
@@ -692,7 +693,7 @@ void main() {
       when(() => core.testDelay(_delayTest(_testUrl, 'HK-01'))).thenAnswer(
         (_) async => const Delay(name: 'HK-01', url: _testUrl, value: 10),
       );
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
       container
           .read(appSettingProvider.notifier)
           .update((state) => state.copyWith(delayTestTimeout: 2000));
@@ -720,7 +721,7 @@ void main() {
           value: 10,
         ),
       );
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
       final before = container.read(sortNumProvider);
 
       await actionOf(container).delayTestGroups([
@@ -751,7 +752,7 @@ void main() {
             value: 10,
           ),
         );
-        final container = _delayContainer(buildContainer);
+        final container = delayContainerUp();
         container
             .read(groupsProvider.notifier)
             .update(
@@ -790,7 +791,7 @@ void main() {
             value: 10,
           ),
         );
-        final container = _delayContainer(buildContainer);
+        final container = delayContainerUp();
         container
             .read(groupsProvider.notifier)
             .update(
@@ -818,7 +819,7 @@ void main() {
       when(
         () => core.testDelay(_delayTest(_testUrl, 'HK-01')),
       ).thenAnswer((_) => release.future);
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
       container
           .read(groupsProvider.notifier)
           .update(
@@ -849,7 +850,7 @@ void main() {
           message: 'the Core is gone',
         );
       });
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
       final proxies = List.generate(
         maxConcurrentDelayTests * 3,
         (index) => Proxy(name: 'HK-$index', type: 'ss'),
@@ -876,7 +877,7 @@ void main() {
         }
         return Delay(name: name, url: _testUrl, value: 10);
       });
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
       final proxies = List.generate(
         8,
         (index) => Proxy(name: 'HK-$index', type: 'ss'),
@@ -907,7 +908,7 @@ void main() {
         }
         return Delay(name: name, url: _testUrl, value: 10);
       });
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
       final proxies = List.generate(
         8,
         (index) => Proxy(name: 'HK-$index', type: 'ss'),
@@ -927,7 +928,7 @@ void main() {
       when(
         () => core.testDelay(_delayTest(_testUrl)),
       ).thenAnswer((_) => release.future);
-      final container = _delayContainer(buildContainer);
+      final container = delayContainerUp();
       container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
 
       final run = actionOf(
@@ -947,36 +948,68 @@ void main() {
       expect(container.read(pendingDelayTestsProvider), isEmpty);
     });
 
-    test(
-      'measures the delay through the app core when the tunnel is up',
-      () async {
-        final externalController = MockExternalControllerClient();
-        when(() => core.testDelay(any(), route: CoreRoute.app)).thenAnswer(
-          (invocation) async => Delay(
-            name: (invocation.positionalArguments[0] as TestDelayParams)
-                .proxyName,
-            url: _testUrl,
-            value: 42,
-          ),
-        );
-        final container = _delayContainer(
-          () => runningVpnContainer(externalController: externalController),
-        );
+    test('measures the delay through 9090 when the tunnel is up', () async {
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.fetchDelay(
+          proxyName: any(named: 'proxyName'),
+          testUrl: any(named: 'testUrl'),
+          timeout: any(named: 'timeout'),
+        ),
+      ).thenAnswer((_) async => 42);
+      final container = _delayContainer(
+        () => runningVpnContainer(externalController: externalController),
+      );
 
-        await actionOf(container).delayTest(const [_proxy]);
+      await actionOf(container).delayTest(const [_proxy]);
 
-        expect(container.read(delayDataSourceProvider)[_testUrl]?['HK-01'], 42);
-        verify(() => core.testDelay(any(), route: CoreRoute.app)).called(1);
-        verifyNever(
-          () => externalController.fetchDelay(
-            proxyName: any(named: 'proxyName'),
-            testUrl: any(named: 'testUrl'),
-            timeout: any(named: 'timeout'),
-          ),
-        );
-        verifyNever(() => core.testDelay(any()));
-      },
-    );
+      expect(container.read(delayDataSourceProvider)[_testUrl]?['HK-01'], 42);
+      verify(
+        () => externalController.fetchDelay(
+          proxyName: 'HK-01',
+          testUrl: _testUrl,
+          timeout: any(named: 'timeout'),
+        ),
+      ).called(1);
+      verifyNever(() => core.testDelay(any()));
+    });
+
+    test('falls back to XPC when 9090 answers nothing', () async {
+      final externalController = MockExternalControllerClient();
+      when(
+        () => externalController.fetchDelay(
+          proxyName: any(named: 'proxyName'),
+          testUrl: any(named: 'testUrl'),
+          timeout: any(named: 'timeout'),
+        ),
+      ).thenAnswer((_) async => null);
+      when(() => core.testDelay(any())).thenAnswer(
+        (invocation) async => Delay(
+          name: (invocation.positionalArguments[0] as TestDelayParams)
+              .proxyName,
+          url: _testUrl,
+          value: 42,
+        ),
+      );
+      final container = _delayContainer(
+        () => runningVpnContainer(externalController: externalController),
+      );
+
+      await actionOf(container).delayTest(const [_proxy]);
+
+      expect(container.read(delayDataSourceProvider)[_testUrl]?['HK-01'], 42);
+      verify(() => core.testDelay(any())).called(1);
+    });
+
+    test('abandons the run when the tunnel is down', () async {
+      final container = _delayContainer(buildContainer);
+
+      await actionOf(container).delayTest(const [_proxy]);
+
+      expect(container.read(delayDataSourceProvider), isEmpty);
+      expect(container.read(pendingDelayTestsProvider), isEmpty);
+      verifyNever(() => core.testDelay(any()));
+    });
   });
 
   group('updateProvider', () {

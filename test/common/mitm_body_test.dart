@@ -16,6 +16,7 @@ MitmBodyContent _read(
 }) => readMitmBody((
   MitmBody(data: base64Encode(bytes), truncated: truncated, encoding: encoding),
   contentType,
+  grpcOverLimitNote: null,
 ));
 
 void main() {

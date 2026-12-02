@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/lib.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/core/spill.dart';
+import 'package:fl_clash/core/xpc_queue.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +24,7 @@ class _FakeService implements Service {
 
   String initError = '';
   String syncError = '';
+  Exception? syncException;
   bool shutdownResult = true;
   bool startResult = true;
   bool stopResult = true;
@@ -27,15 +32,24 @@ class _FakeService implements Service {
 
   final invokedCalls = <CoreMethodCall>[];
 
+  Completer<void>? initGate;
+
+  /// Holds every service call until completed; unset by default.
+  Completer<void>? invokeGate;
+
   @override
   Future<String> init() async {
     calls.add('init');
+    await initGate?.future;
     return initError;
   }
 
   @override
   Future<String> syncState(SharedState state) async {
     calls.add('syncState');
+    if (syncException case final exception?) {
+      throw exception;
+    }
     return syncError;
   }
 
@@ -64,6 +78,7 @@ class _FakeService implements Service {
   }) async {
     calls.add('invokeMethod:${call.method.wireName}');
     invokedCalls.add(call);
+    await invokeGate?.future;
     final response = onInvokeMethod?.call(call);
     if (response == null) {
       throw const CoreMethodException(code: 'no_response', message: '');
@@ -155,6 +170,57 @@ void main() {
       final retry = await lib.start();
 
       expect(retry.outcome, CoreLifecycleOutcome.applied);
+      expect(service.calls, ['init', 'syncState']);
+    });
+
+    test('a sync the channel fails disconnects as a sync error does', () async {
+      service.syncException = PlatformException(code: 'sync');
+
+      await expectLater(lib.start(), throwsA(isA<PlatformException>()));
+      expect(service.calls, ['init', 'syncState', 'shutdown']);
+
+      service.syncException = null;
+      service.calls.clear();
+      final retry = await lib.start();
+
+      expect(retry.outcome, CoreLifecycleOutcome.applied);
+      expect(service.calls, ['init', 'syncState']);
+    });
+  });
+
+  group('a start still opening', () {
+    setUp(() => service.initGate = Completer<void>());
+
+    test('gives way to a close and leaves no session open', () async {
+      final start = lib.start();
+      await Future<void>.delayed(Duration.zero);
+      final close = lib.close();
+      service.initGate!.complete();
+
+      expect((await start).outcome, CoreLifecycleOutcome.superseded);
+      expect((await close).outcome, CoreLifecycleOutcome.coalesced);
+      expect(service.calls, ['init', 'shutdown']);
+    });
+
+    test('gives way to a stop and leaves no session open', () async {
+      final start = lib.start();
+      await Future<void>.delayed(Duration.zero);
+      final stop = lib.stop();
+      service.initGate!.complete();
+
+      expect((await start).outcome, CoreLifecycleOutcome.superseded);
+      expect((await stop).outcome, CoreLifecycleOutcome.coalesced);
+      expect(service.calls, ['init', 'shutdown']);
+    });
+
+    test('takes a second start as the same one', () async {
+      final first = lib.start();
+      await Future<void>.delayed(Duration.zero);
+      final second = lib.start();
+      service.initGate!.complete();
+
+      expect((await first).outcome, CoreLifecycleOutcome.applied);
+      expect((await second).outcome, CoreLifecycleOutcome.coalesced);
       expect(service.calls, ['init', 'syncState']);
     });
   });
@@ -287,32 +353,39 @@ void main() {
     });
   });
 
-  group('iOS core-only listeners', () {
+  group('iOS extension-only listeners', () {
+    test('a listener start starts the service and nothing else', () async {
+      final iosLib = CoreLib.scoped(service, listenerManagedByService: true);
+      await iosLib.start();
+      service.onInvokeMethod = (_) => const CoreMethodResponse(id: '1');
+
+      await iosLib.startListener();
+
+      expect(service.calls, contains('start'));
+      expect(service.invokedCalls, isEmpty);
+    });
+
+    test('a listener start fails when the service refuses', () async {
+      final iosLib = CoreLib.scoped(service, listenerManagedByService: true);
+      await iosLib.start();
+      service.startResult = false;
+
+      await expectLater(
+        iosLib.startListener(),
+        throwsA(
+          isA<CoreMethodException>().having(
+            (error) => error.code,
+            'code',
+            'service_refused',
+          ),
+        ),
+      );
+      expect(service.invokedCalls, isEmpty);
+    });
+
     test(
-      'a listener start with VPN off binds the App core listeners',
+      'a listener stop stops the service and starts no App core listener',
       () async {
-        container
-            .read(vpnSettingProvider.notifier)
-            .update((state) => state.copyWith(enable: false));
-        final iosLib = CoreLib.scoped(service, listenerManagedByService: true);
-        await iosLib.start();
-        service.onInvokeMethod = (_) => const CoreMethodResponse(id: '1');
-
-        await iosLib.startListener();
-
-        expect(service.calls, isNot(contains('start')));
-        expect(service.invokedCalls.map((call) => (call.method, call.route)), [
-          (CoreMethod.listenerStart, CoreRoute.app),
-        ]);
-      },
-    );
-
-    test(
-      'a listener stop in core-only mode stops the App core listeners',
-      () async {
-        container
-            .read(vpnSettingProvider.notifier)
-            .update((state) => state.copyWith(enable: false));
         final iosLib = CoreLib.scoped(service, listenerManagedByService: true);
         await iosLib.start();
         service.onInvokeMethod = (_) => const CoreMethodResponse(id: '1');
@@ -322,142 +395,85 @@ void main() {
 
         await iosLib.stopListener();
 
-        expect(service.calls, isNot(contains('stop')));
-        expect(service.invokedCalls.map((call) => (call.method, call.route)), [
-          (CoreMethod.listenerStop, CoreRoute.app),
-        ]);
-      },
-    );
-
-    test(
-      'a listener start with VPN on starts the App core listeners, then the service, then hands them over',
-      () async {
-        final iosLib = CoreLib.scoped(service, listenerManagedByService: true);
-        await iosLib.start();
-        service.onInvokeMethod = (_) => const CoreMethodResponse(id: '1');
-
-        await iosLib.startListener();
-
-        expect(service.calls, contains('start'));
-        expect(service.invokedCalls.map((call) => (call.method, call.route)), [
-          (CoreMethod.listenerStart, CoreRoute.app),
-          (CoreMethod.listenerStop, CoreRoute.app),
-        ]);
-      },
-    );
-
-    test(
-      'a listener start with VPN on still starts the service when the App core listeners refuse',
-      () async {
-        final iosLib = CoreLib.scoped(service, listenerManagedByService: true);
-        await iosLib.start();
-        service.onInvokeMethod = (call) =>
-            call.method == CoreMethod.listenerStart
-            ? CoreMethodResponse(
-                id: call.id,
-                error: const CoreMethodError(
-                  code: 'core_error',
-                  message: 'busy',
-                ),
-              )
-            : const CoreMethodResponse(id: '1');
-
-        await iosLib.startListener();
-
-        expect(service.calls.last, 'start');
-        expect(service.invokedCalls.map((call) => call.method), [
-          CoreMethod.listenerStart,
-        ]);
-      },
-    );
-
-    test(
-      'a listener start with VPN on and the tunnel already connected skips the App core listeners',
-      () async {
-        final tunnelContainer = ProviderContainer(
-          overrides: [
-            profilesProvider.overrideWith(TestProfiles.new),
-            tunnelStateProvider.overrideWith((ref) => TunnelState.connected),
-          ],
-        );
-        addTearDown(tunnelContainer.dispose);
-        globalState.container = tunnelContainer;
-        final iosLib = CoreLib.scoped(service, listenerManagedByService: true);
-        await iosLib.start();
-        service.onInvokeMethod = (_) => const CoreMethodResponse(id: '1');
-
-        await iosLib.startListener();
-
-        expect(service.calls, contains('start'));
+        expect(service.calls, ['stop']);
         expect(service.invokedCalls, isEmpty);
       },
     );
 
-    test(
-      'handing listeners to the App core stops the service and starts them',
-      () async {
-        final iosLib = CoreLib.scoped(service, listenerManagedByService: true);
-        await iosLib.start();
-        service.onInvokeMethod = (_) => const CoreMethodResponse(id: '1');
-        await iosLib.startListener();
-        service.calls.clear();
-        service.invokedCalls.clear();
+    test('a listener stop fails when the service refuses', () async {
+      final iosLib = CoreLib.scoped(service, listenerManagedByService: true);
+      await iosLib.start();
+      service.onInvokeMethod = (_) => const CoreMethodResponse(id: '1');
+      await iosLib.startListener();
+      service.stopResult = false;
 
-        await iosLib.handListenersToAppCore();
+      await expectLater(
+        iosLib.stopListener(),
+        throwsA(isA<CoreMethodException>()),
+      );
+    });
+  });
 
-        expect(service.calls.first, 'stop');
-        expect(service.invokedCalls.map((call) => (call.method, call.route)), [
-          (CoreMethod.listenerStart, CoreRoute.app),
-        ]);
-      },
-    );
+  group('iOS XPC queue', () {
+    test('runs XPC calls one at a time, in order', () async {
+      final iosLib = CoreLib.scoped(service, xpcQueue: XpcRequestQueue());
+      await iosLib.start();
+      service.onInvokeMethod = (call) =>
+          CoreMethodResponse(id: call.id, result: 'ok');
+      final gate = service.invokeGate = Completer<void>();
 
-    test(
-      'handing listeners to the App core waits for the service to stop first',
-      () async {
-        final iosLib = CoreLib.scoped(service, listenerManagedByService: true);
-        await iosLib.start();
-        service.onInvokeMethod = (_) => const CoreMethodResponse(id: '1');
-        await iosLib.startListener();
-        service.calls.clear();
-        service.invokedCalls.clear();
+      final first = iosLib.invokeMethod(method: CoreMethod.proxyList);
+      final second = iosLib.invokeMethod(method: CoreMethod.proxyList);
+      await Future<void>.delayed(Duration.zero);
+      expect(service.invokedCalls.map((call) => call.id), ['1']);
 
-        await iosLib.handListenersToAppCore(
-          waitForServiceStopped: () async {
-            service.calls.add('waited');
-          },
-        );
+      gate.complete();
+      await Future.wait([first, second]);
+      expect(service.invokedCalls.map((call) => call.id), ['1', '2']);
+    });
 
-        expect(service.calls, [
-          'stop',
-          'waited',
-          'invokeMethod:listener.start',
-        ]);
-        expect(service.invokedCalls.map((call) => (call.method, call.route)), [
-          (CoreMethod.listenerStart, CoreRoute.app),
-        ]);
-      },
-    );
+    test('a newer config push supersedes a waiting one', () async {
+      final iosLib = CoreLib.scoped(service, xpcQueue: XpcRequestQueue());
+      await iosLib.start();
+      service.onInvokeMethod = (call) =>
+          CoreMethodResponse(id: call.id, result: 'ok');
+      final gate = service.invokeGate = Completer<void>();
 
-    test(
-      'handing listeners to the App core is a no-op when it already holds them',
-      () async {
-        container
-            .read(vpnSettingProvider.notifier)
-            .update((state) => state.copyWith(enable: false));
-        final iosLib = CoreLib.scoped(service, listenerManagedByService: true);
-        await iosLib.start();
-        service.onInvokeMethod = (_) => const CoreMethodResponse(id: '1');
-        await iosLib.startListener();
-        service.calls.clear();
-        service.invokedCalls.clear();
+      final first = iosLib.invokeMethod(method: CoreMethod.configUpdate);
+      final superseded = iosLib.invokeMethod(method: CoreMethod.configUpdate);
+      final newest = iosLib.invokeMethod(method: CoreMethod.configUpdate);
 
-        await iosLib.handListenersToAppCore();
+      // Attach before the third call supersedes the second, or the error
+      // lands on a future nobody is listening to yet.
+      await expectLater(
+        superseded,
+        throwsA(isA<XpcSupersededException>()),
+      );
+      gate.complete();
+      await Future.wait([first, newest]);
+      expect(
+        service.invokedCalls
+            .map((call) => call.method)
+            .where((method) => method == CoreMethod.configUpdate)
+            .length,
+        2,
+      );
+    });
 
-        expect(service.calls, isEmpty);
-        expect(service.invokedCalls, isEmpty);
-      },
-    );
+    test('other methods are not coalesced', () async {
+      final iosLib = CoreLib.scoped(service, xpcQueue: XpcRequestQueue());
+      await iosLib.start();
+      service.onInvokeMethod = (call) =>
+          CoreMethodResponse(id: call.id, result: 'ok');
+
+      final results = await Future.wait([
+        iosLib.invokeMethod(method: CoreMethod.proxyList),
+        iosLib.invokeMethod(method: CoreMethod.proxyList),
+      ]);
+
+      expect(results, ['ok', 'ok']);
+      expect(service.invokedCalls.length, 2);
+    });
   });
 
   group('invokeMethod', () {

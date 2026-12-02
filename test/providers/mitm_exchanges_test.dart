@@ -1,7 +1,6 @@
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/external_controller.dart';
 import 'package:fl_clash/core/interface.dart';
-import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
@@ -60,7 +59,7 @@ void main() {
       () => client.fetchMitmExchangesByHost('a.test'),
     ).thenAnswer((_) async => null);
     when(
-      () => core.getMitmExchangesByHost('a.test', route: CoreRoute.app),
+      () => core.getMitmExchangesByHost('a.test'),
     ).thenAnswer((_) async => answers[(calls++).clamp(0, answers.length - 1)]);
     final container = ProviderContainer(
       overrides: [
@@ -99,11 +98,11 @@ void main() {
     return scope;
   }
 
-  test('falls back to the app core when 9090 answers nothing', () async {
+  test('falls back to XPC when 9090 answers nothing', () async {
     final core = _MockCoreHandlerInterface();
     final appList = _list(closed: true, pending: false);
     when(
-      () => core.getMitmExchangesByHost('a.test', route: CoreRoute.app),
+      () => core.getMitmExchangesByHost('a.test'),
     ).thenAnswer((_) async => appList);
     final scope = routedContainer(core: core);
 
@@ -111,12 +110,12 @@ void main() {
 
     expect(list, appList);
     verify(
-      () => core.getMitmExchangesByHost('a.test', route: CoreRoute.app),
+      () => core.getMitmExchangesByHost('a.test'),
     ).called(1);
   });
 
   test(
-    'raw body falls back to the app core when 9090 answers nothing',
+    'raw body falls back to XPC when 9090 answers nothing',
     () async {
       final core = _MockCoreHandlerInterface();
       final client = _MockExternalControllerClient();
@@ -125,7 +124,7 @@ void main() {
       ).thenAnswer((_) async => null);
       const appBody = MitmBody(data: 'd29ybGQ=');
       when(
-        () => core.getMitmBody(1, response: true, route: CoreRoute.app),
+        () => core.getMitmBody(1, response: true),
       ).thenAnswer((_) async => appBody);
 
       final body = await readRoutedMitmBody(
@@ -137,7 +136,7 @@ void main() {
 
       expect(body, appBody);
       verify(
-        () => core.getMitmBody(1, response: true, route: CoreRoute.app),
+        () => core.getMitmBody(1, response: true),
       ).called(1);
     },
   );

@@ -4,7 +4,6 @@ import 'package:drift/native.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/external_controller.dart';
 import 'package:fl_clash/core/interface.dart';
-import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/database/database.dart' as db;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -26,10 +25,12 @@ class _FakeExternalControllerClient extends ExternalControllerClient {
 
   final ExternalControllerSnapshot? snapshot;
   int fetchConnectionsCalls = 0;
+  Completer<void>? fetchGate;
 
   @override
   Future<ExternalControllerSnapshot?> fetchConnections() async {
     fetchConnectionsCalls++;
+    await fetchGate?.future;
     return snapshot;
   }
 }
@@ -106,91 +107,19 @@ void main() {
   });
 
   group('CommonAction.updateTraffic', () {
-    test('records the sampled traffic and the running total', () async {
+    test('records nothing and never asks the core when 9090 is gone', () async {
       final container = buildContainer();
-      container
-          .read(appSettingProvider.notifier)
-          .update((state) => state.copyWith(onlyStatisticsProxy: true));
-      when(
-        () => core.getTraffic(true, route: CoreRoute.app),
-      ).thenAnswer((_) async => const Traffic(up: 10, down: 20));
-      when(
-        () => core.getTotalTraffic(true, route: CoreRoute.app),
-      ).thenAnswer((_) async => const Traffic(up: 100, down: 200));
+      final before = container.read(totalTrafficProvider);
 
       await container.read(commonActionProvider.notifier).updateTraffic();
 
-      expect(container.read(trafficsProvider).list.last.up, 10);
-      expect(container.read(trafficsProvider).list.last.down, 20);
-      expect(
-        container.read(totalTrafficProvider),
-        const Traffic(up: 100, down: 200),
-      );
-      verify(() => core.getTraffic(true, route: CoreRoute.app)).called(1);
-      verify(() => core.getTotalTraffic(true, route: CoreRoute.app)).called(1);
-      verifyNever(() => core.getTraffic(true));
-      verifyNever(() => core.getTotalTraffic(true));
-    });
-
-    test('swallows a core failure and leaves the total untouched', () async {
-      final container = buildContainer();
-      final before = container.read(totalTrafficProvider);
-      when(
-        () => core.getTraffic(any(), route: CoreRoute.app),
-      ).thenThrow(StateError('core down'));
-
-      await expectLater(
-        container.read(commonActionProvider.notifier).updateTraffic(),
-        completes,
-      );
+      expect(container.read(trafficsProvider).list, isEmpty);
       expect(container.read(totalTrafficProvider), before);
+      verifyNever(() => core.getTraffic(any()));
+      verifyNever(() => core.getTotalTraffic(any()));
+      verifyNever(() => core.getTraffic(any()));
+      verifyNever(() => core.getTotalTraffic(any()));
     });
-
-    test('does not record a total when only the total call fails', () async {
-      final container = buildContainer();
-      final before = container.read(totalTrafficProvider);
-      when(
-        () => core.getTraffic(any(), route: CoreRoute.app),
-      ).thenAnswer((_) async => const Traffic(up: 1, down: 2));
-      when(
-        () => core.getTotalTraffic(any(), route: CoreRoute.app),
-      ).thenThrow(StateError('boom'));
-
-      await container.read(commonActionProvider.notifier).updateTraffic();
-
-      expect(container.read(trafficsProvider).list.last.up, 1);
-      expect(container.read(totalTrafficProvider), before);
-    });
-
-    test(
-      'drops concurrent in-flight updates while one is in progress',
-      () async {
-        final container = buildContainer();
-        final completer = Completer<Traffic>();
-        when(
-          () => core.getTraffic(any(), route: CoreRoute.app),
-        ).thenAnswer((_) => completer.future);
-        when(
-          () => core.getTotalTraffic(any(), route: CoreRoute.app),
-        ).thenAnswer((_) => completer.future);
-
-        final first = container
-            .read(commonActionProvider.notifier)
-            .updateTraffic();
-        final second = container
-            .read(commonActionProvider.notifier)
-            .updateTraffic();
-
-        await expectLater(second, completes);
-        completer.complete(const Traffic(up: 5, down: 10));
-        await first;
-
-        verify(() => core.getTraffic(any(), route: CoreRoute.app)).called(1);
-        verify(
-          () => core.getTotalTraffic(any(), route: CoreRoute.app),
-        ).called(1);
-      },
-    );
   });
 
   group('CommonAction.updateTraffic via the external controller', () {
@@ -232,35 +161,48 @@ void main() {
       expect(client.fetchConnectionsCalls, 1);
       verifyNever(() => core.getTraffic(any()));
       verifyNever(() => core.getTotalTraffic(any()));
-      verifyNever(() => core.getTraffic(any(), route: CoreRoute.app));
-      verifyNever(() => core.getTotalTraffic(any(), route: CoreRoute.app));
-    });
-
-    test('falls back to the app core when 9090 is unreachable', () async {
-      final (container, client) = buildExternalContainer(null);
-      when(
-        () => core.getTraffic(any(), route: CoreRoute.app),
-      ).thenAnswer((_) async => const Traffic(up: 10, down: 20));
-      when(
-        () => core.getTotalTraffic(any(), route: CoreRoute.app),
-      ).thenAnswer((_) async => const Traffic(up: 100, down: 200));
-
-      await container.read(commonActionProvider.notifier).updateTraffic();
-
-      expect(container.read(trafficsProvider).list.last.up, 10);
-      expect(
-        container.read(totalTrafficProvider),
-        const Traffic(up: 100, down: 200),
-      );
-      expect(client.fetchConnectionsCalls, 1);
-      verify(() => core.getTraffic(any(), route: CoreRoute.app)).called(1);
-      verify(() => core.getTotalTraffic(any(), route: CoreRoute.app)).called(1);
       verifyNever(() => core.getTraffic(any()));
       verifyNever(() => core.getTotalTraffic(any()));
     });
+
+    test('records nothing when 9090 is unreachable', () async {
+      final (container, client) = buildExternalContainer(null);
+      final before = container.read(totalTrafficProvider);
+
+      await container.read(commonActionProvider.notifier).updateTraffic();
+
+      expect(container.read(trafficsProvider).list, isEmpty);
+      expect(container.read(totalTrafficProvider), before);
+      expect(client.fetchConnectionsCalls, 1);
+      verifyNever(() => core.getTraffic(any()));
+      verifyNever(() => core.getTotalTraffic(any()));
+      verifyNever(() => core.getTraffic(any()));
+      verifyNever(() => core.getTotalTraffic(any()));
+    });
+
+    test(
+      'drops concurrent in-flight updates while one is in progress',
+      () async {
+        final (container, client) = buildExternalContainer(snapshot);
+        final gate = client.fetchGate = Completer<void>();
+
+        final first = container
+            .read(commonActionProvider.notifier)
+            .updateTraffic();
+        final second = container
+            .read(commonActionProvider.notifier)
+            .updateTraffic();
+
+        await expectLater(second, completes);
+        gate.complete();
+        await first;
+
+        expect(client.fetchConnectionsCalls, 1);
+      },
+    );
   });
 
-  group('CommonAction.updateTraffic without XPC', () {
+  group('CommonAction.updateTraffic without 9090', () {
     (ProviderContainer, _FakeExternalControllerClient) buildNoXpcContainer() {
       final client = _FakeExternalControllerClient(null);
       final container = ProviderContainer(
@@ -273,14 +215,8 @@ void main() {
       return (container, client);
     }
 
-    test('never calls the unrouted Core when 9090 is unreachable', () async {
+    test('never asks the core when 9090 is unreachable', () async {
       final (container, client) = buildNoXpcContainer();
-      when(
-        () => core.getTraffic(any(), route: CoreRoute.app),
-      ).thenAnswer((_) async => const Traffic(up: 1, down: 2));
-      when(
-        () => core.getTotalTraffic(any(), route: CoreRoute.app),
-      ).thenAnswer((_) async => const Traffic(up: 3, down: 4));
 
       await container.read(commonActionProvider.notifier).updateTraffic();
       await container.read(commonActionProvider.notifier).updateTraffic();
@@ -288,12 +224,12 @@ void main() {
       expect(client.fetchConnectionsCalls, 2);
       expect(
         container.read(totalTrafficProvider),
-        const Traffic(up: 3, down: 4),
+        const Traffic(up: 0, down: 0),
       );
       verifyNever(() => core.getTraffic(any()));
       verifyNever(() => core.getTotalTraffic(any()));
-      verify(() => core.getTraffic(any(), route: CoreRoute.app)).called(2);
-      verify(() => core.getTotalTraffic(any(), route: CoreRoute.app)).called(2);
+      verifyNever(() => core.getTraffic(any()));
+      verifyNever(() => core.getTotalTraffic(any()));
     });
   });
 

@@ -2,8 +2,8 @@ import 'package:fl_clash/common/service_probe.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/external_controller.dart';
 import 'package:fl_clash/core/interface.dart';
-import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/route_state.dart';
@@ -67,7 +67,7 @@ void main() {
   Future<OutboundIpParams> asked() async {
     await pumpEventQueue();
     return verify(
-          () => core.outboundIp(captureAny(), route: CoreRoute.app),
+          () => core.outboundIp(captureAny()),
         ).captured.single
         as OutboundIpParams;
   }
@@ -76,7 +76,7 @@ void main() {
     'asks the Core for the address the current route exits through',
     () async {
       when(
-        () => core.outboundIp(any(), route: CoreRoute.app),
+        () => core.outboundIp(any()),
       ).thenAnswer((_) async => _answer);
       final container = build();
 
@@ -95,7 +95,7 @@ void main() {
 
   test('pins the direct outbound while the proxy is off', () async {
     when(
-      () => core.outboundIp(any(), route: CoreRoute.app),
+      () => core.outboundIp(any()),
     ).thenAnswer((_) async => _answer);
     final container = build(proxied: false);
 
@@ -106,7 +106,7 @@ void main() {
 
   test('looks a node up through itself', () async {
     when(
-      () => core.outboundIp(any(), route: CoreRoute.app),
+      () => core.outboundIp(any()),
     ).thenAnswer((_) async => _answer);
     final container = build();
 
@@ -120,7 +120,7 @@ void main() {
   });
 
   test('the routed answer fills in the node it left through', () async {
-    when(() => core.outboundIp(any(), route: CoreRoute.app)).thenAnswer(
+    when(() => core.outboundIp(any())).thenAnswer(
       (_) async => const OutboundIpResult(
         url: 'https://www.cloudflare.com/cdn-cgi/trace',
         body: 'ip=2.2.2.2\nloc=US\n',
@@ -145,7 +145,7 @@ void main() {
     probe.watch('HK-01');
     await pumpEventQueue();
 
-    verify(() => core.outboundIp(any(), route: CoreRoute.app)).called(1);
+    verify(() => core.outboundIp(any())).called(1);
     final entry = container.read(outboundIpProbeProvider).entryOf('HK-01');
     expect(entry.phase, ProbePhase.fresh);
     expect(entry.value?.ip, '2.2.2.2');
@@ -154,16 +154,45 @@ void main() {
     ]);
   });
 
-  test('asks the app core directly', () async {
+  test('asks the core directly', () async {
     when(
-      () => core.outboundIp(any(), route: CoreRoute.app),
+      () => core.outboundIp(any()),
     ).thenAnswer((_) async => _answer);
     final container = build();
 
     container.read(outboundIpProbeProvider.notifier).watch(routedOutbound);
     await pumpEventQueue();
 
-    verify(() => core.outboundIp(any(), route: CoreRoute.app)).called(1);
+    verify(() => core.outboundIp(any())).called(1);
+    final entry = container
+        .read(outboundIpProbeProvider)
+        .entryOf(routedOutbound);
+    expect(entry.phase, ProbePhase.fresh);
+    expect(entry.value?.ip, '2.2.2.2');
+  });
+
+  test('takes the answer from 9090 when the tunnel is up', () async {
+    final container = build();
+    when(
+      () => client.fetchOutboundIp(any()),
+    ).thenAnswer((_) async => _answer);
+    container.read(runningVpnOptionsProvider.notifier).value = const VpnOptions(
+      enable: true,
+      port: 7890,
+      ipv6: false,
+      dnsHijacking: false,
+      accessControlProps: AccessControlProps(),
+      allowBypass: false,
+      systemProxy: false,
+      bypassDomain: [],
+      stack: 'gvisor',
+    );
+
+    container.read(outboundIpProbeProvider.notifier).watch(routedOutbound);
+    await pumpEventQueue();
+
+    verify(() => client.fetchOutboundIp(any())).called(1);
+    verifyNever(() => core.outboundIp(any()));
     final entry = container
         .read(outboundIpProbeProvider)
         .entryOf(routedOutbound);
@@ -172,7 +201,7 @@ void main() {
   });
 
   test('a Core error is a failure until it is refreshed', () async {
-    when(() => core.outboundIp(any(), route: CoreRoute.app)).thenAnswer(
+    when(() => core.outboundIp(any())).thenAnswer(
       (_) async => const OutboundIpResult(
         error: 'timeout',
         coreEpoch: 1,
@@ -191,11 +220,11 @@ void main() {
       container.read(outboundIpProbeProvider).entryOf(routedOutbound).phase,
       ProbePhase.failed,
     );
-    verify(() => core.outboundIp(any(), route: CoreRoute.app)).called(1);
+    verify(() => core.outboundIp(any())).called(1);
 
     probe.refresh([routedOutbound]);
     await pumpEventQueue();
 
-    verify(() => core.outboundIp(any(), route: CoreRoute.app)).called(1);
+    verify(() => core.outboundIp(any())).called(1);
   });
 }
