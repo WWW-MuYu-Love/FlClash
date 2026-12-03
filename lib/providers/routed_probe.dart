@@ -421,8 +421,16 @@ mixin RoutedProbe<K, V>
     // away while the probe was out, so the current state counts too.
     final canAnswerDirect =
         system.isIOS && (!route.live || !current.live);
-    if ((!current.synced && !canAnswerDirect) ||
-        current.hasMovedSince(stamp)) {
+    final stale =
+        (!current.synced && !canAnswerDirect) ||
+        current.hasMovedSince(stamp);
+    if (stale) {
+      commonPrint.log(
+        'probe stale: $target synced=${current.synced} '
+        'live=${current.live} routeLive=${route.live} '
+        'moved=${current.hasMovedSince(stamp)}',
+        logLevel: LogLevel.warning,
+      );
       // Stale twice under one route: the Core and host disagree.
       if (_staleUnder[target] != current) {
         _staleUnder[target] = current;

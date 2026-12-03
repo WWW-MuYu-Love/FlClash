@@ -1,6 +1,7 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/service_probe.dart';
 import 'package:fl_clash/core/method.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -18,6 +19,12 @@ class OutboundIpProbe extends _$OutboundIpProbe
     with RoutedProbe<String, IpInfo> {
   @override
   RoutedProbeState<String, IpInfo> build() => buildProbe();
+
+  // A displayed failure must not stick: the direct lookup right after
+  // the tunnel goes away can fail while the network settles, and a
+  // stuck "detection failed" is worse than a late retry.
+  @override
+  bool get recheckFailures => true;
 
   @override
   Future<Map<String, ProbeAnswer<IpInfo>>> probe(
@@ -60,6 +67,12 @@ class OutboundIpProbe extends _$OutboundIpProbe
                 ref.read(coreHandlerProvider),
                 proxyName,
               ));
+    if (result.error != null) {
+      commonPrint.log(
+        'outbound-ip direct failed: ${result.error} url=${result.url}',
+        logLevel: LogLevel.warning,
+      );
+    }
     final value = parseOutboundIp(result);
     final exit = result.chains.firstOrNull;
     return {
