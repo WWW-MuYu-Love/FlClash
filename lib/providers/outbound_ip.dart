@@ -42,9 +42,11 @@ class OutboundIpProbe extends _$OutboundIpProbe
               )
         : null;
     // iOS only: the extension never answers XPC. A dead controller
-    // fails the probe only while the tunnel is up; the route flag is
-    // still live from before the tunnel went away, so it cannot decide.
-    if (via9090 == null && system.isIOS && route.live && tunnelUp) {
+    // fails the probe only while the tunnel is up; re-read it here,
+    // it may have gone away while 9090 was in flight.
+    final tunnelUpNow =
+        ref.read(runningVpnOptionsProvider)?.enable == true;
+    if (via9090 == null && system.isIOS && route.live && tunnelUpNow) {
       throw const CoreMethodException(
         code: 'core_unavailable',
         message: 'Core is not connected for probe.outboundIp',
@@ -52,7 +54,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
     }
     final result =
         via9090 ??
-        (system.isIOS && (!route.live || !tunnelUp)
+        (system.isIOS && (!route.live || !tunnelUpNow)
             ? await lookupOutboundIpDirect()
             : await lookupOutboundIp(
                 ref.read(coreHandlerProvider),

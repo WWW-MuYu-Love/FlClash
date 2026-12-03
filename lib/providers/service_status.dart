@@ -47,9 +47,11 @@ class ServiceStatus extends _$ServiceStatus
               )
         : null;
     // iOS only: the extension never answers XPC. A dead controller
-    // fails the probe only while the tunnel is up; the route flag is
-    // still live from before the tunnel went away, so it cannot decide.
-    if (via9090 == null && system.isIOS && route.live && tunnelUp) {
+    // fails the probe only while the tunnel is up; re-read it here,
+    // it may have gone away while 9090 was in flight.
+    final tunnelUpNow =
+        ref.read(runningVpnOptionsProvider)?.enable == true;
+    if (via9090 == null && system.isIOS && route.live && tunnelUpNow) {
       throw const CoreMethodException(
         code: 'core_unavailable',
         message: 'Core is not connected for probe.services',
@@ -57,7 +59,7 @@ class ServiceStatus extends _$ServiceStatus
     }
     final checks = via9090 != null
         ? serviceChecksOf(via9090)
-        : system.isIOS && (!route.live || !tunnelUp)
+        : system.isIOS && (!route.live || !tunnelUpNow)
         ? {target: await checkServiceDirect(target)}
         : await checkServices(
             ref.read(coreHandlerProvider),
