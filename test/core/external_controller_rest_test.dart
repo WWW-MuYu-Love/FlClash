@@ -6,6 +6,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/external_controller.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<HttpServer> _serve(
@@ -668,6 +669,30 @@ void main() {
       client = _client(server);
 
       expect(await client.updateGeoDatabases(), isFalse);
+    });
+
+    test('logs the core reason when the 500 carries one', () async {
+      final logs = <String>[];
+      final originalDebugPrint = debugPrint;
+      debugPrint = (message, {wrapWidth}) => logs.add(message ?? '');
+      addTearDown(() => debugPrint = originalDebugPrint);
+      await server.close(force: true);
+      server = await _serve((request) async {
+        request.response.statusCode = HttpStatus.internalServerError;
+        await _serveJson(request, {
+          'message': "can't download GeoIP database file: timeout",
+        });
+      });
+      client = _client(server);
+
+      expect(await client.updateGeoDatabases(), isFalse);
+      expect(
+        logs,
+        contains(
+          '[APP] 9090 update-geo failed: HTTP 500: '
+          "can't download GeoIP database file: timeout",
+        ),
+      );
     });
   });
 

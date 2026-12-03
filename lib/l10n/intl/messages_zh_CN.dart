@@ -1541,6 +1541,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "processPath": MessageLookupByLibrary.simpleMessage("进程路径"),
     "processUid": m110,
     "profile": MessageLookupByLibrary.simpleMessage("配置"),
+    "profileAppliedRestartTip": MessageLookupByLibrary.simpleMessage(
+      "配置已应用，点击重启隧道后生效。",
+    ),
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage("请输入有效间隔时间格式"),
     "profileAutoUpdateIntervalNullValidationDesc":

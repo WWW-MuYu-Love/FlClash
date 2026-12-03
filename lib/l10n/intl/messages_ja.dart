@@ -1732,6 +1732,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "processPath": MessageLookupByLibrary.simpleMessage("プロセスのパス"),
     "processUid": m110,
     "profile": MessageLookupByLibrary.simpleMessage("プロファイル"),
+    "profileAppliedRestartTip": MessageLookupByLibrary.simpleMessage(
+      "Profile applied. Tap to restart the tunnel.",
+    ),
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage("有効な間隔を入力してください"),
     "profileAutoUpdateIntervalNullValidationDesc":

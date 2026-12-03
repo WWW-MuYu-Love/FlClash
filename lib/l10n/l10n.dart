@@ -11011,6 +11011,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Profile applied. Tap to restart the tunnel.`
+  String get profileAppliedRestartTip {
+    return Intl.message(
+      'Profile applied. Tap to restart the tunnel.',
+      name: 'profileAppliedRestartTip',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `jq rewrites are not supported`
   String get mitmSkipJq {
     return Intl.message(

@@ -909,14 +909,21 @@ class ExternalControllerClient {
       }
       final response = await request.close().timeout(_fetchTimeout);
       _noteStatus(response);
-      await response.drain<void>();
       final ok =
           response.statusCode == HttpStatus.noContent ||
           response.statusCode == HttpStatus.ok;
       if (ok) {
+        await response.drain<void>();
         _reportSuccess('update-geo');
       } else {
-        _reportFailure('update-geo', 'HTTP ${response.statusCode}');
+        final body = await response
+            .transform(utf8.decoder)
+            .join()
+            .timeout(_fetchTimeout);
+        _reportFailure(
+          'update-geo',
+          _geoUpdateFailureDetail(response.statusCode, body),
+        );
       }
       return ok;
     } catch (error) {
@@ -925,6 +932,24 @@ class ExternalControllerClient {
       unauthorized = false;
       return false;
     }
+  }
+
+  static String _geoUpdateFailureDetail(int statusCode, String body) {
+    final prefix = 'HTTP $statusCode';
+    String? message;
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        final value = decoded['message'];
+        if (value is String && value.isNotEmpty) {
+          message = value;
+        }
+      }
+    } catch (_) {
+      message = null;
+    }
+    message ??= body.trim();
+    return message.isEmpty ? prefix : '$prefix: $message';
   }
 
   // POST /route/watch is the route watch over 9090: it refreshes the

@@ -1712,6 +1712,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "processPath": MessageLookupByLibrary.simpleMessage("프로세스 경로"),
     "processUid": m110,
     "profile": MessageLookupByLibrary.simpleMessage("프로필"),
+    "profileAppliedRestartTip": MessageLookupByLibrary.simpleMessage(
+      "Profile applied. Tap to restart the tunnel.",
+    ),
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage("올바른 간격을 입력하세요"),
     "profileAutoUpdateIntervalNullValidationDesc":

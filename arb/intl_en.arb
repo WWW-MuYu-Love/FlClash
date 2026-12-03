@@ -1479,6 +1479,7 @@
   "mitmRemoveIosProfileTip": "The old profile stays in Settings → VPN & Device Management. Remove it there, restart the tunnel, then install and trust the new certificate.",
   "mitmRestartTunnel": "Restart tunnel",
   "mitmRestartTunnelTip": "MITM changes take effect after the tunnel restarts.",
+  "profileAppliedRestartTip": "Profile applied. Tap to restart the tunnel.",
   "mitmSkipJq": "jq rewrites are not supported",
   "mitmSkipJsonBody": "JSON body rewrites are not supported",
   "mitmSkipPolicy": "Only the DIRECT and REJECT policies are supported",

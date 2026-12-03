@@ -1291,6 +1291,7 @@
   "mitmRemoveIosProfileTip": "旧的描述文件仍在「设置 → VPN 与设备管理」里。请在那里手动移除，重启隧道后，再安装并信任新证书。",
   "mitmRestartTunnel": "重启隧道",
   "mitmRestartTunnelTip": "MITM 的改动需重启隧道后生效。",
+  "profileAppliedRestartTip": "配置已应用，点击重启隧道后生效。",
   "serviceDidNotStart": "服务未能启动",
   "serviceDidNotStop": "服务未能停止",
   "coreNotConnected": "核心未连接：{method}",

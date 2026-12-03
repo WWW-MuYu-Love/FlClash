@@ -2092,6 +2092,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "processPath": MessageLookupByLibrary.simpleMessage("Путь процесса"),
     "processUid": m110,
     "profile": MessageLookupByLibrary.simpleMessage("Профиль"),
+    "profileAppliedRestartTip": MessageLookupByLibrary.simpleMessage(
+      "Profile applied. Tap to restart the tunnel.",
+    ),
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage("Введите корректный интервал"),
     "profileAutoUpdateIntervalNullValidationDesc":

@@ -80,7 +80,21 @@ class _ExtendViewState extends ConsumerState<ExtendView> {
       }
       _applied = inputs;
       _unappliedOnOpen = false;
-      dialogs.showBanner(appLocalizations.applied, level: BannerLevel.success);
+      final restartable =
+          system.isIOS &&
+          ref.read(isStartProvider) &&
+          ref.read(runningVpnOptionsProvider)?.enable == true;
+      if (restartable) {
+        dialogs.showBanner(
+          appLocalizations.profileAppliedRestartTip,
+          level: BannerLevel.warning,
+          onTap: () {
+            unawaited(_setupAction.restartVpn());
+          },
+        );
+      } else {
+        dialogs.showBanner(appLocalizations.applied, level: BannerLevel.success);
+      }
     } finally {
       if (mounted) {
         setState(() {

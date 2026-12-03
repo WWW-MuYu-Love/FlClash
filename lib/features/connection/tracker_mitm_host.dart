@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/features/mitm/restart_tip.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -55,6 +56,7 @@ Future<void> applyMitmHostChange(WidgetRef ref, MitmHostChange change) async {
   ref
       .read(patchClashConfigProvider.notifier)
       .update((state) => state.copyWith(mitm: change.update(state.mitm)));
+  showMitmRestartTip(ref, currentAppLocalizations.mitmRestartTunnelTip);
 }
 
 class MitmHostSection extends ConsumerWidget {
