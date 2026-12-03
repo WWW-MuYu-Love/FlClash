@@ -306,13 +306,19 @@ mixin RoutedProbe<K, V>
 
   void _launch() {
     _scheduled = false;
-    if (!ref.mounted || !_route.live || !ref.read(appVisibleProvider)) {
+    // A dead route still probes when the tunnel is off on iOS: the
+    // probe then answers directly in Dart instead of through the core.
+    final tunnelUp = ref.read(runningVpnOptionsProvider)?.enable == true;
+    final canAnswerDirect = system.isIOS && !tunnelUp;
+    if (!ref.mounted ||
+        !ref.read(appVisibleProvider) ||
+        (!_route.live && !canAnswerDirect)) {
       if (_due.values.any((due) => due.forced)) {
         final reason = !ref.mounted
             ? 'not mounted'
-            : !_route.live
-            ? 'route not live'
-            : 'app hidden';
+            : !ref.read(appVisibleProvider)
+            ? 'app hidden'
+            : 'route not live';
         commonPrint.log('probe skip: $reason', logLevel: LogLevel.warning);
       }
       return;
@@ -407,7 +413,12 @@ mixin RoutedProbe<K, V>
     final entries = Map<K, ProbeEntry<V>>.of(state.entries);
     final answer = answers[target] ?? const ProbeAnswer();
     final stamp = _stampOf(answer, route);
-    if (!current.synced || current.hasMovedSince(stamp)) {
+    // With the tunnel off on iOS there is no core to disagree with,
+    // so a direct answer is never stale for the route it was taken on.
+    final tunnelUp = ref.read(runningVpnOptionsProvider)?.enable == true;
+    final canAnswerDirect = system.isIOS && !tunnelUp;
+    if (!canAnswerDirect &&
+        (!current.synced || current.hasMovedSince(stamp))) {
       // Stale twice under one route: the Core and host disagree.
       if (_staleUnder[target] != current) {
         _staleUnder[target] = current;

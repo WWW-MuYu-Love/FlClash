@@ -43,8 +43,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
         : null;
     // iOS only: the extension never answers XPC, so a dead controller
     // fails the probe when the tunnel is on. When the tunnel is off
-    // there is no core to fail: fall through to the App core, which
-    // answers the lookup directly.
+    // there is no core at all: look the address up directly in Dart.
     if (via9090 == null && system.isIOS && tunnelUp) {
       throw const CoreMethodException(
         code: 'core_unavailable',
@@ -53,7 +52,12 @@ class OutboundIpProbe extends _$OutboundIpProbe
     }
     final result =
         via9090 ??
-        await lookupOutboundIp(ref.read(coreHandlerProvider), proxyName);
+        (system.isIOS && !tunnelUp
+            ? await lookupOutboundIpDirect()
+            : await lookupOutboundIp(
+                ref.read(coreHandlerProvider),
+                proxyName,
+              ));
     final value = parseOutboundIp(result);
     final exit = result.chains.firstOrNull;
     return {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/ui/ui.dart';
@@ -117,16 +118,23 @@ class GlobalState {
             : '$title ===> ${compactError(e)}, $s',
         logLevel: LogLevel.warning,
       );
-      final message = userFacingErrorMessage(e, currentAppLocalizations);
-      if (silence) {
-        dialogs.showBanner(message, level: BannerLevel.error);
-      } else {
-        unawaited(
-          dialogs.showAlert(
-            title: title ?? currentAppLocalizations.tip,
-            message: TextSpan(text: message),
-          ),
-        );
+      // Tunnel off means the core is not expected to answer; a
+      // "core not connected" banner then is noise, not a failure.
+      final tunnelUp =
+          container.read(runningVpnOptionsProvider)?.enable == true;
+      final isNoise = !tunnelUp && isUnansweredCoreError(e);
+      if (!isNoise) {
+        final message = userFacingErrorMessage(e, currentAppLocalizations);
+        if (silence) {
+          dialogs.showBanner(message, level: BannerLevel.error);
+        } else {
+          unawaited(
+            dialogs.showAlert(
+              title: title ?? currentAppLocalizations.tip,
+              message: TextSpan(text: message),
+            ),
+          );
+        }
       }
       return null;
     } finally {
