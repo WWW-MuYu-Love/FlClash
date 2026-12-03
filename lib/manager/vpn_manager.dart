@@ -159,6 +159,13 @@ class _VpnContainerState extends ConsumerState<VpnManager> with TileListener {
       if (!ref.read(isStartProvider)) {
         unawaited(ref.read(setupActionProvider.notifier).setRunning(true));
       }
+      // iOS: the core lives in the extension, so a tunnel that just came
+      // up means the core is back. A start failure earlier left the
+      // status disconnected, which keeps the route watch from running and
+      // every probe answer looking stale; report it connected again.
+      if (system.isIOS) {
+        ref.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+      }
       return;
     }
     // The tunnel went away. On iOS the core lives in the extension,
