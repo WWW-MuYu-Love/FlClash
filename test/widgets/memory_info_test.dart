@@ -772,6 +772,26 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
+    testWidgets('an extension-only Core reads as the Core split', (
+      tester,
+    ) async {
+      await openSheet(
+        tester,
+        reader: () async => const MemorySnapshot(
+          app: 300 * 1024 * 1024,
+          extensionTotal: 50 * 1024 * 1024,
+        ),
+      );
+
+      expect(inSheet('Core'), findsOneWidget);
+      expect(find.text('Extension core'), findsNothing);
+      expect(find.text('Core is not running'), findsNothing);
+      expect(find.text('Resident memory'), findsNWidgets(2));
+      expect(find.text('100%'), findsNWidgets(2));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('the sheet follows later polls', (tester) async {
       var heapInuse = 1536 * 1024;
       await openSheet(

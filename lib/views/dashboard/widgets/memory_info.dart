@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/external_controller.dart';
+import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -92,14 +94,33 @@ Future<MemorySnapshot?> _readMemory(WidgetRef ref, MemoryReader? reader) async {
 
 Future<MemorySnapshot> _readSnapshot(WidgetRef ref) async {
   final rss = ProcessInfo.currentRss;
+  // A read in flight can outlive the widget, and ref is unusable after
+  // that, so everything it provides is captured before the first await.
   final coreConnected = ref.read(coreStatusProvider) == CoreStatus.connected;
-  final reading = coreConnected ? await _readCoreMemory(ref) : null;
+  final vpnEnabled = ref.read(runningVpnOptionsProvider)?.enable == true;
+  final controller = ref.read(externalControllerClientProvider);
+  final routeTracker = ref.read(routeTrackerProvider.notifier);
+  final coreHandler = ref.read(coreHandlerProvider);
+  final reading = coreConnected
+      ? await _readCoreMemory(
+          vpnEnabled: vpnEnabled,
+          controller: controller,
+          routeTracker: routeTracker,
+          coreHandler: coreHandler,
+        )
+      : null;
   // A 9090-fallback core reading already is the extension's memory, so
   // it belongs in the extension split, not the core split.
   final isExtension = reading?.isExtension == true;
   final core = isExtension ? null : reading?.stats;
   final extensionRss = system.isIOS
-      ? (isExtension ? reading?.stats.rss : await _readExtensionMemory(ref))
+      ? (isExtension
+            ? reading?.stats.rss
+            : await _readExtensionMemory(
+                vpnEnabled: vpnEnabled,
+                controller: controller,
+                routeTracker: routeTracker,
+              ))
       : null;
   return MemorySnapshot.resolve(
     rss: rss,
@@ -113,34 +134,34 @@ Future<MemorySnapshot> _readSnapshot(WidgetRef ref) async {
 /// (the 9090 reading on iOS).
 typedef CoreMemoryReading = ({CoreMemoryStats stats, bool isExtension});
 
-Future<CoreMemoryReading?> _readCoreMemory(WidgetRef ref) async {
+Future<CoreMemoryReading?> _readCoreMemory({
+  required bool vpnEnabled,
+  required ExternalControllerClient controller,
+  required RouteTracker routeTracker,
+  required CoreHandlerInterface coreHandler,
+}) async {
   // On iOS 9090 answers first: XPC is dead there. Elsewhere XPC stays
   // first: its heap breakdown is what 9090 lacks.
-  if (system.isIOS && ref.read(runningVpnOptionsProvider)?.enable == true) {
-    final inuse = await ref
-        .read(externalControllerClientProvider)
-        .fetchMemory();
+  if (system.isIOS && vpnEnabled) {
+    final inuse = await controller.fetchMemory();
     if (inuse != null) {
-      ref.read(routeTrackerProvider.notifier).markControllerLive();
+      routeTracker.markControllerLive();
       return (stats: CoreMemoryStats(rss: inuse), isExtension: true);
     }
     return null;
   }
   try {
-    final stats = await ref.read(coreHandlerProvider).getMemoryStats();
+    final stats = await coreHandler.getMemoryStats();
     return (stats: stats, isExtension: system.isIOS);
   } on CoreMethodException catch (error) {
-    if (error.code != 'empty_response' ||
-        ref.read(runningVpnOptionsProvider)?.enable != true) {
+    if (error.code != 'empty_response' || !vpnEnabled) {
       rethrow;
     }
-    final inuse = await ref
-        .read(externalControllerClientProvider)
-        .fetchMemory();
+    final inuse = await controller.fetchMemory();
     if (inuse == null) {
       rethrow;
     }
-    ref.read(routeTrackerProvider.notifier).markControllerLive();
+    routeTracker.markControllerLive();
     return (stats: CoreMemoryStats(rss: inuse), isExtension: true);
   }
 }
@@ -148,13 +169,17 @@ Future<CoreMemoryReading?> _readCoreMemory(WidgetRef ref) async {
 // 9090 answers the extension memory; when it is gone the split stays
 // empty. The XPC reading is already the extension's memory, so it must
 // not be returned here.
-Future<int?> _readExtensionMemory(WidgetRef ref) async {
-  if (ref.read(runningVpnOptionsProvider)?.enable != true) {
+Future<int?> _readExtensionMemory({
+  required bool vpnEnabled,
+  required ExternalControllerClient controller,
+  required RouteTracker routeTracker,
+}) async {
+  if (!vpnEnabled) {
     return null;
   }
-  final inuse = await ref.read(externalControllerClientProvider).fetchMemory();
+  final inuse = await controller.fetchMemory();
   if (inuse != null) {
-    ref.read(routeTrackerProvider.notifier).markControllerLive();
+    routeTracker.markControllerLive();
   }
   return inuse;
 }
@@ -200,6 +225,9 @@ class _MemoryInfoState extends ConsumerState<MemoryInfo>
       if (system.isIOS && ref.read(runningVpnOptionsProvider)?.enable == true) {
         await Future.delayed(const Duration(seconds: 1));
       }
+    }
+    if (!isCurrent()) {
+      return;
     }
     final memory = await _readMemory(ref, widget.memoryReader);
     if (memory == null || !isCurrent()) {
@@ -533,15 +561,16 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
             bytes: _snapshot.app,
             items: _appItems(appLocalizations, _snapshot),
           ),
-          _MemorySection(
-            title: appLocalizations.core,
-            bytes: _snapshot.coreTotal,
-            contentKey: ValueKey(_snapshot.core != null),
-            items: _coreItems(appLocalizations, _snapshot),
-          ),
+          if (_snapshot.coreTotal > 0 || _snapshot.extensionTotal == 0)
+            _MemorySection(
+              title: appLocalizations.core,
+              bytes: _snapshot.coreTotal,
+              contentKey: ValueKey(_snapshot.core != null),
+              items: _coreItems(appLocalizations, _snapshot),
+            ),
           if (_snapshot.extensionTotal > 0)
             _MemorySection(
-              title: appLocalizations.extensionCore,
+              title: appLocalizations.core,
               bytes: _snapshot.extensionTotal,
               items: [
                 _MemoryRow(
