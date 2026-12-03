@@ -810,8 +810,11 @@ mixin RoutedProbe<K, V>
     }
   }
 
+  /// A settle measures quiet time from the last move, not the first: a
+  /// move restarts a same-length wait, while a longer wait in progress
+  /// is kept instead of being shortened.
   void _settleWithin(Duration duration) {
-    if (_settle != null && _settleLength <= duration) {
+    if (_settle != null && _settleLength > duration) {
       return;
     }
     _settle?.cancel();
