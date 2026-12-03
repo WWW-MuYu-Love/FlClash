@@ -4,7 +4,9 @@
 #（正式版 tag = v<version>-ios，如 v0.9.3-ios；不存在则新建并设
 # 为 Latest，已存在则只换 IPA 附件，幂等，可重复跑）。
 # release-preview 分支的构建发到预览版 release（tag =
-# v<version>-ios-preview，prerelease，不设为 Latest），不碰正式版。
+# v<version>-ios.preview，prerelease，不设为 Latest），不碰正式版。
+# 预览 tag 用点不用横杠：`namesReleaseFiles` 只认
+# `X.Y.Z(-[0-9A-Za-z.]+)?`，`ios-preview` 带横杠会被更新检查过滤掉。
 # 需要环境变量 GH_TOKEN（在 Codemagic 里配的加密变量；细粒度
 # PAT，只有本仓库 Contents 写权限）。未设置时跳过并以成功退出，
 # 不让发版配置缺失拖垮构建产物本身。
@@ -43,7 +45,7 @@ TAG="v${VER}-ios"
 RELEASE_LABEL="正式版"
 IS_PREVIEW=false
 if [ "${CM_BRANCH:-}" = "release-preview" ]; then
-  TAG="v${VER}-ios-preview"
+  TAG="v${VER}-ios.preview"
   RELEASE_LABEL="预览版"
   IS_PREVIEW=true
 fi
@@ -139,14 +141,25 @@ if [[ "$PATCH_CODE" != 2* ]]; then
   echo "错误：更新$RELEASE_LABEL release 正文失败（$REPO，HTTP $PATCH_CODE）：$(printf '%s' "$PATCH_OUT" | sed '$d')" >&2
   exit 1
 fi
-replace_assets "$REL" "FlClash-unsigned.ipa"
+# 更新检查要求 release 带 SHA256SUMS 附件才认这个版本；没有它，
+# 预览渠道会报 "No dev release in the list"。
+VERSION="${TAG#v}"
+VERSION="${VERSION//+/.}"
+CHECKSUMS_NAME="FlClash-${VERSION}-SHA256SUMS"
+export CHECKSUMS_NAME
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256sum FlClash-unsigned.ipa > "$CHECKSUMS_NAME"
+else
+  shasum -a 256 FlClash-unsigned.ipa > "$CHECKSUMS_NAME"
+fi
+replace_assets "$REL" "FlClash-unsigned.ipa" "$CHECKSUMS_NAME"
 
 # ---- 发后自检：回读核对，缺一即报错退出
 CHECK=$(curl -s "${AUTH[@]}" "$API/releases/$REL")
-echo "$CHECK" | python3 -c "import json,sys
+echo "$CHECK" | python3 -c "import json,os,sys
 rel = json.load(sys.stdin)
 names = [a.get('name') for a in rel.get('assets', [])]
-missing = [n for n in ['FlClash-unsigned.ipa'] if n not in names]
+missing = [n for n in ['FlClash-unsigned.ipa', os.environ['CHECKSUMS_NAME']] if n not in names]
 if missing:
     print('自检失败：release 缺附件：' + ','.join(missing), file=sys.stderr)
     sys.exit(1)
