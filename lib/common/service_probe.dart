@@ -294,10 +294,43 @@ ServiceProbeStatus _statusFromCode(int code) {
   return ServiceProbeStatus.unavailable;
 }
 
+IpInfo? _cachedDirectIp;
+DateTime? _cachedDirectIpAt;
+Future<IpInfo?>? _directIpInFlight;
+
+Future<IpInfo?> _directIpInfo() async {
+  final now = DateTime.now();
+  if (_cachedDirectIp != null &&
+      _cachedDirectIpAt != null &&
+      now.difference(_cachedDirectIpAt!).inSeconds < 60) {
+    return _cachedDirectIp;
+  }
+  final inFlight = _directIpInFlight;
+  if (inFlight != null) return inFlight;
+  final future = _fetchDirectIpInfo();
+  _directIpInFlight = future;
+  try {
+    final info = await future;
+    _cachedDirectIp = info;
+    _cachedDirectIpAt = DateTime.now();
+    return info;
+  } finally {
+    _directIpInFlight = null;
+  }
+}
+
+Future<IpInfo?> _fetchDirectIpInfo() async {
+  final result = await lookupOutboundIpDirect();
+  return parseOutboundIp(result);
+}
+
 Future<ServiceCheck> checkServiceDirect(
   ServiceTarget target, {
   Duration timeout = probeTimeoutDuration,
 }) async {
+  final ipInfo = await _directIpInfo();
+  final ip = ipInfo?.ip;
+  final region = ipInfo?.countryCode;
   final client = _directClient(timeout);
   try {
     final stopwatch = Stopwatch()..start();
@@ -311,18 +344,24 @@ Future<ServiceCheck> checkServiceDirect(
       _statusFromCode(response.statusCode),
       delay: stopwatch.elapsedMilliseconds,
       chains: const [directOutbound],
+      region: region,
+      ip: ip,
       checkedAt: DateTime.now(),
     );
   } on TimeoutException {
     return ServiceCheck(
       ServiceProbeStatus.timeout,
       chains: const [directOutbound],
+      region: region,
+      ip: ip,
       checkedAt: DateTime.now(),
     );
   } catch (_) {
     return ServiceCheck(
       ServiceProbeStatus.failed,
       chains: const [directOutbound],
+      region: region,
+      ip: ip,
       checkedAt: DateTime.now(),
     );
   } finally {

@@ -47,9 +47,9 @@ class ServiceStatus extends _$ServiceStatus
               )
         : null;
     // iOS only: the extension never answers XPC, so a dead controller
-    // fails the probe when the tunnel is on. When the tunnel is off
-    // there is no core at all: check the service directly in Dart.
-    if (via9090 == null && system.isIOS && tunnelUp) {
+    // fails the probe when the route is live. When the route is not
+    // live there is no core at all: check the service directly in Dart.
+    if (via9090 == null && system.isIOS && route.live) {
       throw const CoreMethodException(
         code: 'core_unavailable',
         message: 'Core is not connected for probe.services',
@@ -57,7 +57,7 @@ class ServiceStatus extends _$ServiceStatus
     }
     final checks = via9090 != null
         ? serviceChecksOf(via9090)
-        : system.isIOS && !tunnelUp
+        : system.isIOS && !route.live
         ? {target: await checkServiceDirect(target)}
         : await checkServices(
             ref.read(coreHandlerProvider),

@@ -42,9 +42,9 @@ class OutboundIpProbe extends _$OutboundIpProbe
               )
         : null;
     // iOS only: the extension never answers XPC, so a dead controller
-    // fails the probe when the tunnel is on. When the tunnel is off
-    // there is no core at all: look the address up directly in Dart.
-    if (via9090 == null && system.isIOS && tunnelUp) {
+    // fails the probe when the route is live. When the route is not
+    // live there is no core at all: look the address up directly in Dart.
+    if (via9090 == null && system.isIOS && route.live) {
       throw const CoreMethodException(
         code: 'core_unavailable',
         message: 'Core is not connected for probe.outboundIp',
@@ -52,7 +52,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
     }
     final result =
         via9090 ??
-        (system.isIOS && !tunnelUp
+        (system.isIOS && !route.live
             ? await lookupOutboundIpDirect()
             : await lookupOutboundIp(
                 ref.read(coreHandlerProvider),
