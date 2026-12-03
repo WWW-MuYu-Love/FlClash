@@ -1,8 +1,10 @@
 #!/bin/bash
 # Codemagic 构建完成后自动发版到 GitHub：
-# 把 FlClash-unsigned.ipa 传到 WWW-MuYu-Love/FlClash 的正式版
-# release（tag = v<version>-ios，如 v0.9.3-ios；不存在则新建并设
+# 把 FlClash-unsigned.ipa 传到 WWW-MuYu-Love/FlClash 的 release
+#（正式版 tag = v<version>-ios，如 v0.9.3-ios；不存在则新建并设
 # 为 Latest，已存在则只换 IPA 附件，幂等，可重复跑）。
+# release-preview 分支的构建发到预览版 release（tag =
+# v<version>-ios-preview，prerelease，不设为 Latest），不碰正式版。
 # 需要环境变量 GH_TOKEN（在 Codemagic 里配的加密变量；细粒度
 # PAT，只有本仓库 Contents 写权限）。未设置时跳过并以成功退出，
 # 不让发版配置缺失拖垮构建产物本身。
@@ -36,9 +38,18 @@ if [ -n "$GIT_MSG" ]; then MSG="$GIT_MSG"; fi
 VER=$(grep -m1 '^version:' pubspec.yaml 2>/dev/null | sed 's/^version: *//; s/+.*//' || true)
 if [ -z "$VER" ]; then VER="0.9.3"; fi
 TAG="v${VER}-ios"
+# Preview builds (release-preview branch) go to a separate preview
+# release so test builds never touch the official one.
+RELEASE_LABEL="正式版"
+IS_PREVIEW=false
+if [ "${CM_BRANCH:-}" = "release-preview" ]; then
+  TAG="v${VER}-ios-preview"
+  RELEASE_LABEL="预览版"
+  IS_PREVIEW=true
+fi
 BUILD_LINK="${CM_BUILD_URL:-https://codemagic.io}"
-export SHA MSG VER TAG BUILD_LINK
-echo "发版：版本 $VER（tag $TAG）提交 ${SHA:0:7}（${MSG:-（无提交信息）}）"
+export SHA MSG VER TAG BUILD_LINK RELEASE_LABEL IS_PREVIEW
+echo "发版：版本 $VER（$RELEASE_LABEL，tag $TAG）提交 ${SHA:0:7}（${MSG:-（无提交信息）}）"
 
 release_id() {
   local out code
@@ -91,20 +102,21 @@ replace_assets() {
   done
 }
 
-# ---- 正式版 release（tag = v<version>-ios）
+# ---- 发版 release（正式版 tag = v<version>-ios，预览版 tag = v<version>-ios-preview）
 REL=$(release_id "$TAG")
 if [ -z "$REL" ]; then
-  echo "创建正式版 release $TAG"
+  echo "创建$RELEASE_LABEL release $TAG"
   CREATE_JSON=$(python3 -c "import json,os
 sha = os.environ['SHA']
+is_preview = os.environ.get('IS_PREVIEW', 'false') == 'true'
 print(json.dumps({'tag_name': os.environ['TAG'], 'name': os.environ['TAG'],
   'body': f'**Commit:** [{sha}](https://github.com/{os.environ[\"REPO\"]}/commit/{sha})\\n**Build:** {os.environ[\"BUILD_LINK\"]}\\n\\n由 Codemagic 自动构建发布。',
-  'draft': False, 'prerelease': False, 'make_latest': 'true'}))")
+  'draft': False, 'prerelease': is_preview, 'make_latest': 'false' if is_preview else 'true'}))")
   CREATE_OUT=$(curl -s -w $'\n%{http_code}' -X POST "${AUTH[@]}" "$API/releases" -d "$CREATE_JSON")
   CREATE_CODE=$(printf '%s' "$CREATE_OUT" | tail -n 1)
-  echo "新建正式版 release $TAG → HTTP $CREATE_CODE" >&2
+  echo "新建$RELEASE_LABEL release $TAG → HTTP $CREATE_CODE" >&2
   if [[ "$CREATE_CODE" != 2* ]]; then
-    echo "新建正式版 release 未成功，GitHub 返回：$(printf '%s' "$CREATE_OUT" | sed '$d')" >&2
+    echo "新建$RELEASE_LABEL release 未成功，GitHub 返回：$(printf '%s' "$CREATE_OUT" | sed '$d')" >&2
   fi
   REL=$(printf '%s' "$CREATE_OUT" | sed '$d' | python3 -c "import json,sys
 try:
@@ -113,7 +125,7 @@ except Exception:
     print('')")
 fi
 if [ -z "$REL" ]; then
-  echo "错误：无法定位或新建正式版 release $TAG（$REPO），终止发版" >&2
+  echo "错误：无法定位或新建$RELEASE_LABEL release $TAG（$REPO），终止发版" >&2
   exit 1
 fi
 BODY_JSON=$(python3 -c "import json,os
@@ -122,9 +134,9 @@ body = f\"**Commit:** [{sha}](https://github.com/{os.environ['REPO']}/commit/{sh
 print(json.dumps({'body': body}))")
 PATCH_OUT=$(curl -s -w $'\n%{http_code}' -X PATCH "${AUTH[@]}" "$API/releases/$REL" -d "$BODY_JSON")
 PATCH_CODE=$(printf '%s' "$PATCH_OUT" | tail -n 1)
-echo "更新正式版 release 正文 → HTTP $PATCH_CODE" >&2
+echo "更新$RELEASE_LABEL release 正文 → HTTP $PATCH_CODE" >&2
 if [[ "$PATCH_CODE" != 2* ]]; then
-  echo "错误：更新正式版 release 正文失败（$REPO，HTTP $PATCH_CODE）：$(printf '%s' "$PATCH_OUT" | sed '$d')" >&2
+  echo "错误：更新$RELEASE_LABEL release 正文失败（$REPO，HTTP $PATCH_CODE）：$(printf '%s' "$PATCH_OUT" | sed '$d')" >&2
   exit 1
 fi
 replace_assets "$REL" "FlClash-unsigned.ipa"
@@ -139,4 +151,4 @@ if missing:
     print('自检失败：release 缺附件：' + ','.join(missing), file=sys.stderr)
     sys.exit(1)
 print('自检通过：release ' + rel.get('tag_name', '') + ' 附件：' + ','.join(names))"
-echo "正式版 $TAG 已发布：https://github.com/$REPO/releases/tag/$TAG"
+echo "$RELEASE_LABEL $TAG 已发布：https://github.com/$REPO/releases/tag/$TAG"

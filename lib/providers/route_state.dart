@@ -317,6 +317,12 @@ class RouteTracker extends _$RouteTracker {
         _failures = 0;
         applySnapshot(snapshot);
       } else if (!_resubscribe) {
+        // iOS: a null snapshot means the extension core is not
+        // answering, so the route is not live; clear it so probes
+        // fall back to direct instead of failing on a stale flag.
+        if (system.isIOS && state.live) {
+          state = state.copyWith(live: false, synced: false);
+        }
         _retryLater();
       }
     }

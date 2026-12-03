@@ -490,6 +490,12 @@ class SetupAction extends _$SetupAction {
       } else {
         await setCoreRunning(false);
         await _waitForTunnelStopped();
+        // iOS: the core lives in the extension, so a stopped tunnel
+        // means the core is gone; report it disconnected.
+        if (system.isIOS) {
+          ref.read(coreStatusProvider.notifier).value =
+              CoreStatus.disconnected;
+        }
       }
       return true;
     });

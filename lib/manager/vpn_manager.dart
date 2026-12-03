@@ -161,20 +161,21 @@ class _VpnContainerState extends ConsumerState<VpnManager> with TileListener {
       }
       return;
     }
+    // The tunnel went away. On iOS the core lives in the extension,
+    // so a dead tunnel means the core is gone; report it disconnected
+    // even when the switch was already flipped off (the guard below
+    // skips only the enable=false recovery).
+    if (system.isIOS) {
+      ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+    }
     if (!ref.read(isStartProvider) ||
         !ref.read(vpnSettingProvider).enable ||
         ref.read(suspendProvider)) {
       return;
     }
-    // The tunnel went away; with no App core to hand the listeners to,
-    // the Core is gone too, so the dashboard reports no core until the
-    // tunnel comes back.
     ref
         .read(vpnSettingProvider.notifier)
         .update((state) => state.copyWith(enable: false));
-    if (system.isIOS) {
-      ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    }
   }
 
   void _showRestartTip() {
