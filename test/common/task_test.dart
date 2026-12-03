@@ -21,6 +21,50 @@ void main() {
     expect(await encodeYamlTask({'enabled': true}), contains('enabled: true'));
   });
 
+  test('profileGroupNamesTask reads proxy-group names in file order', () async {
+    final dir = Directory.systemTemp.createTempSync('profile_group_names');
+    addTearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final file = File(join(dir.path, '1.yaml'));
+    file.writeAsStringSync('''
+proxies:
+  - name: HK-01
+    type: ss
+    server: a.test
+    port: 8388
+    cipher: aes-128-gcm
+    password: secret
+proxy-groups:
+  - name: Zebra
+    type: select
+    proxies: [HK-01]
+  - name: Apple
+    type: select
+    proxies: [HK-01]
+''');
+
+    expect(await profileGroupNamesTask(file.path), ['Zebra', 'Apple']);
+  });
+
+  test(
+    'profileGroupNamesTask reads no groups from a file without them',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('profile_group_names');
+      addTearDown(() {
+        try {
+          dir.deleteSync(recursive: true);
+        } catch (_) {}
+      });
+      final file = File(join(dir.path, '1.yaml'));
+      file.writeAsStringSync('proxies: []\n');
+
+      expect(await profileGroupNamesTask(file.path), isEmpty);
+    },
+  );
+
   test('a proxy name holding control characters stays readable YAML', () {
     const name = 'HK \x1b[31m\x00\x7f\r ';
     final encoded = yaml.encode({

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/common.dart';
@@ -19,8 +20,10 @@ import 'package:fl_clash/providers/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:path/path.dart';
 import 'package:riverpod/riverpod.dart';
 
+import '../helpers/app_paths.dart';
 import '../helpers/test_profiles.dart';
 
 class MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
@@ -142,6 +145,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late MockCoreHandlerInterface core;
+  late Directory appDir;
 
   setUpAll(() async {
     registerFallbackValue(Duration.zero);
@@ -153,7 +157,28 @@ void main() {
     );
     core = MockCoreHandlerInterface();
     loadAppLocalizations(const Locale('en'));
+    appDir = Directory.systemTemp.createTempSync('proxies_action_test');
+    await useAppPaths(appDir);
   });
+
+  tearDownAll(() {
+    try {
+      appDir.deleteSync(recursive: true);
+    } catch (_) {}
+  });
+
+  void writeProfileFile(String content) {
+    final file = File(join(appDir.path, 'profiles', '1.yaml'));
+    file.createSync(recursive: true);
+    file.writeAsStringSync(content);
+  }
+
+  void deleteProfileFile() {
+    final file = File(join(appDir.path, 'profiles', '1.yaml'));
+    if (file.existsSync()) {
+      file.deleteSync();
+    }
+  }
 
   setUp(() => reset(core));
 
@@ -380,20 +405,79 @@ void main() {
     });
 
     test('configGroupOrder returns the profile file order', () async {
-      final container = buildContainer(
-        profile: _selectedProfile('HK-01'),
-        clashConfig: const ClashConfig(
-          proxyGroups: [
-            ProxyGroup(id: 1, name: 'Zebra', type: GroupType.Selector),
-            ProxyGroup(id: 2, name: 'Apple', type: GroupType.Selector),
-          ],
-        ),
-      );
+      writeProfileFile('''
+proxy-groups:
+  - name: Zebra
+    type: select
+    proxies: [HK-01]
+  - name: Apple
+    type: select
+    proxies: [HK-01]
+''');
+      final container = buildContainer(profile: _selectedProfile('HK-01'));
 
       expect(await actionOf(container).configGroupOrder(), ['Zebra', 'Apple']);
     });
 
+    test('configGroupOrder reads the file again after it changes', () async {
+      writeProfileFile('''
+proxy-groups:
+  - name: Zebra
+    type: select
+    proxies: [HK-01]
+  - name: Apple
+    type: select
+    proxies: [HK-01]
+''');
+      final container = buildContainer(profile: _selectedProfile('HK-01'));
+      final action = actionOf(container);
+
+      expect(await action.configGroupOrder(), ['Zebra', 'Apple']);
+
+      writeProfileFile('''
+proxy-groups:
+  - name: Apple
+    type: select
+    proxies: [HK-01]
+  - name: Zebra
+    type: select
+    proxies: [HK-01]
+  - name: Mango
+    type: select
+    proxies: [HK-01]
+''');
+
+      expect(await action.configGroupOrder(), ['Apple', 'Zebra', 'Mango']);
+    });
+
+    test('groupOrderForLoad ignores a stale published order on iOS', () async {
+      writeProfileFile('''
+proxy-groups:
+  - name: Zebra
+    type: select
+    proxies: [HK-01]
+  - name: Apple
+    type: select
+    proxies: [HK-01]
+''');
+      final container = buildContainer(profile: _selectedProfile('HK-01'));
+      container.read(groupsProvider.notifier).value = [
+        _group('Apple', const []),
+        _group('Zebra', const []),
+      ];
+
+      expect(await actionOf(container).groupOrderForLoad(isIOS: true), [
+        'Zebra',
+        'Apple',
+      ]);
+      expect(await actionOf(container).groupOrderForLoad(isIOS: false), [
+        'Apple',
+        'Zebra',
+      ]);
+    });
+
     test('configGroupOrder falls back to the stored order', () async {
+      deleteProfileFile();
       const profile = Profile(
         id: 1,
         autoUpdateDuration: Duration.zero,

@@ -155,8 +155,7 @@ class TrackerInfoDetailView extends ConsumerWidget {
           TrackerPathSection(trackerInfo: trackerInfo, atTop: failure == null),
           ListHeader(title: appLocalizations.traffic),
           TrackerTrafficSummary(trackerInfo: trackerInfo),
-          if (rsFeature)
-            MitmHostSection(metadata: trackerInfo.metadata, last: columns),
+          MitmHostSection(metadata: trackerInfo.metadata, last: columns),
         ];
         final address = _buildAddress(
           context,
@@ -257,9 +256,17 @@ class TrackerInfoDetailView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
+    // The core never reports the MITM flag on a connection, so this also
+    // consults the hosts with recorded decrypted exchanges, as the row does.
+    final decrypted =
+        trackerInfo.metadata.mitm ||
+        (ref
+                .watch(mitmDecryptedHostsProvider)
+                .value
+                ?.contains(normalizeMitmHost(trackerInfo.metadata.host)) ??
+            false);
     final capturing =
-        rsFeature &&
-        trackerInfo.metadata.mitm &&
+        decrypted &&
         ref.watch(
           patchClashConfigProvider.select(
             (state) => state.mitm.enable && state.mitm.capture,
@@ -268,7 +275,7 @@ class TrackerInfoDetailView extends ConsumerWidget {
     final exchanges = capturing
         ? ref.watch(
             mitmExchangesProvider(
-              trackerInfo.id,
+              trackerInfo.metadata.host,
             ).select((value) => value.value?.exchanges.length ?? 0),
           )
         : 0;

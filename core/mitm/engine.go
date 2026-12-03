@@ -494,6 +494,13 @@ func (e *Engine) ExchangesByHost(host string) *ExchangeList {
 	return e.exchange.ListByHost(host, e.capture)
 }
 
+// Query returns a page of the recorded exchanges, newest first.
+func (e *Engine) Query(before, since, limit int) *QueryPage {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return e.exchange.Query(before, since, limit, e.capture)
+}
+
 // Exchange returns one recorded exchange by id, or nil.
 func (e *Engine) Exchange(id int) *Exchange {
 	e.mu.RLock()

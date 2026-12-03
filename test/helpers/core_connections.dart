@@ -19,4 +19,7 @@ void whenConnections<R>(
         invocation.positionalArguments.single as ConnectionsPresenter<R>;
     return present(await read());
   });
+  // The requests page reads through _readCoreConnections, which falls back
+  // to the plain list when the 9090 controller does not answer.
+  when(() => core.getConnections()).thenAnswer((_) async => read());
 }

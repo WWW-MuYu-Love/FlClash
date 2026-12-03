@@ -22,6 +22,7 @@ func init() {
 		r.Get("/mitm/exchanges", handleMitmExchangesRoute)
 		r.Get("/mitm/exchange", handleMitmExchangeRoute)
 		r.Get("/mitm/body", handleMitmBodyRoute)
+		r.Get("/mitm/query", handleMitmQueryRoute)
 	})
 }
 
@@ -51,4 +52,21 @@ func handleMitmBodyRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	render.JSON(w, r, mitm.Default().Body(id, r.URL.Query().Get("response") == "true"))
+}
+
+func handleMitmQueryRoute(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	render.JSON(w, r, mitm.Default().Query(
+		queryInt(query.Get("before"), 0),
+		queryInt(query.Get("since"), 0),
+		queryInt(query.Get("limit"), 0),
+	))
+}
+
+func queryInt(value string, fallback int) int {
+	n, err := strconv.Atoi(value)
+	if err != nil {
+		return fallback
+	}
+	return n
 }

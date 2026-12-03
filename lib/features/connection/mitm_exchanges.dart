@@ -21,7 +21,7 @@ class MitmExchangesView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final (list, loading, error) = ref.watch(
-      mitmExchangesProvider(trackerInfo.id).select(
+      mitmExchangesProvider(trackerInfo.metadata.host).select(
         (value) => (
           value.value,
           !value.hasValue && (value.isLoading || value.retrying),

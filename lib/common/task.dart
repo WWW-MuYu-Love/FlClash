@@ -90,6 +90,25 @@ typedef ConfigCounts = ({int groups, int proxies, int rules});
 
 typedef RealProfile = ({String yaml, String md5, ConfigCounts counts});
 
+Future<List<String>> profileGroupNamesTask(String path) {
+  return compute(_profileGroupNames, path);
+}
+
+const _maxProfileGroupNamesBytes = 8 << 20;
+
+List<String> _profileGroupNames(String path) {
+  final file = File(path);
+  if (file.lengthSync() > _maxProfileGroupNamesBytes) return const [];
+  final document = loadPlainYaml(file.readAsStringSync());
+  if (document is! Map<String, Object?>) return const [];
+  final groups = document['proxy-groups'];
+  if (groups is! List<Object?>) return const [];
+  return [
+    for (final group in groups)
+      if (group is Map && group['name'] != null) group['name'].toString(),
+  ];
+}
+
 /// Counts what the Core was handed, not what the profile file declares.
 ConfigCounts configCountsOf(Map<Object?, Object?> config) {
   int lengthOf(Object? value) => value is List ? value.length : 0;

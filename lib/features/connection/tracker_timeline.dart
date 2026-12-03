@@ -101,6 +101,7 @@ List<TimelineEvent> trackerTimelineEvents(
   required int? delay,
   required int? ruleIndex,
   required List<MitmExchangeSummary> exchanges,
+  required bool decrypted,
   VoidCallback? onOpenRequests,
 }) {
   final metadata = trackerInfo.metadata;
@@ -204,11 +205,11 @@ List<TimelineEvent> trackerTimelineEvents(
       at: at(timing?.dialEnd ?? timing?.connected),
       mark: failure != null ? RailMark.error : RailMark.step,
     ),
-    if (rsFeature && metadata.mitm)
+    if (decrypted)
       TimelineEvent(
         kind: appLocalizations.decryption,
         title: appLocalizations.connectionsDecrypted,
-        at: at(timing?.decrypted),
+        at: first?.start,
       ),
     if (rsFeature && metadata.mitmRefused)
       TimelineEvent(
@@ -216,7 +217,7 @@ List<TimelineEvent> trackerTimelineEvents(
         title: appLocalizations.mitmCertificateRefused,
         mark: RailMark.error,
       ),
-    if (rsFeature && first != null && latest != null)
+    if (first != null && latest != null)
       TimelineEvent(
         kind: 'HTTP',
         title: appLocalizations.httpRequestCount(exchanges.length),
@@ -287,16 +288,29 @@ class TrackerTimeline extends ConsumerWidget {
           )
         : null;
     var exchanges = const <MitmExchangeSummary>[];
-    if (rsFeature && onOpenRequests != null) {
+    if (onOpenRequests != null) {
       exchanges =
-          ref.watch(mitmExchangesProvider(trackerInfo.id)).value?.exchanges ??
+          ref
+              .watch(mitmExchangesProvider(trackerInfo.metadata.host))
+              .value
+              ?.exchanges ??
           const [];
     }
+    // The core never reports the MITM flag on a connection, so this also
+    // consults the hosts with recorded decrypted exchanges, as the row does.
+    final decrypted =
+        trackerInfo.metadata.mitm ||
+        (ref
+                .watch(mitmDecryptedHostsProvider)
+                .value
+                ?.contains(normalizeMitmHost(trackerInfo.metadata.host)) ??
+            false);
     final events = trackerTimelineEvents(
       context.appLocalizations,
       trackerInfo,
       onOpenRequests: onOpenRequests,
       exchanges: exchanges,
+      decrypted: decrypted,
       dnsQueries: dnsQueries,
       pickedBy: pickedBy,
       delay: delay != null && delay > 0 ? delay : null,

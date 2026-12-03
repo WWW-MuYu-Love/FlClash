@@ -46,6 +46,9 @@ class ProxiesAction extends _$ProxiesAction {
 
   final Map<String, String> _pendingSelectedRollback = {};
 
+  ({int profileId, DateTime modified, int size, List<String> names})?
+  _cachedGroupOrder;
+
   @override
   void build() {
     ref.onDispose(() => _delayFlushTimer?.cancel());
@@ -202,8 +205,9 @@ class ProxiesAction extends _$ProxiesAction {
   }
 
   // 9090 first; null reads as empty on iOS, where the extension never
-  // answers XPC, and falls back to the Core elsewhere. The group order
-  // is the last one published.
+  // answers XPC, and falls back to the Core elsewhere. iOS takes the
+  // order from the profile file on every load, so a load that found
+  // nothing cannot pin the fallback order in place.
   Future<List<Group>?> _groupsFromExternalController({
     required ProxiesSortType sortType,
     required DelayMap delayMap,
@@ -215,12 +219,7 @@ class ProxiesAction extends _$ProxiesAction {
     )) {
       return null;
     }
-    final orderedGroupNames = switch (ref.read(groupsProvider)) {
-      final groups when groups.isNotEmpty => [
-        for (final group in groups) group.name,
-      ],
-      _ => system.isIOS ? await configGroupOrder() : null,
-    };
+    final orderedGroupNames = await groupOrderForLoad(isIOS: system.isIOS);
     final proxiesData = await ref
         .read(externalControllerClientProvider)
         .fetchProxiesData(orderedGroupNames: orderedGroupNames);
@@ -240,6 +239,13 @@ class ProxiesAction extends _$ProxiesAction {
   }
 
   @visibleForTesting
+  Future<List<String>?> groupOrderForLoad({required bool isIOS}) async {
+    if (isIOS) return configGroupOrder();
+    final groups = ref.read(groupsProvider);
+    return groups.isEmpty ? null : [for (final group in groups) group.name];
+  }
+
+  @visibleForTesting
   void clearGroupsOnProfileSwitch({required bool isIOS}) {
     if (isIOS) {
       ref.read(groupsProvider.notifier).value = const [];
@@ -251,19 +257,62 @@ class ProxiesAction extends _$ProxiesAction {
   @visibleForTesting
   Future<List<String>?> configGroupOrder() async {
     final profileId = ref.read(currentProfileIdProvider);
-    if (profileId == null) return null;
-    try {
-      final config = await ref.read(clashConfigProvider(profileId).future);
-      final names = [for (final group in config.proxyGroups) group.name];
-      if (names.isNotEmpty) return names;
-    } catch (_) {}
-    try {
-      final setupState = await ref.read(setupStateProvider(profileId).future);
-      final names = [for (final group in setupState.proxyGroups) group.name];
-      return names.isEmpty ? null : names;
-    } catch (_) {
+    if (profileId == null) {
+      _logGroupOrder('no current profile');
       return null;
     }
+    final names = await _profileFileGroupOrder(profileId);
+    if (names.isNotEmpty) return names;
+    try {
+      final setupState = await ref.read(setupStateProvider(profileId).future);
+      final stored = [for (final group in setupState.proxyGroups) group.name];
+      if (stored.isNotEmpty) return stored;
+    } catch (error) {
+      _logGroupOrder('stored state unreadable: $error');
+      return null;
+    }
+    _logGroupOrder('profile file and stored state have no groups');
+    return null;
+  }
+
+  Future<List<String>> _profileFileGroupOrder(int profileId) async {
+    late final String path;
+    late final FileStat stat;
+    try {
+      path = await appPath.getProfilePath(profileId.toString());
+      stat = await FileStat.stat(path);
+    } catch (error) {
+      _logGroupOrder('cannot stat profile file: $error');
+      return const [];
+    }
+    final cached = _cachedGroupOrder;
+    if (cached != null &&
+        cached.profileId == profileId &&
+        cached.modified == stat.modified &&
+        cached.size == stat.size) {
+      return cached.names;
+    }
+    final names = await _readProfileGroupNames(path);
+    _cachedGroupOrder = (
+      profileId: profileId,
+      modified: stat.modified,
+      size: stat.size,
+      names: names,
+    );
+    return names;
+  }
+
+  Future<List<String>> _readProfileGroupNames(String path) async {
+    try {
+      return await profileGroupNamesTask(path);
+    } catch (error) {
+      _logGroupOrder('cannot parse profile file: $error');
+      return const [];
+    }
+  }
+
+  void _logGroupOrder(String reason) {
+    commonPrint.log('configGroupOrder: $reason', logLevel: LogLevel.debug);
   }
 
   void updateCurrentGroupName(String groupName) {

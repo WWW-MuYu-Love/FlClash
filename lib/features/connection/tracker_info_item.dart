@@ -17,6 +17,7 @@ List<PopupMenuItem> trackerInfoMenuItems(
   BuildContext context,
   TrackerInfo trackerInfo, {
   ValueChanged<TrackerInfo>? onClose,
+  bool decrypted = false,
 }) {
   final appLocalizations = context.appLocalizations;
   final metadata = trackerInfo.metadata;
@@ -66,7 +67,7 @@ List<PopupMenuItem> trackerInfoMenuItems(
             : null,
         onPressed: () => hideHost(trackerInfo),
       ),
-    if (rsFeature && metadata.mitm)
+    if (decrypted)
       PopupMenuItem(
         glyph: AppGlyphs.eye,
         label: appLocalizations.viewHttp,
@@ -193,6 +194,7 @@ class TrackerInfoItem extends ConsumerWidget {
         context,
         latest?.call() ?? trackerInfo,
         onClose: onClose,
+        decrypted: decrypted,
       ),
       child: selected ? RecordSelectedRow(child: row) : row,
     );

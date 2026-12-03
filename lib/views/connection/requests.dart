@@ -221,13 +221,13 @@ class _RequestsViewState extends ConsumerState<RequestsView>
   }
 
   Future<void> _readHttp() async {
-    // iOS only: mitm.query is XPC-only and the extension never answers
-    // it, so the HTTP segment stays empty there.
-    final query =
-        widget.httpQuery ??
-        (ref.read(coreStatusProvider) == CoreStatus.connected && !system.isIOS
-            ? _core.queryMitmExchanges
-            : null);
+    final query = mitmQueryFor(
+      injected: widget.httpQuery,
+      coreConnected: ref.read(coreStatusProvider) == CoreStatus.connected,
+      isIOS: system.isIOS,
+      coreQuery: _core.queryMitmExchanges,
+      query9090: _queryMitmExchangesVia9090,
+    );
     if (query == null || !httpCapturing(ref.read(patchClashConfigProvider))) {
       return;
     }
@@ -251,6 +251,30 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     }
   }
 
+  // 9090 answers the exchanges first on iOS; a dead controller throws so
+  // the feed keeps what it has instead of reading an empty page.
+  Future<MitmQueryPage> _queryMitmExchangesVia9090({
+    int? before,
+    int? since,
+    required int limit,
+  }) async {
+    final page =
+        externalControllerUp(
+          tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+        )
+        ? await ref
+              .read(externalControllerClientProvider)
+              .fetchMitmQuery(before: before, since: since, limit: limit)
+        : null;
+    if (page == null) {
+      throw const CoreMethodException(
+        code: 'core_unavailable',
+        message: 'The external controller did not answer mitm.query',
+      );
+    }
+    return page;
+  }
+
   Future<void> _readConnections() => _poller.read(
     ref,
     reader: widget.connectionsReader ?? _readCoreConnections,
@@ -261,9 +285,10 @@ class _RequestsViewState extends ConsumerState<RequestsView>
   // as an empty list instead of falling back to XPC, which the
   // extension never answers.
   Future<List<TrackerInfo>> _readCoreConnections() async {
-    final snapshot = externalControllerUp(
-      tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
-    )
+    final snapshot =
+        externalControllerUp(
+          tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
+        )
         ? await ref.read(externalControllerClientProvider).fetchConnections()
         : null;
     if (snapshot != null) {
@@ -577,6 +602,10 @@ class _RequestsViewState extends ConsumerState<RequestsView>
     if (ref.read(runningVpnOptionsProvider)?.enable == true) {
       throw MessageException(currentAppLocalizations.closeConnectionsFailedTip);
     }
+    if (system.isIOS) {
+      return;
+    }
+    await _core.closeConnections();
   }
 
   List<PopupMenuItem> _buildMenuItems({
@@ -889,9 +918,9 @@ class _RequestsViewState extends ConsumerState<RequestsView>
   }
 }
 
-bool _showsHttp(PatchClashConfig state) => rsFeature && httpCapturing(state);
+bool _showsHttp(PatchClashConfig state) => httpCapturing(state);
 
-bool _offersCapture(PatchClashConfig state) => rsFeature && state.mitm.enable;
+bool _offersCapture(PatchClashConfig state) => state.mitm.enable;
 
 const _listWidth = 392.0;
 const _headerTop = 4.0;

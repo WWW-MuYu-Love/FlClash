@@ -426,7 +426,7 @@ void main() {
               ),
             );
         final reason = 'decrypting: $enable, capturing: $capture';
-        final joinsBar = rsFeature && enable && capture;
+        final joinsBar = enable && capture;
 
         container
             .read(viewSizeProvider.notifier)

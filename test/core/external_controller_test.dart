@@ -1222,6 +1222,17 @@ void main() {
           request.response.write(
             '{"data":"hello","truncated":false,"encoding":""}',
           );
+        } else if (path == '/mitm/query') {
+          final query = request.uri.queryParameters;
+          if (query['limit'] != '64' ||
+              query['before'] != '7' ||
+              query['since'] != '4') {
+            request.response.statusCode = HttpStatus.badRequest;
+          } else {
+            request.response.write(
+              '{"capturing":true,"version":5,"oldest":1,"exchanges":[{"id":7,"start":"2026-11-14T04:50:00.000Z","pending":false,"method":"GET","url":"https://example.com/","host":"example.com","path":"/","status-class":"2xx"}],"next":null,"unmatched":[]}',
+            );
+          }
         } else if (path == '/cache/dns/flush') {
           request.response.statusCode = HttpStatus.noContent;
         } else {
@@ -1286,6 +1297,16 @@ void main() {
       expect(exchange?.url, 'https://example.com/');
       final body = await client.fetchMitmBody(7, response: false);
       expect(body?.data, 'hello');
+      final page = await client.fetchMitmQuery(before: 7, since: 4, limit: 64);
+      expect(page?.capturing, true);
+      expect(page?.version, 5);
+      expect(page?.oldest, 1);
+      expect(page?.exchanges, hasLength(1));
+      expect(page?.exchanges.first.id, 7);
+      expect(page?.exchanges.first.host, 'example.com');
+      expect(page?.exchanges.first.path, '/');
+      expect(page?.next, isNull);
+      expect(page?.unmatched, isEmpty);
     });
 
     test('returns null when the controller answers 401', () async {

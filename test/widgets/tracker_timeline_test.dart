@@ -174,6 +174,7 @@ void main() {
       delay: null,
       ruleIndex: null,
       exchanges: const [],
+      decrypted: false,
     );
 
     expect(

@@ -1337,6 +1337,60 @@ class ExternalControllerClient {
     }
   }
 
+  // GET /mitm/query returns a page of the recorded exchanges, newest first.
+  Future<MitmQueryPage?> fetchMitmQuery({
+    int? before,
+    int? since,
+    required int limit,
+  }) async {
+    if (_skipWhileRefused()) {
+      return null;
+    }
+    try {
+      final request = await _http
+          .getUrl(
+            baseUri.replace(
+              pathSegments: [...baseUri.pathSegments, 'mitm', 'query'],
+              queryParameters: {
+                if (before != null) 'before': '$before',
+                if (since != null) 'since': '$since',
+                'limit': '$limit',
+              },
+            ),
+          )
+          .timeout(_fetchTimeout);
+      if (secret.isNotEmpty) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $secret');
+      }
+      final response = await request.close().timeout(_fetchTimeout);
+      _noteStatus(response);
+      if (response.statusCode != HttpStatus.ok) {
+        await response.drain<void>();
+        _reportFailure('mitm-query', 'HTTP ${response.statusCode}');
+        return null;
+      }
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_fetchTimeout);
+      final json = jsonDecode(body);
+      final page = json is Map<String, Object?>
+          ? MitmQueryPage.fromJson(json)
+          : null;
+      if (page == null) {
+        _reportFailure('mitm-query', 'bad response');
+        return null;
+      }
+      _reportSuccess('mitm-query');
+      return page;
+    } catch (error) {
+      _reportFailure('mitm-query', compactError(error));
+      _noteRefused(error);
+      unauthorized = false;
+      return null;
+    }
+  }
+
   // GET /mitm/body returns one side of a recorded exchange, or null.
   Future<MitmBody?> fetchMitmBody(int id, {required bool response}) async {
     if (_skipWhileRefused()) {

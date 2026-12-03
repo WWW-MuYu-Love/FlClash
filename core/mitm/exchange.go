@@ -60,6 +60,9 @@ type Exchange struct {
 	responseBody      []byte
 	requestTruncated  bool
 	responseTruncated bool
+
+	// changed is the store version that last mutated the exchange.
+	changed int64
 }
 
 // Summary is the list form of an exchange (MitmExchangeSummary).
@@ -74,6 +77,23 @@ type Summary struct {
 	RequestSize  int       `json:"request-size"`
 	ResponseSize int       `json:"response-size"`
 	Error        string    `json:"error"`
+	Host         string    `json:"host,omitempty"`
+	Path         string    `json:"path,omitempty"`
+	ContentType  string    `json:"content-type,omitempty"`
+	StatusClass  string    `json:"status-class,omitempty"`
+	Rewritten    bool      `json:"rewritten,omitempty"`
+	ActionKinds  []string  `json:"action-kinds,omitempty"`
+	ConnectionID string    `json:"connection-id,omitempty"`
+}
+
+type QueryPage struct {
+	Capturing bool      `json:"capturing"`
+	Since     time.Time `json:"since"`
+	Version   int64     `json:"version"`
+	Oldest    int       `json:"oldest"`
+	Exchanges []Summary `json:"exchanges"`
+	Next      *int      `json:"next"`
+	Unmatched []int     `json:"unmatched"`
 }
 
 // ExchangeList is the mitm.exchanges answer (MitmExchangeList).
@@ -107,6 +127,9 @@ type ExchangeStore struct {
 	byID    map[int]*Exchange
 	order   []int
 	closed  map[string]bool
+
+	// version counts the mutations the query page reports.
+	version int64
 }
 
 // NewExchangeStore creates a store bounded to limit entries (0 disables the
@@ -173,6 +196,7 @@ func (s *ExchangeStore) Intercept(ctx context.Context, e *Engine, req *http.Requ
 	if len(mapActions) > 0 {
 		s.mu.Lock()
 		ex.Actions = append(ex.Actions, mapActions...)
+		s.touchLocked(ex)
 		s.mu.Unlock()
 	}
 	if echo != nil {
@@ -187,6 +211,7 @@ func (s *ExchangeStore) Intercept(ctx context.Context, e *Engine, req *http.Requ
 		s.mu.Lock()
 		ex.requestBody, ex.requestTruncated = body, truncated
 		ex.RequestSize = int(reqCapture.total)
+		s.touchLocked(ex)
 		s.mu.Unlock()
 	}
 	if err != nil {
@@ -194,6 +219,7 @@ func (s *ExchangeStore) Intercept(ctx context.Context, e *Engine, req *http.Requ
 		ex.Pending = false
 		ex.Duration = time.Since(start).Milliseconds()
 		ex.Error = err.Error()
+		s.touchLocked(ex)
 		s.mu.Unlock()
 		return resp, err
 	}
@@ -201,6 +227,7 @@ func (s *ExchangeStore) Intercept(ctx context.Context, e *Engine, req *http.Requ
 	ex.TTFB = time.Since(start).Milliseconds()
 	ex.Status = resp.StatusCode
 	ex.ResponseHeader = cloneHeader(resp.Header)
+	s.touchLocked(ex)
 	s.mu.Unlock()
 	s.applyResponseBodyRewrite(e, resp, ex)
 	s.applyResponseRewrites(e, resp, ex)
@@ -223,6 +250,7 @@ func (s *ExchangeStore) finishResponse(ex *Exchange, start time.Time, capture *c
 	ex.ResponseSize = int(capture.total)
 	ex.Pending = false
 	ex.Duration = time.Since(start).Milliseconds()
+	s.touchLocked(ex)
 }
 
 func (s *ExchangeStore) add(ex *Exchange) {
@@ -230,10 +258,20 @@ func (s *ExchangeStore) add(ex *Exchange) {
 	defer s.mu.Unlock()
 	s.byID[ex.ID] = ex
 	s.order = append(s.order, ex.ID)
+	s.touchLocked(ex)
 	s.evictLocked()
 }
 
+// touchLocked records a mutation of ex; the store lock must be held.
+func (s *ExchangeStore) touchLocked(ex *Exchange) {
+	s.version++
+	if ex != nil {
+		ex.changed = s.version
+	}
+}
+
 func (s *ExchangeStore) evictLocked() {
+	evicted := false
 	for len(s.order) > s.limit {
 		oldest := s.order[0]
 		s.order = s.order[1:]
@@ -242,9 +280,13 @@ func (s *ExchangeStore) evictLocked() {
 			conn = ex.Connection
 		}
 		delete(s.byID, oldest)
+		evicted = true
 		if conn != "" {
 			s.dropClosedLocked(conn)
 		}
+	}
+	if evicted {
+		s.touchLocked(nil)
 	}
 }
 
@@ -366,6 +408,102 @@ func (s *ExchangeStore) ListByHost(host string, capturing bool) *ExchangeList {
 	return list
 }
 
+// Query returns a page of the recorded exchanges, newest first. A before
+// id pages below it, a since version returns only what changed after it.
+func (s *ExchangeStore) Query(before, since, limit int, capturing bool) *QueryPage {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	page := &QueryPage{
+		Capturing: capturing,
+		Since:     s.since,
+		Version:   s.version,
+		Exchanges: []Summary{},
+		Unmatched: []int{},
+	}
+	if len(s.order) > 0 {
+		page.Oldest = s.order[0]
+	}
+	if limit <= 0 {
+		limit = mitmQueryPageLimit
+	}
+	if limit > maxMitmQueryPageLimit {
+		limit = maxMitmQueryPageLimit
+	}
+	for i := len(s.order) - 1; i >= 0; i-- {
+		id := s.order[i]
+		if before > 0 && id >= before {
+			continue
+		}
+		ex := s.byID[id]
+		if ex == nil || ex.changed <= int64(since) {
+			continue
+		}
+		if len(page.Exchanges) == limit {
+			next := page.Exchanges[len(page.Exchanges)-1].ID
+			page.Next = &next
+			break
+		}
+		page.Exchanges = append(page.Exchanges, ex.summary())
+	}
+	return page
+}
+
+const mitmQueryPageLimit = 64
+
+const maxMitmQueryPageLimit = 500
+
+func (ex *Exchange) summary() Summary {
+	summary := Summary{
+		ID:           ex.ID,
+		Start:        ex.Start,
+		Pending:      ex.Pending,
+		Duration:     ex.Duration,
+		Method:       ex.Method,
+		URL:          ex.URL,
+		Status:       ex.Status,
+		RequestSize:  ex.RequestSize,
+		ResponseSize: ex.ResponseSize,
+		Error:        ex.Error,
+		Host:         exchangeHost(ex.URL),
+		Path:         exchangePath(ex.URL),
+		StatusClass:  statusClass(ex.Status),
+		Rewritten:    len(ex.Actions) > 0,
+		ConnectionID: ex.Connection,
+	}
+	for _, action := range ex.Actions {
+		summary.ActionKinds = append(summary.ActionKinds, action.Kind)
+	}
+	if values := ex.ResponseHeader["Content-Type"]; len(values) > 0 {
+		summary.ContentType = values[0]
+	}
+	return summary
+}
+
+func statusClass(status int) string {
+	switch {
+	case status >= 500:
+		return "5xx"
+	case status >= 400:
+		return "4xx"
+	case status >= 300:
+		return "3xx"
+	case status >= 200:
+		return "2xx"
+	case status > 0:
+		return "1xx"
+	default:
+		return ""
+	}
+}
+
+func exchangePath(rawURL string) string {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return ""
+	}
+	return u.RequestURI()
+}
+
 // exchangeHost reports the lowercased host of an exchange URL, or "" when
 // the URL has none.
 func exchangeHost(rawURL string) string {
@@ -423,6 +561,8 @@ func (s *ExchangeStore) Clear() {
 	s.order = nil
 	s.closed = map[string]bool{}
 	s.since = time.Now()
+	// A version that runs backwards tells a client to read from the start.
+	s.version = 0
 }
 
 // connectionIDKey carries the MITM connection id through the interceptor
@@ -516,6 +656,7 @@ func (s *ExchangeStore) applyRequestRewrites(e *Engine, req *http.Request, ex *E
 	s.mu.Lock()
 	ex.Actions = append(ex.Actions, actions...)
 	ex.URL = req.URL.String()
+	s.touchLocked(ex)
 	s.mu.Unlock()
 	return echo
 }
@@ -544,6 +685,7 @@ func (s *ExchangeStore) applyResponseRewrites(e *Engine, resp *http.Response, ex
 	actions := responseRewriteActions(e, resp, ex.OriginalURL)
 	s.mu.Lock()
 	ex.Actions = append(ex.Actions, actions...)
+	s.touchLocked(ex)
 	s.mu.Unlock()
 }
 
@@ -557,6 +699,7 @@ func (s *ExchangeStore) applyResponseScripts(e *Engine, req *http.Request, resp 
 	}
 	s.mu.Lock()
 	ex.Actions = append(ex.Actions, actions...)
+	s.touchLocked(ex)
 	s.mu.Unlock()
 }
 
@@ -774,6 +917,7 @@ func (s *ExchangeStore) applyResponseBodyRewrite(e *Engine, resp *http.Response,
 	}
 	s.mu.Lock()
 	ex.Actions = append(ex.Actions, actions...)
+	s.touchLocked(ex)
 	s.mu.Unlock()
 }
 

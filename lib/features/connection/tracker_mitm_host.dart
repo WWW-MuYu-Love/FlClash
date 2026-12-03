@@ -22,7 +22,10 @@ MitmHostChange? mitmHostChangeOf(
   Mitm mitm,
 ) {
   final host = metadata.host;
-  if (!mitm.enable || host.isEmpty || metadata.network.toLowerCase() != 'tcp') {
+  if (!mitmFeature ||
+      !mitm.enable ||
+      host.isEmpty ||
+      metadata.network.toLowerCase() != 'tcp') {
     return null;
   }
   final hostname = mitm.hostname;

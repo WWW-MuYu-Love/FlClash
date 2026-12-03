@@ -21,6 +21,17 @@ typedef MitmQuery =
 /// The most Concord's `mitm.query` gives in one page.
 const mitmQueryPageLimit = 64;
 
+/// Picks the query the HTTP segment reads: the injected one in tests, the
+/// extension core over 9090 on iOS, the Core elsewhere. Null while the Core
+/// is down.
+MitmQuery? mitmQueryFor({
+  required MitmQuery? injected,
+  required bool coreConnected,
+  required bool isIOS,
+  required MitmQuery coreQuery,
+  required MitmQuery query9090,
+}) => injected ?? (coreConnected ? (isIOS ? query9090 : coreQuery) : null);
+
 extension MitmExchangeSummaryExt on MitmExchangeSummary {
   /// Answered 4xx or 5xx, or not answered at all.
   bool get isFailed => switch (statusClass) {
