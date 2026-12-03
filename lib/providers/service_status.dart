@@ -66,6 +66,12 @@ class ServiceStatus extends _$ServiceStatus
             proxyName: route.proxied ? '' : directOutbound,
             targets: [target],
           );
+    // The check went direct when 9090 gave nothing and the tunnel
+    // was off or the route was not live at launch.
+    final direct =
+        via9090 == null &&
+        system.isIOS &&
+        (!route.live || !tunnelUpNow);
     final check = checks[target];
     return {
       if (check != null)
@@ -75,6 +81,7 @@ class ServiceStatus extends _$ServiceStatus
           routeVersion: check.routeVersion,
           hits: check.hits,
           timedOut: check.status == ServiceProbeStatus.timeout,
+          direct: direct,
         ),
     };
   }

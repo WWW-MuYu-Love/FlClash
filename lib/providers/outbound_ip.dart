@@ -67,6 +67,12 @@ class OutboundIpProbe extends _$OutboundIpProbe
                 ref.read(coreHandlerProvider),
                 proxyName,
               ));
+    // The lookup went direct when 9090 gave nothing and the tunnel
+    // was off or the route was not live at launch.
+    final direct =
+        via9090 == null &&
+        system.isIOS &&
+        (!route.live || !tunnelUpNow);
     if (result.error != null) {
       commonPrint.log(
         'outbound-ip direct failed: ${result.error} url=${result.url}',
@@ -82,6 +88,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
         routeVersion: result.routeVersion,
         hits: result.hits,
         timedOut: result.error == probeErrorTimeout,
+        direct: direct,
       ),
       // A node leaves through the same address whatever it is asked for.
       if (value != null && exit != null && exit != target)
@@ -90,6 +97,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
           coreEpoch: result.coreEpoch,
           routeVersion: result.routeVersion,
           hits: result.nodeHits,
+          direct: direct,
         ),
     };
   }
