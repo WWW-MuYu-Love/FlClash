@@ -29,21 +29,23 @@ class OutboundIpProbe extends _$OutboundIpProbe
         : target;
     // 9090 first; the Core runs the lookup when 9090 is gone, except
     // on iOS, where the extension never answers XPC.
-    final via9090 =
-        externalControllerUp(
-          tunnelUp: ref.read(runningVpnOptionsProvider)?.enable == true,
-        )
-        ? await ref.read(externalControllerClientProvider).fetchOutboundIp(
-            OutboundIpParams(
-              proxyName: proxyName,
-              urls: ipInfoSources.keys.toList(),
-              timeout: outboundIpTimeoutDuration.inMilliseconds,
-            ),
-          )
+    final tunnelUp = ref.read(runningVpnOptionsProvider)?.enable == true;
+    final via9090 = externalControllerUp(tunnelUp: tunnelUp)
+        ? await ref
+              .read(externalControllerClientProvider)
+              .fetchOutboundIp(
+                OutboundIpParams(
+                  proxyName: proxyName,
+                  urls: ipInfoSources.keys.toList(),
+                  timeout: outboundIpTimeoutDuration.inMilliseconds,
+                ),
+              )
         : null;
     // iOS only: the extension never answers XPC, so a dead controller
-    // fails the probe the same way a stopped tunnel does.
-    if (via9090 == null && system.isIOS) {
+    // fails the probe when the tunnel is on. When the tunnel is off
+    // there is no core to fail: fall through to the App core, which
+    // answers the lookup directly.
+    if (via9090 == null && system.isIOS && tunnelUp) {
       throw const CoreMethodException(
         code: 'core_unavailable',
         message: 'Core is not connected for probe.outboundIp',

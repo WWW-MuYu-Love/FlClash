@@ -61,9 +61,7 @@ void main() {
       ]);
 
       expect(failures.expand((items) => items), isEmpty);
-      expect(requests, {
-        for (final geoResource in GeoResource.values) geoResource.name: 1,
-      });
+      expect(requests, {GeoResource.GEOIP.name: 1});
     },
   );
 }

@@ -70,15 +70,17 @@ class ResourcesAction extends _$ResourcesAction {
       database.mitmModulesDao.query().get(),
     ).wait;
     await Future.wait([
-      for (final geoResource in GeoResource.values)
-        update(
-          geoResource.updatingKey,
-          geoResource.name,
-          () => geoResourceAction.updateGeoResource(
-            geoResource,
-            announceSuccess: false,
-          ),
+      // POST /configs/geo refreshes every geo database at once, and the
+      // core refuses a second geo update while one runs. The core reports
+      // each type separately, so one call drives every row's state.
+      update(
+        GeoResource.GEOIP.updatingKey,
+        GeoResource.GEOIP.name,
+        () => geoResourceAction.updateGeoResource(
+          GeoResource.GEOIP,
+          announceSuccess: false,
         ),
+      ),
       for (final iconSet in iconSets)
         if (iconSet.isRemote)
           update(

@@ -185,6 +185,11 @@ class ExternalControllerClient {
 
   static const _fetchTimeout = Duration(seconds: 2);
 
+  // POST /configs/geo answers only once the core has downloaded and
+  // written every geo database, which can take up to the core's 90s
+  // per-file timeout; the 2s fetch timeout would always cut it off.
+  static const _geoUpdateTimeout = Duration(seconds: 180);
+
   // The controller's listener comes up asynchronously with the extension
   // core, so the first requests after the tunnel starts hit connection
   // refused. Each refused attempt holds off the next one for 1s, then 2s,
@@ -907,7 +912,7 @@ class ExternalControllerClient {
       if (secret.isNotEmpty) {
         request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $secret');
       }
-      final response = await request.close().timeout(_fetchTimeout);
+      final response = await request.close().timeout(_geoUpdateTimeout);
       _noteStatus(response);
       final ok =
           response.statusCode == HttpStatus.noContent ||
@@ -919,7 +924,7 @@ class ExternalControllerClient {
         final body = await response
             .transform(utf8.decoder)
             .join()
-            .timeout(_fetchTimeout);
+            .timeout(_geoUpdateTimeout);
         _reportFailure(
           'update-geo',
           _geoUpdateFailureDetail(response.statusCode, body),

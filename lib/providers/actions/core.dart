@@ -29,6 +29,12 @@ class CoreAction extends _$CoreAction {
       await _applyLifecycleResult(result);
     } catch (error) {
       _markStopped(error);
+      // No banner while the tunnel is off: the core is not expected
+      // to answer then, so "core not connected" on app open is noise.
+      final tunnelUp = ref.read(runningVpnOptionsProvider)?.enable == true;
+      if (!tunnelUp && isUnansweredCoreError(error)) {
+        return;
+      }
       dialogs.showBanner(
         ref.read(coreStopReasonProvider) ?? '',
         level: BannerLevel.error,

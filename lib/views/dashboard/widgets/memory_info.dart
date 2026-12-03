@@ -682,7 +682,7 @@ class _MemoryOverview extends StatelessWidget {
               if (snapshot.extensionTotal > 0)
                 (
                   value: snapshot.extensionTotal,
-                  color: DashboardColors.of(context).series3,
+                  color: DashboardColors.of(context).series2,
                 ),
             ],
           ),
