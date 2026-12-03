@@ -167,6 +167,39 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('an extension-only Core reads as the Core split', (tester) async {
+    Future<MemorySnapshot> readMemory() async => const MemorySnapshot(
+      app: 300 * 1024 * 1024,
+      extensionTotal: 50 * 1024 * 1024,
+    );
+
+    await tester.pumpWidget(
+      TestApp(
+        wrapInProviderScope: true,
+        child: SizedBox(
+          width: 380,
+          child: MemoryInfo(memoryReader: readMemory),
+        ),
+        homeBuilder: (child) => HostScaffold(body: Center(child: child)),
+      ),
+    );
+    await tester.pump();
+
+    String shown(int bytes) => '${bytes.traffic.value} ${bytes.traffic.unit}';
+    expect(
+      find.text(shown(350 * 1024 * 1024), findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text(shown(300 * 1024 * 1024)), findsOneWidget);
+    expect(find.text(shown(50 * 1024 * 1024)), findsOneWidget);
+    expect(find.text('Core'), findsOneWidget);
+    expect(find.text('Extension core'), findsNothing);
+    expect(find.text(shown(0)), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('a poll that barely moves the split leaves the bar still', (
     tester,
   ) async {

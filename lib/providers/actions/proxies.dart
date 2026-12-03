@@ -46,7 +46,13 @@ class ProxiesAction extends _$ProxiesAction {
 
   final Map<String, String> _pendingSelectedRollback = {};
 
-  ({int profileId, DateTime modified, int size, List<String> names})?
+  ({
+    int profileId,
+    String path,
+    DateTime modified,
+    int size,
+    List<String> names,
+  })?
   _cachedGroupOrder;
 
   @override
@@ -252,8 +258,9 @@ class ProxiesAction extends _$ProxiesAction {
     }
   }
 
-  // A script that rewrites the groups is not reflected here: this reads
-  // the profile file, not the script's evaluated output.
+  // A script builds the groups the core loads, so for a script profile the
+  // applied config file holds their order; the subscription file only holds
+  // its raw nodes, and the stored state keeps no groups for subscriptions.
   @visibleForTesting
   Future<List<String>?> configGroupOrder() async {
     final profileId = ref.read(currentProfileIdProvider);
@@ -261,33 +268,67 @@ class ProxiesAction extends _$ProxiesAction {
       _logGroupOrder('no current profile');
       return null;
     }
+    final setupState = await _setupStateOf(profileId);
+    final scriptContent = setupState == null
+        ? null
+        : await setupState.script?.content;
+    if (scriptContent?.isNotEmpty == true) {
+      final applied = await _appliedConfigGroupOrder(profileId);
+      if (applied.isNotEmpty) return applied;
+    }
     final names = await _profileFileGroupOrder(profileId);
     if (names.isNotEmpty) return names;
-    try {
-      final setupState = await ref.read(setupStateProvider(profileId).future);
-      final stored = [for (final group in setupState.proxyGroups) group.name];
-      if (stored.isNotEmpty) return stored;
-    } catch (error) {
-      _logGroupOrder('stored state unreadable: $error');
-      return null;
-    }
+    final stored = setupState == null
+        ? const <String>[]
+        : [for (final group in setupState.proxyGroups) group.name];
+    if (stored.isNotEmpty) return stored;
     _logGroupOrder('profile file and stored state have no groups');
     return null;
   }
 
+  Future<SetupState?> _setupStateOf(int profileId) async {
+    try {
+      return await ref.read(setupStateProvider(profileId).future);
+    } catch (error) {
+      _logGroupOrder('stored state unreadable: $error');
+      return null;
+    }
+  }
+
+  Future<List<String>> _appliedConfigGroupOrder(int profileId) async {
+    late final String path;
+    try {
+      path = await appPath.configFilePath;
+    } catch (error) {
+      _logGroupOrder('cannot locate applied config: $error');
+      return const [];
+    }
+    return _fileGroupOrder(path, profileId);
+  }
+
   Future<List<String>> _profileFileGroupOrder(int profileId) async {
     late final String path;
-    late final FileStat stat;
     try {
       path = await appPath.getProfilePath(profileId.toString());
+    } catch (error) {
+      _logGroupOrder('cannot locate profile file: $error');
+      return const [];
+    }
+    return _fileGroupOrder(path, profileId);
+  }
+
+  Future<List<String>> _fileGroupOrder(String path, int profileId) async {
+    late final FileStat stat;
+    try {
       stat = await FileStat.stat(path);
     } catch (error) {
-      _logGroupOrder('cannot stat profile file: $error');
+      _logGroupOrder('cannot stat $path: $error');
       return const [];
     }
     final cached = _cachedGroupOrder;
     if (cached != null &&
         cached.profileId == profileId &&
+        cached.path == path &&
         cached.modified == stat.modified &&
         cached.size == stat.size) {
       return cached.names;
@@ -295,6 +336,7 @@ class ProxiesAction extends _$ProxiesAction {
     final names = await _readProfileGroupNames(path);
     _cachedGroupOrder = (
       profileId: profileId,
+      path: path,
       modified: stat.modified,
       size: stat.size,
       names: names,

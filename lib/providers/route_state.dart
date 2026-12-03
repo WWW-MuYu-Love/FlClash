@@ -5,9 +5,11 @@ import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'app.dart';
+import 'config.dart';
 import 'core.dart';
 import 'state.dart';
 
@@ -163,6 +165,16 @@ class RouteTracker extends _$RouteTracker {
     ref.onDispose(_cancelRetry);
     ref.listen(isStartProvider, (_, _) => _scheduleSyncProxied());
     ref.listen(suspendProvider, (_, _) => _scheduleSyncProxied());
+    // A mode switch reroutes the core, so the probes' answers no longer
+    // describe the route they were made under.
+    ref.listen(patchClashConfigProvider.select((state) => state.mode), (
+      previous,
+      next,
+    ) {
+      if (previous != next) {
+        bumpHostEpoch();
+      }
+    });
     ref.listen(initProvider, (_, _) => _subscribe());
     ref.listen(appVisibleProvider, (_, visible) {
       if (visible) {

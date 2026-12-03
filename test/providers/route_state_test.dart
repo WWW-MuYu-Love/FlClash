@@ -7,6 +7,7 @@ import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/route_state.dart';
 import 'package:fl_clash/providers/state.dart';
@@ -452,6 +453,18 @@ void main() {
       final container = build();
 
       trackerOf(container).bumpHostEpoch();
+
+      expect(stateOf(container).hostEpoch, 1);
+      expect(stateOf(container).coreEpoch, 0);
+    });
+
+    test('a mode switch moves only the host epoch', () async {
+      final container = build();
+
+      container.read(patchClashConfigProvider.notifier).value = container
+          .read(patchClashConfigProvider)
+          .copyWith(mode: Mode.direct);
+      await pumpEventQueue();
 
       expect(stateOf(container).hostEpoch, 1);
       expect(stateOf(container).coreEpoch, 0);

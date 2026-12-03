@@ -180,6 +180,18 @@ void main() {
     }
   }
 
+  void writeAppliedConfig(String content) {
+    final file = File(join(appDir.path, 'config.yaml'));
+    file.createSync(recursive: true);
+    file.writeAsStringSync(content);
+  }
+
+  void writeScriptFile({required int id, required String content}) {
+    final file = File(join(appDir.path, 'scripts', '$id.js'));
+    file.createSync(recursive: true);
+    file.writeAsStringSync(content);
+  }
+
   setUp(() => reset(core));
 
   ProviderContainer buildContainer({
@@ -502,6 +514,92 @@ proxy-groups:
 
       expect(await actionOf(container).configGroupOrder(), ['Zebra', 'Apple']);
     });
+
+    test(
+      'configGroupOrder reads the applied config order for a script',
+      () async {
+        writeProfileFile('''
+proxies:
+  - name: HK-01
+    type: ss
+    server: example.com
+    port: 8388
+    cipher: aes-128-gcm
+    password: pass
+''');
+        writeAppliedConfig('''
+proxy-groups:
+  - name: Mango
+    type: select
+    proxies: [HK-01]
+  - name: Zebra
+    type: select
+    proxies: [HK-01]
+''');
+        writeScriptFile(id: 2, content: 'module.exports = {}');
+        final container = buildContainer(
+          profile: _selectedProfile('HK-01'),
+          setupState: SetupState(
+            profileId: 1,
+            profileLastUpdateDate: null,
+            profileType: ProfileType.url,
+            rules: [],
+            proxyGroups: [],
+            addedRules: [],
+            script: Script(
+              id: 2,
+              label: 'Script',
+              lastUpdateTime: DateTime(2026),
+            ),
+            overrides: const ProfileOverrides(),
+          ),
+        );
+
+        expect(await actionOf(container).configGroupOrder(), [
+          'Mango',
+          'Zebra',
+        ]);
+      },
+    );
+
+    test(
+      'configGroupOrder ignores a stale applied config without a script',
+      () async {
+        writeProfileFile('''
+proxy-groups:
+  - name: Zebra
+    type: select
+    proxies: [HK-01]
+  - name: Apple
+    type: select
+    proxies: [HK-01]
+''');
+        writeAppliedConfig('''
+proxy-groups:
+  - name: Mango
+    type: select
+    proxies: [HK-01]
+''');
+        final container = buildContainer(
+          profile: _selectedProfile('HK-01'),
+          setupState: const SetupState(
+            profileId: 1,
+            profileLastUpdateDate: null,
+            profileType: ProfileType.url,
+            rules: [],
+            proxyGroups: [],
+            addedRules: [],
+            script: null,
+            overrides: ProfileOverrides(),
+          ),
+        );
+
+        expect(await actionOf(container).configGroupOrder(), [
+          'Zebra',
+          'Apple',
+        ]);
+      },
+    );
 
     test('configGroupOrder returns null without a current profile', () async {
       final container = buildContainer();

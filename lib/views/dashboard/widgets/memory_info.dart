@@ -299,16 +299,17 @@ class _MemorySummary extends StatelessWidget {
         bytes: memory.app,
         color: colorScheme.primary,
       ),
-      (
-        label: appLocalizations.core,
-        bytes: memory.coreTotal,
-        color: DashboardColors.of(context).series2,
-      ),
+      if (memory.coreTotal > 0)
+        (
+          label: appLocalizations.core,
+          bytes: memory.coreTotal,
+          color: DashboardColors.of(context).series2,
+        ),
       if (memory.extensionTotal > 0)
         (
-          label: appLocalizations.extensionCore,
+          label: appLocalizations.core,
           bytes: memory.extensionTotal,
-          color: DashboardColors.of(context).series3,
+          color: DashboardColors.of(context).series2,
         ),
     ];
     return Column(
