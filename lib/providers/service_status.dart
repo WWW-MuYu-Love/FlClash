@@ -46,10 +46,12 @@ class ServiceStatus extends _$ServiceStatus
                 ),
               )
         : null;
-    // iOS only: the extension never answers XPC, so a dead controller
-    // fails the probe when the route is live. When the route is not
-    // live there is no core at all: check the service directly in Dart.
-    if (via9090 == null && system.isIOS && route.live) {
+    // iOS only: the extension never answers XPC. A dead controller
+    // fails the probe only while the tunnel is up; re-read it here,
+    // it may have gone away while 9090 was in flight.
+    final tunnelUpNow =
+        ref.read(runningVpnOptionsProvider)?.enable == true;
+    if (via9090 == null && system.isIOS && route.live && tunnelUpNow) {
       throw const CoreMethodException(
         code: 'core_unavailable',
         message: 'Core is not connected for probe.services',
@@ -57,13 +59,19 @@ class ServiceStatus extends _$ServiceStatus
     }
     final checks = via9090 != null
         ? serviceChecksOf(via9090)
-        : system.isIOS && !route.live
+        : system.isIOS && (!route.live || !tunnelUpNow)
         ? {target: await checkServiceDirect(target)}
         : await checkServices(
             ref.read(coreHandlerProvider),
             proxyName: route.proxied ? '' : directOutbound,
             targets: [target],
           );
+    // The check went direct when 9090 gave nothing and the tunnel
+    // was off or the route was not live at launch.
+    final direct =
+        via9090 == null &&
+        system.isIOS &&
+        (!route.live || !tunnelUpNow);
     final check = checks[target];
     return {
       if (check != null)
@@ -73,6 +81,7 @@ class ServiceStatus extends _$ServiceStatus
           routeVersion: check.routeVersion,
           hits: check.hits,
           timedOut: check.status == ServiceProbeStatus.timeout,
+          direct: direct,
         ),
     };
   }

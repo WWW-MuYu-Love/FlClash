@@ -490,6 +490,11 @@ class SetupAction extends _$SetupAction {
       } else {
         await setCoreRunning(false);
         await _waitForTunnelStopped();
+        // iOS: the core lives in the extension, so a stopped tunnel
+        // means the core is gone; report it disconnected.
+        if (system.isIOS) {
+          ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+        }
       }
       return true;
     });
@@ -720,6 +725,12 @@ class SetupAction extends _$SetupAction {
           .read(proxiesActionProvider.notifier)
           .updateCurrentGroupName(GroupName.GLOBAL.name);
     }
+    // The probes re-run 300ms after the mode changes, and they answer for
+    // whatever mode the Core runs then. The debounced push lands at 600ms,
+    // after the re-probe, so the card keeps the old IP until the next
+    // invalidation. Push now; the debounced call carries the same mode.
+    debouncer.cancel(FunctionTag.updateConfig);
+    unawaited(updateConfig());
   }
 
   /// Re-pushes the current config even when nothing changed. An SSID

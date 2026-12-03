@@ -67,6 +67,7 @@ class ProbeAnswer<V> {
     this.routeVersion,
     this.hits = const [],
     this.timedOut = false,
+    this.direct = false,
   });
 
   final V? value;
@@ -74,6 +75,9 @@ class ProbeAnswer<V> {
   final int? routeVersion;
   final List<RouteHit> hits;
   final bool timedOut;
+
+  /// Fetched without the Core, so no route can make it stale.
+  final bool direct;
 }
 
 /// Keeps one answer per target and only ever shows one that still describes
@@ -200,11 +204,12 @@ mixin RoutedProbe<K, V>
     // cold app restart, the persisted tunnel can still be connected while
     // runningVpnOptionsProvider is initially null. Probes started in that
     // window fail; when the listener state is restored, rerun every
-    // visible target against the now-live controller.
+    // visible target against the now-live controller. The tunnel going
+    // away needs the same rerun: nothing else re-asks the probes then,
+    // so the card would keep the core's last answer instead of the
+    // direct one.
     ref.listen(runningVpnOptionsProvider, (previous, next) {
-      if (!system.isIOS ||
-          previous?.enable == next?.enable ||
-          next?.enable != true) {
+      if (!system.isIOS || previous?.enable == next?.enable) {
         return;
       }
       for (final target in _watchers.keys.toList()) {
@@ -414,12 +419,22 @@ mixin RoutedProbe<K, V>
     final entries = Map<K, ProbeEntry<V>>.of(state.entries);
     final answer = answers[target] ?? const ProbeAnswer();
     final stamp = _stampOf(answer, route);
-    // A direct answer (taken while the route was not live) is never
-    // blocked by the route not being synced; it is still dropped if
-    // the route moved since it was taken.
-    final canAnswerDirect = system.isIOS && !route.live;
-    if ((!current.synced && !canAnswerDirect) ||
-        current.hasMovedSince(stamp)) {
+    // A direct answer is fetched without the Core, so its validity does
+    // not depend on the route at all: a route move under it is not a
+    // reason to drop it. The route may have gone away while the probe
+    // was out, so the current state counts too.
+    final canAnswerDirect =
+        system.isIOS && (!route.live || !current.live);
+    final stale =
+        (!current.synced && !canAnswerDirect) ||
+        (!answer.direct && current.hasMovedSince(stamp));
+    if (stale) {
+      commonPrint.log(
+        'probe stale: $target synced=${current.synced} '
+        'live=${current.live} routeLive=${route.live} '
+        'direct=${answer.direct} moved=${current.hasMovedSince(stamp)}',
+        logLevel: LogLevel.warning,
+      );
       // Stale twice under one route: the Core and host disagree.
       if (_staleUnder[target] != current) {
         _staleUnder[target] = current;
@@ -437,7 +452,10 @@ mixin RoutedProbe<K, V>
     } else {
       _staleUnder.remove(target);
       final settled = _settledEntry(answer.value, stamp);
-      if (stamp.routeVersion == current.routeVersion) {
+      // A direct answer has no Core to verify against, so it is shown
+      // as it is instead of being held for a route check that cannot
+      // run while the tunnel is off.
+      if (answer.direct || stamp.routeVersion == current.routeVersion) {
         _show(target, settled, entries, timedOut: answer.timedOut);
       } else {
         _landed[target] = (entry: settled, timedOut: answer.timedOut);
@@ -792,8 +810,11 @@ mixin RoutedProbe<K, V>
     }
   }
 
+  /// A settle measures quiet time from the last move, not the first: a
+  /// move restarts a same-length wait, while a longer wait in progress
+  /// is kept instead of being shortened.
   void _settleWithin(Duration duration) {
-    if (_settle != null && _settleLength <= duration) {
+    if (_settle != null && _settleLength > duration) {
       return;
     }
     _settle?.cancel();

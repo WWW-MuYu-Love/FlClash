@@ -1,6 +1,7 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/service_probe.dart';
 import 'package:fl_clash/core/method.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -18,6 +19,12 @@ class OutboundIpProbe extends _$OutboundIpProbe
     with RoutedProbe<String, IpInfo> {
   @override
   RoutedProbeState<String, IpInfo> build() => buildProbe();
+
+  // A displayed failure must not stick: the direct lookup right after
+  // the tunnel goes away can fail while the network settles, and a
+  // stuck "detection failed" is worse than a late retry.
+  @override
+  bool get recheckFailures => true;
 
   @override
   Future<Map<String, ProbeAnswer<IpInfo>>> probe(
@@ -41,10 +48,12 @@ class OutboundIpProbe extends _$OutboundIpProbe
                 ),
               )
         : null;
-    // iOS only: the extension never answers XPC, so a dead controller
-    // fails the probe when the route is live. When the route is not
-    // live there is no core at all: look the address up directly in Dart.
-    if (via9090 == null && system.isIOS && route.live) {
+    // iOS only: the extension never answers XPC. A dead controller
+    // fails the probe only while the tunnel is up; re-read it here,
+    // it may have gone away while 9090 was in flight.
+    final tunnelUpNow =
+        ref.read(runningVpnOptionsProvider)?.enable == true;
+    if (via9090 == null && system.isIOS && route.live && tunnelUpNow) {
       throw const CoreMethodException(
         code: 'core_unavailable',
         message: 'Core is not connected for probe.outboundIp',
@@ -52,12 +61,24 @@ class OutboundIpProbe extends _$OutboundIpProbe
     }
     final result =
         via9090 ??
-        (system.isIOS && !route.live
+        (system.isIOS && (!route.live || !tunnelUpNow)
             ? await lookupOutboundIpDirect()
             : await lookupOutboundIp(
                 ref.read(coreHandlerProvider),
                 proxyName,
               ));
+    // The lookup went direct when 9090 gave nothing and the tunnel
+    // was off or the route was not live at launch.
+    final direct =
+        via9090 == null &&
+        system.isIOS &&
+        (!route.live || !tunnelUpNow);
+    if (result.error != null) {
+      commonPrint.log(
+        'outbound-ip direct failed: ${result.error} url=${result.url}',
+        logLevel: LogLevel.warning,
+      );
+    }
     final value = parseOutboundIp(result);
     final exit = result.chains.firstOrNull;
     return {
@@ -67,6 +88,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
         routeVersion: result.routeVersion,
         hits: result.hits,
         timedOut: result.error == probeErrorTimeout,
+        direct: direct,
       ),
       // A node leaves through the same address whatever it is asked for.
       if (value != null && exit != null && exit != target)
@@ -75,6 +97,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
           coreEpoch: result.coreEpoch,
           routeVersion: result.routeVersion,
           hits: result.nodeHits,
+          direct: direct,
         ),
     };
   }

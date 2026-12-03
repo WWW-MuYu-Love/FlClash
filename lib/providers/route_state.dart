@@ -317,16 +317,10 @@ class RouteTracker extends _$RouteTracker {
         _failures = 0;
         applySnapshot(snapshot);
       } else if (!_resubscribe) {
-        // iOS only: the extension never answers XPC, so a null snapshot
-        // after an attempted 9090 watch means the core is gone. Clear
-        // the live flag so probes fall back to direct instead of
-        // throwing core_unavailable on a stale live flag.
-        if (system.isIOS &&
-            externalControllerUp(
-              tunnelUp:
-                  ref.read(runningVpnOptionsProvider)?.enable == true,
-            ) &&
-            state.live) {
+        // iOS: a null snapshot means the extension core is not
+        // answering, so the route is not live; clear it so probes
+        // fall back to direct instead of failing on a stale flag.
+        if (system.isIOS && state.live) {
           state = state.copyWith(live: false, synced: false);
         }
         _retryLater();
