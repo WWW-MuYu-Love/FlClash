@@ -74,6 +74,15 @@ class _CappedDebounceSetupAction extends _UnflooredDebounceSetupAction {
   Duration get maxApplyDebounce => const Duration(milliseconds: 300);
 }
 
+class _ModePushSetupAction extends TestSetupAction {
+  int updateConfigCalls = 0;
+
+  @override
+  Future<void> updateConfig() async {
+    updateConfigCalls++;
+  }
+}
+
 class _TunnelStateNotifier extends Notifier<TunnelState?> {
   @override
   TunnelState? build() => null;
@@ -1732,6 +1741,25 @@ void main() {
       container.read(setupActionProvider.notifier).changeMode(Mode.direct);
 
       expect(container.read(patchClashConfigProvider).mode, Mode.direct);
+    });
+
+    test('pushes the mode to the Core at once, not after the debounce', () async {
+      final scopedAction = _ModePushSetupAction();
+      final scoped = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWith(TestProfiles.new),
+          setupActionProvider.overrideWith(() => scopedAction),
+          commonActionProvider.overrideWith(TestCommonAction.new),
+        ],
+      );
+      addTearDown(scoped.dispose);
+
+      scoped.read(setupActionProvider.notifier).changeMode(Mode.direct);
+
+      // The probes re-run 300ms after the mode changes, so the push cannot wait for the 600ms debounce.
+      expect(scopedAction.updateConfigCalls, 1);
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      expect(scopedAction.updateConfigCalls, 1);
     });
 
     test('leaving global alone keeps the selected group', () {
