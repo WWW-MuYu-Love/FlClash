@@ -200,11 +200,12 @@ mixin RoutedProbe<K, V>
     // cold app restart, the persisted tunnel can still be connected while
     // runningVpnOptionsProvider is initially null. Probes started in that
     // window fail; when the listener state is restored, rerun every
-    // visible target against the now-live controller.
+    // visible target against the now-live controller. The tunnel going
+    // away needs the same rerun: nothing else re-asks the probes then,
+    // so the card would keep the core's last answer instead of the
+    // direct one.
     ref.listen(runningVpnOptionsProvider, (previous, next) {
-      if (!system.isIOS ||
-          previous?.enable == next?.enable ||
-          next?.enable != true) {
+      if (!system.isIOS || previous?.enable == next?.enable) {
         return;
       }
       for (final target in _watchers.keys.toList()) {
@@ -416,8 +417,10 @@ mixin RoutedProbe<K, V>
     final stamp = _stampOf(answer, route);
     // A direct answer (taken while the route was not live) is never
     // blocked by the route not being synced; it is still dropped if
-    // the route moved since it was taken.
-    final canAnswerDirect = system.isIOS && !route.live;
+    // the route moved since it was taken. The route may have gone
+    // away while the probe was out, so the current state counts too.
+    final canAnswerDirect =
+        system.isIOS && (!route.live || !current.live);
     if ((!current.synced && !canAnswerDirect) ||
         current.hasMovedSince(stamp)) {
       // Stale twice under one route: the Core and host disagree.
