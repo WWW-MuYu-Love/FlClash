@@ -331,8 +331,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       return "providerDisabled"
     case .noNetworkAvailable:
       return "noNetworkAvailable"
-    case .unconfigured:
-      return "unconfigured"
     case .configurationDisabled:
       return "configurationDisabled"
     case .configurationRemoved:
@@ -341,8 +339,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       return "superceded"
     case .connectionFailed:
       return "connectionFailed"
-    case .sleeping:
-      return "sleeping"
     case .appUpdate:
       return "appUpdate"
     case .internalError:
