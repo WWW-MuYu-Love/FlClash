@@ -32,6 +32,7 @@ final class PacketTunnelSharedStateStore {
   private let activeVpnOptionsKey = "activeVpnOptions"
   private let lastErrorKey = "tunnelLastError"
   private let stageKey = "tunnelStage"
+  private let diagnosticsKey = "tunnelDiagnostics"
   private let ssidDirectActiveKey = "ssidDirectActive"
   private let ssidDirectRestoreModeKey = "ssidDirectRestoreMode"
 
@@ -56,6 +57,49 @@ final class PacketTunnelSharedStateStore {
   func saveStage(_ stage: String) {
     userDefaults?.set(stage, forKey: stageKey)
     userDefaults?.synchronize()
+  }
+
+  func saveTunnelDiagnostic(
+    event: String,
+    reason: String? = nil,
+    stage: String? = nil,
+    error: String? = nil,
+    startTun: Bool? = nil
+  ) {
+    guard let userDefaults else { return }
+    var events = [[String: Any]]()
+    if let data = userDefaults.string(forKey: diagnosticsKey)?.data(
+      using: .utf8
+    ),
+      let parsed = try? JSONSerialization.jsonObject(with: data)
+        as? [[String: Any]]
+    {
+      events = parsed
+    }
+    var entry: [String: Any] = [
+      "t": Int(Date().timeIntervalSince1970 * 1000),
+      "event": event,
+    ]
+    if let reason { entry["reason"] = reason }
+    if let stage { entry["stage"] = stage }
+    if let error { entry["error"] = error }
+    if let startTun { entry["startTun"] = startTun }
+    events.append(entry)
+    if events.count > 20 {
+      events.removeFirst(events.count - 20)
+    }
+    guard
+      let data = try? JSONSerialization.data(withJSONObject: events),
+      let json = String(data: data, encoding: .utf8)
+    else {
+      return
+    }
+    userDefaults.set(json, forKey: diagnosticsKey)
+    userDefaults.synchronize()
+  }
+
+  func tunnelDiagnostics() -> String? {
+    userDefaults?.string(forKey: diagnosticsKey)
   }
 
   func saveSsidDirectOverride(active: Bool, restoreMode: String?) {

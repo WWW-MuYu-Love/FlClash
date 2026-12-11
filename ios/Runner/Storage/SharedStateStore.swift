@@ -198,6 +198,11 @@ final class SharedStateStore {
     UserDefaults(suiteName: appGroupIdentifier)?
       .string(forKey: "tunnelStage")
   }
+
+  func tunnelDiagnostics() -> String? {
+    UserDefaults(suiteName: appGroupIdentifier)?
+      .string(forKey: "tunnelDiagnostics")
+  }
 }
 
 struct TunnelConfiguration {

@@ -35,6 +35,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     sharedStateStore.clearRunTime()
     sharedStateStore.clearLastError()
     sharedStateStore.saveStage("已启动")
+    sharedStateStore.saveTunnelDiagnostic(event: "start", stage: "已启动")
     reloadWidgets()
     let snapshot: (options: PacketTunnelVPNOptions, data: Data)
     let setupParams: Data
@@ -79,6 +80,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         self.logger.error(
           "setTunnelNetworkSettings failed: \(error.localizedDescription, privacy: .public)"
         )
+        self.sharedStateStore.saveTunnelDiagnostic(
+          event: "networkSettingsFailed",
+          error: error.localizedDescription
+        )
         self.sharedStateStore.saveLastError(error.localizedDescription)
         completionHandler(error)
         return
@@ -114,6 +119,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         guard startGuard.claim() else {
           return
         }
+        self.sharedStateStore.saveTunnelDiagnostic(
+          event: "watchdog",
+          error: "核心初始化超时"
+        )
         self.sharedStateStore.saveLastError("核心初始化超时")
         completionHandler(PacketTunnelProviderError.couldNotStartCoreTun)
       }
@@ -132,6 +141,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
           let message = String(data: result, encoding: .utf8) ?? "未知的核心错误"
           self.logger.error(
             "quickSetup failed: \(message, privacy: .public)"
+          )
+          self.sharedStateStore.saveTunnelDiagnostic(
+            event: "quickSetupFailed",
+            error: message
           )
           self.sharedStateStore.saveLastError(message)
           completionHandler(PacketTunnelProviderError.couldNotStartCoreTun)
@@ -171,6 +184,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         self.sharedStateStore.saveStage(
           started ? "TUN 已启动" : "TUN 启动失败"
         )
+        self.sharedStateStore.saveTunnelDiagnostic(
+          event: "startTun",
+          stage: started ? "TUN 已启动" : "TUN 启动失败",
+          startTun: started
+        )
         if started {
           self.sharedStateStore.clearLastError()
           self.sharedStateStore.saveRunTime(vpnOptions: snapshot.data)
@@ -193,6 +211,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     completionHandler: @escaping () -> Void
   ) {
     logger.info("stopTunnel reason=\(reason.rawValue, privacy: .public)")
+    sharedStateStore.saveTunnelDiagnostic(
+      event: "stop",
+      reason: Self.stopReasonName(reason),
+      stage: "已停止"
+    )
     sharedStateStore.clearRunTime()
     sharedStateStore.clearLastError()
     sharedStateStore.saveStage("已停止")
@@ -296,6 +319,37 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       return nil
     }
     return object["id"] as? String
+  }
+
+  private static func stopReasonName(_ reason: NEProviderStopReason) -> String {
+    switch reason {
+    case .none:
+      return "none"
+    case .userInitiated:
+      return "userInitiated"
+    case .providerDisabled:
+      return "providerDisabled"
+    case .noNetworkAvailable:
+      return "noNetworkAvailable"
+    case .unconfigured:
+      return "unconfigured"
+    case .configurationDisabled:
+      return "configurationDisabled"
+    case .configurationRemoved:
+      return "configurationRemoved"
+    case .superceded:
+      return "superceded"
+    case .connectionFailed:
+      return "connectionFailed"
+    case .sleeping:
+      return "sleeping"
+    case .appUpdate:
+      return "appUpdate"
+    case .internalError:
+      return "internalError"
+    @unknown default:
+      return "unknown(\(reason.rawValue))"
+    }
   }
 
   private func reloadWidgets() {

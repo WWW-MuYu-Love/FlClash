@@ -694,6 +694,61 @@ void main() {
         ),
       );
     });
+
+    test('logs a tunnel-probe snapshot on the first failure', () async {
+      final logs = <String>[];
+      final originalDebugPrint = debugPrint;
+      debugPrint = (message, {wrapWidth}) => logs.add(message ?? '');
+      addTearDown(() => debugPrint = originalDebugPrint);
+      await server.close(force: true);
+      server = await _serve((request) async {
+        request.response.statusCode = HttpStatus.internalServerError;
+        await request.response.close();
+      });
+      client = _client(server);
+
+      expect(await client.updateGeoDatabases(), isFalse);
+      expect(
+        logs.any(
+          (log) => log.startsWith(
+            '[APP] tunnel-probe update-geo failed: HTTP 500',
+          ),
+        ),
+        isTrue,
+      );
+    });
+
+    test('lastOk in the probe snapshot is the last success', () async {
+      final logs = <String>[];
+      final originalDebugPrint = debugPrint;
+      debugPrint = (message, {wrapWidth}) => logs.add(message ?? '');
+      addTearDown(() => debugPrint = originalDebugPrint);
+      var failing = false;
+      await server.close(force: true);
+      server = await _serve((request) async {
+        if (failing) {
+          request.response.statusCode = HttpStatus.internalServerError;
+          await request.response.close();
+          return;
+        }
+        request.response.statusCode = HttpStatus.noContent;
+        await request.response.close();
+      });
+      client = _client(server);
+
+      expect(await client.updateGeoDatabases(), isTrue);
+      failing = true;
+      expect(await client.updateGeoDatabases(), isFalse);
+      expect(
+        logs.any(
+          (log) => log.contains(
+            'tunnel-probe update-geo failed: HTTP 500 | '
+            'failing=[update-geo] refusedStreak=0 lastOk=0s ago',
+          ),
+        ),
+        isTrue,
+      );
+    });
   });
 
   group('ExternalControllerClient.fetchDelay failure verdicts', () {

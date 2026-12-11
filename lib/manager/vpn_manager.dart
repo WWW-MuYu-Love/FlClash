@@ -65,6 +65,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> with TileListener {
     ref.listenManual(tunnelStateProvider, (prev, next) {
       if (next == TunnelState.connected) {
         _syncFlagIfTunnelUp();
+        unawaited(_logTunnelDiagnostics());
       }
     });
     // A tunnel already connected before init finished fires the listener
@@ -113,6 +114,27 @@ class _VpnContainerState extends ConsumerState<VpnManager> with TileListener {
     } catch (error) {
       commonPrint.log(
         'tunnel state refresh failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
+  String? _lastTunnelDiagnostics;
+
+  Future<void> _logTunnelDiagnostics() async {
+    if (!system.isIOS) {
+      return;
+    }
+    try {
+      final diagnostics = await Service().getTunnelDiagnostics();
+      if (diagnostics == null || diagnostics == _lastTunnelDiagnostics) {
+        return;
+      }
+      _lastTunnelDiagnostics = diagnostics;
+      commonPrint.log('tunnel-probe diagnostics: $diagnostics');
+    } catch (error) {
+      commonPrint.log(
+        'tunnel-probe diagnostics failed: ${compactError(error)}',
         logLevel: LogLevel.warning,
       );
     }

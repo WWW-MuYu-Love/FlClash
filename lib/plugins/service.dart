@@ -209,6 +209,22 @@ class Service {
         .timeout(const Duration(seconds: 10));
   }
 
+  Future<String?> getTunnelDiagnostics() async {
+    try {
+      final diagnostics = await methodChannel
+          .invokeMethod<String>('getTunnelDiagnostics')
+          .timeout(const Duration(seconds: 10));
+      if (diagnostics == null || diagnostics.isEmpty) {
+        return null;
+      }
+      return diagnostics;
+    } on TimeoutException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   Future<DateTime?> getRunTime() async {
     int? ms;
     try {

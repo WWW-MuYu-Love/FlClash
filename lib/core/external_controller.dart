@@ -248,16 +248,31 @@ class ExternalControllerClient {
   }
 
   final Set<String> _failing = {};
+  final Map<String, DateTime> _lastSuccessAt = {};
+  final Map<String, DateTime> _failureSince = {};
 
   void _reportFailure(String key, String detail) {
     if (_failing.add(key)) {
+      final now = _clock();
+      _failureSince[key] = now;
+      final lastOk = _lastSuccessAt[key];
       commonPrint.log('9090 $key failed: $detail', logLevel: LogLevel.warning);
+      commonPrint.log(
+        'tunnel-probe $key failed: $detail | failing=[${(_failing.toList()..sort()).join(',')}] refusedStreak=$_refusedStreak lastOk=${lastOk == null ? 'never' : '${now.difference(lastOk).inSeconds}s ago'}',
+        logLevel: LogLevel.warning,
+      );
     }
   }
 
   void _reportSuccess(String key) {
+    final now = _clock();
+    _lastSuccessAt[key] = now;
     if (_failing.remove(key)) {
+      final since = _failureSince.remove(key);
       commonPrint.log('9090 $key recovered');
+      commonPrint.log(
+        'tunnel-probe $key recovered${since == null ? '' : ' after ${now.difference(since).inSeconds}s'}',
+      );
     }
   }
 

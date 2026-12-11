@@ -242,6 +242,8 @@ final class ServiceChannel {
       ])
     case "getProfileAppGroups":
       result(AppGroupResolver.profileAppGroups())
+    case "getTunnelDiagnostics":
+      result(sharedStateStore.tunnelDiagnostics() ?? "")
     case "getActiveVpnOptions":
       Task {
         let running = await tunnelController.getRunTime() > 0
