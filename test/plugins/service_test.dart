@@ -227,6 +227,15 @@ void main() {
       expect(calls.map((call) => call.method), ['start', 'stop']);
     });
 
+    test('recordTunnelDiagnostic sends the event to the platform', () async {
+      mockChannel((_) async => null);
+
+      await Service().recordTunnelDiagnostic('dartStart');
+      expect(calls, hasLength(1));
+      expect(calls.single.method, 'recordTunnelDiagnostic');
+      expect(calls.single.arguments, {'event': 'dartStart'});
+    });
+
     test('an absent start or stop result is treated as failure', () async {
       mockChannel((_) async => null);
 

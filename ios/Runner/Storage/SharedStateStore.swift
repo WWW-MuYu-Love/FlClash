@@ -203,6 +203,37 @@ final class SharedStateStore {
     UserDefaults(suiteName: appGroupIdentifier)?
       .string(forKey: "tunnelDiagnostics")
   }
+
+  func saveTunnelDiagnostic(event: String) {
+    guard let userDefaults = UserDefaults(suiteName: appGroupIdentifier)
+    else {
+      return
+    }
+    var events = [[String: Any]]()
+    if let data = userDefaults.string(forKey: "tunnelDiagnostics")?.data(
+      using: .utf8
+    ),
+      let parsed = try? JSONSerialization.jsonObject(with: data)
+        as? [[String: Any]]
+    {
+      events = parsed
+    }
+    events.append([
+      "t": Int(Date().timeIntervalSince1970 * 1000),
+      "event": event,
+    ])
+    if events.count > 20 {
+      events.removeFirst(events.count - 20)
+    }
+    guard
+      let data = try? JSONSerialization.data(withJSONObject: events),
+      let json = String(data: data, encoding: .utf8)
+    else {
+      return
+    }
+    userDefaults.set(json, forKey: "tunnelDiagnostics")
+    userDefaults.synchronize()
+  }
 }
 
 struct TunnelConfiguration {

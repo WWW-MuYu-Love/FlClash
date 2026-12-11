@@ -165,6 +165,9 @@ class Service {
   Future<bool> start() async {
     _startRequested = true;
     _tunnelError.value = null;
+    if (system.isIOS) {
+      unawaited(recordTunnelDiagnostic('dartStart'));
+    }
     return await methodChannel
             .invokeMethod<bool>('start', ++_commandRevision)
             .timeout(const Duration(seconds: 30)) ??
@@ -173,10 +176,24 @@ class Service {
 
   Future<bool> stop() async {
     _startRequested = false;
+    if (system.isIOS) {
+      unawaited(recordTunnelDiagnostic('dartStop'));
+    }
     return await methodChannel
             .invokeMethod<bool>('stop', ++_commandRevision)
             .timeout(const Duration(seconds: 30)) ??
         false;
+  }
+
+  /// Records a Dart-side tunnel control event into the extension
+  /// diagnostics ring buffer. Fire-and-forget: a probe failure must
+  /// never break starting or stopping the tunnel.
+  Future<void> recordTunnelDiagnostic(String event) async {
+    try {
+      await methodChannel
+          .invokeMethod<void>('recordTunnelDiagnostic', {'event': event})
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {}
   }
 
   Future<String> init() async {
