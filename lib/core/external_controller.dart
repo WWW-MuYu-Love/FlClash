@@ -249,6 +249,7 @@ class ExternalControllerClient {
 
   final Set<String> _failing = {};
   final Set<String> _updatingProviders = {};
+  Future<void> _updateProviderQueue = Future.value();
   final Map<String, DateTime> _lastSuccessAt = {};
   final Map<String, DateTime> _failureSince = {};
 
@@ -860,11 +861,23 @@ class ExternalControllerClient {
     }
   }
 
+  // Provider updates run one at a time: a bulk refresh fires one PUT per
+  // provider, and the core behind 9090 fetches each rule set remotely, so
+  // concurrent PUTs pile up in the core until its listener dies.
+  Future<bool> updateProvider(String name, {required bool isRule}) async {
+    final task = _updateProviderQueue.then<bool>(
+      (_) => _updateProvider(name, isRule: isRule),
+      onError: (_) => _updateProvider(name, isRule: isRule),
+    );
+    _updateProviderQueue = task.then<void>((_) {}, onError: (_) {});
+    return task;
+  }
+
   // PUT /providers/proxies/{name} or /providers/rules/{name} refreshes
   // one provider on the core behind 9090, the same Update the XPC call
   // runs. A false return means the request itself failed, or the core
   // answered that the update failed; the provider keeps its old content.
-  Future<bool> updateProvider(String name, {required bool isRule}) async {
+  Future<bool> _updateProvider(String name, {required bool isRule}) async {
     if (_skipWhileRefused()) {
       return false;
     }

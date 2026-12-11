@@ -640,6 +640,28 @@ void main() {
         isFalse,
       );
     });
+
+    test('runs concurrent updates one at a time', () async {
+      await server.close(force: true);
+      var active = 0;
+      var maxActive = 0;
+      server = await _serve((request) async {
+        active++;
+        maxActive = active > maxActive ? active : maxActive;
+        await Future.delayed(const Duration(milliseconds: 300));
+        active--;
+        request.response.statusCode = HttpStatus.noContent;
+        await request.response.close();
+      });
+      client = _client(server);
+
+      final results = await Future.wait([
+        client.updateProvider('first', isRule: true),
+        client.updateProvider('second', isRule: true),
+      ]);
+      expect(results, [true, true]);
+      expect(maxActive, 1);
+    });
   });
 
   group('ExternalControllerClient.updateGeoDatabases', () {
