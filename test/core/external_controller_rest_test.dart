@@ -710,9 +710,8 @@ void main() {
       expect(await client.updateGeoDatabases(), isFalse);
       expect(
         logs.any(
-          (log) => log.startsWith(
-            '[APP] tunnel-probe update-geo failed: HTTP 500',
-          ),
+          (log) =>
+              log.startsWith('[APP] tunnel-probe update-geo failed: HTTP 500'),
         ),
         isTrue,
       );
@@ -749,6 +748,45 @@ void main() {
         isTrue,
       );
     });
+
+    test(
+      'snapshot names the provider updating when another key fails',
+      () async {
+        final logs = <String>[];
+        final originalDebugPrint = debugPrint;
+        debugPrint = (message, {wrapWidth}) => logs.add(message ?? '');
+        addTearDown(() => debugPrint = originalDebugPrint);
+        await server.close(force: true);
+        server = await _serve((request) async {
+          if (request.uri.path.contains('/providers/')) {
+            await Future.delayed(const Duration(seconds: 5));
+            return;
+          }
+          request.response.statusCode = HttpStatus.internalServerError;
+          await request.response.close();
+        });
+        client = _client(server);
+
+        final updating = client.updateProvider(
+          'microsoft_domain',
+          isRule: true,
+        );
+        await Future.delayed(const Duration(milliseconds: 100));
+        expect(await client.updateGeoDatabases(), isFalse);
+        expect(
+          logs.any(
+            (log) => log.contains(
+              'tunnel-probe update-geo failed: HTTP 500 | '
+              'failing=[update-geo] refusedStreak=0 lastOk=never '
+              'updating=[microsoft_domain]',
+            ),
+          ),
+          isTrue,
+        );
+        await server.close(force: true);
+        expect(await updating, isFalse);
+      },
+    );
   });
 
   group('ExternalControllerClient.fetchDelay failure verdicts', () {

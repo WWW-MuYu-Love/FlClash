@@ -102,6 +102,34 @@ final class PacketTunnelSharedStateStore {
     userDefaults?.string(forKey: diagnosticsKey)
   }
 
+  // A Go panic prints to stderr and exits, so iOS files no crash report.
+  // stderr is redirected to this file; the next start drains it.
+  private let corePanicFileName = "core-panic.log"
+
+  func drainCorePanicTrace() -> String? {
+    guard let home = homeDirectory() else { return nil }
+    let url = home.appendingPathComponent(
+      corePanicFileName,
+      isDirectory: false
+    )
+    defer { try? FileManager.default.removeItem(at: url) }
+    guard let data = try? Data(contentsOf: url),
+      let text = String(data: data, encoding: .utf8),
+      text.contains("panic:")
+    else {
+      return nil
+    }
+    return String(text.prefix(600))
+  }
+
+  func redirectStderrToCorePanicFile() {
+    guard let home = homeDirectory() else { return }
+    let path = home
+      .appendingPathComponent(corePanicFileName, isDirectory: false)
+      .path
+    _ = path.withCString { freopen($0, "a", stderr) }
+  }
+
   func saveSsidDirectOverride(active: Bool, restoreMode: String?) {
     userDefaults?.set(active, forKey: ssidDirectActiveKey)
     if let restoreMode {

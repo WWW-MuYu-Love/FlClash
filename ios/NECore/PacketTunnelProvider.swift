@@ -32,6 +32,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     completionHandler: @escaping (Error?) -> Void
   ) {
     logger.info("startTunnel begin")
+    if let trace = sharedStateStore.drainCorePanicTrace() {
+      sharedStateStore.saveTunnelDiagnostic(event: "corePanic", error: trace)
+    }
+    sharedStateStore.redirectStderrToCorePanicFile()
     sharedStateStore.clearRunTime()
     sharedStateStore.clearLastError()
     sharedStateStore.saveStage("已启动")

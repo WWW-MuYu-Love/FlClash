@@ -248,6 +248,7 @@ class ExternalControllerClient {
   }
 
   final Set<String> _failing = {};
+  final Set<String> _updatingProviders = {};
   final Map<String, DateTime> _lastSuccessAt = {};
   final Map<String, DateTime> _failureSince = {};
 
@@ -258,7 +259,7 @@ class ExternalControllerClient {
       final lastOk = _lastSuccessAt[key];
       commonPrint.log('9090 $key failed: $detail', logLevel: LogLevel.warning);
       commonPrint.log(
-        'tunnel-probe $key failed: $detail | failing=[${(_failing.toList()..sort()).join(',')}] refusedStreak=$_refusedStreak lastOk=${lastOk == null ? 'never' : '${now.difference(lastOk).inSeconds}s ago'}',
+        'tunnel-probe $key failed: $detail | failing=[${(_failing.toList()..sort()).join(',')}] refusedStreak=$_refusedStreak lastOk=${lastOk == null ? 'never' : '${now.difference(lastOk).inSeconds}s ago'}${_updatingProviders.isEmpty ? '' : ' updating=[${(_updatingProviders.toList()..sort()).join(',')}]'}',
         logLevel: LogLevel.warning,
       );
     }
@@ -867,6 +868,7 @@ class ExternalControllerClient {
     if (_skipWhileRefused()) {
       return false;
     }
+    _updatingProviders.add(name);
     try {
       final request = await _http
           .putUrl(
@@ -892,14 +894,16 @@ class ExternalControllerClient {
       if (ok) {
         _reportSuccess('update-provider');
       } else {
-        _reportFailure('update-provider', 'HTTP ${response.statusCode}');
+        _reportFailure('update-provider', '$name: HTTP ${response.statusCode}');
       }
       return ok;
     } catch (error) {
-      _reportFailure('update-provider', compactError(error));
+      _reportFailure('update-provider', '$name: ${compactError(error)}');
       _noteRefused(error);
       unauthorized = false;
       return false;
+    } finally {
+      _updatingProviders.remove(name);
     }
   }
 
