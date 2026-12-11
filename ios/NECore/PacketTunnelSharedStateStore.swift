@@ -102,8 +102,9 @@ final class PacketTunnelSharedStateStore {
     userDefaults?.string(forKey: diagnosticsKey)
   }
 
-  // A Go panic prints to stderr and exits, so iOS files no crash report.
-  // stderr is redirected to this file; the next start drains it.
+  // A Go panic or fatal error prints to stderr and exits, so iOS files
+  // no crash report. stderr is redirected to this file; the next start
+  // drains it.
   private let corePanicFileName = "core-panic.log"
 
   func drainCorePanicTrace() -> String? {
@@ -115,7 +116,7 @@ final class PacketTunnelSharedStateStore {
     defer { try? FileManager.default.removeItem(at: url) }
     guard let data = try? Data(contentsOf: url),
       let text = String(data: data, encoding: .utf8),
-      text.contains("panic:")
+      text.contains("panic:") || text.contains("fatal error:")
     else {
       return nil
     }
