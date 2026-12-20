@@ -29,11 +29,18 @@ workflows:
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
           fi
           export PATH="$HOME/.cargo/bin:$PATH"
+          # Must run inside concord/: its rust-toolchain.toml pins the
+          # channel, and the iOS target has to land on that toolchain.
+          cd concord
+          rustup toolchain install
           rustup target add aarch64-apple-ios
+          rustup target list --installed | grep -x aarch64-apple-ios
+          rustc --version
           cargo --version
       - name: Build Concord iOS static library
         script: |
           export PATH="$HOME/.cargo/bin:$PATH"
+          export IPHONEOS_DEPLOYMENT_TARGET=15.0
           cd concord
           cargo build -p concord-ios --release --target aarch64-apple-ios
           cd ..
