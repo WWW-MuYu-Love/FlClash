@@ -35,6 +35,11 @@ void main() {
     ]);
   });
 
+  test('names the Rust target triple of the iOS target', () {
+    expect(const Target(OS.iOS, Architecture.arm64).triple,
+        'aarch64-apple-ios');
+  });
+
   test('rejects an architecture without a Core', () {
     expect(
       () => const Target(OS.linux, Architecture.arm).triple,
