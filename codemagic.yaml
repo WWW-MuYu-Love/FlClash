@@ -53,12 +53,32 @@ workflows:
       - name: Build unsigned iOS app
         script: |
           export PATH="$HOME/.cargo/bin:$PATH"
-          flutter build ios --release --no-codesign > build-ios.log 2>&1 || true
-          if [ ! -d build/ios/iphoneos/Runner.app ]; then
+          # Generate Flutter xcconfig / ephemeral Swift package only, then
+          # build with xcodebuild and signing fully disabled so Xcode does
+          # not require a Development Team or provisioning profile.
+          # Ad-hoc resign with entitlements happens in the next step.
+          flutter build ios --release --no-codesign --config-only
+          xcodebuild \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios-derived \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= \
+            DEVELOPMENT_TEAM= \
+            build > build-ios.log 2>&1 || true
+          APP_SRC=build/ios-derived/Build/Products/Release-iphoneos/Runner.app
+          if [ ! -d "$APP_SRC" ]; then
             grep -n -i -E "error:|failed|panic:" build-ios.log | head -150
             tail -120 build-ios.log
             exit 1
           fi
+          mkdir -p build/ios/iphoneos
+          rm -rf build/ios/iphoneos/Runner.app
+          cp -R "$APP_SRC" build/ios/iphoneos/
           tail -20 build-ios.log
       - name: Ad-hoc resign and package IPA
         script: |
