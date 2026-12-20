@@ -1,0 +1,81 @@
+# FlClash iOS port — Codemagic build config (0.9.7-pre.2 / Concord core).
+# Unsigned IPA; signing happens on device via SideKite.
+# Manual/API triggering only (shared free minutes).
+
+workflows:
+  flclash-ios:
+    name: FlClash iOS (unsigned)
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      groups:
+        - default
+      flutter: 3.50.0
+      xcode: 26.3
+      cocoapods: default
+    scripts:
+      - name: Init submodules
+        script: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule update --init --recursive
+      - name: Toolchain versions
+        script: |
+          flutter --version
+          xcodebuild -version
+          cargo --version || echo "Rust NOT preinstalled"
+      - name: Ensure Rust iOS target
+        script: |
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+          fi
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup target add aarch64-apple-ios
+          cargo --version
+      - name: Build Concord iOS static library
+        script: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          cd concord
+          cargo build -p concord-ios --release --target aarch64-apple-ios
+          cd ..
+          mkdir -p ios/Frameworks
+          cp concord/target/aarch64-apple-ios/release/libconcord_ios.a ios/Frameworks/
+          ls -lh ios/Frameworks/libconcord_ios.a
+      - name: Flutter pub get
+        script: |
+          flutter pub get
+      - name: Build unsigned iOS app
+        script: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          flutter build ios --release --no-codesign > build-ios.log 2>&1 || true
+          if [ ! -d build/ios/iphoneos/Runner.app ]; then
+            grep -n -i -E "error:|failed|panic:" build-ios.log | head -150
+            tail -120 build-ios.log
+            exit 1
+          fi
+          tail -20 build-ios.log
+      - name: Ad-hoc resign and package IPA
+        script: |
+          APP=build/ios/iphoneos/Runner.app
+          find "$APP" -name embedded.mobileprovision -delete
+          # Sign extension first, then the app, with the repo entitlements
+          # (APP_BUNDLE_ID placeholder expanded).
+          for BUNDLE in "$APP/PlugIns"/*.appex "$APP"; do
+            [ -d "$BUNDLE" ] || continue
+            case "$BUNDLE" in
+              *NECore*) ENT=ios/NECore/NECore.entitlements ;;
+              *) ENT=ios/Runner/Runner.entitlements ;;
+            esac
+            sed 's/$(APP_BUNDLE_ID)/love.muyu.flclash/g' "$ENT" > /tmp/ent.plist
+            codesign --force --sign - --entitlements /tmp/ent.plist "$BUNDLE"
+          done
+          rm -rf Payload FlClash-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload FlClash-unsigned.ipa
+          ls -lh FlClash-unsigned.ipa
+      - name: Publish to GitHub Releases
+        script: |
+          bash .github/publish_codemagic.sh
+    artifacts:
+      - FlClash-unsigned.ipa
+      - build-ios.log

@@ -20,6 +20,9 @@ import 'package:native/native.dart' show NetworkState;
 
 import 'pages/pages.dart';
 
+/// The non-desktop stack is the mobile one: Android and iOS both run the
+/// Core behind the platform service, so both take [AndroidManager] and
+/// [VpnManager], which only speak to that service.
 Widget buildManagerStack({
   required bool isDesktop,
   required Future<void> Function(NetworkState state) onConnectivityChanged,

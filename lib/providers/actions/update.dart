@@ -15,6 +15,9 @@ class UpdateAction extends _$UpdateAction {
   /// The only way in: whatever is already going on answers it, so there is
   /// never a second request, prompt or download.
   Future<UpdateCheckOutcome> checkUpdate({bool user = false}) {
+    if (!selfUpdateEnabled) {
+      return Future.value(UpdateCheckOutcome.settled);
+    }
     switch (_state) {
       case UpdateChecking(user: final asked):
         if (user && !asked) {

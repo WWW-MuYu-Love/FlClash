@@ -8,6 +8,7 @@ import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/snowflake.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -21,6 +22,35 @@ class AppPath {
   @visibleForTesting
   static Future<Directory> Function() supportDirectory =
       getApplicationSupportDirectory;
+
+  @visibleForTesting
+  static Future<String?> Function() appGroupDirectory = _appGroupDirectory;
+
+  static Future<String?> _appGroupDirectory() async {
+    try {
+      return await const MethodChannel(
+        '$packageName/service',
+      ).invokeMethod<String>('appGroupPath');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  /// On iOS the Core runs in the tunnel extension, which can only read the
+  /// App Group container, so the data directory — home, profiles and the
+  /// rest — lives there; without a group path it falls back to the app's
+  /// own support directory and the extension cannot see the profiles.
+  static Future<Directory> _dataDirectory() async {
+    if (system.isIOS) {
+      final group = await appGroupDirectory();
+      if (group != null && group.isNotEmpty) {
+        return Directory(group);
+      }
+    }
+    return supportDirectory();
+  }
 
   @visibleForTesting
   static Future<Directory> Function() temporaryDirectory =
@@ -46,7 +76,7 @@ class AppPath {
   }
 
   void _bind() {
-    _dataDir = ResolveOnce(supportDirectory);
+    _dataDir = ResolveOnce(_dataDirectory);
     _downloadDir = ResolveOnce(downloadDirectory);
     _tempDir = ResolveOnce(temporaryDirectory);
     cacheDirectory().then(cacheDir.complete);

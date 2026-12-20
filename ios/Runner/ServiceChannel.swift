@@ -1,0 +1,811 @@
+import Flutter
+import Foundation
+import NetworkExtension
+import Security
+import os
+
+/// The iOS side of Dart's `Service` contract
+/// (lib/plugins/service.dart): the same method and event channels the
+/// Android service answers, backed by NETunnelProviderManager and the
+/// App Group container the NECore extension shares. Semantics are
+/// simplified where iOS has no equivalent (pause is a flag, usage is a
+/// file spool), but every method answers with the type Dart expects.
+///
+/// All state is touched on the main queue only: platform channels call
+/// in there, and NetworkExtension completions are dispatched back.
+final class ServiceChannel: NSObject, FlutterStreamHandler {
+  private static var instance: ServiceChannel?
+
+  private let logger = Logger(
+    subsystem: Bundle.main.bundleIdentifier ?? "love.muyu.flclash",
+    category: "ServiceChannel"
+  )
+  private let methodChannel: FlutterMethodChannel
+  private let eventChannel: FlutterEventChannel
+
+  private var listeners: [Int: FlutterEventSink] = [:]
+  private var manager: NETunnelProviderManager?
+  private var managerLoaded = false
+  private var statusObserver: NSObjectProtocol?
+
+  // Observation state, mirroring ServiceObservation.fromSnapshot.
+  private var seq = 0
+  private var intent = 0
+  private var wanted = false
+  private var paused = false
+  private var settled = true
+  private var owner: Int?
+  private var failure: String?
+  private var failureMessage: String?
+  private var failedOperation: Int?
+  private var runGeneration: Int?
+  private var runSerial: Int?
+  private var runStartedAtMs: Int?
+  private var actualOptions: [String: Any]?
+  private var runCounter = 0
+
+  private var startPending = false
+  private var startIssued = false
+  private var stopRequested = false
+  private var pendingVpnOptions: [String: Any]?
+  private var sessionId: Int?
+  private var token: String?
+  private var cachedContainerURL: URL?
+
+  private var bundleIdentifier: String {
+    Bundle.main.bundleIdentifier ?? "love.muyu.flclash"
+  }
+
+  private var extensionBundleIdentifier: String {
+    "\(AppGroupResolver.appBundleIdentifier(bundleIdentifier)).NECore"
+  }
+
+  static func register(with messenger: FlutterBinaryMessenger) {
+    instance = ServiceChannel(messenger: messenger)
+  }
+
+  private init(messenger: FlutterBinaryMessenger) {
+    methodChannel = FlutterMethodChannel(
+      name: "com.follow.clash/service",
+      binaryMessenger: messenger
+    )
+    eventChannel = FlutterEventChannel(
+      name: "com.follow.clash/service/observation",
+      binaryMessenger: messenger
+    )
+    super.init()
+    methodChannel.setMethodCallHandler { [weak self] call, result in
+      guard let self else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      self.handle(call, result: result)
+    }
+    eventChannel.setStreamHandler(self)
+    loadManager()
+  }
+
+  // MARK: - App Group container
+
+  private func containerURL() -> URL {
+    if let cachedContainerURL {
+      return cachedContainerURL
+    }
+    let url: URL
+    if let group = AppGroupResolver.resolveAppGroupDirectory(
+      bundleIdentifier: bundleIdentifier
+    ) {
+      url = group
+    } else {
+      // No resolvable group (unsigned or mis-signed install): keep the
+      // contract working against a private container. The extension
+      // cannot see these files, so the tunnel cannot really start.
+      logger.error("App Group container not found, using private fallback")
+      let support = FileManager.default.urls(
+        for: .applicationSupportDirectory,
+        in: .userDomainMask
+      ).first ?? FileManager.default.temporaryDirectory
+      url = support.appendingPathComponent("FlClashShared", isDirectory: true)
+      try? FileManager.default.createDirectory(
+        at: url,
+        withIntermediateDirectories: true
+      )
+    }
+    cachedContainerURL = url
+    return url
+  }
+
+  private func containerFile(_ name: String) -> URL {
+    containerURL().appendingPathComponent(name)
+  }
+
+  // MARK: - Core token
+
+  /// The token the extension's `concord_listen` accepts: 32 lowercase
+  /// hex digits. A fresh one is generated for every tunnel start; the
+  /// file copy lets a relaunched app reach a tunnel that outlived it.
+  private func ensureToken() -> String {
+    if let token {
+      return token
+    }
+    if let saved = try? String(
+      contentsOf: containerFile("core_token.txt"),
+      encoding: .utf8
+    ) {
+      let trimmed = saved.trimmingCharacters(in: .whitespacesAndNewlines)
+      if Self.isValidToken(trimmed) {
+        token = trimmed
+        return trimmed
+      }
+    }
+    return regenerateToken()
+  }
+
+  @discardableResult
+  private func regenerateToken() -> String {
+    var bytes = [UInt8](repeating: 0, count: 16)
+    let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+    let generated: String
+    if status == errSecSuccess {
+      generated = bytes.map { String(format: "%02x", $0) }.joined()
+    } else {
+      generated = UUID().uuidString
+        .replacingOccurrences(of: "-", with: "")
+        .lowercased()
+    }
+    token = generated
+    try? generated.write(
+      to: containerFile("core_token.txt"),
+      atomically: true,
+      encoding: .utf8
+    )
+    return generated
+  }
+
+  private static func isValidToken(_ token: String) -> Bool {
+    token.count == 32
+      && token.allSatisfy { character in
+        character.isNumber || ("a"..."f").contains(character)
+      }
+  }
+
+  // MARK: - Method channel
+
+  private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let arguments = call.arguments as? [String: Any]
+    let revision = (arguments?["revision"] as? NSNumber)?.intValue
+    let expected = (arguments?["expected"] as? NSNumber)?.intValue
+    if let revision {
+      intent = max(intent, revision)
+    }
+    switch call.method {
+    case "init":
+      loadManager()
+      publish()
+      result("")
+    case "session":
+      sessionId = (call.arguments as? NSNumber)?.intValue
+      result(nil)
+    case "syncState":
+      result(syncState(call.arguments))
+    case "restore":
+      let autoRun = arguments?["autoRun"] as? Bool ?? false
+      withManagerLoaded { [weak self] in
+        guard let self else {
+          result(nil)
+          return
+        }
+        self.refreshFromManager()
+        if let runStartedAtMs {
+          owner = revision ?? owner
+          result(runStartedAtMs)
+        } else if autoRun {
+          owner = revision
+          wanted = true
+          paused = false
+          settled = false
+          startPending = true
+          startIssued = false
+          stopRequested = false
+          publish()
+          result(0)
+        } else {
+          result(nil)
+        }
+      }
+    case "claim":
+      owner = revision
+      wanted = true
+      paused = false
+      settled = runGeneration != nil
+      startPending = true
+      startIssued = false
+      stopRequested = false
+      clearFailure()
+      publish()
+      result(0)
+    case "take":
+      withManagerLoaded { [weak self] in
+        guard let self else {
+          result(nil)
+          return
+        }
+        self.refreshFromManager()
+        if runGeneration != nil || wanted {
+          owner = revision ?? owner
+          publish()
+          result(0)
+        } else {
+          result(nil)
+        }
+      }
+    case "start":
+      startTunnel(revision: revision)
+      result(nil)
+    case "cancel":
+      if revision == nil || owner == revision {
+        if runGeneration == nil {
+          wanted = false
+          paused = false
+          settled = true
+          owner = nil
+          startPending = false
+          startIssued = false
+          if manager?.connection.status == .connecting {
+            stopRequested = true
+            manager?.connection.stopVPNTunnel()
+          }
+        }
+      }
+      publish()
+      result(nil)
+    case "stop":
+      stopTunnel()
+      result(0)
+    case "rollback":
+      if wanted || runGeneration != nil || owner == expected {
+        stopTunnel()
+        result(0)
+      } else {
+        result(nil)
+      }
+    case "pause":
+      if wanted, expected == nil || owner == nil || owner == expected {
+        owner = revision ?? owner
+        paused = true
+        settled = true
+        publish()
+        result(0)
+      } else {
+        result(nil)
+      }
+    case "resume":
+      if wanted {
+        owner = revision ?? owner
+        paused = false
+        settled = runGeneration != nil
+        publish()
+        result(0)
+      } else {
+        result(nil)
+      }
+    case "restart":
+      let generation = (arguments?["generation"] as? NSNumber)?.intValue
+      let serial = (arguments?["serial"] as? NSNumber)?.intValue
+      if runGeneration != nil,
+        generation == runGeneration,
+        serial == runSerial
+      {
+        owner = revision ?? owner
+        wanted = true
+        paused = false
+        settled = false
+        clearRun()
+        startPending = true
+        startIssued = false
+        stopRequested = false
+        clearFailure()
+        publish()
+        manager?.connection.stopVPNTunnel()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+          self?.startTunnel(revision: revision)
+        }
+        result(0)
+      } else {
+        result(nil)
+      }
+    case "setUsageRecording":
+      let on = call.arguments as? Bool ?? false
+      try? (on ? "1" : "0").write(
+        to: containerFile("usage_recording.txt"),
+        atomically: true,
+        encoding: .utf8
+      )
+      result(nil)
+    case "collectUsage":
+      // The core lives in the extension; there is nothing for the app
+      // to collect. Kept batches arrive as files in the usage spool.
+      _ = usageDirectory()
+      result(nil)
+    case "listUsage":
+      result(listUsage())
+    case "readUsage":
+      result(readUsage(call.arguments as? String))
+    case "dropUsage":
+      if let name = usageFileName(call.arguments as? String) {
+        try? FileManager.default.removeItem(
+          at: usageDirectory().appendingPathComponent(name)
+        )
+      }
+      result(nil)
+    case "clearUsage":
+      for name in listUsage() {
+        try? FileManager.default.removeItem(
+          at: usageDirectory().appendingPathComponent(name)
+        )
+      }
+      result(nil)
+    case "coreSocket":
+      result([
+        "path": containerFile("core.sock").path,
+        "token": ensureToken(),
+      ])
+    case "appGroupPath":
+      result(containerURL().path)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// Writes the SharedState JSON where the extension reads it.
+  /// Returns "" on success, or the refusal Dart surfaces as an error.
+  private func syncState(_ arguments: Any?) -> String {
+    guard let json = arguments as? String else {
+      return "syncState expects a JSON string"
+    }
+    do {
+      try json.write(
+        to: containerFile("shared_state.json"),
+        atomically: true,
+        encoding: .utf8
+      )
+    } catch {
+      logger.error(
+        "syncState write failed: \(error.localizedDescription, privacy: .public)"
+      )
+      return "failed to sync shared state: \(error.localizedDescription)"
+    }
+    if let data = json.data(using: .utf8),
+      let object = try? JSONSerialization.jsonObject(with: data)
+        as? [String: Any],
+      let vpnOptions = object["vpnOptions"] as? [String: Any]
+    {
+      pendingVpnOptions = vpnOptions
+    }
+    return ""
+  }
+
+  // MARK: - Usage spool
+
+  private func usageDirectory() -> URL {
+    let directory = containerURL()
+      .appendingPathComponent("usage", isDirectory: true)
+    try? FileManager.default.createDirectory(
+      at: directory,
+      withIntermediateDirectories: true
+    )
+    return directory
+  }
+
+  private func usageFileName(_ raw: String?) -> String? {
+    guard let raw else {
+      return nil
+    }
+    let name = (raw as NSString).lastPathComponent
+    return name.isEmpty ? nil : name
+  }
+
+  private func listUsage() -> [String] {
+    let names =
+      (try? FileManager.default.contentsOfDirectory(
+        atPath: usageDirectory().path
+      )) ?? []
+    return names.sorted()
+  }
+
+  private func readUsage(_ raw: String?) -> String {
+    guard let name = usageFileName(raw) else {
+      return ""
+    }
+    return
+      (try? String(
+        contentsOf: usageDirectory().appendingPathComponent(name),
+        encoding: .utf8
+      )) ?? ""
+  }
+
+  // MARK: - Tunnel manager
+
+  private func withManagerLoaded(_ body: @escaping () -> Void) {
+    if managerLoaded {
+      body()
+    } else {
+      loadManager { _ in body() }
+    }
+  }
+
+  private func loadManager(
+    completion: ((NETunnelProviderManager?) -> Void)? = nil
+  ) {
+    NETunnelProviderManager.loadAllFromPreferences { [weak self] managers, error in
+      DispatchQueue.main.async {
+        guard let self else {
+          completion?(nil)
+          return
+        }
+        if let error {
+          self.logger.error(
+            "loadAllFromPreferences failed: \(error.localizedDescription, privacy: .public)"
+          )
+        }
+        let found = (managers ?? []).first { manager in
+          (manager.protocolConfiguration as? NETunnelProviderProtocol)?
+            .providerBundleIdentifier == self.extensionBundleIdentifier
+        }
+        if let found {
+          self.adopt(manager: found)
+        }
+        self.managerLoaded = true
+        self.refreshFromManager()
+        completion?(self.manager)
+      }
+    }
+  }
+
+  private func adopt(manager: NETunnelProviderManager) {
+    if self.manager === manager {
+      return
+    }
+    if let statusObserver {
+      NotificationCenter.default.removeObserver(statusObserver)
+    }
+    self.manager = manager
+    statusObserver = NotificationCenter.default.addObserver(
+      forName: .NEVPNStatusDidChange,
+      object: manager.connection,
+      queue: .main
+    ) { [weak self] _ in
+      self?.refreshFromManager()
+    }
+  }
+
+  /// Saves the provider configuration (asking for VPN permission on
+  /// first save) and hands back a manager ready to start.
+  private func ensureManager(
+    revision: Int?,
+    completion: @escaping (NETunnelProviderManager?) -> Void
+  ) {
+    let configure: (NETunnelProviderManager) -> Void = { [weak self] manager in
+      guard let self else {
+        completion(nil)
+        return
+      }
+      let proto =
+        (manager.protocolConfiguration as? NETunnelProviderProtocol)
+        ?? NETunnelProviderProtocol()
+      proto.providerBundleIdentifier = extensionBundleIdentifier
+      proto.serverAddress = "127.0.0.1"
+      proto.providerConfiguration = [
+        "token": ensureToken(),
+        "socket": "core.sock",
+      ]
+      manager.protocolConfiguration = proto
+      manager.localizedDescription = "FlClash"
+      manager.isEnabled = true
+      manager.isOnDemandEnabled = false
+      manager.saveToPreferences { [weak self] error in
+        DispatchQueue.main.async {
+          guard let self else {
+            completion(nil)
+            return
+          }
+          if let error {
+            self.failStart(revision: revision, error: error)
+            completion(nil)
+            return
+          }
+          manager.loadFromPreferences { [weak self] error in
+            DispatchQueue.main.async {
+              guard let self else {
+                completion(nil)
+                return
+              }
+              if let error {
+                self.failStart(revision: revision, error: error)
+                completion(nil)
+                return
+              }
+              self.adopt(manager: manager)
+              completion(manager)
+            }
+          }
+        }
+      }
+    }
+    if let manager {
+      configure(manager)
+    } else {
+      loadManager { [weak self] loaded in
+        guard let self else {
+          completion(nil)
+          return
+        }
+        configure(loaded ?? NETunnelProviderManager())
+      }
+    }
+  }
+
+  private func startTunnel(revision: Int?, retry: Int = 0) {
+    owner = revision ?? owner
+    wanted = true
+    paused = false
+    settled = runGeneration != nil
+    startPending = true
+    stopRequested = false
+    clearFailure()
+    publish()
+    if let status = manager?.connection.status,
+      status == .connected || status == .connecting
+    {
+      // Already up (or on its way): the extension is listening with
+      // the existing token, so do not rotate it under the core.
+      startIssued = true
+      _ = ensureToken()
+      refreshFromManager()
+      return
+    }
+    if manager?.connection.status == .disconnecting, retry < 10 {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        self?.startTunnel(revision: revision, retry: retry + 1)
+      }
+      return
+    }
+    let token = regenerateToken()
+    ensureManager(revision: revision) { [weak self] manager in
+      guard let self, let manager else {
+        return
+      }
+      guard
+        let session = manager.connection as? NETunnelProviderSession
+      else {
+        self.failStart(
+          revision: revision,
+          message: "VPN session is not a tunnel provider session"
+        )
+        return
+      }
+      do {
+        try session.startVPNTunnel(options: [
+          "token": token as NSObject,
+          "socket": "core.sock" as NSObject,
+        ])
+        self.startIssued = true
+        self.refreshFromManager()
+      } catch {
+        self.failStart(revision: revision, error: error)
+      }
+    }
+  }
+
+  private func stopTunnel() {
+    stopRequested = true
+    startPending = false
+    startIssued = false
+    wanted = false
+    paused = false
+    owner = nil
+    clearRun()
+    let status = manager?.connection.status
+    settled = status == nil || status == .disconnected || status == .invalid
+    manager?.connection.stopVPNTunnel()
+    publish()
+  }
+
+  private func failStart(revision: Int?, error: Error) {
+    failStart(revision: revision, message: error.localizedDescription)
+  }
+
+  private func failStart(revision: Int?, message: String) {
+    logger.error("start failed: \(message, privacy: .public)")
+    failure = "service"
+    failureMessage = message
+    failedOperation = revision ?? owner
+    wanted = false
+    paused = false
+    settled = true
+    startPending = false
+    startIssued = false
+    clearRun()
+    publish()
+  }
+
+  private func clearFailure() {
+    failure = nil
+    failureMessage = nil
+    failedOperation = nil
+  }
+
+  private func clearRun() {
+    runGeneration = nil
+    runSerial = nil
+    runStartedAtMs = nil
+    actualOptions = nil
+  }
+
+  /// Folds the NE connection status into the observation state and
+  /// publishes. The invariants Dart checks (run and actual together,
+  /// paused implies wanted, settled+wanted implies a run) are kept by
+  /// construction here and re-checked in `snapshot()`.
+  private func refreshFromManager() {
+    guard let manager else {
+      publish()
+      return
+    }
+    switch manager.connection.status {
+    case .connected:
+      startPending = false
+      startIssued = false
+      stopRequested = false
+      wanted = true
+      settled = true
+      clearFailure()
+      if runGeneration == nil {
+        runCounter += 1
+        runGeneration = runCounter
+        runSerial = runCounter
+        let startedAt = manager.connection.connectedDate ?? Date()
+        runStartedAtMs = Int(startedAt.timeIntervalSince1970 * 1000)
+        actualOptions =
+          pendingVpnOptions ?? readSyncedVpnOptions() ?? Self.defaultVpnOptions
+      }
+    case .connecting, .reasserting:
+      wanted = true
+      settled = false
+    case .disconnecting:
+      settled = false
+      clearRun()
+    case .disconnected, .invalid:
+      let wasRunning = runGeneration != nil
+      clearRun()
+      paused = false
+      if startPending, !startIssued, !stopRequested, owner != nil {
+        // Claimed but start not issued yet: still wanted, unsettled.
+        wanted = true
+        settled = false
+      } else {
+        if wanted, !stopRequested, wasRunning || startIssued {
+          failure = startIssued && !wasRunning ? "service" : "tun"
+          failureMessage = "VPN tunnel disconnected"
+          failedOperation = owner
+        }
+        wanted = false
+        settled = true
+        owner = nil
+        startPending = false
+        startIssued = false
+      }
+    @unknown default:
+      break
+    }
+    publish()
+  }
+
+  private func readSyncedVpnOptions() -> [String: Any]? {
+    guard
+      let data = try? Data(contentsOf: containerFile("shared_state.json")),
+      let object = try? JSONSerialization.jsonObject(with: data)
+        as? [String: Any]
+    else {
+      return nil
+    }
+    return object["vpnOptions"] as? [String: Any]
+  }
+
+  /// A complete VpnOptions JSON, for a run whose synced options are
+  /// unavailable; Dart decodes `actual.options` unconditionally.
+  private static var defaultVpnOptions: [String: Any] {
+    [
+      "enable": true,
+      "port": 0,
+      "ipv6": false,
+      "dnsHijacking": false,
+      "accessControlProps": [
+        "enable": false,
+        "mode": "rejectSelected",
+        "acceptList": [String](),
+        "rejectList": [String](),
+        "sort": "none",
+        "isFilterSystemApp": true,
+        "isFilterNonInternetApp": true,
+      ],
+      "allowBypass": false,
+      "systemProxy": false,
+      "bypassDomain": [String](),
+      "routes": [String](),
+      "mtu": 0,
+      "congestionController": "",
+    ]
+  }
+
+  // MARK: - Observation events
+
+  func onListen(
+    withArguments arguments: Any?,
+    eventSink events: @escaping FlutterEventSink
+  ) -> FlutterError? {
+    let id = (arguments as? NSNumber)?.intValue ?? 0
+    listeners[id] = events
+    publish()
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    if let id = (arguments as? NSNumber)?.intValue {
+      listeners.removeValue(forKey: id)
+    } else {
+      listeners.removeAll()
+    }
+    return nil
+  }
+
+  private func snapshot() -> [String: Any] {
+    var settled = settled
+    var paused = paused
+    if paused, !wanted {
+      paused = false
+    }
+    if settled, wanted, !paused, runGeneration == nil {
+      settled = false
+    }
+    let run: Any
+    let actual: Any
+    if let runGeneration, let runSerial, let runStartedAtMs {
+      run = ["generation": runGeneration, "serial": runSerial]
+      actual = [
+        "options": actualOptions ?? Self.defaultVpnOptions,
+        "startedAt": runStartedAtMs,
+      ]
+    } else {
+      run = NSNull()
+      actual = NSNull()
+    }
+    return [
+      "seq": seq,
+      "intent": intent,
+      "wanted": wanted,
+      "paused": paused,
+      "settled": settled,
+      "owner": owner ?? NSNull(),
+      "failure": failure ?? NSNull(),
+      "failureMessage": failureMessage ?? NSNull(),
+      "failedControl": NSNull(),
+      "failedOperation": failedOperation ?? NSNull(),
+      "run": run,
+      "actual": actual,
+    ]
+  }
+
+  private func publish() {
+    seq += 1
+    guard
+      let data = try? JSONSerialization.data(withJSONObject: snapshot()),
+      let json = String(data: data, encoding: .utf8)
+    else {
+      logger.error("observation snapshot could not be encoded")
+      return
+    }
+    for (id, sink) in listeners {
+      sink(["listener": id, "seen": intent, "snapshot": json])
+    }
+  }
+}

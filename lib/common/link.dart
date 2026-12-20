@@ -48,8 +48,9 @@ String? _installConfigUrl(Uri uri) {
 
 const _linkChannel = MethodChannel('$packageName/link');
 
-/// The links Android hands MainActivity. The plugin holds those that come
-/// before `takeLinks` and pushes the rest, holding again any nobody takes.
+/// The links the platform hands the app: Android's MainActivity, and the
+/// same channel on iOS. The plugin holds those that come before `takeLinks`
+/// and pushes the rest, holding again any nobody takes.
 @visibleForTesting
 Stream<Uri> androidLinks([MethodChannel channel = _linkChannel]) {
   late final StreamController<Uri> controller;
@@ -68,8 +69,12 @@ Stream<Uri> androidLinks([MethodChannel channel = _linkChannel]) {
         }
         add(call.arguments);
       });
-      final pending = await channel.invokeListMethod<String>('takeLinks');
-      pending?.forEach(add);
+      try {
+        final pending = await channel.invokeListMethod<String>('takeLinks');
+        pending?.forEach(add);
+      } on MissingPluginException {
+        // No native link plugin on this platform yet: no links arrive.
+      }
     },
     onCancel: () {
       channel.setMethodCallHandler(null);
@@ -87,7 +92,7 @@ class LinkManager {
 
   @visibleForTesting
   Stream<Uri> Function() uriLinkStream = () =>
-      Platform.isAndroid ? androidLinks() : desktopLinks();
+      Platform.isAndroid || Platform.isIOS ? androidLinks() : desktopLinks();
 
   Future<void> initAppLinksListen(
     Function(String url) installConfigCallBack,

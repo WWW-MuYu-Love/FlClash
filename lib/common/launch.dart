@@ -33,6 +33,18 @@ class _SystemAutostartEntry implements AutostartEntry {
   );
 }
 
+/// iOS has no autostart to offer: the tunnel is restored by the system, not
+/// by launching the app.
+class _NoAutostartEntry implements AutostartEntry {
+  const _NoAutostartEntry();
+
+  @override
+  Future<bool> isEnabled() async => false;
+
+  @override
+  Future<bool> setEnabled(bool enabled) async => false;
+}
+
 class AndroidAutostartEntry implements AutostartEntry {
   const AndroidAutostartEntry();
 
@@ -65,6 +77,8 @@ class AutoLaunch {
   @visibleForTesting
   static AutostartEntry entry = system.isAndroid
       ? const AndroidAutostartEntry()
+      : system.isIOS
+      ? const _NoAutostartEntry()
       : const _SystemAutostartEntry();
 
   @visibleForTesting

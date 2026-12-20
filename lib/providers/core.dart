@@ -10,7 +10,8 @@ CoreController coreHandler(Ref ref) =>
       ..helperDemand = () =>
           ref.read(setupActionProvider.notifier).helperDemand();
 
-/// Whether the Core runs in its own process rather than inside the app.
+/// Whether the Core is a desktop process this app spawns, rather than the
+/// platform service's Core on Android and iOS.
 @Riverpod(keepAlive: true)
 bool separateCore(Ref ref) => coreLib == null;
 

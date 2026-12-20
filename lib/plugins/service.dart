@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/api/channels/ffi_channel.dart';
+import 'package:fl_clash/core/api/channels/unix_socket_channel.dart';
 import 'package:fl_clash/core/api/frame_channel.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -73,7 +74,16 @@ class Service {
 
   @visibleForTesting
   static SessionFrameChannel Function({void Function(int session)? onSession})
-  framesFactory = FfiFrameChannel.new;
+  framesFactory = _defaultFrames;
+
+  /// Android's Core is in this process and sessions are FFI calls; the iOS
+  /// Core listens in the tunnel extension, so sessions dial its socket and
+  /// there is no session id for the platform to attach to the engine.
+  static SessionFrameChannel _defaultFrames({
+    void Function(int session)? onSession,
+  }) => system.isIOS
+      ? UnixSocketFrameChannel()
+      : FfiFrameChannel(onSession: onSession);
 
   /// The frames of the Core's JSON-RPC session.
   late final SessionFrameChannel frames = framesFactory(
@@ -297,4 +307,4 @@ class Service {
   }
 }
 
-Service? get service => system.isAndroid ? Service() : null;
+Service? get service => system.isMobile ? Service() : null;

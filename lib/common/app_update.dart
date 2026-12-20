@@ -64,13 +64,19 @@ final class UpdateReady extends UpdateDownload {
   final String path;
 }
 
+/// iOS installs come from outside the release assets and cannot replace
+/// themselves, so no update check runs there at all.
+bool get selfUpdateEnabled => !system.isIOS;
+
 @visibleForTesting
-SelfUpdateAsset? Function() resolveSelfUpdateAsset = () => selfUpdateAssetFor(
-  Abi.current(),
-  replaceable: system.isWindows
-      ? isInstalledWindowsBuild
-      : macosAppUpdate?.canReplace ?? false,
-);
+SelfUpdateAsset? Function() resolveSelfUpdateAsset = () => system.isIOS
+    ? null
+    : selfUpdateAssetFor(
+        Abi.current(),
+        replaceable: system.isWindows
+            ? isInstalledWindowsBuild
+            : macosAppUpdate?.canReplace ?? false,
+      );
 
 final MacosAppUpdate? macosAppUpdate = switch (system.isMacOS
     ? appBundleOf(Platform.resolvedExecutable)
