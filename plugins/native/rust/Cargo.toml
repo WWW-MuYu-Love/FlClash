@@ -20,7 +20,11 @@ tokio = { version = "1.54.1", features = ["io-util", "macros", "rt", "sync", "ti
 global-hotkey = "0.8"
 
 [target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
-libc = "0.2"
+# libc 0.2.190 restricts the _dyld_* functions to macOS, but backtrace
+# 0.3.76 (via flutter_rust_bridge -> allo-isolate) calls them on every
+# Apple target, so iOS builds fail with E0425. Cap below 0.2.190 until
+# backtrace is fixed upstream.
+libc = { version = ">=0.2.189, <0.2.190" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
