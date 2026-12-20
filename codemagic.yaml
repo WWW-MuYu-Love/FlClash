@@ -37,6 +37,16 @@ workflows:
           rustup target list --installed | grep -x aarch64-apple-ios
           rustc --version
           cargo --version
+          # The native plugin's build hook compiles its Rust crate for
+          # iOS inside Xcode's Run Script phase, on its own pinned
+          # toolchain (plugins/native/rust/rust-toolchain.toml), whose
+          # targets list has no iOS entry. Without this the hook dies
+          # with E0463 (can't find crate for `core`).
+          cd ../plugins/native/rust
+          rustup toolchain install
+          rustup target add aarch64-apple-ios
+          rustup target list --installed | grep -x aarch64-apple-ios
+          rustc --version
       - name: Build Concord iOS static library
         script: |
           export PATH="$HOME/.cargo/bin:$PATH"
@@ -58,6 +68,7 @@ workflows:
           # not require a Development Team or provisioning profile.
           # Ad-hoc resign with entitlements happens in the next step.
           flutter build ios --release --no-codesign --config-only
+          set +e
           xcodebuild \
             -workspace ios/Runner.xcworkspace \
             -scheme Runner \
@@ -69,10 +80,27 @@ workflows:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY= \
             DEVELOPMENT_TEAM= \
-            build > build-ios.log 2>&1 || true
+            build > build-ios.log 2>&1
+          XCODE_EXIT=$?
+          set -e
           APP_SRC=build/ios-derived/Build/Products/Release-iphoneos/Runner.app
-          if [ ! -d "$APP_SRC" ]; then
+          # A failed Run Script phase still leaves a Runner.app shell
+          # behind, so directory existence proves nothing: the build
+          # must have exited 0, logged BUILD SUCCEEDED, and produced
+          # the app binary, Flutter App.framework and the NECore
+          # extension. Anything less fails here instead of packaging
+          # and publishing a broken IPA as a success.
+          if [ "$XCODE_EXIT" -ne 0 ] \
+            || ! grep -q "BUILD SUCCEEDED" build-ios.log \
+            || [ ! -x "$APP_SRC/Runner" ] \
+            || [ ! -f "$APP_SRC/Frameworks/App.framework/App" ] \
+            || [ ! -d "$APP_SRC/PlugIns/NECore.appex" ]; then
+            echo "xcodebuild failed (exit $XCODE_EXIT) or app bundle incomplete"
             grep -n -i -E "error:|failed|panic:" build-ios.log | head -150
+            L=$(grep -n "PhaseScriptExecution failed" build-ios.log | head -1 | cut -d: -f1)
+            if [ -n "$L" ]; then
+              sed -n "$((L>200?L-200:1)),${L}p" build-ios.log
+            fi
             tail -120 build-ios.log
             exit 1
           fi
@@ -100,6 +128,12 @@ workflows:
           cp -R "$APP" Payload/
           ditto -c -k --sequesterRsrc --keepParent Payload FlClash-unsigned.ipa
           ls -lh FlClash-unsigned.ipa
+          # Never publish an IPA that is missing the app binary or the
+          # tunnel extension.
+          unzip -l FlClash-unsigned.ipa > /tmp/ipa-contents.txt
+          grep -q "Payload/Runner.app/Runner$" /tmp/ipa-contents.txt
+          grep -q "Payload/Runner.app/PlugIns/NECore.appex/NECore$" /tmp/ipa-contents.txt
+          grep -q "Payload/Runner.app/Frameworks/App.framework/App$" /tmp/ipa-contents.txt
       - name: Publish to GitHub Releases
         script: |
           bash .github/publish_codemagic.sh
