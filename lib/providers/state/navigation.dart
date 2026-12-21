@@ -25,7 +25,13 @@ NavigationItemsState navigationItemsState(Ref ref) {
     value:
         navigationPort?.getItems(
           openLogs: openLogs,
-          hasProxies: isInit ? hasGroups : mode != Mode.direct && hasProfiles,
+          // On iOS the groups only arrive with the tunnel's Core, so a
+          // cold start with the tunnel off has none yet: keep the page
+          // while a profile exists, and it shows its empty state.
+          hasProxies: hasGroups ||
+              (!isInit || system.isIOS) &&
+                  mode != Mode.direct &&
+                  hasProfiles,
           capturing: capturing,
           trafficStatistics: trafficStatistics,
         ) ??

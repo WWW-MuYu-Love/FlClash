@@ -376,9 +376,10 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          SliverSections(
-            slivers: [SliverToBoxAdapter(child: _buildPrerequisites())],
-          ),
+          if (_isAndroid || _needsLocationPermission)
+            SliverSections(
+              slivers: [SliverToBoxAdapter(child: _buildPrerequisites())],
+            ),
           SliverPadding(
             padding: context.listInsets.page(),
             sliver: SliverToBoxAdapter(child: _buildExcludeSsidsHeader()),
@@ -390,7 +391,9 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
             ),
             sliver: SliverToBoxAdapter(
               child: ListFooter(
-                text: context.appLocalizations.excludeSsidsDesc,
+                text: system.isIOS
+                    ? context.appLocalizations.onDemandIosDesc
+                    : context.appLocalizations.excludeSsidsDesc,
                 last: true,
               ),
             ),

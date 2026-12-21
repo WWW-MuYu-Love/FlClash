@@ -87,9 +87,12 @@ class DnsSegmentController {
 
   Future<void> clearCache(AppLocalizations appLocalizations) async {
     var cleared = false;
+    var tunnelOff = false;
     try {
       await _core.api.clearDnsCache();
       cleared = true;
+    } on CoreNotRunningException {
+      tunnelOff = true;
     } catch (error) {
       commonPrint.log(
         'clearDnsCache error: $error',
@@ -102,6 +105,8 @@ class DnsSegmentController {
     dialogs.showBanner(
       cleared
           ? appLocalizations.dnsCacheCleared
+          : tunnelOff
+          ? appLocalizations.tunnelOffTip
           : appLocalizations.clearDnsCacheFailed,
       level: cleared ? BannerLevel.success : BannerLevel.error,
     );

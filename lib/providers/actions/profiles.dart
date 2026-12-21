@@ -4,8 +4,14 @@ part of '../action.dart';
 class ProfilesAction extends _$ProfilesAction {
   CoreController get _core => ref.read(coreHandlerProvider);
 
-  Future<String?> _validateProfile(String path, String key) =>
-      _core.validateProfile(path, key);
+  /// A message, not the CoreNotRunningException safeRun would swallow.
+  Future<String?> _validateProfile(String path, String key) async {
+    try {
+      return await _core.validateProfile(path, key);
+    } on CoreNotRunningException {
+      throw MessageException(currentAppLocalizations.tunnelOffProfileTip);
+    }
+  }
 
   @override
   void build() {}
@@ -53,7 +59,11 @@ class ProfilesAction extends _$ProfilesAction {
   }
 
   Future<String?> validateConfigWithData(List<int> data) async {
-    return _core.validateConfigWithData(data);
+    try {
+      return await _core.validateConfigWithData(data);
+    } on CoreNotRunningException {
+      throw MessageException(currentAppLocalizations.tunnelOffProfileTip);
+    }
   }
 
   void putProfile(Profile profile) {
@@ -480,7 +490,12 @@ class ProfilesAction extends _$ProfilesAction {
 
   Future<Profile> _fromShareLinks(Profile profile, List<String> links) async {
     final appLocalizations = currentAppLocalizations;
-    final decoded = await _core.decodeShareLinks(links);
+    final List<List<Map<String, dynamic>>> decoded;
+    try {
+      decoded = await _core.decodeShareLinks(links);
+    } on CoreNotRunningException {
+      throw MessageException(appLocalizations.tunnelOffProfileTip);
+    }
     final taken = {...reservedCustomProxyNames};
     final proxies = <Map<String, dynamic>>[];
     for (final (index, definitions) in decoded.indexed) {
@@ -505,7 +520,7 @@ class ProfilesAction extends _$ProfilesAction {
         .copyWith(label: profile.label.takeFirstValid([label]))
         .saveFile(
           utf8.encode(config),
-          validate: (path, _) => _core.validateConfig(path),
+          validate: _validateProfile,
         );
   }
 

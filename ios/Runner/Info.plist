@@ -40,6 +40,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>clash</string>
+				<string>clashmeta</string>
 				<string>flclash</string>
 			</array>
 		</dict>
@@ -75,6 +76,19 @@
 			</array>
 		</dict>
 	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>power</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>开启或关闭 FlClash 隧道</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>开关隧道</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>flclash.toggleTunnel</string>
+		</dict>
+	</array>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

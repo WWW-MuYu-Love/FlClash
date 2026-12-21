@@ -66,6 +66,9 @@ class StoreAction extends _$StoreAction {
     );
     await ref.read(usageActionProvider.notifier).close();
     await clearAppData();
+    if (system.isIOS) {
+      await iosServiceChannel.clearAppGroupData();
+    }
     unawaited(ref.read(systemActionProvider.notifier).handleExit(false));
   }
 }

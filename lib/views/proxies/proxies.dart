@@ -152,11 +152,10 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     final style = ref.watch(proxiesStyleSettingProvider);
     final isLoading = ref.watch(loadingProvider(LoadingTag.proxies));
     final isInit = ref.watch(initProvider);
-    final isUnlisted =
-        !isInit &&
-        ref.watch(
-          currentGroupsStateProvider.select((state) => state.value.isEmpty),
-        );
+    final groupsEmpty = ref.watch(
+      currentGroupsStateProvider.select((state) => state.value.isEmpty),
+    );
+    final isUnlisted = !isInit && groupsEmpty;
     final picker = widget.picker;
     final mobile = ViewScope.isMobileOf(context);
     final locate = IconButtonData(
@@ -175,6 +174,17 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: switch (style.type) {
         _ when isUnlisted => const SizedBox.shrink(),
+        // Groups come from the Core; on iOS with the tunnel off there
+        // are none until it starts, so say so instead of a blank page.
+        _ when groupsEmpty && system.isIOS => Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Text(
+              context.appLocalizations.tunnelOffProxiesTip,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
         ProxiesType.tab => _tabView,
         ProxiesType.list => const ProxiesListView(),
       },

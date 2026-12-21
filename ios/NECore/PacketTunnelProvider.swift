@@ -262,6 +262,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     var ipv6 = false
     var mtu = 0
     var congestionController = ""
+    // Dart's `routes` already has exclusions subtracted.
+    var routes: [String] = []
+    var excludedRoutes: [String] = []
+    var bypassPrivateRoute = false
 
     /// What the settings and `tun.start` both use, so they cannot drift.
     var effectiveMtu: Int {
@@ -287,7 +291,73 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     synced.mtu = (vpnOptions["mtu"] as? NSNumber)?.intValue ?? 0
     synced.congestionController =
       vpnOptions["congestionController"] as? String ?? ""
+    synced.routes = Self.stringList(vpnOptions["routes"])
+    synced.excludedRoutes =
+      Self.stringList(vpnOptions["routeExcludeAddress"])
+      + Self.stringList(vpnOptions["excludeRouteAddress"])
+      + Self.stringList(vpnOptions["excludedRoutes"])
+    synced.bypassPrivateRoute =
+      vpnOptions["bypassPrivateRoute"] as? Bool ?? false
     return synced
+  }
+
+  private static func stringList(_ value: Any?) -> [String] {
+    (value as? [Any])?.compactMap { $0 as? String } ?? []
+  }
+
+  // Dart's private ranges, minus ones NE may refuse as excluded.
+  private static let privateRoutesV4 = [
+    "10.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
+    "192.168.0.0/16", "224.0.0.0/4",
+  ]
+  // fc00::/7 stays out: the tunnel's own ULA DNS lives inside it.
+  private static let privateRoutesV6 = [
+    "fe80::/10", "ff00::/8",
+  ]
+
+  private func ipv4Route(_ cidr: String) -> NEIPv4Route? {
+    let parts = cidr.split(separator: "/")
+    guard parts.count == 2,
+      let prefix = Int(parts[1]), (0...32).contains(prefix)
+    else {
+      logger.error("ignoring invalid IPv4 route \(cidr, privacy: .public)")
+      return nil
+    }
+    var address = in_addr()
+    guard inet_pton(AF_INET, String(parts[0]), &address) == 1 else {
+      logger.error("ignoring invalid IPv4 route \(cidr, privacy: .public)")
+      return nil
+    }
+    let host = UInt32(bigEndian: address.s_addr)
+    let mask: UInt32 = prefix == 0 ? 0 : UInt32.max << (32 - prefix)
+    let network = host & mask
+    func dotted(_ value: UInt32) -> String {
+      "\(value >> 24).\((value >> 16) & 0xff)."
+        + "\((value >> 8) & 0xff).\(value & 0xff)"
+    }
+    return NEIPv4Route(
+      destinationAddress: dotted(network),
+      subnetMask: dotted(mask)
+    )
+  }
+
+  private func ipv6Route(_ cidr: String) -> NEIPv6Route? {
+    let parts = cidr.split(separator: "/")
+    guard parts.count == 2,
+      let prefix = Int(parts[1]), (0...128).contains(prefix)
+    else {
+      logger.error("ignoring invalid IPv6 route \(cidr, privacy: .public)")
+      return nil
+    }
+    var address = in6_addr()
+    guard inet_pton(AF_INET6, String(parts[0]), &address) == 1 else {
+      logger.error("ignoring invalid IPv6 route \(cidr, privacy: .public)")
+      return nil
+    }
+    return NEIPv6Route(
+      destinationAddress: String(parts[0]),
+      networkPrefixLength: NSNumber(value: prefix)
+    )
   }
 
   private func makeSettings(synced: SyncedVpnOptions)
@@ -302,7 +372,25 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       addresses: ["198.18.0.1"],
       subnetMasks: ["255.255.255.252"]
     )
-    ipv4Settings.includedRoutes = [.default()]
+    // The DNS host route survives a narrower included list.
+    if synced.routes.isEmpty {
+      ipv4Settings.includedRoutes = [.default()]
+    } else {
+      var included = synced.routes
+        .filter { !$0.contains(":") }
+        .compactMap(ipv4Route)
+      if let dnsRoute = ipv4Route("198.18.0.2/32") {
+        included.append(dnsRoute)
+      }
+      ipv4Settings.includedRoutes = included
+    }
+    var excludedV4 = synced.excludedRoutes.filter { !$0.contains(":") }
+    if synced.bypassPrivateRoute {
+      excludedV4 += Self.privateRoutesV4
+    }
+    if !excludedV4.isEmpty {
+      ipv4Settings.excludedRoutes = excludedV4.compactMap(ipv4Route)
+    }
     settings.ipv4Settings = ipv4Settings
 
     var dnsServers = ["198.18.0.2"]
@@ -311,7 +399,24 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         addresses: ["fdfe:dcba:9876::1"],
         networkPrefixLengths: [NSNumber(value: 126)]
       )
-      ipv6Settings.includedRoutes = [.default()]
+      if synced.routes.isEmpty {
+        ipv6Settings.includedRoutes = [.default()]
+      } else {
+        var included = synced.routes
+          .filter { $0.contains(":") }
+          .compactMap(ipv6Route)
+        if let dnsRoute = ipv6Route("fdfe:dcba:9876::2/128") {
+          included.append(dnsRoute)
+        }
+        ipv6Settings.includedRoutes = included
+      }
+      var excludedV6 = synced.excludedRoutes.filter { $0.contains(":") }
+      if synced.bypassPrivateRoute {
+        excludedV6 += Self.privateRoutesV6
+      }
+      if !excludedV6.isEmpty {
+        ipv6Settings.excludedRoutes = excludedV6.compactMap(ipv6Route)
+      }
       settings.ipv6Settings = ipv6Settings
       dnsServers.append("fdfe:dcba:9876::2")
     }

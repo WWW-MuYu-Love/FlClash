@@ -114,6 +114,13 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
       if (visible && _usageOn) {
         _collectUsage();
       }
+      // The timer stops with the app in the background, and on iOS the
+      // tunnel can then be stopped from Settings with no chance to take
+      // the last batch; take it on the way out instead. Android's
+      // service spools its batches to files, so it needs none of this.
+      if (!visible && _usageOn && !system.isAndroid) {
+        _collectUsage();
+      }
       _syncUsage();
     }, fireImmediately: true);
     ref.listenManual(

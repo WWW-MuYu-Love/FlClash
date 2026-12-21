@@ -195,7 +195,6 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
     MitmCertificate certificate,
   ) async {
     final appLocalizations = context.appLocalizations;
-    final systemAction = ref.read(systemActionProvider.notifier);
     final outcome = await globalState.loadingRun<MitmRemoveOutcome?>(
       ref.read(mitmTrustStateProvider.notifier).remove,
       tag: LoadingTag.mitm,
@@ -211,18 +210,7 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
           level: BannerLevel.success,
         );
       case MitmRemoveOutcome.userStore:
-        final open = await dialogs.showMessage(
-          title: appLocalizations.mitmRemoveInSettings,
-          message: TextSpan(
-            text: appLocalizations.mitmRemoveUserCertificateTip(
-              certificate.subject,
-            ),
-          ),
-          confirmText: appLocalizations.openSettings,
-        );
-        if (open == true) {
-          await systemAction.openCertificateSettings(userCredentials: true);
-        }
+        await _promptRemoveInSettings(context, certificate);
       case MitmRemoveOutcome.needsRoot:
         await dialogs.showAlert(
           title: appLocalizations.mitmCannotRemove,
@@ -237,6 +225,33 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
         );
       case null:
         break;
+    }
+  }
+
+  Future<void> _promptRemoveInSettings(
+    BuildContext context,
+    MitmCertificate certificate,
+  ) async {
+    final appLocalizations = context.appLocalizations;
+    final systemAction = ref.read(systemActionProvider.notifier);
+    final open = await dialogs.showMessage(
+      title: appLocalizations.mitmRemoveInSettings,
+      message: TextSpan(
+        text: system.isIOS
+            ? appLocalizations.mitmRemoveIosTip
+            : appLocalizations.mitmRemoveUserCertificateTip(
+                certificate.subject,
+              ),
+      ),
+      confirmText: appLocalizations.openSettings,
+    );
+    if (open != true) {
+      return;
+    }
+    if (system.isIOS) {
+      await systemAction.openAppSettings();
+    } else {
+      await systemAction.openCertificateSettings(userCredentials: true);
     }
   }
 
@@ -392,6 +407,10 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
         if (open == true) {
           await systemAction.openCertificateSettings(userCredentials: true);
         }
+        return;
+      }
+      if (system.isIOS) {
+        await _promptRemoveInSettings(context, old);
         return;
       }
       await dialogs.showAlert(

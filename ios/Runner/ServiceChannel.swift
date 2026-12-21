@@ -26,6 +26,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   )
   private let methodChannel: FlutterMethodChannel
   private let eventChannel: FlutterEventChannel
+  private let appChannel: FlutterMethodChannel
 
   private var listeners: [Int: FlutterEventSink] = [:]
   private var manager: NETunnelProviderManager?
@@ -54,6 +55,10 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   private var stopRequested = false
   private var pendingVpnOptions: [String: Any]?
   private var previewItemURL: URL?
+  // Nil until Dart asks; starts then leave saved rules alone.
+  private var desiredOnDemand: (enabled: Bool, excludedSsids: [String])?
+  // `disconnecting` clears the run before `disconnected` sees it ran.
+  private var droppedEstablishedRun = false
   private var sessionId: Int?
   private var token: String?
   private var cachedContainerURL: URL?
@@ -79,16 +84,61 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       name: "com.follow.clash/service/observation",
       binaryMessenger: messenger
     )
+    appChannel = FlutterMethodChannel(
+      name: "com.follow.clash/app",
+      binaryMessenger: messenger
+    )
     super.init()
-    methodChannel.setMethodCallHandler { [weak self] call, result in
+    let handler: FlutterMethodCallHandler = { [weak self] call, result in
       guard let self else {
         result(FlutterMethodNotImplemented)
         return
       }
       self.handle(call, result: result)
     }
+    methodChannel.setMethodCallHandler(handler)
+    appChannel.setMethodCallHandler(handler)
     eventChannel.setStreamHandler(self)
     loadManager()
+    if Self.pendingShortcutToggle {
+      Self.pendingShortcutToggle = false
+      toggleTunnelForShortcut()
+    }
+  }
+
+  // MARK: - Home-screen shortcut
+
+  private static var pendingShortcutToggle = false
+  private static var lastShortcutToggleAt: Date?
+
+  /// Both delegates can get one tap; repeats count once.
+  static func requestShortcutToggle() {
+    let now = Date()
+    if let last = lastShortcutToggleAt,
+      now.timeIntervalSince(last) < 2
+    {
+      return
+    }
+    lastShortcutToggleAt = now
+    if let instance {
+      instance.toggleTunnelForShortcut()
+    } else {
+      pendingShortcutToggle = true
+    }
+  }
+
+  private func toggleTunnelForShortcut() {
+    withManagerLoaded { [weak self] in
+      guard let self else {
+        return
+      }
+      switch manager?.connection.status {
+      case .connected, .connecting, .reasserting:
+        stopTunnel()
+      default:
+        startTunnel(revision: nil)
+      }
+    }
   }
 
   // MARK: - App Group container
@@ -390,6 +440,27 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       )
     case "appGroupPath":
       result(containerURL().deletingLastPathComponent().path)
+    case "setOnDemand":
+      let enabled = arguments?["enabled"] as? Bool ?? false
+      let excludedSsids =
+        (arguments?["excludedSsids"] as? [Any])?
+        .compactMap { $0 as? String }
+        .filter { !$0.isEmpty } ?? []
+      setOnDemand(
+        enabled: enabled, excludedSsids: excludedSsids, result: result
+      )
+    case "openAppSettings":
+      guard let url = URL(string: UIApplication.openSettingsURLString) else {
+        result(false)
+        return
+      }
+      UIApplication.shared.open(url, options: [:]) { opened in
+        result(opened)
+      }
+    case "listFontFamilies":
+      result(UIFont.familyNames.sorted())
+    case "clearAppGroupData":
+      clearAppGroupData(result: result)
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -421,6 +492,92 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       pendingVpnOptions = vpnOptions
     }
     return ""
+  }
+
+  // MARK: - On demand and App Group data
+
+  /// A missing manager is created, except when clearing.
+  private func setOnDemand(
+    enabled: Bool,
+    excludedSsids: [String],
+    staleRetry: Int = 0,
+    result: @escaping FlutterResult
+  ) {
+    desiredOnDemand = (enabled, excludedSsids)
+    withManagerLoaded { [weak self] in
+      guard let self else {
+        result(false)
+        return
+      }
+      if manager == nil, !enabled || excludedSsids.isEmpty {
+        result(true)
+        return
+      }
+      ensureManager(
+        staleRetry: staleRetry,
+        retry: { [weak self] next in
+          self?.setOnDemand(
+            enabled: enabled,
+            excludedSsids: excludedSsids,
+            staleRetry: next,
+            result: result
+          )
+        },
+        abandon: { [weak self] error in
+          self?.logger.error(
+            "setOnDemand save failed: \(error.localizedDescription, privacy: .public)"
+          )
+        }
+      ) { manager in
+        result(manager != nil)
+      }
+    }
+  }
+
+  private func applyDesiredOnDemand(to manager: NETunnelProviderManager) {
+    guard let desiredOnDemand else {
+      return
+    }
+    if desiredOnDemand.enabled, !desiredOnDemand.excludedSsids.isEmpty {
+      let disconnect = NEOnDemandRuleDisconnect()
+      disconnect.interfaceTypeMatch = .wiFi
+      disconnect.ssidMatch = desiredOnDemand.excludedSsids
+      manager.onDemandRules = [disconnect, NEOnDemandRuleConnect()]
+      manager.isOnDemandEnabled = true
+    } else {
+      manager.isOnDemandEnabled = false
+      manager.onDemandRules = nil
+    }
+  }
+
+  /// Reset-all-data: keeps the folder and the live RPC files.
+  private func clearAppGroupData(result: @escaping FlutterResult) {
+    let root = containerURL()
+    DispatchQueue.global(qos: .utility).async { [weak self] in
+      let fileManager = FileManager.default
+      var cleared = true
+      for name in [
+        "profiles", "scripts", "mitm", "providers", "temp", "usage",
+        "GEOIP.metadb", "ASN.mmdb", "GEOSITE.dat",
+        "shared_state.json", "usage_recording.txt",
+      ] {
+        let url = root.appendingPathComponent(name)
+        guard fileManager.fileExists(atPath: url.path) else {
+          continue
+        }
+        do {
+          try fileManager.removeItem(at: url)
+        } catch {
+          cleared = false
+          self?.logger.error(
+            "clearAppGroupData could not remove \(name, privacy: .public): \(error.localizedDescription, privacy: .public)"
+          )
+        }
+      }
+      DispatchQueue.main.async {
+        result(cleared)
+      }
+    }
   }
 
   // MARK: - MITM trust
@@ -657,11 +814,12 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     return code == .configurationStale || code == .configurationInvalid
   }
 
-  /// Saves the provider configuration (asking for VPN permission on
-  /// first save) and hands back a manager ready to start.
+  /// On a stale configuration the caller re-runs via `retry`
+  /// and this completion never fires.
   private func ensureManager(
-    revision: Int?,
     staleRetry: Int = 0,
+    retry: @escaping (Int) -> Void,
+    abandon: @escaping (Error) -> Void,
     completion: @escaping (NETunnelProviderManager?) -> Void
   ) {
     let configure: (NETunnelProviderManager) -> Void = { [weak self] manager in
@@ -681,7 +839,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       manager.protocolConfiguration = proto
       manager.localizedDescription = "FlClash"
       manager.isEnabled = true
-      manager.isOnDemandEnabled = false
+      applyDesiredOnDemand(to: manager)
       manager.saveToPreferences { [weak self] error in
         DispatchQueue.main.async {
           guard let self else {
@@ -690,8 +848,11 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
           }
           if let error {
             self.retryAfterStale(
-              revision: revision, staleRetry: staleRetry, error: error
-            ) { completion(nil) }
+              staleRetry: staleRetry, error: error, retry: retry
+            ) { error in
+              abandon(error)
+              completion(nil)
+            }
             return
           }
           manager.loadFromPreferences { [weak self] error in
@@ -702,8 +863,11 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
               }
               if let error {
                 self.retryAfterStale(
-                  revision: revision, staleRetry: staleRetry, error: error
-                ) { completion(nil) }
+                  staleRetry: staleRetry, error: error, retry: retry
+                ) { error in
+                  abandon(error)
+                  completion(nil)
+                }
                 return
               }
               self.adopt(manager: manager)
@@ -726,20 +890,14 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
   }
 
-  /// A stale/invalid configuration means our manager object no longer
-  /// matches the saved preferences (concurrent saves, a reinstall, the
-  /// formal release touching the same VPN profile). Reload a fresh
-  /// manager from preferences and start again instead of surfacing
-  /// "configuration is stale" to the user.
   private func retryAfterStale(
-    revision: Int?,
     staleRetry: Int,
     error: Error,
-    abandon: () -> Void
+    retry: @escaping (Int) -> Void,
+    abandon: (Error) -> Void
   ) {
     guard Self.isRetryablePreferenceError(error), staleRetry < 3 else {
-      failStart(revision: revision, error: error)
-      abandon()
+      abandon(error)
       return
     }
     logger.error(
@@ -748,10 +906,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     startInFlight = false
     manager = nil
     managerLoaded = false
-    loadManager { [weak self] _ in
-      self?.startTunnel(revision: revision, staleRetry: staleRetry + 1)
+    loadManager { _ in
+      retry(staleRetry + 1)
     }
-    abandon()
   }
 
   private func startTunnel(
@@ -793,8 +950,16 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
     startInFlight = true
     let token = regenerateToken()
-    ensureManager(revision: revision, staleRetry: staleRetry) {
-      [weak self] manager in
+    ensureManager(
+      staleRetry: staleRetry,
+      retry: { [weak self] next in
+        self?.startTunnel(revision: revision, staleRetry: next)
+      },
+      abandon: { [weak self] error in
+        self?.startInFlight = false
+        self?.failStart(revision: revision, error: error)
+      }
+    ) { [weak self] manager in
       guard let self, let manager else {
         return
       }
@@ -819,8 +984,14 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       } catch {
         self.startInFlight = false
         self.retryAfterStale(
-          revision: revision, staleRetry: staleRetry, error: error
-        ) {}
+          staleRetry: staleRetry,
+          error: error,
+          retry: { [weak self] next in
+            self?.startTunnel(revision: revision, staleRetry: next)
+          }
+        ) { [weak self] error in
+          self?.failStart(revision: revision, error: error)
+        }
       }
     }
   }
@@ -886,6 +1057,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       startPending = false
       startIssued = false
       stopRequested = false
+      droppedEstablishedRun = false
       wanted = true
       settled = true
       clearFailure()
@@ -903,10 +1075,26 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       settled = false
     case .disconnecting:
       settled = false
+      if runGeneration != nil {
+        droppedEstablishedRun = true
+      }
       clearRun()
     case .disconnected, .invalid:
-      let wasRunning = runGeneration != nil
+      let wasRunning = runGeneration != nil || droppedEstablishedRun
+      droppedEstablishedRun = false
       clearRun()
+      if wanted, !stopRequested, wasRunning,
+        let desiredOnDemand, desiredOnDemand.enabled,
+        !desiredOnDemand.excludedSsids.isEmpty
+      {
+        // On-demand disconnect on an excluded SSID: paused.
+        paused = true
+        settled = true
+        startPending = false
+        startIssued = false
+        publish()
+        return
+      }
       paused = false
       if startPending, !startIssued, !stopRequested, owner != nil {
         // Claimed but start not issued yet: still wanted, unsettled.

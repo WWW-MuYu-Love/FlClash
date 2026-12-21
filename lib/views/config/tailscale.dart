@@ -121,7 +121,7 @@ class TailscaleView extends StatelessWidget {
                       patchClashConfigProvider.select((s) => s.tun.enable),
                     );
               return generateSection(
-                footer: tun ? null : l.meshTunOffNote,
+                footer: tun || system.isIOS ? null : l.meshTunOffNote,
                 items: [
                   _tailscaleToggle(
                     leading: const GlyphIcon(AppGlyphs.computer),

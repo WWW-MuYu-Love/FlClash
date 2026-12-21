@@ -5131,4 +5131,28 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '未生成';
+
+  @override
+  String get tunnelOffTip => 'VPN 未开启，请先开启 VPN 后再试';
+
+  @override
+  String get tunnelOffProfileTip => 'VPN 未开启，配置校验需要内核运行，请先开启 VPN 后再添加或更新订阅';
+
+  @override
+  String get tunnelOffProxiesTip => '暂无代理组。VPN 未开启时请先开启 VPN；若 VPN 已开启，请检查当前配置。';
+
+  @override
+  String get tunnelOffApplyTip => 'VPN 未开启，修改已保存，开启 VPN 后将自动生效';
+
+  @override
+  String get tunnelOffRuntimeConfigTip => 'VPN 未开启，运行时配置需要内核生成，请先开启 VPN 后再查看';
+
+  @override
+  String get tunnelOffMitmCertificateTip => 'VPN 未开启，生成解密证书需要内核运行，请先开启 VPN 后再开启解密';
+
+  @override
+  String get onDemandIosDesc => '连接到被排除的 Wi-Fi 时，系统会自动断开 VPN；在其他网络下会自动连接。手动关闭后，系统也可能按此规则重新拉起 VPN。';
+
+  @override
+  String get mitmRemoveIosTip => 'iOS 不允许应用移除证书。请到“设置 › 通用 › VPN与设备管理”删除该描述文件，并到“设置 › 通用 › 关于本机 › 证书信任设置”关闭该 CA 的完全信任。';
 }

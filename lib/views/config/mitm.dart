@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
@@ -116,6 +118,18 @@ class MitmEnableItem extends ConsumerWidget {
     final config = ref.read(patchClashConfigProvider.notifier);
     if (value) {
       final appLocalizations = context.appLocalizations;
+      // Generating the CA asks the Core, which on iOS only runs inside
+      // the tunnel; without a known certificate there is nothing to
+      // enable decryption with yet.
+      if (system.isIOS &&
+          ref.read(coreStatusProvider) != CoreStatus.connected &&
+          ref.read(mitmCaProvider).value == null) {
+        dialogs.showBanner(
+          appLocalizations.tunnelOffMitmCertificateTip,
+          level: BannerLevel.error,
+        );
+        return;
+      }
       final ca = ref.read(mitmCaProvider.notifier);
       final res = await dialogs.showMessage(
         title: appLocalizations.httpsDecryption,

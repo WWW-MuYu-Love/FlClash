@@ -714,6 +714,12 @@ class SetupAction extends _$SetupAction
       );
       final preview = await _core.previewProfile(recipe, document: true);
       return preview.document ?? '';
+    } on CoreNotRunningException {
+      dialogs.showBanner(
+        currentAppLocalizations.tunnelOffRuntimeConfigTip,
+        level: BannerLevel.error,
+      );
+      rethrow;
     } on CoreMethodException catch (e) {
       dialogs.showBanner(e.rejection, level: BannerLevel.error);
     } catch (e) {

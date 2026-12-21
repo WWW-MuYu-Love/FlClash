@@ -127,7 +127,11 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
             glyph: AppGlyphs.broom,
             tooltip: appLocalizations.releaseMemory,
             isLoading: _release != null,
-            onPressed: _handleRelease,
+            // Releasing asks the Core; with no Core running (the iOS
+            // tunnel off) there is nothing to release.
+            onPressed: !system.isIOS || status == CoreStatus.connected
+                ? _handleRelease
+                : null,
           ),
         ),
       ],

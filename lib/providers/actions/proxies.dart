@@ -239,6 +239,11 @@ class ProxiesAction extends _$ProxiesAction {
     ref.read(delayDataSourceProvider.notifier).setDelays(delays);
   }
 
+  /// Stored picks reach the Core with the apply when the tunnel starts.
+  bool get _tunnelOff =>
+      system.isIOS &&
+      ref.read(coreStatusProvider) != CoreStatus.connected;
+
   Future<void> changeProxy({
     required String groupName,
     required String proxyName,
@@ -248,6 +253,9 @@ class ProxiesAction extends _$ProxiesAction {
         _pendingSelectedRollback.remove(groupName) ??
         _currentSelectedName(groupName);
     profilesAction.updateCurrentSelectedMap(groupName, proxyName);
+    if (_tunnelOff) {
+      return;
+    }
     final sync = ref.read(coreStateSyncProvider);
     final bool changed;
     sync.selectStarted(groupName);
@@ -255,6 +263,9 @@ class ProxiesAction extends _$ProxiesAction {
       final result = await _core.api.selectProxy(groupName, proxyName);
       sync.selectEnded(groupName, result.seq);
       changed = result.changed;
+    } on CoreNotRunningException {
+      sync.selectEnded(groupName, null);
+      return;
     } catch (error) {
       commonPrint.log(
         'changeProxy($groupName -> $proxyName) failed: $error',
@@ -457,6 +468,14 @@ class ProxiesAction extends _$ProxiesAction {
     List<_DelayTestBatch> batches, {
     bool queued = true,
   }) async {
+    if (_tunnelOff) {
+      ref.read(delayDataSourceProvider.notifier).value = {};
+      dialogs.showBanner(
+        currentAppLocalizations.tunnelOffTip,
+        level: BannerLevel.error,
+      );
+      return;
+    }
     final targets = _resolveDelayTestTargets(batches);
     if (targets.isEmpty) {
       return;
@@ -515,7 +534,8 @@ class ProxiesAction extends _$ProxiesAction {
         'Delay test failed for ${target.proxyName}: $error',
         logLevel: coreFailureLogLevel(error),
       );
-      if (error is CoreMethodException && error.isCoreUnavailable) {
+      if (error is CoreNotRunningException ||
+          (error is CoreMethodException && error.isCoreUnavailable)) {
         cancelDelayTests();
       }
     }
