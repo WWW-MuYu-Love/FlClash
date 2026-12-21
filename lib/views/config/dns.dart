@@ -5,11 +5,12 @@ import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -136,6 +137,7 @@ class DnsView extends OverrideView<DnsOverrideKey, Dns> {
             description: _patchDnsDescription,
           ),
           keys: DnsOverrideKey.normalProfileKeys,
+          iosExtras: true,
         ),
       );
 
@@ -155,12 +157,22 @@ class DnsView extends OverrideView<DnsOverrideKey, Dns> {
 }
 
 class _DnsOverrideSpec extends OverrideSpec<DnsOverrideKey, Dns> {
-  const _DnsOverrideSpec(this.target, {this.keys});
+  const _DnsOverrideSpec(this.target, {this.keys, this.iosExtras = false});
 
   @override
   final OverrideTarget<DnsOverrideKey, Dns> target;
 
   final Set<DnsOverrideKey>? keys;
+
+  final bool iosExtras;
+
+  @override
+  List<Widget> trailingSections(BuildContext context, WidgetRef ref) {
+    if (!iosExtras || !system.isIOS) {
+      return const [];
+    }
+    return const [_IosDnsSection()];
+  }
 
   @override
   String title(AppLocalizations l) => 'DNS';
@@ -455,6 +467,76 @@ class _PolicyItem extends ConsumerWidget {
         final next = Map<String, String>.from(value);
         if (!mapEquals(next, policy)) {
           model.modelWriter(update)(ref, next);
+        }
+      },
+    );
+  }
+}
+
+String _normalizeMatchDomain(String value) {
+  var domain = value.trim().toLowerCase();
+  if (domain.startsWith('*.')) {
+    domain = domain.substring(2);
+  }
+  if (domain.endsWith('.')) {
+    domain = domain.substring(0, domain.length - 1);
+  }
+  return domain;
+}
+
+class _IosDnsSection extends ConsumerWidget {
+  const _IosDnsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return generateSection(
+      title: 'iOS',
+      items: const [_IosDnsMatchDomainsItem()],
+      footer: context.appLocalizations.iosDnsMatchDomainsDesc,
+    );
+  }
+}
+
+class _IosDnsMatchDomainsItem extends ConsumerWidget {
+  const _IosDnsMatchDomainsItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final domains = ref.watch(
+      vpnSettingProvider.select((state) => state.iosDnsMatchDomains),
+    );
+    return ListItem.open(
+      title: Text(appLocalizations.dnsMatchDomains),
+      subtitle: Text(
+        domains.isEmpty
+            ? appLocalizations.dnsMatchDomainsAll
+            : appLocalizations.itemsCount(domains.length),
+      ),
+      widget: ListEditView(
+        title: appLocalizations.dnsMatchDomains,
+        description: appLocalizations.iosDnsMatchDomainsDesc,
+        items: domains,
+        itemMaxLength: TextInputLimits.domain,
+        itemValidator: (item) =>
+            validateHost(_normalizeMatchDomain(item), appLocalizations),
+        titleBuilder: (item) => Text(item),
+      ),
+      onChanged: (value) {
+        if (value is! List) {
+          return;
+        }
+        final next = <String>[];
+        for (final item in value) {
+          final domain = _normalizeMatchDomain('$item');
+          if (domain.isNotEmpty && !next.contains(domain)) {
+            next.add(domain);
+          }
+        }
+        if (!listEquals(next, domains)) {
+          ref
+              .read(vpnSettingProvider.notifier)
+              .update((state) => state.copyWith(iosDnsMatchDomains: next));
         }
       },
     );

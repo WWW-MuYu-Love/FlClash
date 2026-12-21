@@ -321,6 +321,8 @@ abstract class VpnOptions with _$VpnOptions {
     required bool allowBypass,
     required bool systemProxy,
     required List<String> bypassDomain,
+    // iOS only: NEDNSSettings.matchDomains; empty means every domain.
+    @Default([]) List<String> dnsMatchDomains,
     @JsonKey(name: 'routes') @Default([]) List<String> routeAddress,
     @Default(0) int mtu,
     @Default('') String congestionController,

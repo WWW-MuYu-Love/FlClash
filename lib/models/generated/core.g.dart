@@ -502,6 +502,11 @@ _VpnOptions _$VpnOptionsFromJson(Map<String, dynamic> json) => _VpnOptions(
   bypassDomain: (json['bypassDomain'] as List<dynamic>)
       .map((e) => e as String)
       .toList(),
+  dnsMatchDomains:
+      (json['dnsMatchDomains'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
   routeAddress:
       (json['routes'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const [],
@@ -521,6 +526,7 @@ Map<String, dynamic> _$VpnOptionsToJson(_VpnOptions instance) =>
       'allowBypass': instance.allowBypass,
       'systemProxy': instance.systemProxy,
       'bypassDomain': instance.bypassDomain,
+      'dnsMatchDomains': instance.dnsMatchDomains,
       'routes': instance.routeAddress,
       'mtu': instance.mtu,
       'congestionController': instance.congestionController,

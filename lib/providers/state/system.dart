@@ -368,6 +368,7 @@ Future<VpnOptions> vpnOptions(Ref ref) async {
     bypassDomain:
         (await modules).bypassDomain?.applyTo(networkSetting.bypassDomain) ??
         networkSetting.bypassDomain,
+    dnsMatchDomains: vpnSetting.iosDnsMatchDomains,
     routeAddress: await routeAddress,
     mtu: tun.mtu,
     congestionController: tun.congestionController,

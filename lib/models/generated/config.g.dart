@@ -33,6 +33,8 @@ _AppSettingProps _$AppSettingPropsFromJson(
   trafficStatistics: json['trafficStatistics'] as bool? ?? true,
   showNotificationStopAction:
       json['showNotificationStopAction'] as bool? ?? true,
+  iosTunnelDisconnectNotification:
+      json['iosTunnelDisconnectNotification'] as bool? ?? false,
   autoLaunch: json['autoLaunch'] as bool? ?? false,
   silentLaunch: json['silentLaunch'] as bool? ?? false,
   autoRun: json['autoRun'] as bool? ?? false,
@@ -122,6 +124,8 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'onlyStatisticsProxy': instance.onlyStatisticsProxy,
       'trafficStatistics': instance.trafficStatistics,
       'showNotificationStopAction': instance.showNotificationStopAction,
+      'iosTunnelDisconnectNotification':
+          instance.iosTunnelDisconnectNotification,
       'autoLaunch': instance.autoLaunch,
       'silentLaunch': instance.silentLaunch,
       'autoRun': instance.autoRun,
@@ -436,6 +440,11 @@ _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
           )
           .toList() ??
       const [],
+  iosDnsMatchDomains:
+      (json['iosDnsMatchDomains'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
   accessControlProps: json['accessControlProps'] == null
       ? defaultAccessControlProps
       : AccessControlProps.fromJson(
@@ -461,6 +470,7 @@ Map<String, dynamic> _$VpnPropsToJson(_VpnProps instance) => <String, dynamic>{
   'iosOnDemandCellularAction':
       _$OnDemandInterfaceActionEnumMap[instance.iosOnDemandCellularAction]!,
   'iosOnDemandDomainRules': instance.iosOnDemandDomainRules,
+  'iosDnsMatchDomains': instance.iosDnsMatchDomains,
   'accessControlProps': instance.accessControlProps,
 };
 

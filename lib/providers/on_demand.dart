@@ -91,6 +91,22 @@ void syncTunnelOptionsToSystem(VpnProps vpnProps) {
   );
 }
 
+/// The disconnect alert switch and its texts live in the App Group,
+/// where both the app and the extension read them.
+void syncDisconnectNotificationToSystem(AppSettingProps appSetting) {
+  if (!system.isIOS) {
+    return;
+  }
+  final l = currentAppLocalizations;
+  unawaited(
+    iosServiceChannel.setDisconnectNotification(
+      enabled: appSetting.iosTunnelDisconnectNotification,
+      title: l.tunnelDisconnectedTitle,
+      body: l.tunnelDisconnectedBody,
+    ),
+  );
+}
+
 @Riverpod(keepAlive: true)
 class LocationPermissions extends _$LocationPermissions {
   bool _requesting = false;

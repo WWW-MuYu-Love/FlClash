@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import NetworkExtension
+import UserNotifications
 import os
 
 final class PacketTunnelProvider: NEPacketTunnelProvider {
@@ -69,6 +70,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     // new one is adopted below; never let the app read a stale handle.
     try? FileManager.default.removeItem(
       at: appGroup.appendingPathComponent("tun_handle.txt")
+    )
+    // A fresh run may drop again; do not suppress its alert.
+    try? FileManager.default.removeItem(
+      at: appGroup.appendingPathComponent("last_disconnect_notification.txt")
     )
     try? token.write(
       to: appGroup.appendingPathComponent("core_token.txt"),
@@ -178,6 +183,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     completionHandler: @escaping () -> Void
   ) {
     logger.info("stopTunnel reason=\(reason.rawValue, privacy: .public)")
+    notifyUnexpectedStop(reason: reason)
     memoryPressureSource?.cancel()
     memoryPressureSource = nil
     // `tun.stop` first, while the session that started it is still up;
@@ -204,6 +210,59 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
     completionHandler()
     Self.exitProcess()
+  }
+
+  /// Alerts on a stop the user did not ask for, when the synced
+  /// switch is on; the marker and identifier dedupe with the app.
+  private func notifyUnexpectedStop(reason: NEProviderStopReason) {
+    switch reason {
+    case .userInitiated, .none, .authenticationCanceled, .sleep:
+      return
+    default:
+      break
+    }
+    guard let appGroup = appGroupDirectory,
+      let data = try? Data(
+        contentsOf: appGroup.appendingPathComponent(
+          "disconnect_notification.json"
+        )
+      ),
+      let config = try? JSONSerialization.jsonObject(with: data)
+        as? [String: Any],
+      config["enabled"] as? Bool == true
+    else {
+      return
+    }
+    let marker = appGroup.appendingPathComponent(
+      "last_disconnect_notification.txt"
+    )
+    let now = Date().timeIntervalSince1970
+    if let text = try? String(contentsOf: marker, encoding: .utf8),
+      let last = Double(text.trimmingCharacters(in: .whitespacesAndNewlines)),
+      now - last < 60
+    {
+      return
+    }
+    try? "\(now)".write(to: marker, atomically: true, encoding: .utf8)
+    let content = UNMutableNotificationContent()
+    content.title = config["title"] as? String ?? "Tunnel disconnected"
+    content.body = config["body"] as? String ?? ""
+    content.sound = .default
+    let request = UNNotificationRequest(
+      identifier: "flclash.tunnelDisconnected",
+      content: content,
+      trigger: nil
+    )
+    let scheduled = DispatchSemaphore(value: 0)
+    UNUserNotificationCenter.current().add(request) { [weak self] error in
+      if let error {
+        self?.logger.error(
+          "disconnect notification failed: \(error.localizedDescription, privacy: .public)"
+        )
+      }
+      scheduled.signal()
+    }
+    _ = scheduled.wait(timeout: .now() + 1.5)
   }
 
   /// The core listens once per process: after a stop or a failed
@@ -266,6 +325,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     var routes: [String] = []
     var excludedRoutes: [String] = []
     var bypassPrivateRoute = false
+    var dnsMatchDomains: [String] = []
 
     /// What the settings and `tun.start` both use, so they cannot drift.
     var effectiveMtu: Int {
@@ -298,7 +358,28 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       + Self.stringList(vpnOptions["excludedRoutes"])
     synced.bypassPrivateRoute =
       vpnOptions["bypassPrivateRoute"] as? Bool ?? false
+    synced.dnsMatchDomains = Self.matchDomains(
+      Self.stringList(vpnOptions["dnsMatchDomains"])
+    )
     return synced
+  }
+
+  private static func matchDomains(_ domains: [String]) -> [String] {
+    var result: [String] = []
+    for raw in domains {
+      var domain = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        .lowercased()
+      if domain.hasPrefix("*.") {
+        domain = String(domain.dropFirst(2))
+      }
+      if domain.hasSuffix(".") {
+        domain = String(domain.dropLast())
+      }
+      if !domain.isEmpty, !result.contains(domain) {
+        result.append(domain)
+      }
+    }
+    return result
   }
 
   private static func stringList(_ value: Any?) -> [String] {
@@ -422,7 +503,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     let dnsSettings = NEDNSSettings(servers: dnsServers)
-    dnsSettings.matchDomains = [""]
+    // "" matches every domain; a listed set leaves the rest out.
+    dnsSettings.matchDomains =
+      synced.dnsMatchDomains.isEmpty ? [""] : synced.dnsMatchDomains
     settings.dnsSettings = dnsSettings
     return settings
   }

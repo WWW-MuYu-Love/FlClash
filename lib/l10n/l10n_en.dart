@@ -5477,6 +5477,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get iosTunnelOptionsDesc => 'System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.';
 
   @override
+  String get dnsMatchDomains => 'DNS match domains';
+
+  @override
+  String get dnsMatchDomainsAll => 'All domains';
+
+  @override
+  String get iosDnsMatchDomainsDesc => 'iOS only. Empty means every domain uses the tunnel DNS. With domains listed, only those domains and their subdomains use the tunnel DNS; everything else falls back to the system DNS, which can leak DNS queries or bypass your rules. Changes apply after restarting the VPN; editing while it runs prompts for a restart.';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get tunnelDisconnectNotification => 'Tunnel disconnect alerts';
+
+  @override
+  String get tunnelDisconnectNotificationDesc => 'Sends a local notification when the system stops the tunnel or it drops unexpectedly; stopping it yourself does not alert. If the app has been killed, or the extension is reclaimed by the system while the app is not running, the alert may not arrive.';
+
+  @override
+  String get notificationPermissionDenied => 'Notifications are not allowed, so disconnect alerts cannot be sent. Allow FlClash to send notifications in system Settings.';
+
+  @override
+  String get tunnelDisconnectedTitle => 'Tunnel disconnected';
+
+  @override
+  String get tunnelDisconnectedBody => 'The VPN tunnel disconnected unexpectedly; traffic may no longer go through the proxy.';
+
+  @override
   String get mitmRemoveIosTip => 'iOS does not let the app remove the certificate. Delete the profile in Settings › General › VPN & Device Management, and turn off full trust for this CA in Settings › General › About › Certificate Trust Settings.';
 
   @override

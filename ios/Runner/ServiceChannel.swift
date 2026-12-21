@@ -4,6 +4,7 @@ import Network
 import NetworkExtension
 import Security
 import UIKit
+import UserNotifications
 import os
 
 /// The iOS side of Dart's `Service` contract
@@ -15,7 +16,9 @@ import os
 ///
 /// All state is touched on the main queue only: platform channels call
 /// in there, and NetworkExtension completions are dispatched back.
-final class ServiceChannel: NSObject, FlutterStreamHandler {
+final class ServiceChannel: NSObject, FlutterStreamHandler,
+  UNUserNotificationCenterDelegate
+{
   private static var instance: ServiceChannel?
 
   private let logger = Logger(
@@ -132,6 +135,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     methodChannel.setMethodCallHandler(handler)
     appChannel.setMethodCallHandler(handler)
     eventChannel.setStreamHandler(self)
+    UNUserNotificationCenter.current().delegate = self
     loadManager()
     if Self.pendingShortcutToggle {
       Self.pendingShortcutToggle = false
@@ -518,6 +522,21 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
         enforceRoutes: arguments?["enforceRoutes"] as? Bool ?? false,
         result: result
       )
+    case "requestNotificationPermission":
+      UNUserNotificationCenter.current().requestAuthorization(
+        options: [.alert, .sound]
+      ) { granted, _ in
+        DispatchQueue.main.async {
+          result(granted)
+        }
+      }
+    case "setDisconnectNotification":
+      setDisconnectNotification(
+        enabled: arguments?["enabled"] as? Bool ?? false,
+        title: arguments?["title"] as? String ?? "",
+        body: arguments?["body"] as? String ?? "",
+        result: result
+      )
     case "openAppSettings":
       guard let url = URL(string: UIApplication.openSettingsURLString) else {
         result(false)
@@ -765,6 +784,93 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     }
   }
 
+  // MARK: - Disconnect notification
+
+  /// The switch and texts are files in the App Group: the extension
+  /// reads them in `stopTunnel` when this app may not be running.
+  private func setDisconnectNotification(
+    enabled: Bool,
+    title: String,
+    body: String,
+    result: @escaping FlutterResult
+  ) {
+    let config: [String: Any] = [
+      "enabled": enabled, "title": title, "body": body,
+    ]
+    guard
+      let data = try? JSONSerialization.data(withJSONObject: config)
+    else {
+      result(false)
+      return
+    }
+    do {
+      try data.write(
+        to: containerFile("disconnect_notification.json"),
+        options: .atomic
+      )
+      result(true)
+    } catch {
+      logger.error(
+        "setDisconnectNotification failed: \(error.localizedDescription, privacy: .public)"
+      )
+      result(false)
+    }
+  }
+
+  /// The app-side half of the alert; the marker and identifier
+  /// dedupe with the extension's `stopTunnel` alert.
+  private func notifyUnexpectedDisconnect() {
+    guard
+      let data = try? Data(
+        contentsOf: containerFile("disconnect_notification.json")
+      ),
+      let config = try? JSONSerialization.jsonObject(with: data)
+        as? [String: Any],
+      config["enabled"] as? Bool == true
+    else {
+      return
+    }
+    let marker = containerFile("last_disconnect_notification.txt")
+    let now = Date().timeIntervalSince1970
+    if let text = try? String(contentsOf: marker, encoding: .utf8),
+      let last = Double(text.trimmingCharacters(in: .whitespacesAndNewlines)),
+      now - last < 60
+    {
+      return
+    }
+    try? "\(now)".write(to: marker, atomically: true, encoding: .utf8)
+    let content = UNMutableNotificationContent()
+    content.title = config["title"] as? String ?? "Tunnel disconnected"
+    content.body = config["body"] as? String ?? ""
+    content.sound = .default
+    UNUserNotificationCenter.current().add(
+      UNNotificationRequest(
+        identifier: "flclash.tunnelDisconnected",
+        content: content,
+        trigger: nil
+      )
+    ) { [weak self] error in
+      if let error {
+        self?.logger.error(
+          "disconnect notification failed: \(error.localizedDescription, privacy: .public)"
+        )
+      }
+    }
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler:
+      @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    if notification.request.identifier == "flclash.tunnelDisconnected" {
+      completionHandler([.banner, .sound])
+    } else {
+      completionHandler([])
+    }
+  }
+
   /// Reset-all-data: keeps the folder and the live RPC files.
   private func clearAppGroupData(result: @escaping FlutterResult) {
     let root = containerURL()
@@ -775,6 +881,8 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
         "profiles", "scripts", "mitm", "providers", "temp", "usage",
         "GEOIP.metadb", "ASN.mmdb", "GEOSITE.dat",
         "shared_state.json", "usage_recording.txt",
+        "disconnect_notification.json",
+        "last_disconnect_notification.txt",
       ] {
         let url = root.appendingPathComponent(name)
         guard fileManager.fileExists(atPath: url.path) else {
@@ -1656,6 +1764,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
       droppedEstablishedRun = false
       wanted = true
       settled = true
+      try? FileManager.default.removeItem(
+        at: containerFile("last_disconnect_notification.txt")
+      )
       clearStartGrace()
       clearFailure()
       if runGeneration == nil {
@@ -1716,6 +1827,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
           failure = startIssued && !wasRunning ? "service" : "tun"
           failureMessage = "VPN tunnel disconnected"
           failedOperation = owner
+          if wasRunning {
+            notifyUnexpectedDisconnect()
+          }
         }
         wanted = false
         settled = true
@@ -1763,6 +1877,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
       "allowBypass": false,
       "systemProxy": false,
       "bypassDomain": [String](),
+      "dnsMatchDomains": [String](),
       "routes": [String](),
       "mtu": 0,
       "congestionController": "",
