@@ -46,6 +46,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
 
   private var startPending = false
   private var startIssued = false
+  private var startInFlight = false
   private var stopRequested = false
   private var pendingVpnOptions: [String: Any]?
   private var sessionId: Int?
@@ -497,10 +498,21 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     }
   }
 
+  private static func isRetryablePreferenceError(_ error: Error) -> Bool {
+    let error = error as NSError
+    guard error.domain == NEVPNErrorDomain,
+      let code = NEVPNError.Code(rawValue: error.code)
+    else {
+      return false
+    }
+    return code == .configurationStale || code == .configurationInvalid
+  }
+
   /// Saves the provider configuration (asking for VPN permission on
   /// first save) and hands back a manager ready to start.
   private func ensureManager(
     revision: Int?,
+    staleRetry: Int = 0,
     completion: @escaping (NETunnelProviderManager?) -> Void
   ) {
     let configure: (NETunnelProviderManager) -> Void = { [weak self] manager in
@@ -528,8 +540,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
             return
           }
           if let error {
-            self.failStart(revision: revision, error: error)
-            completion(nil)
+            self.retryAfterStale(
+              revision: revision, staleRetry: staleRetry, error: error
+            ) { completion(nil) }
             return
           }
           manager.loadFromPreferences { [weak self] error in
@@ -539,8 +552,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
                 return
               }
               if let error {
-                self.failStart(revision: revision, error: error)
-                completion(nil)
+                self.retryAfterStale(
+                  revision: revision, staleRetry: staleRetry, error: error
+                ) { completion(nil) }
                 return
               }
               self.adopt(manager: manager)
@@ -563,7 +577,39 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     }
   }
 
-  private func startTunnel(revision: Int?, retry: Int = 0) {
+  /// A stale/invalid configuration means our manager object no longer
+  /// matches the saved preferences (concurrent saves, a reinstall, the
+  /// formal release touching the same VPN profile). Reload a fresh
+  /// manager from preferences and start again instead of surfacing
+  /// "configuration is stale" to the user.
+  private func retryAfterStale(
+    revision: Int?,
+    staleRetry: Int,
+    error: Error,
+    abandon: () -> Void
+  ) {
+    guard Self.isRetryablePreferenceError(error), staleRetry < 3 else {
+      failStart(revision: revision, error: error)
+      abandon()
+      return
+    }
+    logger.error(
+      "stale VPN configuration, reloading manager (retry \(staleRetry + 1))"
+    )
+    startInFlight = false
+    manager = nil
+    managerLoaded = false
+    loadManager { [weak self] _ in
+      self?.startTunnel(revision: revision, staleRetry: staleRetry + 1)
+    }
+    abandon()
+  }
+
+  private func startTunnel(
+    revision: Int?,
+    retry: Int = 0,
+    staleRetry: Int = 0
+  ) {
     owner = revision ?? owner
     wanted = true
     paused = false
@@ -572,6 +618,12 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     stopRequested = false
     clearFailure()
     publish()
+    if startInFlight {
+      // claim/restore/start can all ask for the tunnel in the same
+      // run; concurrent saves invalidate each other's manager and
+      // startVPNTunnel then throws "configuration is stale".
+      return
+    }
     if let status = manager?.connection.status,
       status == .connected || status == .connecting
     {
@@ -584,18 +636,23 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     }
     if manager?.connection.status == .disconnecting, retry < 10 {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-        self?.startTunnel(revision: revision, retry: retry + 1)
+        self?.startTunnel(
+          revision: revision, retry: retry + 1, staleRetry: staleRetry
+        )
       }
       return
     }
+    startInFlight = true
     let token = regenerateToken()
-    ensureManager(revision: revision) { [weak self] manager in
+    ensureManager(revision: revision, staleRetry: staleRetry) {
+      [weak self] manager in
       guard let self, let manager else {
         return
       }
       guard
         let session = manager.connection as? NETunnelProviderSession
       else {
+        self.startInFlight = false
         self.failStart(
           revision: revision,
           message: "VPN session is not a tunnel provider session"
@@ -607,10 +664,14 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
           "token": token as NSObject,
           "socket": "core.sock" as NSObject,
         ])
+        self.startInFlight = false
         self.startIssued = true
         self.refreshFromManager()
       } catch {
-        self.failStart(revision: revision, error: error)
+        self.startInFlight = false
+        self.retryAfterStale(
+          revision: revision, staleRetry: staleRetry, error: error
+        ) {}
       }
     }
   }
@@ -619,6 +680,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     stopRequested = true
     startPending = false
     startIssued = false
+    startInFlight = false
     wanted = false
     paused = false
     owner = nil
@@ -643,6 +705,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     settled = true
     startPending = false
     startIssued = false
+    startInFlight = false
     clearRun()
     publish()
   }
