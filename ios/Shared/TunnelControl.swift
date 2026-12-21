@@ -572,19 +572,7 @@ enum TunnelControl {
   private static func performDirectOnce(_ action: Action) async throws
     -> Bool
   {
-    // The widget extension may not even load the NE configuration.
-    // That must not swallow a stop whole: the suspension flag is
-    // set below before the load error is rethrown, so the app
-    // disarms the saved on-demand rules on its next load and its
-    // auto-restore does not revive what the user turned off.
-    var loadError: Error?
-    let manager: NETunnelProviderManager?
-    do {
-      manager = try await loadManager()
-    } catch {
-      manager = nil
-      loadError = error
-    }
+    let manager = try await loadManager()
     let status = manager?.connection.status
     let target: Bool
     switch action {
@@ -593,26 +581,14 @@ enum TunnelControl {
     case .stop:
       target = false
     case .toggle:
-      // A process that cannot read the NE configuration (the widget
-      // extension has no packet-tunnel entitlement) toggles from the
-      // cached state instead of always asking for on.
-      target = !(status.map(isOn) ?? cachedIsOn)
+      target = !(status.map(isOn) ?? false)
     case .set(let value):
       target = value
     }
     if target {
-      if let loadError {
-        throw loadError
-      }
       try await startDirect(manager: manager, status: status)
     } else {
-      do {
-        try await stopDirect(manager: manager)
-      } catch {
-        // stopDirect sets the suspension flag before it can throw;
-        // surface the load failure that kept it from stopping.
-        throw loadError ?? error
-      }
+      try await stopDirect(manager: manager)
     }
     return target
   }
@@ -674,25 +650,12 @@ enum TunnelControl {
     // moment it drops. The next manual start re-arms them.
     onDemandSuspended = true
     guard let manager else {
-      throw TunnelControlError.message(localized(
-        zh: "找不到 VPN 配置，无法关闭隧道",
-        en: "VPN configuration not found; cannot stop the tunnel"
-      ))
+      return
     }
     if manager.isOnDemandEnabled || manager.onDemandRules != nil {
       manager.isOnDemandEnabled = false
       manager.onDemandRules = nil
-      do {
-        try await save(manager)
-      } catch {
-        // The widget extension may not save NE preferences at all;
-        // the stop must still go out, and the app disarms the saved
-        // rules on its next load (the suspension flag above is what
-        // tells it to). Failing here used to swallow the stop whole.
-        logger.error(
-          "disarming on-demand failed, stopping anyway: \(error.localizedDescription, privacy: .public)"
-        )
-      }
+      try await save(manager)
     }
     manager.connection.stopVPNTunnel()
   }
