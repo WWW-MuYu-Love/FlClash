@@ -405,7 +405,7 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
         padding: context.listInsets.page().copyWith(top: 12),
         sliver: SliverToBoxAdapter(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 24),
             child: NullStatus(
               label: context.appLocalizations.ssidsEmpty,
               illustration: NullStatusIllustration.wifi,
@@ -506,7 +506,7 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
         padding: context.listInsets.page().copyWith(top: 12),
         sliver: SliverToBoxAdapter(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 24),
             child: NullStatus(
               label: context.appLocalizations.onDemandDomainRulesEmpty,
               illustration: NullStatusIllustration.wifi,
@@ -582,38 +582,49 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          if (_isAndroid || _needsLocationPermission)
-            SliverSections(
-              slivers: [SliverToBoxAdapter(child: _buildPrerequisites())],
-            ),
-          SliverPadding(
-            padding: context.listInsets.page(),
-            sliver: SliverToBoxAdapter(child: _buildExcludeSsidsHeader()),
-          ),
-          _buildExcludeSsidsList(excludeSSIDs, selectedItems),
-          if (_isIOS) ...[
-            SliverSections(
-              slivers: [SliverToBoxAdapter(child: _buildInterfaceRules())],
-            ),
-            SliverPadding(
-              padding: context.listInsets.page(),
-              sliver: SliverToBoxAdapter(child: _buildDomainRulesHeader()),
-            ),
-            _buildDomainRulesList(domainRules, selectedDomainItems),
-          ],
-          SliverPadding(
-            padding: context.listInsets.page().copyWith(
-              bottom: 16 + context.bottomInset,
-            ),
-            sliver: SliverToBoxAdapter(
-              child: ListFooter(
-                text: _isIOS
-                    ? '${context.appLocalizations.onDemandIosDesc}\n'
-                          '${context.appLocalizations.onDemandDomainRulesDesc}'
-                    : context.appLocalizations.excludeSsidsDesc,
-                last: true,
+          // One SliverSections for the page: its bar inset belongs at the
+          // top once, not repeated mid-page or skipped by the first section.
+          SliverSections(
+            padded: false,
+            slivers: [
+              if (_isAndroid || _needsLocationPermission)
+                SliverPadding(
+                  padding: context.listInsets.page(),
+                  sliver: SliverToBoxAdapter(child: _buildPrerequisites()),
+                ),
+              SliverPadding(
+                padding: context.listInsets.page(),
+                sliver: SliverToBoxAdapter(child: _buildExcludeSsidsHeader()),
               ),
-            ),
+              _buildExcludeSsidsList(excludeSSIDs, selectedItems),
+              if (_isIOS) ...[
+                SliverPadding(
+                  padding: context.listInsets.page(),
+                  sliver: SliverToBoxAdapter(child: _buildInterfaceRules()),
+                ),
+                SliverPadding(
+                  padding: context.listInsets.page(),
+                  sliver: SliverToBoxAdapter(
+                    child: _buildDomainRulesHeader(),
+                  ),
+                ),
+                _buildDomainRulesList(domainRules, selectedDomainItems),
+              ],
+              SliverPadding(
+                padding: context.listInsets.page().copyWith(
+                  bottom: 16 + context.bottomInset,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: ListFooter(
+                    text: _isIOS
+                        ? '${context.appLocalizations.onDemandIosDesc}\n'
+                              '${context.appLocalizations.onDemandDomainRulesDesc}'
+                        : context.appLocalizations.excludeSsidsDesc,
+                    last: true,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
