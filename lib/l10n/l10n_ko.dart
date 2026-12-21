@@ -4274,6 +4274,12 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get mitmCertificateIosTip => 'Install Certificate opens the profile in the system previewer. If the preview has no install button, share it to Files and tap the profile there. Then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings.';
+
+  @override
+  String get mitmCertificateInstallFailed => 'Couldn\'t open the certificate install preview. Export the certificate and install it manually instead.';
+
+  @override
   String get openSettings => '설정 열기';
 
   @override

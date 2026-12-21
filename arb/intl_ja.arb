@@ -1286,6 +1286,8 @@
   "mitmInstallSystemCaTip": "root が見つかったため、証明書は Magisk、KernelSU または APatch のモジュール「FlClash MITM CA」としてシステムの信頼できる証明書に追加されます。以後この端末のすべてのアプリが信頼し、秘密鍵を持つ人はこの端末の HTTPS 通信を復号できます。元に戻すには証明書を再生成するか、root マネージャーでモジュールを削除して再起動してください。root が拒否された場合はユーザー証明書としてインストールします。",
   "mitmInstallUserCaTip": "root が見つからないため、ユーザー証明書としてのみインストールできます。復号されるのはユーザー証明書を信頼するアプリ（主にブラウザ）だけで、他のアプリは記載したホストへの接続に失敗するため、それらのホストは記載しないでください。Android 11 以降はシステム設定で手動でインストールを完了します。",
   "mitmCertificateSavedTip": "{fileName} を「ダウンロード」に保存しました。設定の「セキュリティ › 暗号化と認証情報 › 証明書のインストール › CA 証明書」からインストールしてください。",
+  "mitmCertificateIosTip": "Install Certificate opens the profile in the system previewer. If the preview has no install button, share it to Files and tap the profile there. Then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings.",
+  "mitmCertificateInstallFailed": "Couldn't open the certificate install preview. Export the certificate and install it manually instead.",
   "openSettings": "設定を開く",
   "mitmRemoveOldCertificateTip": "設定の「セキュリティ › 暗号化と認証情報 › 信頼できる認証情報 › ユーザー」で古い証明書 {name} を削除してから、新しい証明書をインストールしてください。",
   "mitmOldCertificateLeftTip": "古い証明書 {name} を削除できませんでした。信頼されたルートから手動で削除してください。",

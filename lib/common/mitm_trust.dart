@@ -124,9 +124,30 @@ class IOSMitmTrustStore implements MitmTrustStore {
     }
   }
 
+  /// Opens the CA profile in the system previewer.
   @override
-  Future<MitmInstallOutcome> install(MitmCertificate ca) async =>
-      MitmInstallOutcome.saved;
+  Future<MitmInstallOutcome> install(MitmCertificate ca) async {
+    try {
+      final presented = await _channel.invokeMethod<bool>(
+        'mitmInstallCertificate',
+        {'pem': ca.pem, 'name': ca.subject},
+      );
+      if (presented != true) {
+        throw MessageException(
+          currentAppLocalizations.mitmCertificateInstallFailed,
+        );
+      }
+      return MitmInstallOutcome.prompted;
+    } on PlatformException catch (error) {
+      commonPrint.log(
+        'MITM certificate install failed: ${error.message}',
+        logLevel: LogLevel.warning,
+      );
+      throw MessageException(
+        currentAppLocalizations.mitmCertificateInstallFailed,
+      );
+    }
+  }
 
   @override
   Future<MitmRemoveOutcome> remove(MitmCertificate ca) async =>

@@ -7827,6 +7827,18 @@ abstract class AppLocalizations {
   /// **'Saved {fileName} to Downloads. Install it in Settings under Security › Encryption & credentials › Install a certificate › CA certificate.'**
   String mitmCertificateSavedTip(Object fileName);
 
+  /// No description provided for @mitmCertificateIosTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Install Certificate opens the profile in the system previewer. If the preview has no install button, share it to Files and tap the profile there. Then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings.'**
+  String get mitmCertificateIosTip;
+
+  /// No description provided for @mitmCertificateInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn't open the certificate install preview. Export the certificate and install it manually instead.'**
+  String get mitmCertificateInstallFailed;
+
   /// No description provided for @openSettings.
   ///
   /// In en, this message translates to:

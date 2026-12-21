@@ -168,6 +168,7 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
       if (check?.untrustedStores case final stores? when stores.isNotEmpty)
         appLocalizations.mitmUntrustedStores(stores.toSet().join(', ')),
       if (system.isLinux) appLocalizations.mitmCertificateLinuxTip,
+      if (system.isIOS) appLocalizations.mitmCertificateIosTip,
     ];
     return lines.isEmpty ? null : lines.join('\n');
   }
@@ -311,6 +312,11 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
         if (open == true) {
           await systemAction.openCertificateSettings();
         }
+      case MitmInstallOutcome.prompted when system.isIOS:
+        await dialogs.showAlert(
+          title: appLocalizations.installCertificate,
+          message: TextSpan(text: appLocalizations.mitmCertificateIosTip),
+        );
       case MitmInstallOutcome.installed || MitmInstallOutcome.prompted || null:
         break;
     }

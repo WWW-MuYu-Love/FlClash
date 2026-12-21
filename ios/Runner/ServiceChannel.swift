@@ -1,7 +1,9 @@
 import Flutter
 import Foundation
 import NetworkExtension
+import QuickLook
 import Security
+import UIKit
 import os
 
 /// The iOS side of Dart's `Service` contract
@@ -13,7 +15,9 @@ import os
 ///
 /// All state is touched on the main queue only: platform channels call
 /// in there, and NetworkExtension completions are dispatched back.
-final class ServiceChannel: NSObject, FlutterStreamHandler {
+final class ServiceChannel: NSObject, FlutterStreamHandler,
+  QLPreviewControllerDataSource
+{
   private static var instance: ServiceChannel?
 
   private let logger = Logger(
@@ -49,6 +53,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
   private var startInFlight = false
   private var stopRequested = false
   private var pendingVpnOptions: [String: Any]?
+  private var previewItemURL: URL?
   private var sessionId: Int?
   private var token: String?
   private var cachedContainerURL: URL?
@@ -376,6 +381,13 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
         caPem: args?["ca"] as? String,
         host: args?["host"] as? String
       ))
+    case "mitmInstallCertificate":
+      let args = call.arguments as? [String: Any]
+      installMitmCertificate(
+        pem: args?["pem"] as? String,
+        name: args?["name"] as? String,
+        result: result
+      )
     case "appGroupPath":
       result(containerURL().deletingLastPathComponent().path)
     default:
@@ -443,6 +455,102 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
       return nil
     }
     return SecCertificateCreateWithData(nil, der as CFData)
+  }
+
+  /// Opens the CA as a configuration profile in the system
+  /// previewer; iOS has no direct install API.
+  private func installMitmCertificate(
+    pem: String?,
+    name: String?,
+    result: @escaping FlutterResult
+  ) {
+    func fail(_ message: String) {
+      logger.error("MITM certificate install failed: \(message, privacy: .public)")
+      result(FlutterError(
+        code: "mitm_install_failed",
+        message: message,
+        details: nil
+      ))
+    }
+    guard let pem, let certificate = certificate(fromPem: pem) else {
+      fail("invalid CA certificate")
+      return
+    }
+    let displayName = name?.isEmpty == false ? name! : "FlClash CA"
+    // Fixed identifiers: reinstalling replaces the same profile.
+    let profile: [String: Any] = [
+      "PayloadContent": [
+        [
+          "PayloadCertificateFileName": "FlClash-CA.crt",
+          "PayloadContent": SecCertificateCopyData(certificate) as Data,
+          "PayloadDisplayName": displayName,
+          "PayloadIdentifier": "love.muyu.flclash.mitm-ca.root",
+          "PayloadType": "com.apple.security.root",
+          "PayloadUUID": "5E8B1F2A-7C4D-4A9E-9B31-2D6F0A8C4E57",
+          "PayloadVersion": 1,
+        ] as [String: Any]
+      ],
+      "PayloadDescription": "FlClash MITM CA",
+      "PayloadDisplayName": displayName,
+      "PayloadIdentifier": "love.muyu.flclash.mitm-ca",
+      "PayloadOrganization": "FlClash",
+      "PayloadRemovalDisallowed": false,
+      "PayloadType": "Configuration",
+      "PayloadUUID": "9A41C7D3-2E6B-4F08-A5D9-7B3E1C6F8A02",
+      "PayloadVersion": 1,
+    ]
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("FlClash-CA.mobileconfig")
+    do {
+      let data = try PropertyListSerialization.data(
+        fromPropertyList: profile,
+        format: .xml,
+        options: 0
+      )
+      try data.write(to: url, options: .atomic)
+    } catch {
+      fail("could not write profile: \(error.localizedDescription)")
+      return
+    }
+    guard let presenter = Self.topViewController() else {
+      fail("no view controller to present from")
+      return
+    }
+    previewItemURL = url
+    if let preview = presenter as? QLPreviewController {
+      preview.reloadData()
+      result(true)
+      return
+    }
+    let preview = QLPreviewController()
+    preview.dataSource = self
+    presenter.present(preview, animated: true) {
+      result(true)
+    }
+  }
+
+  private static func topViewController() -> UIViewController? {
+    let root = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+      .first { $0.isKeyWindow }?
+      .rootViewController
+    var top = root
+    while let presented = top?.presentedViewController {
+      top = presented
+    }
+    return top
+  }
+
+  func numberOfPreviewItems(in controller: QLPreviewController) -> Int {
+    previewItemURL == nil ? 0 : 1
+  }
+
+  func previewController(
+    _ controller: QLPreviewController,
+    previewItemAt index: Int
+  ) -> QLPreviewItem {
+    previewItemURL! as NSURL
   }
 
   // MARK: - Usage spool

@@ -1446,6 +1446,8 @@
   "mitmInstallSystemCaTip": "Root was found, so the certificate goes into the system's trusted certificates as a FlClash MITM CA module for Magisk, KernelSU or APatch. Every app on this device will then trust it, and anyone holding its private key could decrypt this device's HTTPS traffic. To undo it, regenerate the certificate or remove the module in the root manager and restart. If root is denied, it is installed as a user certificate instead.",
   "mitmInstallUserCaTip": "No root was found, so the certificate can only be installed as a user certificate. Only apps that trust user certificates, mostly browsers, are decrypted; other apps fail on the hosts you list, so leave those hosts out. On Android 11 and later you finish the install yourself in system settings.",
   "mitmCertificateSavedTip": "Saved {fileName} to Downloads. Install it in Settings under Security › Encryption & credentials › Install a certificate › CA certificate.",
+  "mitmCertificateIosTip": "Install Certificate opens the profile in the system previewer. If the preview has no install button, share it to Files and tap the profile there. Then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings.",
+  "mitmCertificateInstallFailed": "Couldn't open the certificate install preview. Export the certificate and install it manually instead.",
   "openSettings": "Open settings",
   "mitmRemoveOldCertificateTip": "Remove the old certificate, {name}, in Settings under Security › Encryption & credentials › Trusted credentials › User, then install the new one.",
   "mitmOldCertificateLeftTip": "The old certificate, {name}, could not be removed. Remove it from the trusted roots yourself.",
