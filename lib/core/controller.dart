@@ -70,10 +70,18 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     _ => null,
   };
 
-  Future<void> init(int version) async {
+  /// What the Core's home needs before it reads anything, whoever
+  /// runs `core.init`: on iOS the tunnel extension inits the Core
+  /// itself, before `tun.start`, and the app still owes the mirror
+  /// and the geo data.
+  static Future<void> prepareHome() async {
     await ensureHomeDir();
     await appPath.syncCoreFiles();
     await initGeo();
+  }
+
+  Future<void> init(int version) async {
+    await prepareHome();
     await api.init(home: await appPath.coreHomeDirPath, sdkInt: version);
   }
 

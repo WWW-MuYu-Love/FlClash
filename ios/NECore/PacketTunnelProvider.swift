@@ -55,12 +55,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     guard let appGroup = appGroupDirectory else {
       logger.error("startTunnel failed: App Group container not found")
       completionHandler(PacketTunnelError.appGroupUnavailable)
-      return
+      Self.exitProcess()
     }
     guard let token = resolveToken(options: options, appGroup: appGroup) else {
       logger.error("startTunnel failed: missing or invalid core token")
       completionHandler(PacketTunnelError.missingToken)
-      return
+      Self.exitProcess()
     }
     let socketName = resolveSocketName(options: options)
     let socketPath = appGroup.appendingPathComponent(socketName).path
@@ -80,7 +80,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     guard startResult == 0 else {
       logger.error("concord_start failed: \(startResult, privacy: .public)")
       completionHandler(PacketTunnelError.coreStartFailed(startResult))
-      return
+      Self.exitProcess()
     }
     let listenResult = socketPath.withCString { path in
       token.withCString { token in
@@ -90,7 +90,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     guard listenResult == 0 else {
       logger.error("concord_listen failed: \(listenResult, privacy: .public)")
       completionHandler(PacketTunnelError.coreListenFailed(listenResult))
-      return
+      Self.exitProcess()
     }
     startMemoryPressureSource()
 
@@ -98,7 +98,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     setTunnelNetworkSettings(makeSettings(synced: synced)) { [weak self] error in
       guard let self else {
         completionHandler(PacketTunnelError.providerReleased)
-        return
+        Self.exitProcess()
       }
       if let error {
         self.logger.error(
@@ -106,13 +106,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         )
         concord_listen_stop()
         completionHandler(error)
-        return
+        Self.exitProcess()
       }
       guard let fileDescriptor = self.tunnelFileDescriptor() else {
         self.logger.error("startTunnel failed: tunnel file descriptor missing")
         concord_listen_stop()
         completionHandler(PacketTunnelError.missingFileDescriptor)
-        return
+        Self.exitProcess()
       }
       // The core closes the descriptor it adopts; hand it a dup so the
       // packet flow keeps its own.
@@ -121,20 +121,31 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         self.logger.error("startTunnel failed: dup of tunnel descriptor failed")
         concord_listen_stop()
         completionHandler(PacketTunnelError.missingFileDescriptor)
-        return
+        Self.exitProcess()
       }
       let handle = concord_adopt_fd(duplicated)
       guard handle != 0 else {
         self.logger.error("concord_adopt_fd failed")
         concord_listen_stop()
         completionHandler(PacketTunnelError.adoptFailed)
-        return
+        Self.exitProcess()
       }
       // Adopting only parks the descriptor in the core; nothing forwards
       // until this session says `tun.start` over it.
       var tunStarted = false
       do {
         try self.openCoreSession()
+        // `tun.start` refuses a core `core.init` has not run on
+        // ("core.init has not run"), and the app cannot init first:
+        // it reaches the core through the socket this start opens,
+        // and its apply follows the tunnel coming up. Init here, on
+        // the same home the app would name; the app sees the engine
+        // initialized and skips its own init.
+        try self.coreCall(
+          "core.init",
+          params: ["home": appGroup.path],
+          timeout: 15
+        )
         try self.startCoreTun(handle: handle, synced: synced)
         tunStarted = true
         try "\(handle)".write(
@@ -155,7 +166,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
           at: appGroup.appendingPathComponent("tun_handle.txt")
         )
         completionHandler(error)
-        return
+        Self.exitProcess()
       }
       self.logger.info("startTunnel completed handle=\(handle, privacy: .public)")
       completionHandler(nil)
@@ -192,6 +203,15 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       )
     }
     completionHandler()
+    Self.exitProcess()
+  }
+
+  /// The core listens once per process: after a stop or a failed
+  /// start this process can never serve a tunnel again
+  /// (`concord_listen` answers -7), and the system may reuse it for
+  /// the next start. Exit so the next start gets a fresh process.
+  private static func exitProcess() -> Never {
+    exit(0)
   }
 
   // MARK: - Core token and socket
