@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/service_probe.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -25,11 +26,15 @@ class OutboundIpProbe extends _$OutboundIpProbe
         ? directOutbound
         : target;
     final kept = state.entryOf(target).kept;
-    final result = await lookupOutboundIp(
-      ref.read(coreHandlerProvider),
-      proxyName,
-      reuse: kept?.route,
-    );
+    // No live route on iOS means no core to ask; look it up directly.
+    final direct = system.isIOS && !route.live;
+    final result = direct
+        ? await lookupOutboundIpDirect()
+        : await lookupOutboundIp(
+            ref.read(coreHandlerProvider),
+            proxyName,
+            reuse: kept?.route,
+          );
     if (result.reused && kept != null) {
       return {
         target: ProbeAnswer(
@@ -49,6 +54,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
         coreEpoch: result.coreEpoch,
         routeVersion: result.routeVersion,
         timedOut: result.error == probeErrorTimeout,
+        direct: direct,
       ),
       // A node leaves through the same address whatever it is asked for.
       if (value != null && exit != null && exit != target)

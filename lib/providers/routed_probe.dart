@@ -68,6 +68,7 @@ class ProbeAnswer<V> {
     this.routeVersion,
     this.route,
     this.timedOut = false,
+    this.direct = false,
   });
 
   final V? value;
@@ -75,6 +76,9 @@ class ProbeAnswer<V> {
   final int? coreEpoch;
   final int? routeVersion;
   final bool timedOut;
+
+  /// Answered without the Core, so no route stamp can stale it.
+  final bool direct;
 }
 
 /// Keeps one answer per target and only ever shows one that still describes
@@ -135,6 +139,17 @@ mixin RoutedProbe<K, V>
     });
     _route = ref.read(routeTrackerProvider);
     ref.listen(routeTrackerProvider, _onRoute);
+    // The iOS core lives in the tunnel extension: it coming or going
+    // swaps every answer between the core's and the direct one, and
+    // nothing else re-asks the watched targets then.
+    ref.listen(coreStatusProvider, (previous, next) {
+      if (!system.isIOS || previous == next) {
+        return;
+      }
+      for (final target in _watchers.keys.toList()) {
+        _mark(target, _Ask.refresh);
+      }
+    });
     ref.listen(appVisibleProvider, (_, visible) {
       if (recheckFailures) {
         for (final MapEntry(key: target, value: failure) in _failures.entries) {
@@ -243,7 +258,12 @@ mixin RoutedProbe<K, V>
 
   void _launch() {
     _scheduled = false;
-    if (!ref.mounted || !_route.live || !ref.read(appVisibleProvider)) {
+    // A dead route still probes on iOS: with no live route there is no
+    // core to ask, so the probe answers directly in Dart.
+    final canAnswerDirect = system.isIOS && !_route.live;
+    if (!ref.mounted ||
+        !ref.read(appVisibleProvider) ||
+        (!_route.live && !canAnswerDirect)) {
       return;
     }
     final route = _route;
@@ -334,7 +354,7 @@ mixin RoutedProbe<K, V>
     final entries = Map<K, ProbeEntry<V>>.of(state.entries);
     final answer = answers[target] ?? const ProbeAnswer();
     final stamp = _stampOf(answer, route);
-    if (!current.synced || current.hasMovedSince(stamp)) {
+    if (!answer.direct && (!current.synced || current.hasMovedSince(stamp))) {
       // Stale twice under one route: the Core and host disagree.
       if (_staleUnder[target] != current) {
         _staleUnder[target] = current;
@@ -349,7 +369,7 @@ mixin RoutedProbe<K, V>
       } else {
         entries.remove(target);
       }
-    } else if (stamp.routeVersion != current.routeVersion) {
+    } else if (!answer.direct && stamp.routeVersion != current.routeVersion) {
       _reprobe(target, entries);
     } else {
       _staleUnder.remove(target);

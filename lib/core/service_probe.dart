@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/models/models.dart';
@@ -210,5 +212,149 @@ IpInfo? parseOutboundIp(OutboundIpResult result) {
     return null;
   } on TypeError {
     return null;
+  }
+}
+
+/// Direct checks (no core): plain HTTP for when the iOS tunnel is off and
+/// the single extension core is not running.
+const _directServiceUrls = <ServiceTarget, String>{
+  ServiceTarget.google: 'https://www.google.com/generate_204',
+  ServiceTarget.github: 'https://github.com/',
+  ServiceTarget.youtube: 'https://www.youtube.com/premium?hl=en',
+  ServiceTarget.chatgpt: 'https://ios.chat.openai.com/',
+  ServiceTarget.claude: 'https://claude.ai/cdn-cgi/trace',
+  ServiceTarget.gemini: 'https://gemini.google.com',
+  ServiceTarget.netflix: 'https://www.netflix.com/title/81280792',
+  ServiceTarget.disneyPlus: 'https://www.disneyplus.com/',
+  ServiceTarget.primeVideo: 'https://www.primevideo.com',
+  ServiceTarget.spotify:
+      'https://www.spotify.com/api/content/v1/country-selector?platform=web&format=json',
+  ServiceTarget.tiktok: 'https://www.tiktok.com/',
+  ServiceTarget.discord: 'https://discord.com/api/v9/auth/location-metadata',
+  ServiceTarget.bilibili: 'https://www.bilibili.com/',
+};
+
+HttpClient _directClient(Duration timeout) {
+  final client = HttpClient();
+  client.findProxy = (_) => 'DIRECT';
+  client.connectionTimeout = timeout;
+  return client;
+}
+
+Future<OutboundIpResult> lookupOutboundIpDirect({
+  Duration timeout = outboundIpTimeoutDuration,
+}) async {
+  for (final url in ipInfoSources.keys) {
+    final client = _directClient(timeout);
+    try {
+      final stopwatch = Stopwatch()..start();
+      final request = await client.getUrl(Uri.parse(url));
+      final response = await request.close().timeout(timeout);
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(timeout);
+      stopwatch.stop();
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        continue;
+      }
+      return OutboundIpResult(
+        url: url,
+        body: body,
+        delay: stopwatch.elapsedMilliseconds,
+        chains: const [directOutbound],
+      );
+    } catch (_) {
+      continue;
+    } finally {
+      client.close();
+    }
+  }
+  return const OutboundIpResult(
+    error: 'failed',
+    chains: [directOutbound],
+  );
+}
+
+ServiceProbeStatus _statusFromCode(int code) {
+  if (code >= 200 && code < 300) return ServiceProbeStatus.available;
+  if (code == 401 || code == 403 || code == 429 || code == 451) {
+    return ServiceProbeStatus.restricted;
+  }
+  return ServiceProbeStatus.unavailable;
+}
+
+IpInfo? _cachedDirectIp;
+DateTime? _cachedDirectIpAt;
+Future<IpInfo?>? _directIpInFlight;
+
+Future<IpInfo?> _directIpInfo() async {
+  final now = DateTime.now();
+  if (_cachedDirectIp != null &&
+      _cachedDirectIpAt != null &&
+      now.difference(_cachedDirectIpAt!).inSeconds < 60) {
+    return _cachedDirectIp;
+  }
+  final inFlight = _directIpInFlight;
+  if (inFlight != null) return inFlight;
+  final future = _fetchDirectIpInfo();
+  _directIpInFlight = future;
+  try {
+    final info = await future;
+    _cachedDirectIp = info;
+    _cachedDirectIpAt = DateTime.now();
+    return info;
+  } finally {
+    _directIpInFlight = null;
+  }
+}
+
+Future<IpInfo?> _fetchDirectIpInfo() async {
+  final result = await lookupOutboundIpDirect();
+  return parseOutboundIp(result);
+}
+
+Future<ServiceCheck> checkServiceDirect(
+  ServiceTarget target, {
+  Duration timeout = probeTimeoutDuration,
+}) async {
+  final ipInfo = await _directIpInfo();
+  final ip = ipInfo?.ip;
+  final region = ipInfo?.countryCode;
+  final client = _directClient(timeout);
+  try {
+    final stopwatch = Stopwatch()..start();
+    final request = await client.getUrl(
+      Uri.parse(_directServiceUrls[target]!),
+    );
+    final response = await request.close().timeout(timeout);
+    await response.drain<void>().timeout(timeout);
+    stopwatch.stop();
+    return ServiceCheck(
+      _statusFromCode(response.statusCode),
+      delay: stopwatch.elapsedMilliseconds,
+      chains: const [directOutbound],
+      region: region,
+      ip: ip,
+      checkedAt: DateTime.now(),
+    );
+  } on TimeoutException {
+    return ServiceCheck(
+      ServiceProbeStatus.timeout,
+      chains: const [directOutbound],
+      region: region,
+      ip: ip,
+      checkedAt: DateTime.now(),
+    );
+  } catch (_) {
+    return ServiceCheck(
+      ServiceProbeStatus.failed,
+      chains: const [directOutbound],
+      region: region,
+      ip: ip,
+      checkedAt: DateTime.now(),
+    );
+  } finally {
+    client.close();
   }
 }

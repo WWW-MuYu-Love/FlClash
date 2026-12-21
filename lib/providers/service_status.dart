@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/mixin.dart';
 import 'package:fl_clash/core/service_probe.dart';
 import 'package:fl_clash/models/models.dart';
@@ -30,6 +31,18 @@ class ServiceStatus extends _$ServiceStatus
     ServiceTarget target,
     RouteState route,
   ) async {
+    // The iOS core only runs inside the tunnel; with it off there is
+    // nobody to ask, so the check goes direct like the formal line.
+    if (system.isIOS && !route.live) {
+      final check = await checkServiceDirect(target);
+      return {
+        target: ProbeAnswer(
+          value: check,
+          timedOut: check.status == ServiceProbeStatus.timeout,
+          direct: true,
+        ),
+      };
+    }
     final checks = await checkServices(
       ref.read(coreHandlerProvider),
       proxyName: route.proxied ? '' : directOutbound,
