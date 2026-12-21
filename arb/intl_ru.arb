@@ -34,6 +34,21 @@
   "usageAllApps": "Все приложения",
   "usageAllDomains": "Все домены",
   "usageAllNodes": "Все узлы",
+  "usageRuleHits": "Rule hits",
+  "usageRankings": "Traffic rankings",
+  "usageAllPolicies": "All policies",
+  "usageAllProfiles": "All profiles",
+  "usageHits": "{count} hits",
+  "usagePolicyDetail": "Policy details",
+  "usageRuleDetail": "Rule details",
+  "usageProfileDetail": "Profile details",
+  "@usageHits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "usageAppDetail": "О приложении",
   "usageDomainDetail": "О домене",
   "usageNodeDetail": "Об узле",
@@ -1653,5 +1668,4 @@
   "appIconFollowAppearanceDesc": "The icon switches to the matching light or dark set when the appearance changes. iOS shows its icon-changed alert.",
   "appIconChangeFailed": "Failed to change the icon. Please try again.",
   "faceIdAuthFailed": "Authentication failed. The setting was not changed."
-
 }

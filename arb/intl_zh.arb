@@ -34,6 +34,21 @@
   "usageAllApps": "全部应用",
   "usageAllDomains": "全部域名",
   "usageAllNodes": "全部节点",
+  "usageRuleHits": "规则命中",
+  "usageRankings": "流量排行",
+  "usageAllPolicies": "全部策略",
+  "usageAllProfiles": "全部配置",
+  "usageHits": "{count} 次",
+  "usagePolicyDetail": "策略详情",
+  "usageRuleDetail": "规则详情",
+  "usageProfileDetail": "配置详情",
+  "@usageHits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "usageAppDetail": "应用详情",
   "usageDomainDetail": "域名详情",
   "usageNodeDetail": "节点详情",
@@ -1653,5 +1668,4 @@
   "appIconFollowAppearanceDesc": "外观切换时图标自动换到对应深浅套装。系统会弹一次图标已更改提示。",
   "appIconChangeFailed": "更换图标失败，请重试。",
   "faceIdAuthFailed": "验证失败，设置未更改。"
-
 }

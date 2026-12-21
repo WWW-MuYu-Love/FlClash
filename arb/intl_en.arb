@@ -34,6 +34,21 @@
   "usageAllApps": "All apps",
   "usageAllDomains": "All domains",
   "usageAllNodes": "All nodes",
+  "usageRuleHits": "Rule hits",
+  "usageRankings": "Traffic rankings",
+  "usageAllPolicies": "All policies",
+  "usageAllProfiles": "All profiles",
+  "usageHits": "{count} hits",
+  "usagePolicyDetail": "Policy details",
+  "usageRuleDetail": "Rule details",
+  "usageProfileDetail": "Profile details",
+  "@usageHits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "usageAppDetail": "App details",
   "usageDomainDetail": "Domain details",
   "usageNodeDetail": "Node details",
@@ -1590,9 +1605,36 @@
   "updateCurrentVersion": "Current {version} · Build {build}",
   "updateCurrentVersionNoBuild": "Current {version}",
   "moreContent": "More",
-  "@updateReleasePreview": {"placeholders": {"version": {"type": "String"}, "build": {"type": "String"}}},
-  "@updateReleaseStable": {"placeholders": {"version": {"type": "String"}, "build": {"type": "String"}}},
-  "@updateCurrentVersion": {"placeholders": {"version": {"type": "String"}, "build": {"type": "String"}}},
+  "@updateReleasePreview": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateReleaseStable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "@updateCurrentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
   "shareUpdatePackage": "Share update package",
   "updateReadyShareTip": "The update package has downloaded. Share it to SideKite or Files to install it.",
   "updateShareFailed": "Could not open the share sheet. The package is kept; share it again from About.",
@@ -1861,5 +1903,4 @@
   "appIconFollowAppearanceDesc": "The icon switches to the matching light or dark set when the appearance changes. iOS shows its icon-changed alert.",
   "appIconChangeFailed": "Failed to change the icon. Please try again.",
   "faceIdAuthFailed": "Authentication failed. The setting was not changed."
-
 }

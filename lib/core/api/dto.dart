@@ -1066,9 +1066,13 @@ class UsageEntry {
   final String domain;
   final String host;
   final String node;
+  final String policy;
+  final String rule;
+  final String rulePayload;
   final bool direct;
   final int up;
   final int down;
+  final int hits;
 
   const UsageEntry({
     required this.slot,
@@ -1076,9 +1080,13 @@ class UsageEntry {
     required this.domain,
     required this.host,
     required this.node,
+    this.policy = '',
+    this.rule = '',
+    this.rulePayload = '',
     required this.direct,
     required this.up,
     required this.down,
+    this.hits = 0,
   });
 
   factory UsageEntry.fromJson(JsonMap json) => UsageEntry(
@@ -1087,9 +1095,13 @@ class UsageEntry {
     domain: json['domain'] as String,
     host: json['host'] as String,
     node: json['node'] as String,
+    policy: json['policy'] as String? ?? '',
+    rule: json['rule'] as String? ?? '',
+    rulePayload: json['rule_payload'] as String? ?? '',
     direct: json['direct'] as bool,
     up: json['up'] as int,
     down: json['down'] as int,
+    hits: json['hits'] as int? ?? 0,
   );
 }
 

@@ -32,9 +32,14 @@ class UsageSample {
     required this.domain,
     required this.host,
     required this.node,
+    this.policy = '',
+    this.rule = '',
+    this.rulePayload = '',
+    this.profile = '',
     required this.direct,
     required this.up,
     required this.down,
+    this.hits = 0,
   });
 
   final DateTime slot;
@@ -42,9 +47,14 @@ class UsageSample {
   final String domain;
   final String host;
   final String node;
+  final String policy;
+  final String rule;
+  final String rulePayload;
+  final String profile;
   final bool direct;
   final int up;
   final int down;
+  final int hits;
 }
 
 typedef UsageStored = ({int id, List<UsageSample> samples});
@@ -94,7 +104,16 @@ class UsageSum {
       'UsageSum(proxy: $proxyUp/$proxyDown, direct: $directUp/$directDown)';
 }
 
-enum UsageDimension { app, domain, host, node }
+enum UsageDimension { app, domain, host, node, policy, rule, profile }
+
+/// One rule's hits in a range: its type, payload, connections and bytes.
+typedef UsageRuleHit = ({
+  String rule,
+  String payload,
+  int hits,
+  int up,
+  int down,
+});
 
 typedef UsageRank = ({String name, int up, int down});
 
@@ -119,12 +138,28 @@ class UsageRecords extends Table {
   TextColumn get domain => text()();
   TextColumn get host => text()();
   TextColumn get node => text()();
+  TextColumn get policy => text().withDefault(const Constant(''))();
+  TextColumn get rule => text().withDefault(const Constant(''))();
+  TextColumn get rulePayload => text().withDefault(const Constant(''))();
+  TextColumn get profile => text().withDefault(const Constant(''))();
   BoolColumn get direct => boolean()();
   IntColumn get up => integer()();
   IntColumn get down => integer()();
+  IntColumn get hits => integer().withDefault(const Constant(0))();
 
   @override
-  Set<Column> get primaryKey => {day, app, domain, host, node, direct};
+  Set<Column> get primaryKey => {
+    day,
+    app,
+    domain,
+    host,
+    node,
+    policy,
+    rule,
+    rulePayload,
+    profile,
+    direct,
+  };
 }
 
 @DataClassName('UsageMarkRow')
@@ -144,7 +179,16 @@ class UsageDatabase extends _$UsageDatabase {
     : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.alterTable(TableMigration(usageRecords));
+      }
+    },
+  );
 
   String get _ownApp => system.isAndroid
       ? globalState.packageInfo.packageName
@@ -233,14 +277,20 @@ class UsageDatabase extends _$UsageDatabase {
         domain: sample.domain,
         host: sample.host,
         node: sample.direct ? 'DIRECT' : sample.node,
+        policy: Value(sample.policy),
+        rule: Value(sample.rule),
+        rulePayload: Value(sample.rulePayload),
+        profile: Value(sample.profile),
         direct: sample.direct,
         up: sample.up,
         down: sample.down,
+        hits: Value(sample.hits),
       ),
       onConflict: DoUpdate<$UsageRecordsTable, UsageRecordRow>(
         (old) => UsageRecordsCompanion.custom(
           up: old.up + up,
           down: old.down + down,
+          hits: old.hits + Constant(sample.hits),
         ),
       ),
     );
@@ -288,6 +338,9 @@ class UsageDatabase extends _$UsageDatabase {
       UsageDimension.domain => usageRecords.domain,
       UsageDimension.host => usageRecords.host,
       UsageDimension.node => usageRecords.node,
+      UsageDimension.policy => usageRecords.policy,
+      UsageDimension.rule => usageRecords.rulePayload,
+      UsageDimension.profile => usageRecords.profile,
     };
   }
 
@@ -330,6 +383,45 @@ class UsageDatabase extends _$UsageDatabase {
     return [
       for (final row in rows)
         (name: row.read(name)!, up: row.read(up)!, down: row.read(down)!),
+    ];
+  }
+
+  /// Rules by hits, largest first; a rule with no payload keeps its type
+  /// as the name shown.
+  Future<List<UsageRuleHit>> ruleHits(int from, int to, {int? limit}) async {
+    final hits = usageRecords.hits.sum();
+    final up = usageRecords.up.sum();
+    final down = usageRecords.down.sum();
+    final query = selectOnly(usageRecords)
+      ..addColumns([
+        usageRecords.rule,
+        usageRecords.rulePayload,
+        hits,
+        up,
+        down,
+      ])
+      ..where(
+        usageRecords.day.isBetweenValues(from, to) &
+            (usageRecords.rule.equals('').not() |
+                usageRecords.rulePayload.equals('').not()),
+      )
+      ..groupBy([usageRecords.rule, usageRecords.rulePayload])
+      ..orderBy([
+        OrderingTerm.desc(usageRecords.hits.sum()),
+        OrderingTerm.desc(usageRecords.up.sum() + usageRecords.down.sum()),
+      ]);
+    if (limit != null) {
+      query.limit(limit);
+    }
+    return [
+      for (final row in await query.get())
+        (
+          rule: row.read(usageRecords.rule)!,
+          payload: row.read(usageRecords.rulePayload)!,
+          hits: row.read(hits) ?? 0,
+          up: row.read(up) ?? 0,
+          down: row.read(down) ?? 0,
+        ),
     ];
   }
 
@@ -412,12 +504,17 @@ class UsageDatabase extends _$UsageDatabase {
     final variables = [Variable(day), Variable(keep)];
     await customInsert(
       'INSERT INTO usage_records '
-      '(day, app, domain, host, node, direct, up, down) '
-      'SELECT day, app, domain, \'\', node, direct, SUM(up), SUM(down) '
+      '(day, app, domain, host, node, policy, rule, rule_payload, profile, '
+      'direct, up, down, hits) '
+      'SELECT day, app, domain, \'\', node, policy, rule, rule_payload, '
+      'profile, direct, SUM(up), SUM(down), SUM(hits) '
       'FROM usage_records WHERE day = ?1 AND host IN ($small) '
-      'GROUP BY day, app, domain, node, direct '
-      'ON CONFLICT (day, app, domain, host, node, direct) '
-      'DO UPDATE SET up = up + excluded.up, down = down + excluded.down',
+      'GROUP BY day, app, domain, node, policy, rule, rule_payload, '
+      'profile, direct '
+      'ON CONFLICT (day, app, domain, host, node, policy, rule, '
+      'rule_payload, profile, direct) '
+      'DO UPDATE SET up = up + excluded.up, down = down + excluded.down, '
+      'hits = hits + excluded.hits',
       variables: variables,
       updates: {usageRecords},
     );

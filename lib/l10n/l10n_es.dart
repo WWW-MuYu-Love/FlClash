@@ -120,6 +120,32 @@ class AppLocalizationsEs extends AppLocalizations {
   String get usageAllNodes => 'Todos los nodos';
 
   @override
+  String get usageRuleHits => 'Rule hits';
+
+  @override
+  String get usageRankings => 'Traffic rankings';
+
+  @override
+  String get usageAllPolicies => 'All policies';
+
+  @override
+  String get usageAllProfiles => 'All profiles';
+
+  @override
+  String usageHits(int count) {
+    return '$count hits';
+  }
+
+  @override
+  String get usagePolicyDetail => 'Policy details';
+
+  @override
+  String get usageRuleDetail => 'Rule details';
+
+  @override
+  String get usageProfileDetail => 'Profile details';
+
+  @override
   String get usageAppDetail => 'Detalles de la aplicación';
 
   @override

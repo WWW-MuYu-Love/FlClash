@@ -47,7 +47,9 @@ String usageShownName(
   if (name.isEmpty) {
     return dimension == UsageDimension.app ? l.unknown : l.other;
   }
-  if (dimension == UsageDimension.node && name == 'DIRECT') {
+  if ((dimension == UsageDimension.node ||
+          dimension == UsageDimension.policy) &&
+      name == 'DIRECT') {
     return l.direct;
   }
   return label ?? name;
@@ -115,17 +117,29 @@ typedef UsageDetail = ({
   List<(UsageDimension, List<UsageRank>)> parts,
 });
 
-List<UsageDimension> usageDetailDimensions(UsageDimension dimension) =>
-    switch (dimension) {
-      UsageDimension.app => const [UsageDimension.domain, UsageDimension.node],
-      UsageDimension.domain => const [
-        UsageDimension.app,
-        UsageDimension.host,
-        UsageDimension.node,
-      ],
-      UsageDimension.host ||
-      UsageDimension.node => const [UsageDimension.app, UsageDimension.domain],
-    };
+List<UsageDimension> usageDetailDimensions(
+  UsageDimension dimension,
+) => switch (dimension) {
+  UsageDimension.app => const [UsageDimension.domain, UsageDimension.node],
+  UsageDimension.domain => const [
+    UsageDimension.app,
+    UsageDimension.host,
+    UsageDimension.node,
+  ],
+  UsageDimension.host ||
+  UsageDimension.node => const [UsageDimension.app, UsageDimension.domain],
+  UsageDimension.policy => const [UsageDimension.node, UsageDimension.domain],
+  UsageDimension.rule => const [UsageDimension.domain, UsageDimension.policy],
+  UsageDimension.profile => const [
+    UsageDimension.policy,
+    UsageDimension.domain,
+  ],
+};
+
+@riverpod
+Stream<List<UsageRuleHit>> usageRuleHits(Ref ref, int from, int to) {
+  return _watched(() => usageDatabase.ruleHits(from, to, limit: 20));
+}
 
 UsageSum usageSumOf(Iterable<UsageSum> sums) =>
     sums.fold(const UsageSum(), (total, sum) => total + sum);

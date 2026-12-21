@@ -244,6 +244,83 @@ final class UsageTopFamily extends $Family
   String toString() => r'usageTopProvider';
 }
 
+@ProviderFor(usageRuleHits)
+final usageRuleHitsProvider = UsageRuleHitsFamily._();
+
+final class UsageRuleHitsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<UsageRuleHit>>,
+          List<UsageRuleHit>,
+          Stream<List<UsageRuleHit>>
+        >
+    with
+        $FutureModifier<List<UsageRuleHit>>,
+        $StreamProvider<List<UsageRuleHit>> {
+  UsageRuleHitsProvider._({
+    required UsageRuleHitsFamily super.from,
+    required (int, int) super.argument,
+  }) : super(
+         retry: null,
+         name: r'usageRuleHitsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$usageRuleHitsHash();
+
+  @override
+  String toString() {
+    return r'usageRuleHitsProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<UsageRuleHit>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<UsageRuleHit>> create(Ref ref) {
+    final argument = this.argument as (int, int);
+    return usageRuleHits(ref, argument.$1, argument.$2);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UsageRuleHitsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$usageRuleHitsHash() => r'f66f375378d6d7f1c519301d56ded88d3a226b52';
+
+final class UsageRuleHitsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<UsageRuleHit>>, (int, int)> {
+  UsageRuleHitsFamily._()
+    : super(
+        retry: null,
+        name: r'usageRuleHitsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  UsageRuleHitsProvider call(int from, int to) =>
+      UsageRuleHitsProvider._(argument: (from, to), from: this);
+
+  @override
+  String toString() => r'usageRuleHitsProvider';
+}
+
 /// The numbers and rankings are of [from] to [to], one day of [range] or all
 /// of it; the bars are always the whole range, which a day's has none of.
 

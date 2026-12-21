@@ -120,6 +120,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageAllNodes => '全部节点';
 
   @override
+  String get usageRuleHits => '规则命中';
+
+  @override
+  String get usageRankings => '流量排行';
+
+  @override
+  String get usageAllPolicies => '全部策略';
+
+  @override
+  String get usageAllProfiles => '全部配置';
+
+  @override
+  String usageHits(int count) {
+    return '$count 次';
+  }
+
+  @override
+  String get usagePolicyDetail => '策略详情';
+
+  @override
+  String get usageRuleDetail => '规则详情';
+
+  @override
+  String get usageProfileDetail => '配置详情';
+
+  @override
   String get usageAppDetail => '应用详情';
 
   @override

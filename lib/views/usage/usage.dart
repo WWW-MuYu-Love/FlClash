@@ -20,9 +20,10 @@ import 'usage_detail.dart';
 import 'usage_summary.dart';
 
 const _dimensions = [
-  UsageDimension.app,
-  UsageDimension.domain,
+  UsageDimension.policy,
   UsageDimension.node,
+  UsageDimension.domain,
+  UsageDimension.profile,
 ];
 
 typedef _Shown = ({
@@ -32,6 +33,7 @@ typedef _Shown = ({
   int to,
   List<UsageSum> bars,
   List<UsageTop> tops,
+  List<UsageRuleHit> ruleHits,
 });
 
 void showUsageSheet(BuildContext context) {
@@ -61,6 +63,7 @@ class _UsageViewState extends ConsumerState<UsageView>
   var _offset = 0;
   var _today = _currentDay();
   int? _selected;
+  var _tab = UsageDimension.policy;
   _Shown? _shown;
 
   static DateTime _currentDay() {
@@ -124,7 +127,10 @@ class _UsageViewState extends ConsumerState<UsageView>
       for (final dimension in _dimensions)
         ref.watch(usageTopProvider(dimension, from, to)),
     ];
-    if (bars != null && tops.every((top) => top.hasValue || top.hasError)) {
+    final ruleHits = ref.watch(usageRuleHitsProvider(from, to));
+    if (bars != null &&
+        tops.every((top) => top.hasValue || top.hasError) &&
+        (ruleHits.hasValue || ruleHits.hasError)) {
       _shown = (
         range: range,
         selected: _selected,
@@ -135,6 +141,7 @@ class _UsageViewState extends ConsumerState<UsageView>
           for (final top in tops)
             top.value ?? (rows: const <UsageRank>[], count: 0),
         ],
+        ruleHits: ruleHits.value ?? const [],
       );
     }
     return _shown;
@@ -146,7 +153,7 @@ class _UsageViewState extends ConsumerState<UsageView>
     required bool wide,
   }) {
     final l = context.appLocalizations;
-    final (:range, :selected, :from, :to, :bars, :tops) = shown;
+    final (:range, :selected, :from, :to, :bars, :tops, :ruleHits) = shown;
     final hour = range.period == UsagePeriod.day && selected != null;
     final note = hour ? l.usageAllDay(usageRangeTitle(context, range)) : null;
     final scope =
@@ -168,18 +175,10 @@ class _UsageViewState extends ConsumerState<UsageView>
             .update((state) => state.copyWith(usagePeriod: period));
       },
     );
-    final sections = [
-      for (final (index, dimension) in _dimensions.indexed)
-        _Ranking(
-          dimension: dimension,
-          top: tops[index],
-          note: note,
-          scope: scope,
-          range: range,
-          from: from,
-          to: to,
-        ),
-    ];
+    final total = selected == null
+        ? bars.fold(0, (sum, bar) => sum + bar.total)
+        : bars[selected].total;
+    final tabIndex = _dimensions.indexOf(_tab);
     return [
       if (!recording) ...const [_OffNotice(), SizedBox(height: 12)],
       if (wide)
@@ -203,14 +202,25 @@ class _UsageViewState extends ConsumerState<UsageView>
         onOlder: () => _show(_period, _offset + 1),
         onNewer: _offset == 0 ? null : () => _show(_period, _offset - 1),
       ),
-      if (wide)
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 16,
-          children: [for (final section in sections) Expanded(child: section)],
-        )
-      else
-        ...sections,
+      if (ruleHits.isNotEmpty)
+        _RuleHits(
+          hits: ruleHits,
+          scope: scope,
+          range: range,
+          from: from,
+          to: to,
+        ),
+      _Rankings(
+        dimension: _tab,
+        top: tops[tabIndex],
+        total: total,
+        note: note,
+        scope: scope,
+        range: range,
+        from: from,
+        to: to,
+        onTab: (dimension) => setState(() => _tab = dimension),
+      ),
     ];
   }
 
@@ -285,20 +295,16 @@ class _OffNotice extends ConsumerWidget {
   }
 }
 
-class _Ranking extends StatelessWidget {
-  const _Ranking({
-    required this.dimension,
-    required this.top,
-    required this.note,
+class _RuleHits extends StatelessWidget {
+  const _RuleHits({
+    required this.hits,
     required this.scope,
     required this.range,
     required this.from,
     required this.to,
   });
 
-  final UsageDimension dimension;
-  final UsageTop top;
-  final String? note;
+  final List<UsageRuleHit> hits;
   final String scope;
   final UsageRange range;
   final int from;
@@ -306,42 +312,280 @@ class _Ranking extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = top.rows;
-    if (rows.isEmpty) {
-      return const SizedBox.shrink();
+    final total = hits.fold(0, (sum, hit) => sum + hit.hits);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListHeader(title: context.appLocalizations.usageRuleHits),
+        SizedBox(
+          height: 116,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemCount: hits.length,
+            itemBuilder: (context, index) {
+              final hit = hits[index];
+              return SizedBox(
+                width: 220,
+                child: _RuleHitCard(
+                  hit: hit,
+                  ratio: total == 0 ? 0 : hit.hits / total,
+                  onTap: hit.payload.isEmpty
+                      ? null
+                      : () => showUsageDetail(
+                          context,
+                          dimension: UsageDimension.rule,
+                          name: hit.payload,
+                          scope: scope,
+                          range: range,
+                          from: from,
+                          to: to,
+                        ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RuleHitCard extends StatelessWidget {
+  const _RuleHitCard({
+    required this.hit,
+    required this.ratio,
+    required this.onTap,
+  });
+
+  final UsageRuleHit hit;
+  final double ratio;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    final name = hit.payload.isEmpty ? hit.rule : hit.payload;
+    return Card(
+      onPressed: onTap,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _RatioRing(
+                ratio: ratio,
+                child: Text(
+                  '${(ratio * 100).round()}%',
+                  maxLines: 1,
+                  style: AppTextStyle.caption1.of(context, emphasized: true),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.subheadline.of(context, emphasized: true),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(height: 1, color: Divider.colorOf(context)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (hit.rule.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: colorScheme.primaryContainer,
+                    shape: AppShape.full,
+                  ),
+                  child: Text(
+                    hit.rule,
+                    maxLines: 1,
+                    style: AppTextStyle.caption1
+                        .of(context)
+                        .copyWith(color: colorScheme.onPrimaryContainer),
+                  ),
+                ),
+              Expanded(
+                child: Text(
+                  '${l.usageHits(hit.hits)} · '
+                  '${dashboardTraffic(hit.up + hit.down)}',
+                  maxLines: 1,
+                  textAlign: TextAlign.end,
+                  style: AppTextStyle.caption2
+                      .of(context)
+                      .copyWith(color: colorScheme.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RatioRing extends StatelessWidget {
+  const _RatioRing({required this.ratio, required this.child});
+
+  final double ratio;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return SizedBox.square(
+      dimension: 44,
+      child: CustomPaint(
+        painter: _RatioRingPainter(
+          ratio: ratio,
+          color: colorScheme.primary,
+          trackColor: SurfaceLevel.inset.colorOf(colorScheme),
+        ),
+        child: Center(child: child),
+      ),
+    );
+  }
+}
+
+class _RatioRingPainter extends CustomPainter {
+  const _RatioRingPainter({
+    required this.ratio,
+    required this.color,
+    required this.trackColor,
+  });
+
+  final double ratio;
+  final Color color;
+  final Color trackColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const strokeWidth = 4.0;
+    final radius = (size.shortestSide - strokeWidth) / 2;
+    final center = Offset(size.width / 2, size.height / 2);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = trackColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth,
+    );
+    if (ratio <= 0) {
+      return;
     }
-    final largest = usageLargest(rows);
-    final note = this.note;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      ratio.clamp(0, 1) * 2 * math.pi,
+      false,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RatioRingPainter old) =>
+      old.ratio != ratio || old.color != color || old.trackColor != trackColor;
+}
+
+class _Rankings extends StatelessWidget {
+  const _Rankings({
+    required this.dimension,
+    required this.top,
+    required this.total,
+    required this.note,
+    required this.scope,
+    required this.range,
+    required this.from,
+    required this.to,
+    required this.onTab,
+  });
+
+  final UsageDimension dimension;
+  final UsageTop top;
+  final int total;
+  final String? note;
+  final String scope;
+  final UsageRange range;
+  final int from;
+  final int to;
+  final ValueChanged<UsageDimension> onTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final rows = top.rows;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListHeader(
-          title: usageDimensionTitle(context, dimension),
+          title: l.usageRankings,
           trailing: note == null
               ? null
-              : Text(note, style: context.listCaptionStyle),
+              : Text(note!, style: context.listCaptionStyle),
         ),
-        generateGroup([
-          for (final row in rows)
-            MemoBuilder(
-              inputs: [dimension, row, largest, scope, range, from, to],
-              builder: (context) => UsageRankRow(
-                dimension: dimension,
-                rank: row,
-                largest: largest,
-                onTap: () => showUsageDetail(
-                  context,
+        SegmentedControl<UsageDimension>(
+          segments: [
+            (UsageDimension.policy, l.strategy),
+            (UsageDimension.node, l.nodes),
+            (UsageDimension.domain, l.domain),
+            (UsageDimension.profile, l.profile),
+          ],
+          value: dimension,
+          onChanged: onTab,
+        ),
+        const SizedBox(height: 12),
+        if (rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              l.usageNoTraffic,
+              textAlign: TextAlign.center,
+              style: AppTextStyle.subheadline
+                  .of(context)
+                  .copyWith(color: context.colorScheme.onSurfaceVariant),
+            ),
+          )
+        else
+          generateGroup([
+            for (final row in rows)
+              MemoBuilder(
+                inputs: [dimension, row, total, scope, range, from, to],
+                builder: (context) => _RankRow(
                   dimension: dimension,
-                  name: row.name,
-                  scope: scope,
-                  range: range,
-                  from: from,
-                  to: to,
+                  rank: row,
+                  ratio: total == 0 ? 0 : (row.up + row.down) / total,
+                  onTap: row.name.isEmpty
+                      ? null
+                      : () => showUsageDetail(
+                          context,
+                          dimension: dimension,
+                          name: row.name,
+                          scope: scope,
+                          range: range,
+                          from: from,
+                          to: to,
+                        ),
                 ),
               ),
-            ),
-          if (top.count > rows.length) _buildAll(context),
-        ]),
+            if (top.count > rows.length) _buildAll(context),
+          ]),
       ],
     );
   }
@@ -350,9 +594,12 @@ class _Ranking extends StatelessWidget {
     final l = context.appLocalizations;
     return DecorationListItem(
       title: Text(switch (dimension) {
-        UsageDimension.app => l.usageAllApps,
-        UsageDimension.domain || UsageDimension.host => l.usageAllDomains,
+        UsageDimension.policy => l.usageAllPolicies,
         UsageDimension.node => l.usageAllNodes,
+        UsageDimension.domain || UsageDimension.host => l.usageAllDomains,
+        UsageDimension.profile => l.usageAllProfiles,
+        UsageDimension.app => l.usageAllApps,
+        UsageDimension.rule => l.usageRuleHits,
       }),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -374,6 +621,103 @@ class _Ranking extends StatelessWidget {
           range: range,
           from: from,
           to: to,
+        ),
+      ),
+    );
+  }
+}
+
+class _RankRow extends ConsumerWidget {
+  const _RankRow({
+    required this.dimension,
+    required this.rank,
+    required this.ratio,
+    required this.onTap,
+  });
+
+  final UsageDimension dimension;
+  final UsageRank rank;
+  final double ratio;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colorScheme = context.colorScheme;
+    final name = usageItemName(context, ref, dimension, rank.name);
+    final glyph = switch (dimension) {
+      UsageDimension.policy => AppGlyphs.proxies,
+      UsageDimension.node => AppGlyphs.computer,
+      UsageDimension.domain || UsageDimension.host => AppGlyphs.dns,
+      UsageDimension.profile => AppGlyphs.profiles,
+      UsageDimension.app => AppGlyphs.dashboard,
+      UsageDimension.rule => AppGlyphs.target,
+    };
+    return DecorationListItem(
+      onPressed: onTap,
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: ShapeDecoration(
+          color: colorScheme.primaryContainer,
+          shape: AppShape.all(10),
+        ),
+        alignment: Alignment.center,
+        child: GlyphIcon(glyph, size: 20, color: colorScheme.primary),
+      ),
+      title: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          Text(
+            dashboardTraffic(rank.up + rank.down),
+            style: context.listValueStyle.toTabular,
+          ),
+        ],
+      ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 7),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: [
+            ClipRSuperellipse(
+              borderRadius: AppRadius.full,
+              child: SizedBox(
+                height: 4,
+                child: ColoredBox(
+                  color: SurfaceLevel.inset.colorOf(colorScheme),
+                  child: FractionallySizedBox(
+                    alignment: AlignmentDirectional.centerStart,
+                    widthFactor: ratio.clamp(0, 1),
+                    child: ColoredBox(color: colorScheme.primary),
+                  ),
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '↓ ${dashboardTraffic(rank.down)}  '
+                    '↑ ${dashboardTraffic(rank.up)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                ),
+                Text(
+                  '${(ratio * 100).toStringAsFixed(1)}%',
+                  style: AppTextStyle.footnote
+                      .of(context)
+                      .copyWith(color: colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

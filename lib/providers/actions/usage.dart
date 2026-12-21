@@ -125,6 +125,7 @@ class UsageAction extends _$UsageAction {
         _samples(
           batch,
           onlyProxy: ref.read(appSettingProvider).onlyStatisticsProxy,
+          profile: _profileLabel,
         ),
       );
       await api.ackUsage(batch.id);
@@ -183,12 +184,22 @@ class UsageAction extends _$UsageAction {
     }
   }
 
+  String get _profileLabel =>
+      ref
+          .read(profilesProvider)
+          .getProfile(ref.read(currentProfileIdProvider))
+          ?.label ??
+      '';
+
   Future<UsageStored?> _parse(String file, String text) async {
     final onlyProxy = ref.read(appSettingProvider).onlyStatisticsProxy;
+    final profile = _profileLabel;
     try {
       return text.length < coreOffloadBytes
-          ? _decode(text, onlyProxy: onlyProxy)
-          : await Isolate.run(() => _decode(text, onlyProxy: onlyProxy));
+          ? _decode(text, onlyProxy: onlyProxy, profile: profile)
+          : await Isolate.run(
+              () => _decode(text, onlyProxy: onlyProxy, profile: profile),
+            );
     } catch (error) {
       commonPrint.log(
         'usage batch $file dropped: ${compactError(error)}',
@@ -199,15 +210,26 @@ class UsageAction extends _$UsageAction {
   }
 }
 
-UsageStored _decode(String text, {bool onlyProxy = false}) {
+UsageStored _decode(
+  String text, {
+  bool onlyProxy = false,
+  String profile = '',
+}) {
   final batch = UsageBatch.fromJson(json.decode(text) as Map<String, Object?>);
-  return (id: batch.id, samples: _samples(batch, onlyProxy: onlyProxy));
+  return (
+    id: batch.id,
+    samples: _samples(batch, onlyProxy: onlyProxy, profile: profile),
+  );
 }
 
 /// With "only count proxy traffic" on, direct entries never reach the
 /// statistics database. Already stored history stays as it was; the
 /// switch only governs what is counted from now on.
-List<UsageSample> _samples(UsageBatch batch, {bool onlyProxy = false}) => [
+List<UsageSample> _samples(
+  UsageBatch batch, {
+  bool onlyProxy = false,
+  String profile = '',
+}) => [
   for (final entry in batch.entries)
     if (!onlyProxy || !entry.direct)
       UsageSample(
@@ -216,8 +238,13 @@ List<UsageSample> _samples(UsageBatch batch, {bool onlyProxy = false}) => [
         domain: entry.domain,
         host: entry.host,
         node: entry.node,
+        policy: entry.policy,
+        rule: entry.rule,
+        rulePayload: entry.rulePayload,
+        profile: profile,
         direct: entry.direct,
         up: entry.up,
         down: entry.down,
+        hits: entry.hits,
       ),
 ];

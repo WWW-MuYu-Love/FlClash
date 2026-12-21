@@ -318,6 +318,54 @@ abstract class AppLocalizations {
   /// **'All nodes'**
   String get usageAllNodes;
 
+  /// No description provided for @usageRuleHits.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule hits'**
+  String get usageRuleHits;
+
+  /// No description provided for @usageRankings.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic rankings'**
+  String get usageRankings;
+
+  /// No description provided for @usageAllPolicies.
+  ///
+  /// In en, this message translates to:
+  /// **'All policies'**
+  String get usageAllPolicies;
+
+  /// No description provided for @usageAllProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'All profiles'**
+  String get usageAllProfiles;
+
+  /// No description provided for @usageHits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hits'**
+  String usageHits(int count);
+
+  /// No description provided for @usagePolicyDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy details'**
+  String get usagePolicyDetail;
+
+  /// No description provided for @usageRuleDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule details'**
+  String get usageRuleDetail;
+
+  /// No description provided for @usageProfileDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile details'**
+  String get usageProfileDetail;
+
   /// No description provided for @usageAppDetail.
   ///
   /// In en, this message translates to:

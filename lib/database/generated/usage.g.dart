@@ -405,6 +405,50 @@ class $UsageRecordsTable extends UsageRecords
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _policyMeta = const VerificationMeta('policy');
+  @override
+  late final GeneratedColumn<String> policy = GeneratedColumn<String>(
+    'policy',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _ruleMeta = const VerificationMeta('rule');
+  @override
+  late final GeneratedColumn<String> rule = GeneratedColumn<String>(
+    'rule',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _rulePayloadMeta = const VerificationMeta(
+    'rulePayload',
+  );
+  @override
+  late final GeneratedColumn<String> rulePayload = GeneratedColumn<String>(
+    'rule_payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _profileMeta = const VerificationMeta(
+    'profile',
+  );
+  @override
+  late final GeneratedColumn<String> profile = GeneratedColumn<String>(
+    'profile',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _directMeta = const VerificationMeta('direct');
   @override
   late final GeneratedColumn<bool> direct = GeneratedColumn<bool>(
@@ -435,6 +479,16 @@ class $UsageRecordsTable extends UsageRecords
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _hitsMeta = const VerificationMeta('hits');
+  @override
+  late final GeneratedColumn<int> hits = GeneratedColumn<int>(
+    'hits',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     day,
@@ -442,9 +496,14 @@ class $UsageRecordsTable extends UsageRecords
     domain,
     host,
     node,
+    policy,
+    rule,
+    rulePayload,
+    profile,
     direct,
     up,
     down,
+    hits,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -498,6 +557,33 @@ class $UsageRecordsTable extends UsageRecords
     } else if (isInserting) {
       context.missing(_nodeMeta);
     }
+    if (data.containsKey('policy')) {
+      context.handle(
+        _policyMeta,
+        policy.isAcceptableOrUnknown(data['policy']!, _policyMeta),
+      );
+    }
+    if (data.containsKey('rule')) {
+      context.handle(
+        _ruleMeta,
+        rule.isAcceptableOrUnknown(data['rule']!, _ruleMeta),
+      );
+    }
+    if (data.containsKey('rule_payload')) {
+      context.handle(
+        _rulePayloadMeta,
+        rulePayload.isAcceptableOrUnknown(
+          data['rule_payload']!,
+          _rulePayloadMeta,
+        ),
+      );
+    }
+    if (data.containsKey('profile')) {
+      context.handle(
+        _profileMeta,
+        profile.isAcceptableOrUnknown(data['profile']!, _profileMeta),
+      );
+    }
     if (data.containsKey('direct')) {
       context.handle(
         _directMeta,
@@ -519,6 +605,12 @@ class $UsageRecordsTable extends UsageRecords
     } else if (isInserting) {
       context.missing(_downMeta);
     }
+    if (data.containsKey('hits')) {
+      context.handle(
+        _hitsMeta,
+        hits.isAcceptableOrUnknown(data['hits']!, _hitsMeta),
+      );
+    }
     return context;
   }
 
@@ -529,6 +621,10 @@ class $UsageRecordsTable extends UsageRecords
     domain,
     host,
     node,
+    policy,
+    rule,
+    rulePayload,
+    profile,
     direct,
   };
   @override
@@ -555,6 +651,22 @@ class $UsageRecordsTable extends UsageRecords
         DriftSqlType.string,
         data['${effectivePrefix}node'],
       )!,
+      policy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}policy'],
+      )!,
+      rule: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rule'],
+      )!,
+      rulePayload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rule_payload'],
+      )!,
+      profile: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}profile'],
+      )!,
       direct: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}direct'],
@@ -566,6 +678,10 @@ class $UsageRecordsTable extends UsageRecords
       down: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}down'],
+      )!,
+      hits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hits'],
       )!,
     );
   }
@@ -582,18 +698,28 @@ class UsageRecordRow extends DataClass implements Insertable<UsageRecordRow> {
   final String domain;
   final String host;
   final String node;
+  final String policy;
+  final String rule;
+  final String rulePayload;
+  final String profile;
   final bool direct;
   final int up;
   final int down;
+  final int hits;
   const UsageRecordRow({
     required this.day,
     required this.app,
     required this.domain,
     required this.host,
     required this.node,
+    required this.policy,
+    required this.rule,
+    required this.rulePayload,
+    required this.profile,
     required this.direct,
     required this.up,
     required this.down,
+    required this.hits,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -603,9 +729,14 @@ class UsageRecordRow extends DataClass implements Insertable<UsageRecordRow> {
     map['domain'] = Variable<String>(domain);
     map['host'] = Variable<String>(host);
     map['node'] = Variable<String>(node);
+    map['policy'] = Variable<String>(policy);
+    map['rule'] = Variable<String>(rule);
+    map['rule_payload'] = Variable<String>(rulePayload);
+    map['profile'] = Variable<String>(profile);
     map['direct'] = Variable<bool>(direct);
     map['up'] = Variable<int>(up);
     map['down'] = Variable<int>(down);
+    map['hits'] = Variable<int>(hits);
     return map;
   }
 
@@ -616,9 +747,14 @@ class UsageRecordRow extends DataClass implements Insertable<UsageRecordRow> {
       domain: Value(domain),
       host: Value(host),
       node: Value(node),
+      policy: Value(policy),
+      rule: Value(rule),
+      rulePayload: Value(rulePayload),
+      profile: Value(profile),
       direct: Value(direct),
       up: Value(up),
       down: Value(down),
+      hits: Value(hits),
     );
   }
 
@@ -633,9 +769,14 @@ class UsageRecordRow extends DataClass implements Insertable<UsageRecordRow> {
       domain: serializer.fromJson<String>(json['domain']),
       host: serializer.fromJson<String>(json['host']),
       node: serializer.fromJson<String>(json['node']),
+      policy: serializer.fromJson<String>(json['policy']),
+      rule: serializer.fromJson<String>(json['rule']),
+      rulePayload: serializer.fromJson<String>(json['rulePayload']),
+      profile: serializer.fromJson<String>(json['profile']),
       direct: serializer.fromJson<bool>(json['direct']),
       up: serializer.fromJson<int>(json['up']),
       down: serializer.fromJson<int>(json['down']),
+      hits: serializer.fromJson<int>(json['hits']),
     );
   }
   @override
@@ -647,9 +788,14 @@ class UsageRecordRow extends DataClass implements Insertable<UsageRecordRow> {
       'domain': serializer.toJson<String>(domain),
       'host': serializer.toJson<String>(host),
       'node': serializer.toJson<String>(node),
+      'policy': serializer.toJson<String>(policy),
+      'rule': serializer.toJson<String>(rule),
+      'rulePayload': serializer.toJson<String>(rulePayload),
+      'profile': serializer.toJson<String>(profile),
       'direct': serializer.toJson<bool>(direct),
       'up': serializer.toJson<int>(up),
       'down': serializer.toJson<int>(down),
+      'hits': serializer.toJson<int>(hits),
     };
   }
 
@@ -659,18 +805,28 @@ class UsageRecordRow extends DataClass implements Insertable<UsageRecordRow> {
     String? domain,
     String? host,
     String? node,
+    String? policy,
+    String? rule,
+    String? rulePayload,
+    String? profile,
     bool? direct,
     int? up,
     int? down,
+    int? hits,
   }) => UsageRecordRow(
     day: day ?? this.day,
     app: app ?? this.app,
     domain: domain ?? this.domain,
     host: host ?? this.host,
     node: node ?? this.node,
+    policy: policy ?? this.policy,
+    rule: rule ?? this.rule,
+    rulePayload: rulePayload ?? this.rulePayload,
+    profile: profile ?? this.profile,
     direct: direct ?? this.direct,
     up: up ?? this.up,
     down: down ?? this.down,
+    hits: hits ?? this.hits,
   );
   UsageRecordRow copyWithCompanion(UsageRecordsCompanion data) {
     return UsageRecordRow(
@@ -679,9 +835,16 @@ class UsageRecordRow extends DataClass implements Insertable<UsageRecordRow> {
       domain: data.domain.present ? data.domain.value : this.domain,
       host: data.host.present ? data.host.value : this.host,
       node: data.node.present ? data.node.value : this.node,
+      policy: data.policy.present ? data.policy.value : this.policy,
+      rule: data.rule.present ? data.rule.value : this.rule,
+      rulePayload: data.rulePayload.present
+          ? data.rulePayload.value
+          : this.rulePayload,
+      profile: data.profile.present ? data.profile.value : this.profile,
       direct: data.direct.present ? data.direct.value : this.direct,
       up: data.up.present ? data.up.value : this.up,
       down: data.down.present ? data.down.value : this.down,
+      hits: data.hits.present ? data.hits.value : this.hits,
     );
   }
 
@@ -693,16 +856,34 @@ class UsageRecordRow extends DataClass implements Insertable<UsageRecordRow> {
           ..write('domain: $domain, ')
           ..write('host: $host, ')
           ..write('node: $node, ')
+          ..write('policy: $policy, ')
+          ..write('rule: $rule, ')
+          ..write('rulePayload: $rulePayload, ')
+          ..write('profile: $profile, ')
           ..write('direct: $direct, ')
           ..write('up: $up, ')
-          ..write('down: $down')
+          ..write('down: $down, ')
+          ..write('hits: $hits')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(day, app, domain, host, node, direct, up, down);
+  int get hashCode => Object.hash(
+    day,
+    app,
+    domain,
+    host,
+    node,
+    policy,
+    rule,
+    rulePayload,
+    profile,
+    direct,
+    up,
+    down,
+    hits,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -712,9 +893,14 @@ class UsageRecordRow extends DataClass implements Insertable<UsageRecordRow> {
           other.domain == this.domain &&
           other.host == this.host &&
           other.node == this.node &&
+          other.policy == this.policy &&
+          other.rule == this.rule &&
+          other.rulePayload == this.rulePayload &&
+          other.profile == this.profile &&
           other.direct == this.direct &&
           other.up == this.up &&
-          other.down == this.down);
+          other.down == this.down &&
+          other.hits == this.hits);
 }
 
 class UsageRecordsCompanion extends UpdateCompanion<UsageRecordRow> {
@@ -723,9 +909,14 @@ class UsageRecordsCompanion extends UpdateCompanion<UsageRecordRow> {
   final Value<String> domain;
   final Value<String> host;
   final Value<String> node;
+  final Value<String> policy;
+  final Value<String> rule;
+  final Value<String> rulePayload;
+  final Value<String> profile;
   final Value<bool> direct;
   final Value<int> up;
   final Value<int> down;
+  final Value<int> hits;
   final Value<int> rowid;
   const UsageRecordsCompanion({
     this.day = const Value.absent(),
@@ -733,9 +924,14 @@ class UsageRecordsCompanion extends UpdateCompanion<UsageRecordRow> {
     this.domain = const Value.absent(),
     this.host = const Value.absent(),
     this.node = const Value.absent(),
+    this.policy = const Value.absent(),
+    this.rule = const Value.absent(),
+    this.rulePayload = const Value.absent(),
+    this.profile = const Value.absent(),
     this.direct = const Value.absent(),
     this.up = const Value.absent(),
     this.down = const Value.absent(),
+    this.hits = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   UsageRecordsCompanion.insert({
@@ -744,9 +940,14 @@ class UsageRecordsCompanion extends UpdateCompanion<UsageRecordRow> {
     required String domain,
     required String host,
     required String node,
+    this.policy = const Value.absent(),
+    this.rule = const Value.absent(),
+    this.rulePayload = const Value.absent(),
+    this.profile = const Value.absent(),
     required bool direct,
     required int up,
     required int down,
+    this.hits = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : day = Value(day),
        app = Value(app),
@@ -762,9 +963,14 @@ class UsageRecordsCompanion extends UpdateCompanion<UsageRecordRow> {
     Expression<String>? domain,
     Expression<String>? host,
     Expression<String>? node,
+    Expression<String>? policy,
+    Expression<String>? rule,
+    Expression<String>? rulePayload,
+    Expression<String>? profile,
     Expression<bool>? direct,
     Expression<int>? up,
     Expression<int>? down,
+    Expression<int>? hits,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -773,9 +979,14 @@ class UsageRecordsCompanion extends UpdateCompanion<UsageRecordRow> {
       if (domain != null) 'domain': domain,
       if (host != null) 'host': host,
       if (node != null) 'node': node,
+      if (policy != null) 'policy': policy,
+      if (rule != null) 'rule': rule,
+      if (rulePayload != null) 'rule_payload': rulePayload,
+      if (profile != null) 'profile': profile,
       if (direct != null) 'direct': direct,
       if (up != null) 'up': up,
       if (down != null) 'down': down,
+      if (hits != null) 'hits': hits,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -786,9 +997,14 @@ class UsageRecordsCompanion extends UpdateCompanion<UsageRecordRow> {
     Value<String>? domain,
     Value<String>? host,
     Value<String>? node,
+    Value<String>? policy,
+    Value<String>? rule,
+    Value<String>? rulePayload,
+    Value<String>? profile,
     Value<bool>? direct,
     Value<int>? up,
     Value<int>? down,
+    Value<int>? hits,
     Value<int>? rowid,
   }) {
     return UsageRecordsCompanion(
@@ -797,9 +1013,14 @@ class UsageRecordsCompanion extends UpdateCompanion<UsageRecordRow> {
       domain: domain ?? this.domain,
       host: host ?? this.host,
       node: node ?? this.node,
+      policy: policy ?? this.policy,
+      rule: rule ?? this.rule,
+      rulePayload: rulePayload ?? this.rulePayload,
+      profile: profile ?? this.profile,
       direct: direct ?? this.direct,
       up: up ?? this.up,
       down: down ?? this.down,
+      hits: hits ?? this.hits,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -822,6 +1043,18 @@ class UsageRecordsCompanion extends UpdateCompanion<UsageRecordRow> {
     if (node.present) {
       map['node'] = Variable<String>(node.value);
     }
+    if (policy.present) {
+      map['policy'] = Variable<String>(policy.value);
+    }
+    if (rule.present) {
+      map['rule'] = Variable<String>(rule.value);
+    }
+    if (rulePayload.present) {
+      map['rule_payload'] = Variable<String>(rulePayload.value);
+    }
+    if (profile.present) {
+      map['profile'] = Variable<String>(profile.value);
+    }
     if (direct.present) {
       map['direct'] = Variable<bool>(direct.value);
     }
@@ -830,6 +1063,9 @@ class UsageRecordsCompanion extends UpdateCompanion<UsageRecordRow> {
     }
     if (down.present) {
       map['down'] = Variable<int>(down.value);
+    }
+    if (hits.present) {
+      map['hits'] = Variable<int>(hits.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -845,9 +1081,14 @@ class UsageRecordsCompanion extends UpdateCompanion<UsageRecordRow> {
           ..write('domain: $domain, ')
           ..write('host: $host, ')
           ..write('node: $node, ')
+          ..write('policy: $policy, ')
+          ..write('rule: $rule, ')
+          ..write('rulePayload: $rulePayload, ')
+          ..write('profile: $profile, ')
           ..write('direct: $direct, ')
           ..write('up: $up, ')
           ..write('down: $down, ')
+          ..write('hits: $hits, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1295,9 +1536,14 @@ typedef $$UsageRecordsTableCreateCompanionBuilder =
       required String domain,
       required String host,
       required String node,
+      Value<String> policy,
+      Value<String> rule,
+      Value<String> rulePayload,
+      Value<String> profile,
       required bool direct,
       required int up,
       required int down,
+      Value<int> hits,
       Value<int> rowid,
     });
 typedef $$UsageRecordsTableUpdateCompanionBuilder =
@@ -1307,9 +1553,14 @@ typedef $$UsageRecordsTableUpdateCompanionBuilder =
       Value<String> domain,
       Value<String> host,
       Value<String> node,
+      Value<String> policy,
+      Value<String> rule,
+      Value<String> rulePayload,
+      Value<String> profile,
       Value<bool> direct,
       Value<int> up,
       Value<int> down,
+      Value<int> hits,
       Value<int> rowid,
     });
 
@@ -1347,6 +1598,26 @@ class $$UsageRecordsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get policy => $composableBuilder(
+    column: $table.policy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rule => $composableBuilder(
+    column: $table.rule,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rulePayload => $composableBuilder(
+    column: $table.rulePayload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get profile => $composableBuilder(
+    column: $table.profile,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get direct => $composableBuilder(
     column: $table.direct,
     builder: (column) => ColumnFilters(column),
@@ -1359,6 +1630,11 @@ class $$UsageRecordsTableFilterComposer
 
   ColumnFilters<int> get down => $composableBuilder(
     column: $table.down,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hits => $composableBuilder(
+    column: $table.hits,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1397,6 +1673,26 @@ class $$UsageRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get policy => $composableBuilder(
+    column: $table.policy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rule => $composableBuilder(
+    column: $table.rule,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rulePayload => $composableBuilder(
+    column: $table.rulePayload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get profile => $composableBuilder(
+    column: $table.profile,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get direct => $composableBuilder(
     column: $table.direct,
     builder: (column) => ColumnOrderings(column),
@@ -1409,6 +1705,11 @@ class $$UsageRecordsTableOrderingComposer
 
   ColumnOrderings<int> get down => $composableBuilder(
     column: $table.down,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hits => $composableBuilder(
+    column: $table.hits,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -1437,6 +1738,20 @@ class $$UsageRecordsTableAnnotationComposer
   GeneratedColumn<String> get node =>
       $composableBuilder(column: $table.node, builder: (column) => column);
 
+  GeneratedColumn<String> get policy =>
+      $composableBuilder(column: $table.policy, builder: (column) => column);
+
+  GeneratedColumn<String> get rule =>
+      $composableBuilder(column: $table.rule, builder: (column) => column);
+
+  GeneratedColumn<String> get rulePayload => $composableBuilder(
+    column: $table.rulePayload,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get profile =>
+      $composableBuilder(column: $table.profile, builder: (column) => column);
+
   GeneratedColumn<bool> get direct =>
       $composableBuilder(column: $table.direct, builder: (column) => column);
 
@@ -1445,6 +1760,9 @@ class $$UsageRecordsTableAnnotationComposer
 
   GeneratedColumn<int> get down =>
       $composableBuilder(column: $table.down, builder: (column) => column);
+
+  GeneratedColumn<int> get hits =>
+      $composableBuilder(column: $table.hits, builder: (column) => column);
 }
 
 class $$UsageRecordsTableTableManager
@@ -1483,9 +1801,14 @@ class $$UsageRecordsTableTableManager
                 Value<String> domain = const Value.absent(),
                 Value<String> host = const Value.absent(),
                 Value<String> node = const Value.absent(),
+                Value<String> policy = const Value.absent(),
+                Value<String> rule = const Value.absent(),
+                Value<String> rulePayload = const Value.absent(),
+                Value<String> profile = const Value.absent(),
                 Value<bool> direct = const Value.absent(),
                 Value<int> up = const Value.absent(),
                 Value<int> down = const Value.absent(),
+                Value<int> hits = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UsageRecordsCompanion(
                 day: day,
@@ -1493,9 +1816,14 @@ class $$UsageRecordsTableTableManager
                 domain: domain,
                 host: host,
                 node: node,
+                policy: policy,
+                rule: rule,
+                rulePayload: rulePayload,
+                profile: profile,
                 direct: direct,
                 up: up,
                 down: down,
+                hits: hits,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1505,9 +1833,14 @@ class $$UsageRecordsTableTableManager
                 required String domain,
                 required String host,
                 required String node,
+                Value<String> policy = const Value.absent(),
+                Value<String> rule = const Value.absent(),
+                Value<String> rulePayload = const Value.absent(),
+                Value<String> profile = const Value.absent(),
                 required bool direct,
                 required int up,
                 required int down,
+                Value<int> hits = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => UsageRecordsCompanion.insert(
                 day: day,
@@ -1515,9 +1848,14 @@ class $$UsageRecordsTableTableManager
                 domain: domain,
                 host: host,
                 node: node,
+                policy: policy,
+                rule: rule,
+                rulePayload: rulePayload,
+                profile: profile,
                 direct: direct,
                 up: up,
                 down: down,
+                hits: hits,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
