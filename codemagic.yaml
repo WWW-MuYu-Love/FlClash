@@ -67,6 +67,30 @@ workflows:
           # clang-sys can find Xcode's libclang.
           sed -i '' 's/cfg(any(target_os = "android", target_env = "ohos"))/cfg(any(target_os = "android", target_os = "ios", target_env = "ohos"))/' crates/mitm/Cargo.toml
           grep -q 'cfg(any(target_os = "android", target_os = "ios", target_env = "ohos"))' crates/mitm/Cargo.toml
+          # The embedded CA bundle ships empty and iOS system roots
+          # read back empty (certs.rs has no ios branch), so the core
+          # trusts nothing: probes, provider and geo downloads all
+          # fail certificate verification. Fill the bundle with the
+          # Mozilla roots for the iOS build.
+          curl -fsSL https://curl.se/ca/cacert.pem -o assets/ca-certificates.crt
+          test "$(grep -c 'BEGIN CERTIFICATE' assets/ca-certificates.crt)" -gt 100
+          # HostProfile::ios() disables MITM upstream; the formal
+          # release runs it, so enable it for the iOS build.
+          sed -i '' 's/mitm: false/mitm: true/' crates/engine/src/host.rs
+          grep -q 'mitm: true' crates/engine/src/host.rs
+          sed -i '' 's/assert!(!ios.mitm)/assert!(ios.mitm)/' crates/engine/src/host.rs
+          # resident_memory/process_memory have no ios branch, so
+          # core.stats.rss reads 0 and the memory card loses the
+          # extension process. Reuse the Apple TASK_VM_INFO
+          # footprint process_memory_footprint already reads; on
+          # iOS that is the jetsam accounting the extension lives
+          # under.
+          test "$(grep -c '^    0$' crates/platform/src/mem.rs)" = 1
+          test "$(grep -c '^    (resident_memory(), ProcessMemory::default())$' crates/platform/src/mem.rs)" = 1
+          sed -i '' 's|^    0$|    process_memory_footprint().unwrap_or(0)|' crates/platform/src/mem.rs
+          sed -i '' 's|^    (resident_memory(), ProcessMemory::default())$|    (resident_memory(), ProcessMemory { physical_footprint_bytes: process_memory_footprint(), ..Default::default() })|' crates/platform/src/mem.rs
+          grep -q 'process_memory_footprint().unwrap_or(0)' crates/platform/src/mem.rs
+          grep -qF '(resident_memory(), ProcessMemory { physical_footprint_bytes:' crates/platform/src/mem.rs
           export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$(xcrun --sdk iphoneos --show-sdk-path)"
           XCODE_LIBCLANG="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib"
           if [ -f "$XCODE_LIBCLANG/libclang.dylib" ]; then

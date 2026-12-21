@@ -455,7 +455,7 @@ Future<Map<String, FileInfo?>> _loadFileInfos(
   _RemoteResources resources,
 ) async {
   final query = (
-    homeDir: await appPath.homeDirPath,
+    homeDir: await appPath.coreHomeDirPath,
     providersDir: await appPath.ruleProviderCacheDirPath,
     scriptsDir: await appPath.scriptsDirPath,
     providers: resources.ruleProviders,

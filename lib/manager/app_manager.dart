@@ -33,6 +33,9 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     scheduleMicrotask(() {
       if (mounted) {
         _updateVisible(WidgetsBinding.instance.lifecycleState);
+        // The connectivity stream never fires on iOS, so without this
+        // the intranet IP stays unset there.
+        unawaited(ref.read(systemActionProvider.notifier).updateLocalIp());
       }
     });
     ref.listenManual(configProvider, (prev, next) {
@@ -108,6 +111,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
     _updateVisible(state);
     if (state == AppLifecycleState.resumed) {
+      unawaited(ref.read(systemActionProvider.notifier).updateLocalIp());
       unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
       // A certificate removed meanwhile stops decryption before the next start.
       if (ref.read(patchClashConfigProvider).mitm.enable) {

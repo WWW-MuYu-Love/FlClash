@@ -96,7 +96,8 @@ class ClashProvidersAction extends _$ClashProvidersAction {
       return null;
     }
     for (final provider in await database.clashProvidersDao.query().get()) {
-      if (provider.isRemote && await provider.path == path) {
+      if (provider.isRemote &&
+          await appPath.corePathFor(await provider.path) == path) {
         return provider;
       }
     }

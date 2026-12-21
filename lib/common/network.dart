@@ -43,27 +43,57 @@ extension InternetAddressExt on InternetAddress {
   }
 }
 
+bool _isTunnelInterface(String name) {
+  final lower = name.toLowerCase();
+  return lower.startsWith('utun') ||
+      lower.startsWith('ipsec') ||
+      lower.startsWith('ppp') ||
+      lower.startsWith('tun') ||
+      lower.startsWith('tap') ||
+      lower.startsWith('awdl') ||
+      lower.startsWith('llw');
+}
+
+bool _isUsableLocalAddress(InternetAddress address) {
+  final text = address.address;
+  if (text.startsWith('127.') ||
+      text.startsWith('169.254.') ||
+      text.toLowerCase().startsWith('fe80:') ||
+      text == '::1') {
+    return false;
+  }
+  // The tunnel and fake-ip ranges are not the intranet address.
+  if (text.startsWith('198.18.') || text.startsWith('198.19.')) {
+    return false;
+  }
+  return true;
+}
+
 Future<String?> getLocalIpAddress() async {
-  final List<NetworkInterface> interfaces =
-      await listNetworkInterfaces(includeLoopback: false)
-        ..sort((a, b) {
-          if (a.isWifi && !b.isWifi) return -1;
-          if (!a.isWifi && b.isWifi) return 1;
-          if (a.includesIPv4 && !b.includesIPv4) return -1;
-          if (!a.includesIPv4 && b.includesIPv4) return 1;
-          return 0;
-        });
+  final interfaces = await listNetworkInterfaces(includeLoopback: false);
+  final candidates = <({int rank, String address})>[];
   for (final interface in interfaces) {
-    final addresses = interface.addresses;
-    if (addresses.isEmpty) {
+    if (_isTunnelInterface(interface.name)) {
       continue;
     }
-    addresses.sort((a, b) {
-      if (a.isIPv4 && !b.isIPv4) return -1;
-      if (!a.isIPv4 && b.isIPv4) return 1;
-      return 0;
-    });
-    return addresses.first.address;
+    for (final address in interface.addresses) {
+      if (!_isUsableLocalAddress(address)) {
+        continue;
+      }
+      // IPv4 first (the card appends a port), then wifi, then the rest;
+      // cellular stays as the last resort.
+      final rank = (address.isIPv4 ? 0 : 100) +
+          (interface.isWifi
+              ? 0
+              : interface.name.toLowerCase().startsWith('pdp_ip')
+              ? 20
+              : 10);
+      candidates.add((rank: rank, address: address.address));
+    }
   }
-  return '';
+  candidates.sort((a, b) {
+    final byRank = a.rank.compareTo(b.rank);
+    return byRank != 0 ? byRank : a.address.compareTo(b.address);
+  });
+  return candidates.isEmpty ? '' : candidates.first.address;
 }

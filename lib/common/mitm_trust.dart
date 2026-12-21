@@ -9,10 +9,11 @@ import 'package:ffi/ffi.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
-import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:path/path.dart';
 
 import 'app_localizations.dart';
+import 'constant.dart';
 import 'exception.dart';
 import 'file.dart';
 import 'linux_elevation.dart';
@@ -86,7 +87,50 @@ MitmTrustStore? mitmTrustStoreForPlatform() {
   if (system.isAndroid && app != null) {
     return AndroidMitmTrustStore(app!);
   }
+  if (system.isIOS) {
+    return IOSMitmTrustStore();
+  }
   return null;
+}
+
+/// iOS keeps trust in Settings: the user installs the exported CA as a
+/// profile and enables full trust by hand. The check asks the system
+/// to evaluate a leaf the Core signed, which only passes once both
+/// steps are done.
+class IOSMitmTrustStore implements MitmTrustStore {
+  static const _channel = MethodChannel('$packageName/service');
+
+  @override
+  Future<MitmTrustCheck> check(
+    MitmCertificate ca,
+    Future<String> Function() issueLeaf,
+  ) async {
+    try {
+      final leaf = await issueLeaf();
+      final trusted = await _channel.invokeMethod<bool>('mitmTrustCheck', {
+        'leaf': leaf,
+        'ca': ca.pem,
+        'host': mitmCheckHost,
+      });
+      return MitmTrustCheck(
+        trusted == true ? MitmTrust.ready : MitmTrust.notInstalled,
+      );
+    } catch (error) {
+      commonPrint.log(
+        'MITM trust check failed: $error',
+        logLevel: LogLevel.warning,
+      );
+      return const MitmTrustCheck(MitmTrust.notInstalled);
+    }
+  }
+
+  @override
+  Future<MitmInstallOutcome> install(MitmCertificate ca) async =>
+      MitmInstallOutcome.saved;
+
+  @override
+  Future<MitmRemoveOutcome> remove(MitmCertificate ca) async =>
+      MitmRemoveOutcome.userStore;
 }
 
 List<int> mitmCertificateDer(MitmCertificate ca) {

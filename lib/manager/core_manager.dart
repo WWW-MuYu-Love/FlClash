@@ -146,7 +146,7 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
   /// The Android service takes by its own clock, so the app runs no timer
   /// there.
   void _syncUsage() {
-    final android = !ref.read(separateCoreProvider);
+    final android = system.isAndroid;
     final on =
         ref.read(coreStatusProvider) == CoreStatus.connected &&
         ref.read(appSettingProvider).trafficStatistics &&

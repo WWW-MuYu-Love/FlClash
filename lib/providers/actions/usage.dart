@@ -28,7 +28,10 @@ class UsageAction extends _$UsageAction {
     return _enqueue(() => _collect(session: session));
   }
 
-  Service? get _spool => ref.read(separateCoreProvider) ? null : Service();
+  // Only the Android service spools kept batches to files. The iOS
+  // extension never writes the spool, so iOS collects over RPC like
+  // the desktop core instead of reading an always-empty directory.
+  Service? get _spool => system.isAndroid ? Service() : null;
 
   Future<void> storeKept() {
     final spool = _spool;

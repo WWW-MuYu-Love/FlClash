@@ -36,13 +36,17 @@ Future<void> syncIOSCoreFiles({
     profilesDirectoryName,
     'scripts',
     mitmDirectoryName,
-    providersDirectoryName,
   ]) {
     await _syncTree(
       Directory(join(home.path, name)),
       Directory(join(coreHome.path, name)),
-      prune: name != providersDirectoryName,
+      prune: true,
       keepCoreCache: name == profilesDirectoryName,
+      // The CA and downloaded module resources live only in the Core
+      // home; pruning them would delete the CA before every apply.
+      keepNames: name == mitmDirectoryName
+          ? const {'ca.crt', 'ca.key', 'resources'}
+          : const {},
     );
   }
   for (final name in const [MMDB, ASN, GEOSITE]) {
@@ -58,6 +62,7 @@ Future<void> _syncTree(
   Directory target, {
   required bool prune,
   bool keepCoreCache = false,
+  Set<String> keepNames = const {},
 }) async {
   if (!await source.exists()) {
     if (prune && await target.exists()) {
@@ -91,6 +96,9 @@ Future<void> _syncTree(
     if (keepCoreCache && name == providersDirectoryName) {
       continue;
     }
+    if (keepNames.contains(name)) {
+      continue;
+    }
     await entity.delete(recursive: entity is Directory);
   }
 }
@@ -100,9 +108,9 @@ Future<void> _syncFile(File source, File target) async {
   if (!copy) {
     final sourceStat = await source.stat();
     final targetStat = await target.stat();
-    copy =
-        sourceStat.size != targetStat.size ||
-        sourceStat.modified.isAfter(targetStat.modified);
+    // Only a newer source wins: a size difference alone would let a
+    // stale private copy overwrite what the Core just downloaded.
+    copy = sourceStat.modified.isAfter(targetStat.modified);
   }
   if (copy) {
     await target.parent.create(recursive: true);
@@ -340,7 +348,10 @@ class AppPath {
   }
 
   Future<String> get providerCacheRootPath async {
-    final directory = await homeDirPath;
+    // On iOS the Core downloads rule sets into its own home; keeping
+    // the cache there makes the app read what the Core wrote instead
+    // of a stale private mirror.
+    final directory = system.isIOS ? await coreHomeDirPath : await homeDirPath;
     return join(directory, providersDirectoryName);
   }
 

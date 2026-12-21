@@ -81,17 +81,23 @@ void main() {
       expect(await getLocalIpAddress(), '192.168.1.20');
     });
 
-    test(
-      'prefers an IPv4-carrying interface when neither is wireless',
-      () async {
-        listing([
-          _FakeInterface('utun0', [_v6('fe80::1')]),
-          _FakeInterface('utun1', [_v4('10.9.0.1')]),
-        ]);
+    test('never picks the tunnel interface', () async {
+      listing([
+        _FakeInterface('utun0', [_v4('198.18.0.1')]),
+        _FakeInterface('pdp_ip0', [_v4('10.9.0.1')]),
+      ]);
 
-        expect(await getLocalIpAddress(), '10.9.0.1');
-      },
-    );
+      expect(await getLocalIpAddress(), '10.9.0.1');
+    });
+
+    test('reports no network when only the tunnel is up', () async {
+      listing([
+        _FakeInterface('utun0', [_v4('198.18.0.1')]),
+        _FakeInterface('awdl0', [_v6('fe80::1')]),
+      ]);
+
+      expect(await getLocalIpAddress(), '');
+    });
 
     test('prefers the IPv4 address inside the chosen interface', () async {
       listing([
@@ -104,7 +110,7 @@ void main() {
     test('skips an interface that carries no address at all', () async {
       listing([
         _FakeInterface('wlan0', const []),
-        _FakeInterface('utun0', [_v4('10.9.0.1')]),
+        _FakeInterface('en1', [_v4('10.9.0.1')]),
       ]);
 
       expect(await getLocalIpAddress(), '10.9.0.1');

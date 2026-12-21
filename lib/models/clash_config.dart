@@ -2602,7 +2602,19 @@ extension MitmExt on Mitm {
       'h2': h2 || rules.h2,
       'decrypt-tls': decryptUntrusted || trustedFingerprint != null,
       'ca-fingerprint': decryptUntrusted ? '' : trustedFingerprint ?? '',
-      if (captureEntries case final entries?)
+      // The packet-tunnel extension is killed at 50 MiB; the desktop
+      // defaults would let one body or script pool cross that alone.
+      if (system.isIOS)
+        'limits': {
+          'max-body-size': 2 << 20,
+          'body-buffer': 8 << 20,
+          'script-concurrency': 2,
+          'script-memory': 16 << 20,
+          'certificate-cache': 128,
+          'capture-bytes': 8 << 20,
+          'capture-entries': captureEntries ?? 500,
+        }
+      else if (captureEntries case final entries?)
         'limits': {'capture-entries': entries},
     };
   }

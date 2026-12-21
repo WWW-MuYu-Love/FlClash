@@ -369,6 +369,13 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
           || manager?.connection.status == .connecting,
         "wanted": wanted,
       ])
+    case "mitmTrustCheck":
+      let args = call.arguments as? [String: Any]
+      result(mitmTrustCheck(
+        leafPem: args?["leaf"] as? String,
+        caPem: args?["ca"] as? String,
+        host: args?["host"] as? String
+      ))
     case "appGroupPath":
       result(containerURL().deletingLastPathComponent().path)
     default:
@@ -402,6 +409,40 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
       pendingVpnOptions = vpnOptions
     }
     return ""
+  }
+
+  // MARK: - MITM trust
+
+  /// Whether the system trusts a leaf the Core signed: true only
+  /// after the CA profile is installed and full trust is enabled in
+  /// Settings. The CA itself is not passed as an anchor, or the
+  /// evaluation would pass without the user's trust.
+  private func mitmTrustCheck(leafPem: String?, caPem: String?, host: String?) -> Bool {
+    guard let leafPem, let host,
+      let leaf = certificate(fromPem: leafPem)
+    else {
+      return false
+    }
+    var trust: SecTrust?
+    let policy = SecPolicyCreateSSL(true, host as CFString)
+    guard SecTrustCreateWithCertificates([leaf] as CFArray, policy, &trust) == errSecSuccess,
+      let trust
+    else {
+      return false
+    }
+    var error: CFError?
+    return SecTrustEvaluateWithError(trust, &error)
+  }
+
+  private func certificate(fromPem pem: String) -> SecCertificate? {
+    let body = pem
+      .components(separatedBy: .newlines)
+      .filter { !$0.isEmpty && !$0.hasPrefix("-----") }
+      .joined()
+    guard let der = Data(base64Encoded: body) else {
+      return nil
+    }
+    return SecCertificateCreateWithData(nil, der as CFData)
   }
 
   // MARK: - Usage spool
