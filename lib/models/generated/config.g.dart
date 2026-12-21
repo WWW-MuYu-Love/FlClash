@@ -370,6 +370,37 @@ Map<String, dynamic> _$WindowPropsToJson(_WindowProps instance) =>
       'scale': instance.scale,
     };
 
+_OnDemandDomainRule _$OnDemandDomainRuleFromJson(
+  Map<String, dynamic> json,
+) => _OnDemandDomainRule(
+  domain: json['domain'] as String,
+  action:
+      $enumDecodeNullable(
+        _$OnDemandDomainActionEnumMap,
+        json['action'],
+        unknownValue: OnDemandDomainAction.neverConnect,
+      ) ??
+      OnDemandDomainAction.connectIfNeeded,
+);
+
+Map<String, dynamic> _$OnDemandDomainRuleToJson(
+  _OnDemandDomainRule instance,
+) => <String, dynamic>{
+  'domain': instance.domain,
+  'action': _$OnDemandDomainActionEnumMap[instance.action]!,
+};
+
+const _$OnDemandDomainActionEnumMap = {
+  OnDemandDomainAction.connectIfNeeded: 'connectIfNeeded',
+  OnDemandDomainAction.neverConnect: 'neverConnect',
+};
+
+const _$OnDemandInterfaceActionEnumMap = {
+  OnDemandInterfaceAction.off: 'off',
+  OnDemandInterfaceAction.connect: 'connect',
+  OnDemandInterfaceAction.disconnect: 'disconnect',
+};
+
 _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
   enable: json['enable'] as bool? ?? true,
   systemProxy: json['systemProxy'] as bool? ?? true,
@@ -383,6 +414,28 @@ _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
   iosExcludeCellularServices: json['iosExcludeCellularServices'] as bool? ?? false,
   iosExcludeApns: json['iosExcludeApns'] as bool? ?? false,
   iosEnforceRoutes: json['iosEnforceRoutes'] as bool? ?? false,
+  iosOnDemandWifiAction:
+      $enumDecodeNullable(
+        _$OnDemandInterfaceActionEnumMap,
+        json['iosOnDemandWifiAction'],
+        unknownValue: OnDemandInterfaceAction.off,
+      ) ??
+      OnDemandInterfaceAction.off,
+  iosOnDemandCellularAction:
+      $enumDecodeNullable(
+        _$OnDemandInterfaceActionEnumMap,
+        json['iosOnDemandCellularAction'],
+        unknownValue: OnDemandInterfaceAction.off,
+      ) ??
+      OnDemandInterfaceAction.off,
+  iosOnDemandDomainRules:
+      (json['iosOnDemandDomainRules'] as List<dynamic>?)
+          ?.map(
+            (e) =>
+                OnDemandDomainRule.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const [],
   accessControlProps: json['accessControlProps'] == null
       ? defaultAccessControlProps
       : AccessControlProps.fromJson(
@@ -403,6 +456,11 @@ Map<String, dynamic> _$VpnPropsToJson(_VpnProps instance) => <String, dynamic>{
   'iosExcludeCellularServices': instance.iosExcludeCellularServices,
   'iosExcludeApns': instance.iosExcludeApns,
   'iosEnforceRoutes': instance.iosEnforceRoutes,
+  'iosOnDemandWifiAction':
+      _$OnDemandInterfaceActionEnumMap[instance.iosOnDemandWifiAction]!,
+  'iosOnDemandCellularAction':
+      _$OnDemandInterfaceActionEnumMap[instance.iosOnDemandCellularAction]!,
+  'iosOnDemandDomainRules': instance.iosOnDemandDomainRules,
   'accessControlProps': instance.accessControlProps,
 };
 

@@ -226,3 +226,28 @@ extension TailnetPhaseL10n on TailnetPhase {
     };
   }
 }
+
+extension OnDemandInterfaceActionL10n on OnDemandInterfaceAction {
+  String get label {
+    final appLocalizations = currentAppLocalizations;
+    return switch (this) {
+      OnDemandInterfaceAction.off => appLocalizations.onDemandActionOff,
+      OnDemandInterfaceAction.connect =>
+        appLocalizations.onDemandActionConnect,
+      OnDemandInterfaceAction.disconnect =>
+        appLocalizations.onDemandActionDisconnect,
+    };
+  }
+}
+
+extension OnDemandDomainActionL10n on OnDemandDomainAction {
+  String get label {
+    final appLocalizations = currentAppLocalizations;
+    return switch (this) {
+      OnDemandDomainAction.connectIfNeeded =>
+        appLocalizations.onDemandConnectIfNeeded,
+      OnDemandDomainAction.neverConnect =>
+        appLocalizations.onDemandNeverConnect,
+    };
+  }
+}

@@ -199,6 +199,12 @@ enum ProxiesSortType { none, delay, name }
 
 enum AccessControlMode { acceptSelected, rejectSelected }
 
+/// What the iOS on-demand rules do on one interface type.
+enum OnDemandInterfaceAction { off, connect, disconnect }
+
+/// What the iOS on-demand domain evaluation does for a domain.
+enum OnDemandDomainAction { connectIfNeeded, neverConnect }
+
 enum AccessSortType { none, name, time }
 
 enum ProfileType { file, url, custom }

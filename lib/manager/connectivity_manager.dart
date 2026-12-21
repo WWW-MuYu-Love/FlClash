@@ -64,12 +64,50 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
           }
         },
       );
-      syncOnDemandToSystem(ref.read(excludeSSIDsProvider));
+      syncOnDemandToSystem(
+        ref.read(excludeSSIDsProvider),
+        ref.read(vpnSettingProvider),
+      );
       ref.listenManual(excludeSSIDsProvider, (previous, next) {
         if (previous != next) {
-          syncOnDemandToSystem(next, userEdited: true);
+          syncOnDemandToSystem(
+            next,
+            ref.read(vpnSettingProvider),
+            userEdited: true,
+          );
         }
       });
+      ref.listenManual(
+        vpnSettingProvider.select(
+          (state) => (
+            state.iosOnDemandWifiAction,
+            state.iosOnDemandCellularAction,
+            state.iosOnDemandDomainRules,
+          ),
+        ),
+        (previous, next) {
+          if (previous == null || previous == next) {
+            return;
+          }
+          // A restored config hands over an equal list under a new
+          // identity; only a real rule change re-arms after a manual stop.
+          final sameRules =
+              previous.$1 == next.$1 &&
+              previous.$2 == next.$2 &&
+              previous.$3.length == next.$3.length &&
+              [
+                for (var i = 0; i < next.$3.length; i++)
+                  previous.$3[i] == next.$3[i],
+              ].every((same) => same);
+          if (!sameRules) {
+            syncOnDemandToSystem(
+              ref.read(excludeSSIDsProvider),
+              ref.read(vpnSettingProvider),
+              userEdited: true,
+            );
+          }
+        },
+      );
     }
     ref.listenManual(excludeSSIDsProvider.select((state) => state.isNotEmpty), (
       previous,

@@ -15,19 +15,62 @@ import 'config.dart';
 
 part 'generated/on_demand.g.dart';
 
-/// iOS leaves the excluded networks to the system on-demand rules, which
-/// disconnect on them and reconnect elsewhere, so the list is handed over
-/// whole whenever it changes and once at startup.
+/// iOS leaves the on-demand rules to the system, which disconnects on
+/// excluded networks and reconnects elsewhere, so the whole rule set is
+/// handed over whenever part of it changes and once at startup.
 void syncOnDemandToSystem(
-  List<String> excludeSSIDs, {
+  List<String> excludeSSIDs,
+  VpnProps vpnProps, {
   bool userEdited = false,
 }) {
   if (!system.isIOS) {
     return;
   }
   unawaited(
-    iosServiceChannel.setOnDemand(excludeSSIDs, userEdited: userEdited),
+    iosServiceChannel.setOnDemand(
+      excludedSsids: excludeSSIDs,
+      wifiAction: vpnProps.iosOnDemandWifiAction,
+      cellularAction: vpnProps.iosOnDemandCellularAction,
+      domainRules: vpnProps.iosOnDemandDomainRules,
+      userEdited: userEdited,
+    ),
   );
+}
+
+/// A pasted URL becomes the bare domain the system matches on: scheme,
+/// userinfo, port and path are dropped and the rest lower-cased.
+String normalizeOnDemandDomain(String value) {
+  var domain = value.trim().toLowerCase();
+  final schemeEnd = domain.indexOf('://');
+  if (schemeEnd >= 0) {
+    domain = domain.substring(schemeEnd + 3);
+  }
+  final pathStart = domain.indexOf('/');
+  if (pathStart >= 0) {
+    domain = domain.substring(0, pathStart);
+  }
+  final userinfoEnd = domain.lastIndexOf('@');
+  if (userinfoEnd >= 0) {
+    domain = domain.substring(userinfoEnd + 1);
+  }
+  final portStart = domain.lastIndexOf(':');
+  if (portStart >= 0) {
+    domain = domain.substring(0, portStart);
+  }
+  while (domain.endsWith('.')) {
+    domain = domain.substring(0, domain.length - 1);
+  }
+  return domain;
+}
+
+final _onDemandDomainLabel = RegExp(
+  r'^(\*|[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)$',
+);
+
+bool isValidOnDemandDomain(String domain) {
+  return domain.isNotEmpty &&
+      domain.length <= 253 &&
+      domain.split('.').every(_onDemandDomainLabel.hasMatch);
 }
 
 /// The iOS system tunnel options live in the VPN configuration, so

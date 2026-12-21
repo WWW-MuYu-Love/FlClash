@@ -9620,6 +9620,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'iOS does not let the app remove the certificate. Delete the profile in Settings › General › VPN & Device Management, and turn off full trust for this CA in Settings › General › About › Certificate Trust Settings.'**
   String get mitmRemoveIosTip;
+
+  /// No description provided for @onDemandInterfaceRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface rules'**
+  String get onDemandInterfaceRules;
+
+  /// No description provided for @onDemandWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'On Wi-Fi'**
+  String get onDemandWifi;
+
+  /// No description provided for @onDemandCellular.
+  ///
+  /// In en, this message translates to:
+  /// **'On cellular'**
+  String get onDemandCellular;
+
+  /// No description provided for @onDemandActionOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No action'**
+  String get onDemandActionOff;
+
+  /// No description provided for @onDemandActionConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get onDemandActionConnect;
+
+  /// No description provided for @onDemandActionDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get onDemandActionDisconnect;
+
+  /// No description provided for @onDemandInterfaceRulesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded Wi-Fi networks take precedence over interface rules, which take precedence over domain rules. A manual stop pauses these rules too, until the next manual start or rule edit.'**
+  String get onDemandInterfaceRulesDesc;
+
+  /// No description provided for @onDemandDomainRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain rules'**
+  String get onDemandDomainRules;
+
+  /// No description provided for @onDemandDomainRulesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No domain rules yet'**
+  String get onDemandDomainRulesEmpty;
+
+  /// No description provided for @addDomainRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Add domain rule'**
+  String get addDomainRule;
+
+  /// No description provided for @editDomainRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit domain rule'**
+  String get editDomainRule;
+
+  /// No description provided for @onDemandConnectIfNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect if needed'**
+  String get onDemandConnectIfNeeded;
+
+  /// No description provided for @onDemandNeverConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Never connect'**
+  String get onDemandNeverConnect;
+
+  /// No description provided for @onDemandDomainRulesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The system evaluates these domains when an app connects to them and decides whether to start the VPN. This is not a routing rule and does not change where traffic goes once connected. Connect if needed only tries when the domain cannot be resolved on the current network; never connect keeps that domain from starting the VPN. With domain rules set, networks no interface rule claims are evaluated per domain instead of connecting unconditionally.'**
+  String get onDemandDomainRulesDesc;
 }
 
 class _AppLocalizationsDelegate

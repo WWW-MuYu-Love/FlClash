@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:flutter/services.dart';
 
 /// The iOS-only calls on the service channel; each answers false or empty
@@ -30,15 +31,29 @@ class IOSServiceChannel {
     }
   }
 
-  /// An empty list turns the system on-demand rules off. Only a list
+  /// No rule at all turns the system on-demand rules off. Only a rule
   /// edit counts as intent to re-arm after a manual stop paused them.
-  Future<bool> setOnDemand(
-    List<String> excludedSsids, {
+  Future<bool> setOnDemand({
+    required List<String> excludedSsids,
+    required OnDemandInterfaceAction wifiAction,
+    required OnDemandInterfaceAction cellularAction,
+    required List<OnDemandDomainRule> domainRules,
     bool userEdited = false,
   }) {
+    final enabled =
+        excludedSsids.isNotEmpty ||
+        wifiAction != OnDemandInterfaceAction.off ||
+        cellularAction != OnDemandInterfaceAction.off ||
+        domainRules.isNotEmpty;
     return _invokeBool('setOnDemand', {
-      'enabled': excludedSsids.isNotEmpty,
+      'enabled': enabled,
       'excludedSsids': excludedSsids,
+      'wifiAction': wifiAction.name,
+      'cellularAction': cellularAction.name,
+      'domainRules': [
+        for (final rule in domainRules)
+          {'domain': rule.domain, 'action': rule.action.name},
+      ],
       'userEdited': userEdited,
     });
   }

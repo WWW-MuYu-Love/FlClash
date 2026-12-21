@@ -2436,9 +2436,282 @@ as double?,
 
 
 /// @nodoc
+mixin _$OnDemandDomainRule {
+
+ String get domain;@JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect) OnDemandDomainAction get action;
+/// Create a copy of OnDemandDomainRule
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OnDemandDomainRuleCopyWith<OnDemandDomainRule> get copyWith => _$OnDemandDomainRuleCopyWithImpl<OnDemandDomainRule>(this as OnDemandDomainRule, _$identity);
+
+  /// Serializes this OnDemandDomainRule to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as OnDemandDomainRule;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OnDemandDomainRule&&(identical(other.domain, _this.domain) || other.domain == _this.domain)&&(identical(other.action, _this.action) || other.action == _this.action));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as OnDemandDomainRule;
+  return Object.hash(runtimeType,_this.domain,_this.action);
+}
+
+@override
+String toString() {
+  final _this = this as OnDemandDomainRule;
+  return 'OnDemandDomainRule(domain: ${_this.domain}, action: ${_this.action})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OnDemandDomainRuleCopyWith<$Res>  {
+  factory $OnDemandDomainRuleCopyWith(OnDemandDomainRule value, $Res Function(OnDemandDomainRule) _then) = _$OnDemandDomainRuleCopyWithImpl;
+@useResult
+$Res call({
+ String domain,@JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect) OnDemandDomainAction action
+});
+
+
+
+
+}
+/// @nodoc
+class _$OnDemandDomainRuleCopyWithImpl<$Res>
+    implements $OnDemandDomainRuleCopyWith<$Res> {
+  _$OnDemandDomainRuleCopyWithImpl(this._self, this._then);
+
+  final OnDemandDomainRule _self;
+  final $Res Function(OnDemandDomainRule) _then;
+
+/// Create a copy of OnDemandDomainRule
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? domain = null,Object? action = null,}) {
+  return _then(OnDemandDomainRule(
+domain: null == domain ? _self.domain : domain // ignore: cast_nullable_to_non_nullable
+as String,action: null == action ? _self.action : action // ignore: cast_nullable_to_non_nullable
+as OnDemandDomainAction,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [OnDemandDomainRule].
+extension OnDemandDomainRulePatterns on OnDemandDomainRule {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _OnDemandDomainRule value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _OnDemandDomainRule() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _OnDemandDomainRule value)  $default,){
+final _that = this;
+switch (_that) {
+case _OnDemandDomainRule():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _OnDemandDomainRule value)?  $default,){
+final _that = this;
+switch (_that) {
+case _OnDemandDomainRule() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String domain,  @JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect) OnDemandDomainAction action)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _OnDemandDomainRule() when $default != null:
+return $default(_that.domain,_that.action);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String domain,  @JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect) OnDemandDomainAction action)  $default,) {final _that = this;
+switch (_that) {
+case _OnDemandDomainRule():
+return $default(_that.domain,_that.action);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String domain,  @JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect) OnDemandDomainAction action)?  $default,) {final _that = this;
+switch (_that) {
+case _OnDemandDomainRule() when $default != null:
+return $default(_that.domain,_that.action);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _OnDemandDomainRule implements OnDemandDomainRule {
+  const _OnDemandDomainRule({required this.domain, this.action = OnDemandDomainAction.connectIfNeeded});
+  factory _OnDemandDomainRule.fromJson(Map<String, dynamic> json) => _$OnDemandDomainRuleFromJson(json);
+
+@override final  String domain;
+@override@JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect) final  OnDemandDomainAction action;
+
+/// Create a copy of OnDemandDomainRule
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$OnDemandDomainRuleCopyWith<_OnDemandDomainRule> get copyWith => __$OnDemandDomainRuleCopyWithImpl<_OnDemandDomainRule>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$OnDemandDomainRuleToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OnDemandDomainRule&&(identical(other.domain, domain) || other.domain == domain)&&(identical(other.action, action) || other.action == action));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,domain,action);
+}
+
+@override
+String toString() {
+    return 'OnDemandDomainRule(domain: $domain, action: $action)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$OnDemandDomainRuleCopyWith<$Res> implements $OnDemandDomainRuleCopyWith<$Res> {
+  factory _$OnDemandDomainRuleCopyWith(_OnDemandDomainRule value, $Res Function(_OnDemandDomainRule) _then) = __$OnDemandDomainRuleCopyWithImpl;
+@override @useResult
+$Res call({
+ String domain,@JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect) OnDemandDomainAction action
+});
+
+
+
+
+}
+/// @nodoc
+class __$OnDemandDomainRuleCopyWithImpl<$Res>
+    implements _$OnDemandDomainRuleCopyWith<$Res> {
+  __$OnDemandDomainRuleCopyWithImpl(this._self, this._then);
+
+  final _OnDemandDomainRule _self;
+  final $Res Function(_OnDemandDomainRule) _then;
+
+/// Create a copy of OnDemandDomainRule
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? domain = null,Object? action = null,}) {
+  return _then(_OnDemandDomainRule(
+domain: null == domain ? _self.domain : domain // ignore: cast_nullable_to_non_nullable
+as String,action: null == action ? _self.action : action // ignore: cast_nullable_to_non_nullable
+as OnDemandDomainAction,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$VpnProps {
 
- bool get enable; bool get systemProxy; bool get ipv6; bool get allowBypass; bool get dnsHijacking; String get inet4Address; String get inet6Address; bool get iosIncludeAllNetworks; bool get iosExcludeLocalNetworks; bool get iosExcludeCellularServices; bool get iosExcludeApns; bool get iosEnforceRoutes; AccessControlProps get accessControlProps;
+ bool get enable; bool get systemProxy; bool get ipv6; bool get allowBypass; bool get dnsHijacking; String get inet4Address; String get inet6Address; bool get iosIncludeAllNetworks; bool get iosExcludeLocalNetworks; bool get iosExcludeCellularServices; bool get iosExcludeApns; bool get iosEnforceRoutes;@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction get iosOnDemandWifiAction;@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction get iosOnDemandCellularAction;List<OnDemandDomainRule> get iosOnDemandDomainRules;AccessControlProps get accessControlProps;
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2452,20 +2725,20 @@ $VpnPropsCopyWith<VpnProps> get copyWith => _$VpnPropsCopyWithImpl<VpnProps>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as VpnProps;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&(identical(other.ipv6, _this.ipv6) || other.ipv6 == _this.ipv6)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.dnsHijacking, _this.dnsHijacking) || other.dnsHijacking == _this.dnsHijacking)&&(identical(other.inet4Address, _this.inet4Address) || other.inet4Address == _this.inet4Address)&&(identical(other.inet6Address, _this.inet6Address) || other.inet6Address == _this.inet6Address)&&(identical(other.iosIncludeAllNetworks, _this.iosIncludeAllNetworks) || other.iosIncludeAllNetworks == _this.iosIncludeAllNetworks)&&(identical(other.iosExcludeLocalNetworks, _this.iosExcludeLocalNetworks) || other.iosExcludeLocalNetworks == _this.iosExcludeLocalNetworks)&&(identical(other.iosExcludeCellularServices, _this.iosExcludeCellularServices) || other.iosExcludeCellularServices == _this.iosExcludeCellularServices)&&(identical(other.iosExcludeApns, _this.iosExcludeApns) || other.iosExcludeApns == _this.iosExcludeApns)&&(identical(other.iosEnforceRoutes, _this.iosEnforceRoutes) || other.iosEnforceRoutes == _this.iosEnforceRoutes)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&(identical(other.ipv6, _this.ipv6) || other.ipv6 == _this.ipv6)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.dnsHijacking, _this.dnsHijacking) || other.dnsHijacking == _this.dnsHijacking)&&(identical(other.inet4Address, _this.inet4Address) || other.inet4Address == _this.inet4Address)&&(identical(other.inet6Address, _this.inet6Address) || other.inet6Address == _this.inet6Address)&&(identical(other.iosIncludeAllNetworks, _this.iosIncludeAllNetworks) || other.iosIncludeAllNetworks == _this.iosIncludeAllNetworks)&&(identical(other.iosExcludeLocalNetworks, _this.iosExcludeLocalNetworks) || other.iosExcludeLocalNetworks == _this.iosExcludeLocalNetworks)&&(identical(other.iosExcludeCellularServices, _this.iosExcludeCellularServices) || other.iosExcludeCellularServices == _this.iosExcludeCellularServices)&&(identical(other.iosExcludeApns, _this.iosExcludeApns) || other.iosExcludeApns == _this.iosExcludeApns)&&(identical(other.iosEnforceRoutes, _this.iosEnforceRoutes) || other.iosEnforceRoutes == _this.iosEnforceRoutes)&&(identical(other.iosOnDemandWifiAction, _this.iosOnDemandWifiAction) || other.iosOnDemandWifiAction == _this.iosOnDemandWifiAction)&&(identical(other.iosOnDemandCellularAction, _this.iosOnDemandCellularAction) || other.iosOnDemandCellularAction == _this.iosOnDemandCellularAction)&&const DeepCollectionEquality().equals(other.iosOnDemandDomainRules, _this.iosOnDemandDomainRules)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as VpnProps;
-  return Object.hash(runtimeType,_this.enable,_this.systemProxy,_this.ipv6,_this.allowBypass,_this.dnsHijacking,_this.inet4Address,_this.inet6Address,_this.iosIncludeAllNetworks,_this.iosExcludeLocalNetworks,_this.iosExcludeCellularServices,_this.iosExcludeApns,_this.iosEnforceRoutes,_this.accessControlProps);
+  return Object.hash(runtimeType,_this.enable,_this.systemProxy,_this.ipv6,_this.allowBypass,_this.dnsHijacking,_this.inet4Address,_this.inet6Address,_this.iosIncludeAllNetworks,_this.iosExcludeLocalNetworks,_this.iosExcludeCellularServices,_this.iosExcludeApns,_this.iosEnforceRoutes,_this.iosOnDemandWifiAction,_this.iosOnDemandCellularAction,const DeepCollectionEquality().hash(_this.iosOnDemandDomainRules),_this.accessControlProps);
 }
 
 @override
 String toString() {
   final _this = this as VpnProps;
-  return 'VpnProps(enable: ${_this.enable}, systemProxy: ${_this.systemProxy}, ipv6: ${_this.ipv6}, allowBypass: ${_this.allowBypass}, dnsHijacking: ${_this.dnsHijacking}, inet4Address: ${_this.inet4Address}, inet6Address: ${_this.inet6Address}, iosIncludeAllNetworks: ${_this.iosIncludeAllNetworks}, iosExcludeLocalNetworks: ${_this.iosExcludeLocalNetworks}, iosExcludeCellularServices: ${_this.iosExcludeCellularServices}, iosExcludeApns: ${_this.iosExcludeApns}, iosEnforceRoutes: ${_this.iosEnforceRoutes}, accessControlProps: ${_this.accessControlProps})';
+  return 'VpnProps(enable: ${_this.enable}, systemProxy: ${_this.systemProxy}, ipv6: ${_this.ipv6}, allowBypass: ${_this.allowBypass}, dnsHijacking: ${_this.dnsHijacking}, inet4Address: ${_this.inet4Address}, inet6Address: ${_this.inet6Address}, iosIncludeAllNetworks: ${_this.iosIncludeAllNetworks}, iosExcludeLocalNetworks: ${_this.iosExcludeLocalNetworks}, iosExcludeCellularServices: ${_this.iosExcludeCellularServices}, iosExcludeApns: ${_this.iosExcludeApns}, iosEnforceRoutes: ${_this.iosEnforceRoutes}, iosOnDemandWifiAction: ${_this.iosOnDemandWifiAction}, iosOnDemandCellularAction: ${_this.iosOnDemandCellularAction}, iosOnDemandDomainRules: ${_this.iosOnDemandDomainRules}, accessControlProps: ${_this.accessControlProps})';
 }
 
 
@@ -2476,7 +2749,7 @@ abstract mixin class $VpnPropsCopyWith<$Res>  {
   factory $VpnPropsCopyWith(VpnProps value, $Res Function(VpnProps) _then) = _$VpnPropsCopyWithImpl;
 @useResult
 $Res call({
- bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes, AccessControlProps accessControlProps
+ bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules, AccessControlProps accessControlProps
 });
 
 
@@ -2493,7 +2766,7 @@ class _$VpnPropsCopyWithImpl<$Res>
 
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? systemProxy = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? inet4Address = null,Object? inet6Address = null,Object? iosIncludeAllNetworks = null,Object? iosExcludeLocalNetworks = null,Object? iosExcludeCellularServices = null,Object? iosExcludeApns = null,Object? iosEnforceRoutes = null,Object? accessControlProps = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? systemProxy = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? inet4Address = null,Object? inet6Address = null,Object? iosIncludeAllNetworks = null,Object? iosExcludeLocalNetworks = null,Object? iosExcludeCellularServices = null,Object? iosExcludeApns = null,Object? iosEnforceRoutes = null,Object? iosOnDemandWifiAction = null,Object? iosOnDemandCellularAction = null,Object? iosOnDemandDomainRules = null,Object? accessControlProps = null,}) {
   return _then(VpnProps(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
@@ -2507,7 +2780,10 @@ as bool,iosExcludeLocalNetworks: null == iosExcludeLocalNetworks ? _self.iosExcl
 as bool,iosExcludeCellularServices: null == iosExcludeCellularServices ? _self.iosExcludeCellularServices : iosExcludeCellularServices // ignore: cast_nullable_to_non_nullable
 as bool,iosExcludeApns: null == iosExcludeApns ? _self.iosExcludeApns : iosExcludeApns // ignore: cast_nullable_to_non_nullable
 as bool,iosEnforceRoutes: null == iosEnforceRoutes ? _self.iosEnforceRoutes : iosEnforceRoutes // ignore: cast_nullable_to_non_nullable
-as bool,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
+as bool,iosOnDemandWifiAction: null == iosOnDemandWifiAction ? _self.iosOnDemandWifiAction : iosOnDemandWifiAction // ignore: cast_nullable_to_non_nullable
+as OnDemandInterfaceAction,iosOnDemandCellularAction: null == iosOnDemandCellularAction ? _self.iosOnDemandCellularAction : iosOnDemandCellularAction // ignore: cast_nullable_to_non_nullable
+as OnDemandInterfaceAction,iosOnDemandDomainRules: null == iosOnDemandDomainRules ? _self.iosOnDemandDomainRules : iosOnDemandDomainRules // ignore: cast_nullable_to_non_nullable
+as List<OnDemandDomainRule>,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
 as AccessControlProps,
   ));
 }
@@ -2602,10 +2878,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes,  AccessControlProps accessControlProps)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules,  AccessControlProps accessControlProps)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
-return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.accessControlProps);case _:
+return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.iosOnDemandWifiAction,_that.iosOnDemandCellularAction,_that.iosOnDemandDomainRules,_that.accessControlProps);case _:
   return orElse();
 
 }
@@ -2623,10 +2899,10 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes,  AccessControlProps accessControlProps)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules,  AccessControlProps accessControlProps)  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps():
-return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.accessControlProps);case _:
+return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.iosOnDemandWifiAction,_that.iosOnDemandCellularAction,_that.iosOnDemandDomainRules,_that.accessControlProps);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2643,10 +2919,10 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes,  AccessControlProps accessControlProps)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules,  AccessControlProps accessControlProps)?  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
-return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.accessControlProps);case _:
+return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.iosOnDemandWifiAction,_that.iosOnDemandCellularAction,_that.iosOnDemandDomainRules,_that.accessControlProps);case _:
   return null;
 
 }
@@ -2658,7 +2934,7 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_tha
 @JsonSerializable()
 
 class _VpnProps implements VpnProps {
-  const _VpnProps({this.enable = true, this.systemProxy = true, this.ipv6 = false, this.allowBypass = true, this.dnsHijacking = false, this.inet4Address = '', this.inet6Address = '', this.iosIncludeAllNetworks = false, this.iosExcludeLocalNetworks = false, this.iosExcludeCellularServices = false, this.iosExcludeApns = false, this.iosEnforceRoutes = false, this.accessControlProps = defaultAccessControlProps});
+  const _VpnProps({this.enable = true, this.systemProxy = true, this.ipv6 = false, this.allowBypass = true, this.dnsHijacking = false, this.inet4Address = '', this.inet6Address = '', this.iosIncludeAllNetworks = false, this.iosExcludeLocalNetworks = false, this.iosExcludeCellularServices = false, this.iosExcludeApns = false, this.iosEnforceRoutes = false, this.iosOnDemandWifiAction = OnDemandInterfaceAction.off, this.iosOnDemandCellularAction = OnDemandInterfaceAction.off,  List<OnDemandDomainRule> iosOnDemandDomainRules = const [], this.accessControlProps = defaultAccessControlProps}): _iosOnDemandDomainRules = iosOnDemandDomainRules;
   factory _VpnProps.fromJson(Map<String, dynamic> json) => _$VpnPropsFromJson(json);
 
 @override@JsonKey() final  bool enable;
@@ -2673,6 +2949,15 @@ class _VpnProps implements VpnProps {
 @override@JsonKey() final  bool iosExcludeCellularServices;
 @override@JsonKey() final  bool iosExcludeApns;
 @override@JsonKey() final  bool iosEnforceRoutes;
+@override@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) final  OnDemandInterfaceAction iosOnDemandWifiAction;
+@override@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) final  OnDemandInterfaceAction iosOnDemandCellularAction;
+ final  List<OnDemandDomainRule> _iosOnDemandDomainRules;
+@override@JsonKey() List<OnDemandDomainRule> get iosOnDemandDomainRules {
+  if (_iosOnDemandDomainRules is EqualUnmodifiableListView) return _iosOnDemandDomainRules;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_iosOnDemandDomainRules);
+}
+
 @override@JsonKey() final  AccessControlProps accessControlProps;
 
 /// Create a copy of VpnProps
@@ -2688,18 +2973,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.dnsHijacking, dnsHijacking) || other.dnsHijacking == dnsHijacking)&&(identical(other.inet4Address, inet4Address) || other.inet4Address == inet4Address)&&(identical(other.inet6Address, inet6Address) || other.inet6Address == inet6Address)&&(identical(other.iosIncludeAllNetworks, iosIncludeAllNetworks) || other.iosIncludeAllNetworks == iosIncludeAllNetworks)&&(identical(other.iosExcludeLocalNetworks, iosExcludeLocalNetworks) || other.iosExcludeLocalNetworks == iosExcludeLocalNetworks)&&(identical(other.iosExcludeCellularServices, iosExcludeCellularServices) || other.iosExcludeCellularServices == iosExcludeCellularServices)&&(identical(other.iosExcludeApns, iosExcludeApns) || other.iosExcludeApns == iosExcludeApns)&&(identical(other.iosEnforceRoutes, iosEnforceRoutes) || other.iosEnforceRoutes == iosEnforceRoutes)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.dnsHijacking, dnsHijacking) || other.dnsHijacking == dnsHijacking)&&(identical(other.inet4Address, inet4Address) || other.inet4Address == inet4Address)&&(identical(other.inet6Address, inet6Address) || other.inet6Address == inet6Address)&&(identical(other.iosIncludeAllNetworks, iosIncludeAllNetworks) || other.iosIncludeAllNetworks == iosIncludeAllNetworks)&&(identical(other.iosExcludeLocalNetworks, iosExcludeLocalNetworks) || other.iosExcludeLocalNetworks == iosExcludeLocalNetworks)&&(identical(other.iosExcludeCellularServices, iosExcludeCellularServices) || other.iosExcludeCellularServices == iosExcludeCellularServices)&&(identical(other.iosExcludeApns, iosExcludeApns) || other.iosExcludeApns == iosExcludeApns)&&(identical(other.iosEnforceRoutes, iosEnforceRoutes) || other.iosEnforceRoutes == iosEnforceRoutes)&&(identical(other.iosOnDemandWifiAction, iosOnDemandWifiAction) || other.iosOnDemandWifiAction == iosOnDemandWifiAction)&&(identical(other.iosOnDemandCellularAction, iosOnDemandCellularAction) || other.iosOnDemandCellularAction == iosOnDemandCellularAction)&&const DeepCollectionEquality().equals(other.iosOnDemandDomainRules, _iosOnDemandDomainRules)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,enable,systemProxy,ipv6,allowBypass,dnsHijacking,inet4Address,inet6Address,iosIncludeAllNetworks,iosExcludeLocalNetworks,iosExcludeCellularServices,iosExcludeApns,iosEnforceRoutes,accessControlProps);
+    return Object.hash(runtimeType,enable,systemProxy,ipv6,allowBypass,dnsHijacking,inet4Address,inet6Address,iosIncludeAllNetworks,iosExcludeLocalNetworks,iosExcludeCellularServices,iosExcludeApns,iosOnDemandWifiAction,iosOnDemandCellularAction,const DeepCollectionEquality().hash(_iosOnDemandDomainRules),accessControlProps);
 }
 
 @override
 String toString() {
-    return 'VpnProps(enable: $enable, systemProxy: $systemProxy, ipv6: $ipv6, allowBypass: $allowBypass, dnsHijacking: $dnsHijacking, inet4Address: $inet4Address, inet6Address: $inet6Address, iosIncludeAllNetworks: $iosIncludeAllNetworks, iosExcludeLocalNetworks: $iosExcludeLocalNetworks, iosExcludeCellularServices: $iosExcludeCellularServices, iosExcludeApns: $iosExcludeApns, iosEnforceRoutes: $iosEnforceRoutes, accessControlProps: $accessControlProps)';
+    return 'VpnProps(enable: $enable, systemProxy: $systemProxy, ipv6: $ipv6, allowBypass: $allowBypass, dnsHijacking: $dnsHijacking, inet4Address: $inet4Address, inet6Address: $inet6Address, iosIncludeAllNetworks: $iosIncludeAllNetworks, iosExcludeLocalNetworks: $iosExcludeLocalNetworks, iosExcludeCellularServices: $iosExcludeCellularServices, iosExcludeApns: $iosExcludeApns, iosEnforceRoutes: $iosEnforceRoutes, iosOnDemandWifiAction: $iosOnDemandWifiAction, iosOnDemandCellularAction: $iosOnDemandCellularAction, iosOnDemandDomainRules: $iosOnDemandDomainRules, accessControlProps: $accessControlProps)';
 }
 
 
@@ -2710,7 +2995,7 @@ abstract mixin class _$VpnPropsCopyWith<$Res> implements $VpnPropsCopyWith<$Res>
   factory _$VpnPropsCopyWith(_VpnProps value, $Res Function(_VpnProps) _then) = __$VpnPropsCopyWithImpl;
 @override @useResult
 $Res call({
- bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes, AccessControlProps accessControlProps
+ bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules, AccessControlProps accessControlProps
 });
 
 
@@ -2727,7 +3012,7 @@ class __$VpnPropsCopyWithImpl<$Res>
 
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? systemProxy = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? inet4Address = null,Object? inet6Address = null,Object? iosIncludeAllNetworks = null,Object? iosExcludeLocalNetworks = null,Object? iosExcludeCellularServices = null,Object? iosExcludeApns = null,Object? iosEnforceRoutes = null,Object? accessControlProps = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? systemProxy = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? inet4Address = null,Object? inet6Address = null,Object? iosIncludeAllNetworks = null,Object? iosExcludeLocalNetworks = null,Object? iosExcludeCellularServices = null,Object? iosExcludeApns = null,Object? iosEnforceRoutes = null,Object? iosOnDemandWifiAction = null,Object? iosOnDemandCellularAction = null,Object? iosOnDemandDomainRules = null,Object? accessControlProps = null,}) {
   return _then(_VpnProps(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
@@ -2741,7 +3026,10 @@ as bool,iosExcludeLocalNetworks: null == iosExcludeLocalNetworks ? _self.iosExcl
 as bool,iosExcludeCellularServices: null == iosExcludeCellularServices ? _self.iosExcludeCellularServices : iosExcludeCellularServices // ignore: cast_nullable_to_non_nullable
 as bool,iosExcludeApns: null == iosExcludeApns ? _self.iosExcludeApns : iosExcludeApns // ignore: cast_nullable_to_non_nullable
 as bool,iosEnforceRoutes: null == iosEnforceRoutes ? _self.iosEnforceRoutes : iosEnforceRoutes // ignore: cast_nullable_to_non_nullable
-as bool,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
+as bool,iosOnDemandWifiAction: null == iosOnDemandWifiAction ? _self.iosOnDemandWifiAction : iosOnDemandWifiAction // ignore: cast_nullable_to_non_nullable
+as OnDemandInterfaceAction,iosOnDemandCellularAction: null == iosOnDemandCellularAction ? _self.iosOnDemandCellularAction : iosOnDemandCellularAction // ignore: cast_nullable_to_non_nullable
+as OnDemandInterfaceAction,iosOnDemandDomainRules: null == iosOnDemandDomainRules ? _self.iosOnDemandDomainRules : iosOnDemandDomainRules // ignore: cast_nullable_to_non_nullable
+as List<OnDemandDomainRule>,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
 as AccessControlProps,
   ));
 }

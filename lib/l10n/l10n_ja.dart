@@ -5233,4 +5233,46 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mitmRemoveIosTip => 'iOS does not let the app remove the certificate. Delete the profile in Settings › General › VPN & Device Management, and turn off full trust for this CA in Settings › General › About › Certificate Trust Settings.';
+
+  @override
+  String get onDemandInterfaceRules => 'Interface rules';
+
+  @override
+  String get onDemandWifi => 'On Wi-Fi';
+
+  @override
+  String get onDemandCellular => 'On cellular';
+
+  @override
+  String get onDemandActionOff => 'No action';
+
+  @override
+  String get onDemandActionConnect => 'Connect';
+
+  @override
+  String get onDemandActionDisconnect => 'Disconnect';
+
+  @override
+  String get onDemandInterfaceRulesDesc => 'Excluded Wi-Fi networks take precedence over interface rules, which take precedence over domain rules. A manual stop pauses these rules too, until the next manual start or rule edit.';
+
+  @override
+  String get onDemandDomainRules => 'Domain rules';
+
+  @override
+  String get onDemandDomainRulesEmpty => 'No domain rules yet';
+
+  @override
+  String get addDomainRule => 'Add domain rule';
+
+  @override
+  String get editDomainRule => 'Edit domain rule';
+
+  @override
+  String get onDemandConnectIfNeeded => 'Connect if needed';
+
+  @override
+  String get onDemandNeverConnect => 'Never connect';
+
+  @override
+  String get onDemandDomainRulesDesc => 'The system evaluates these domains when an app connects to them and decides whether to start the VPN. This is not a routing rule and does not change where traffic goes once connected. Connect if needed only tries when the domain cannot be resolved on the current network; never connect keeps that domain from starting the VPN. With domain rules set, networks no interface rule claims are evaluated per domain instead of connecting unconditionally.';
 }

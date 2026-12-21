@@ -20,6 +20,26 @@ void main() {
     wifiSsidManager.resetForTesting(const AndroidWifiSsidHost());
   });
 
+  group('on-demand domain', () {
+    test('a pasted URL normalizes to the bare domain', () {
+      expect(
+        normalizeOnDemandDomain(' https://User@Example.COM:8443/path?q=1 '),
+        'example.com',
+      );
+      expect(normalizeOnDemandDomain('*.Example.com.'), '*.example.com');
+      expect(normalizeOnDemandDomain('nas.local'), 'nas.local');
+    });
+
+    test('validation rejects what the system cannot match', () {
+      expect(isValidOnDemandDomain('example.com'), isTrue);
+      expect(isValidOnDemandDomain('*.example.com'), isTrue);
+      expect(isValidOnDemandDomain(''), isFalse);
+      expect(isValidOnDemandDomain('-bad.com'), isFalse);
+      expect(isValidOnDemandDomain('bad..com'), isFalse);
+      expect(isValidOnDemandDomain('bad_domain.com'), isFalse);
+    });
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

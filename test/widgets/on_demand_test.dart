@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/wifi_ssid.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -68,6 +70,8 @@ void main() {
     bool isAndroid = false,
     bool isMacOS = false,
     bool isWindows = false,
+    bool isIOS = false,
+    VpnProps vpnProps = const VpnProps(),
     bool isStart = false,
     Locale? locale,
     Size size = const Size(1400, 1000),
@@ -87,6 +91,7 @@ void main() {
           () => _TestBatteryOptimizationIgnored(batteryIgnored),
         ),
         isStartProvider.overrideWithValue(isStart),
+        vpnSettingProvider.overrideWithBuild((_, _) => vpnProps),
       ],
     );
     addTearDown(container.dispose);
@@ -101,6 +106,7 @@ void main() {
             isAndroid: isAndroid,
             isMacOS: isMacOS,
             isWindows: isWindows,
+            isIOS: isIOS,
           ),
         ),
       ),
@@ -374,6 +380,41 @@ void main() {
     expect(find.text('Ignore battery optimization'), findsNothing);
     expect(find.text('Location permission'), findsNothing);
     expect(find.bySemanticsLabel('Tap to authorize'), findsNothing);
+  });
+
+  testWidgets('iOS shows the interface and domain rule sections', (
+    tester,
+  ) async {
+    await pumpView(
+      tester,
+      isIOS: true,
+      size: const Size(1400, 2400),
+      vpnProps: const VpnProps(
+        iosOnDemandWifiAction: OnDemandInterfaceAction.disconnect,
+        iosOnDemandDomainRules: [
+          OnDemandDomainRule(
+            domain: 'example.com',
+            action: OnDemandDomainAction.neverConnect,
+          ),
+        ],
+      ),
+    );
+
+    expect(find.text('Interface rules'), findsOneWidget);
+    expect(find.text('On Wi-Fi'), findsOneWidget);
+    expect(find.text('On cellular'), findsOneWidget);
+    expect(find.text('Domain rules'), findsOneWidget);
+    expect(find.text('example.com'), findsOneWidget);
+    expect(find.text('Never connect'), findsOneWidget);
+  });
+
+  testWidgets('other platforms show no interface or domain rules', (
+    tester,
+  ) async {
+    await pumpView(tester, isAndroid: true);
+
+    expect(find.text('Interface rules'), findsNothing);
+    expect(find.text('Domain rules'), findsNothing);
   });
 }
 

@@ -482,6 +482,22 @@ extension WindowPropsExt on WindowProps {
   Size get size => savedSize ?? defaultWindowSize;
 }
 
+/// One iOS on-demand domain rule: the system evaluates connections to
+/// [domain] and starts the VPN for it, or never does. This decides
+/// whether the tunnel starts, not how traffic is routed once it is up.
+@freezed
+abstract class OnDemandDomainRule with _$OnDemandDomainRule {
+  const factory OnDemandDomainRule({
+    required String domain,
+    @JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect)
+    @Default(OnDemandDomainAction.connectIfNeeded)
+    OnDemandDomainAction action,
+  }) = _OnDemandDomainRule;
+
+  factory OnDemandDomainRule.fromJson(Map<String, Object?> json) =>
+      _$OnDemandDomainRuleFromJson(json);
+}
+
 @freezed
 abstract class VpnProps with _$VpnProps {
   const factory VpnProps({
@@ -498,6 +514,14 @@ abstract class VpnProps with _$VpnProps {
     @Default(false) bool iosExcludeCellularServices,
     @Default(false) bool iosExcludeApns,
     @Default(false) bool iosEnforceRoutes,
+    // iOS on-demand interface and domain rules; unused elsewhere.
+    @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off)
+    @Default(OnDemandInterfaceAction.off)
+    OnDemandInterfaceAction iosOnDemandWifiAction,
+    @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off)
+    @Default(OnDemandInterfaceAction.off)
+    OnDemandInterfaceAction iosOnDemandCellularAction,
+    @Default([]) List<OnDemandDomainRule> iosOnDemandDomainRules,
     @Default(defaultAccessControlProps) AccessControlProps accessControlProps,
   }) = _VpnProps;
 

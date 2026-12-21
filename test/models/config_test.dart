@@ -579,6 +579,31 @@ void main() {
       expect(restored.systemProxy, false);
       expect(restored.ipv6, true);
     });
+
+    test('on-demand rules default off and round-trip', () {
+      const props = VpnProps();
+      expect(props.iosOnDemandWifiAction, OnDemandInterfaceAction.off);
+      expect(props.iosOnDemandCellularAction, OnDemandInterfaceAction.off);
+      expect(props.iosOnDemandDomainRules, isEmpty);
+
+      const custom = VpnProps(
+        iosOnDemandWifiAction: OnDemandInterfaceAction.disconnect,
+        iosOnDemandCellularAction: OnDemandInterfaceAction.connect,
+        iosOnDemandDomainRules: [
+          OnDemandDomainRule(domain: 'example.com'),
+          OnDemandDomainRule(
+            domain: 'nas.local',
+            action: OnDemandDomainAction.neverConnect,
+          ),
+        ],
+      );
+      final restored = roundTrip(() => custom.toJson(), VpnProps.fromJson);
+      expect(restored, custom);
+
+      final legacy = VpnProps.fromJson(const {'enable': true});
+      expect(legacy.iosOnDemandWifiAction, OnDemandInterfaceAction.off);
+      expect(legacy.iosOnDemandDomainRules, isEmpty);
+    });
   });
 
   group('NetworkProps JSON round-trip', () {

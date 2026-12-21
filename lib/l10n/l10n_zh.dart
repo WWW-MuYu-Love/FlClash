@@ -5185,4 +5185,46 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmRemoveIosTip => 'iOS 不允许应用移除证书。请到“设置 › 通用 › VPN与设备管理”删除该描述文件，并到“设置 › 通用 › 关于本机 › 证书信任设置”关闭该 CA 的完全信任。';
+
+  @override
+  String get onDemandInterfaceRules => '接口规则';
+
+  @override
+  String get onDemandWifi => 'Wi-Fi 下';
+
+  @override
+  String get onDemandCellular => '蜂窝网络下';
+
+  @override
+  String get onDemandActionOff => '不处理';
+
+  @override
+  String get onDemandActionConnect => '自动连接';
+
+  @override
+  String get onDemandActionDisconnect => '自动断开';
+
+  @override
+  String get onDemandInterfaceRulesDesc => '被排除的 Wi-Fi 优先于接口规则，接口规则优先于域名规则。手动关闭 VPN 后这些规则同样暂停，下次手动开启或编辑规则时恢复。';
+
+  @override
+  String get onDemandDomainRules => '域名规则';
+
+  @override
+  String get onDemandDomainRulesEmpty => '暂无域名规则';
+
+  @override
+  String get addDomainRule => '添加域名规则';
+
+  @override
+  String get editDomainRule => '编辑域名规则';
+
+  @override
+  String get onDemandConnectIfNeeded => '需要时连接';
+
+  @override
+  String get onDemandNeverConnect => '永不连接';
+
+  @override
+  String get onDemandDomainRulesDesc => 'App 访问这些域名时，系统会评估是否拉起 VPN。这不是分流规则，不改变已连接时的流量走向。需要时连接：域名在当前网络无法解析时才尝试连接；永不连接：该域名不会触发连接。设置域名规则后，未被接口规则命中的网络改为按域名评估，不再无条件自动连接。';
 }

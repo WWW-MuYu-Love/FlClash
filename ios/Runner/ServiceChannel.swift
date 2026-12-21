@@ -61,7 +61,13 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
   private var profileShutdown: DispatchWorkItem?
   private var profileBackgroundTask: UIBackgroundTaskIdentifier = .invalid
   // Nil until Dart asks; starts then leave saved rules alone.
-  private var desiredOnDemand: (enabled: Bool, excludedSsids: [String])?
+  // Interface actions are "off", "connect" or "disconnect"; domain
+  // actions are "connectIfNeeded" or "neverConnect".
+  private var desiredOnDemand: (
+    enabled: Bool, excludedSsids: [String], wifiAction: String,
+    cellularAction: String,
+    domainRules: [(domain: String, action: String)]
+  )?
   // Same for the system tunnel options (NEVPNProtocol).
   private var desiredTunnelOptions: (
     includeAllNetworks: Bool, excludeLocalNetworks: Bool,
@@ -72,6 +78,17 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
   private var onDemandSuspended: Bool {
     get { UserDefaults.standard.bool(forKey: "onDemandSuspended") }
     set { UserDefaults.standard.set(newValue, forKey: "onDemandSuspended") }
+  }
+  // Any one rule kind arms on-demand on its own; the excluded SSIDs
+  // are no longer the only trigger.
+  private var onDemandHasRules: Bool {
+    guard let desiredOnDemand, desiredOnDemand.enabled else {
+      return false
+    }
+    return !desiredOnDemand.excludedSsids.isEmpty
+      || desiredOnDemand.wifiAction != "off"
+      || desiredOnDemand.cellularAction != "off"
+      || !desiredOnDemand.domainRules.isEmpty
   }
   // `disconnecting` clears the run before `disconnected` sees it ran.
   private var droppedEstablishedRun = false
@@ -466,9 +483,27 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
         (arguments?["excludedSsids"] as? [Any])?
         .compactMap { $0 as? String }
         .filter { !$0.isEmpty } ?? []
+      let domainRules: [(domain: String, action: String)] =
+        (arguments?["domainRules"] as? [Any])?
+        .compactMap { item -> (domain: String, action: String)? in
+          guard let rule = item as? [String: Any],
+            let domain = (rule["domain"] as? String)?
+              .trimmingCharacters(in: .whitespacesAndNewlines)
+              .lowercased(),
+            !domain.isEmpty,
+            let action = rule["action"] as? String,
+            action == "connectIfNeeded" || action == "neverConnect"
+          else {
+            return nil
+          }
+          return (domain, action)
+        } ?? []
       setOnDemand(
         enabled: enabled,
         excludedSsids: excludedSsids,
+        wifiAction: arguments?["wifiAction"] as? String ?? "off",
+        cellularAction: arguments?["cellularAction"] as? String ?? "off",
+        domainRules: domainRules,
         userEdited: arguments?["userEdited"] as? Bool ?? false,
         result: result
       )
@@ -537,6 +572,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
   private func setOnDemand(
     enabled: Bool,
     excludedSsids: [String],
+    wifiAction: String,
+    cellularAction: String,
+    domainRules: [(domain: String, action: String)],
     userEdited: Bool,
     staleRetry: Int = 0,
     result: @escaping FlutterResult
@@ -544,13 +582,15 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     if userEdited {
       onDemandSuspended = false
     }
-    desiredOnDemand = (enabled, excludedSsids)
+    desiredOnDemand = (
+      enabled, excludedSsids, wifiAction, cellularAction, domainRules
+    )
     withManagerLoaded { [weak self] in
       guard let self else {
         result(false)
         return
       }
-      if manager == nil, !enabled || excludedSsids.isEmpty {
+      if manager == nil, !onDemandHasRules {
         result(true)
         return
       }
@@ -560,6 +600,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
           self?.setOnDemand(
             enabled: enabled,
             excludedSsids: excludedSsids,
+            wifiAction: wifiAction,
+            cellularAction: cellularAction,
+            domainRules: domainRules,
             userEdited: userEdited,
             staleRetry: next,
             result: result
@@ -576,22 +619,82 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     }
   }
 
+  /// First match wins, so the chain runs most specific first: an
+  /// excluded SSID disconnects, then the interface rules, then domain
+  /// evaluation, and only then the unconditional connect that the
+  /// excluded SSIDs have always implied elsewhere. An evaluate rule
+  /// matches every network the earlier rules let through, so with
+  /// domain rules set those networks are governed per domain instead
+  /// of connecting unconditionally; the fallback stays last for the
+  /// networks evaluation does not claim.
   private func applyDesiredOnDemand(to manager: NETunnelProviderManager) {
     guard let desiredOnDemand else {
       return
     }
-    if desiredOnDemand.enabled, !desiredOnDemand.excludedSsids.isEmpty,
-      !onDemandSuspended
-    {
+    guard onDemandHasRules, !onDemandSuspended else {
+      manager.isOnDemandEnabled = false
+      manager.onDemandRules = nil
+      return
+    }
+    var rules: [NEOnDemandRule] = []
+    if !desiredOnDemand.excludedSsids.isEmpty {
       let disconnect = NEOnDemandRuleDisconnect()
       disconnect.interfaceTypeMatch = .wiFi
       disconnect.ssidMatch = desiredOnDemand.excludedSsids
-      manager.onDemandRules = [disconnect, NEOnDemandRuleConnect()]
-      manager.isOnDemandEnabled = true
-    } else {
-      manager.isOnDemandEnabled = false
-      manager.onDemandRules = nil
+      rules.append(disconnect)
     }
+    if let rule = interfaceRule(
+      action: desiredOnDemand.wifiAction, interfaceType: .wiFi
+    ) {
+      rules.append(rule)
+    }
+    if let rule = interfaceRule(
+      action: desiredOnDemand.cellularAction, interfaceType: .cellular
+    ) {
+      rules.append(rule)
+    }
+    if !desiredOnDemand.domainRules.isEmpty {
+      let evaluate = NEOnDemandRuleEvaluateConnection()
+      // Never-connect first, so a narrower exception wins over a
+      // broader connect-if-needed suffix.
+      evaluate.connectionRules = ["neverConnect", "connectIfNeeded"]
+        .compactMap { action -> NEEvaluateConnectionRule? in
+          let domains = desiredOnDemand.domainRules
+            .filter { $0.action == action }
+            .map { $0.domain }
+          guard !domains.isEmpty else {
+            return nil
+          }
+          return NEEvaluateConnectionRule(
+            matchDomains: domains,
+            andAction: action == "neverConnect"
+              ? .neverConnect : .connectIfNeeded
+          )
+        }
+      rules.append(evaluate)
+    }
+    if !desiredOnDemand.excludedSsids.isEmpty {
+      rules.append(NEOnDemandRuleConnect())
+    }
+    manager.onDemandRules = rules
+    manager.isOnDemandEnabled = true
+  }
+
+  private func interfaceRule(
+    action: String,
+    interfaceType: NEOnDemandRuleInterfaceType
+  ) -> NEOnDemandRule? {
+    let rule: NEOnDemandRule
+    switch action {
+    case "connect":
+      rule = NEOnDemandRuleConnect()
+    case "disconnect":
+      rule = NEOnDemandRuleDisconnect()
+    default:
+      return nil
+    }
+    rule.interfaceTypeMatch = interfaceType
+    return rule
   }
 
   /// Saved into the VPN configuration like on-demand; a running
@@ -1486,10 +1589,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
       return
     }
     let status = manager?.connection.status
-    let onDemandArmed =
-      desiredOnDemand?.enabled == true
-      && !(desiredOnDemand?.excludedSsids.isEmpty ?? true)
-      && !onDemandSuspended
+    let onDemandArmed = onDemandHasRules && !onDemandSuspended
     if status == .connecting || status == .reasserting || onDemandArmed {
       logger.error(
         "start attempt failed, waiting out grace: \(message, privacy: .public)"
@@ -1583,11 +1683,11 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
       let wasRunning = runGeneration != nil || droppedEstablishedRun
       droppedEstablishedRun = false
       clearRun()
-      if wanted, !stopRequested, wasRunning,
-        let desiredOnDemand, desiredOnDemand.enabled,
-        !desiredOnDemand.excludedSsids.isEmpty
+      if wanted, !stopRequested, wasRunning, onDemandHasRules,
+        !onDemandSuspended
       {
-        // On-demand disconnect on an excluded SSID: paused.
+        // An on-demand rule disconnected the tunnel: paused until a
+        // network the rules connect on, or a manual start.
         paused = true
         settled = true
         startPending = false
