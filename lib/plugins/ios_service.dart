@@ -43,6 +43,24 @@ class IOSServiceChannel {
     });
   }
 
+  /// The system tunnel options (NEVPNProtocol); saved to the VPN
+  /// configuration, so a running tunnel picks them up on restart.
+  Future<bool> setTunnelOptions({
+    required bool includeAllNetworks,
+    required bool excludeLocalNetworks,
+    required bool excludeCellularServices,
+    required bool excludeApns,
+    required bool enforceRoutes,
+  }) {
+    return _invokeBool('setTunnelOptions', {
+      'includeAllNetworks': includeAllNetworks,
+      'excludeLocalNetworks': excludeLocalNetworks,
+      'excludeCellularServices': excludeCellularServices,
+      'excludeApns': excludeApns,
+      'enforceRoutes': enforceRoutes,
+    });
+  }
+
   Future<bool> openAppSettings() => _invokeBool('openAppSettings');
 
   Future<List<String>> listFontFamilies() async {

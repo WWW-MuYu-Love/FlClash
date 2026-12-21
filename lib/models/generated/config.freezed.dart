@@ -2438,7 +2438,7 @@ as double?,
 /// @nodoc
 mixin _$VpnProps {
 
- bool get enable; bool get systemProxy; bool get ipv6; bool get allowBypass; bool get dnsHijacking; String get inet4Address; String get inet6Address; AccessControlProps get accessControlProps;
+ bool get enable; bool get systemProxy; bool get ipv6; bool get allowBypass; bool get dnsHijacking; String get inet4Address; String get inet6Address; bool get iosIncludeAllNetworks; bool get iosExcludeLocalNetworks; bool get iosExcludeCellularServices; bool get iosExcludeApns; bool get iosEnforceRoutes; AccessControlProps get accessControlProps;
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2452,20 +2452,20 @@ $VpnPropsCopyWith<VpnProps> get copyWith => _$VpnPropsCopyWithImpl<VpnProps>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as VpnProps;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&(identical(other.ipv6, _this.ipv6) || other.ipv6 == _this.ipv6)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.dnsHijacking, _this.dnsHijacking) || other.dnsHijacking == _this.dnsHijacking)&&(identical(other.inet4Address, _this.inet4Address) || other.inet4Address == _this.inet4Address)&&(identical(other.inet6Address, _this.inet6Address) || other.inet6Address == _this.inet6Address)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&(identical(other.ipv6, _this.ipv6) || other.ipv6 == _this.ipv6)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.dnsHijacking, _this.dnsHijacking) || other.dnsHijacking == _this.dnsHijacking)&&(identical(other.inet4Address, _this.inet4Address) || other.inet4Address == _this.inet4Address)&&(identical(other.inet6Address, _this.inet6Address) || other.inet6Address == _this.inet6Address)&&(identical(other.iosIncludeAllNetworks, _this.iosIncludeAllNetworks) || other.iosIncludeAllNetworks == _this.iosIncludeAllNetworks)&&(identical(other.iosExcludeLocalNetworks, _this.iosExcludeLocalNetworks) || other.iosExcludeLocalNetworks == _this.iosExcludeLocalNetworks)&&(identical(other.iosExcludeCellularServices, _this.iosExcludeCellularServices) || other.iosExcludeCellularServices == _this.iosExcludeCellularServices)&&(identical(other.iosExcludeApns, _this.iosExcludeApns) || other.iosExcludeApns == _this.iosExcludeApns)&&(identical(other.iosEnforceRoutes, _this.iosEnforceRoutes) || other.iosEnforceRoutes == _this.iosEnforceRoutes)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as VpnProps;
-  return Object.hash(runtimeType,_this.enable,_this.systemProxy,_this.ipv6,_this.allowBypass,_this.dnsHijacking,_this.inet4Address,_this.inet6Address,_this.accessControlProps);
+  return Object.hash(runtimeType,_this.enable,_this.systemProxy,_this.ipv6,_this.allowBypass,_this.dnsHijacking,_this.inet4Address,_this.inet6Address,_this.iosIncludeAllNetworks,_this.iosExcludeLocalNetworks,_this.iosExcludeCellularServices,_this.iosExcludeApns,_this.iosEnforceRoutes,_this.accessControlProps);
 }
 
 @override
 String toString() {
   final _this = this as VpnProps;
-  return 'VpnProps(enable: ${_this.enable}, systemProxy: ${_this.systemProxy}, ipv6: ${_this.ipv6}, allowBypass: ${_this.allowBypass}, dnsHijacking: ${_this.dnsHijacking}, inet4Address: ${_this.inet4Address}, inet6Address: ${_this.inet6Address}, accessControlProps: ${_this.accessControlProps})';
+  return 'VpnProps(enable: ${_this.enable}, systemProxy: ${_this.systemProxy}, ipv6: ${_this.ipv6}, allowBypass: ${_this.allowBypass}, dnsHijacking: ${_this.dnsHijacking}, inet4Address: ${_this.inet4Address}, inet6Address: ${_this.inet6Address}, iosIncludeAllNetworks: ${_this.iosIncludeAllNetworks}, iosExcludeLocalNetworks: ${_this.iosExcludeLocalNetworks}, iosExcludeCellularServices: ${_this.iosExcludeCellularServices}, iosExcludeApns: ${_this.iosExcludeApns}, iosEnforceRoutes: ${_this.iosEnforceRoutes}, accessControlProps: ${_this.accessControlProps})';
 }
 
 
@@ -2476,7 +2476,7 @@ abstract mixin class $VpnPropsCopyWith<$Res>  {
   factory $VpnPropsCopyWith(VpnProps value, $Res Function(VpnProps) _then) = _$VpnPropsCopyWithImpl;
 @useResult
 $Res call({
- bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, AccessControlProps accessControlProps
+ bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes, AccessControlProps accessControlProps
 });
 
 
@@ -2493,7 +2493,7 @@ class _$VpnPropsCopyWithImpl<$Res>
 
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? systemProxy = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? inet4Address = null,Object? inet6Address = null,Object? accessControlProps = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? systemProxy = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? inet4Address = null,Object? inet6Address = null,Object? iosIncludeAllNetworks = null,Object? iosExcludeLocalNetworks = null,Object? iosExcludeCellularServices = null,Object? iosExcludeApns = null,Object? iosEnforceRoutes = null,Object? accessControlProps = null,}) {
   return _then(VpnProps(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
@@ -2502,7 +2502,12 @@ as bool,allowBypass: null == allowBypass ? _self.allowBypass : allowBypass // ig
 as bool,dnsHijacking: null == dnsHijacking ? _self.dnsHijacking : dnsHijacking // ignore: cast_nullable_to_non_nullable
 as bool,inet4Address: null == inet4Address ? _self.inet4Address : inet4Address // ignore: cast_nullable_to_non_nullable
 as String,inet6Address: null == inet6Address ? _self.inet6Address : inet6Address // ignore: cast_nullable_to_non_nullable
-as String,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
+as String,iosIncludeAllNetworks: null == iosIncludeAllNetworks ? _self.iosIncludeAllNetworks : iosIncludeAllNetworks // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeLocalNetworks: null == iosExcludeLocalNetworks ? _self.iosExcludeLocalNetworks : iosExcludeLocalNetworks // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeCellularServices: null == iosExcludeCellularServices ? _self.iosExcludeCellularServices : iosExcludeCellularServices // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeApns: null == iosExcludeApns ? _self.iosExcludeApns : iosExcludeApns // ignore: cast_nullable_to_non_nullable
+as bool,iosEnforceRoutes: null == iosEnforceRoutes ? _self.iosEnforceRoutes : iosEnforceRoutes // ignore: cast_nullable_to_non_nullable
+as bool,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
 as AccessControlProps,
   ));
 }
@@ -2597,10 +2602,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  AccessControlProps accessControlProps)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes,  AccessControlProps accessControlProps)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
-return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.accessControlProps);case _:
+return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.accessControlProps);case _:
   return orElse();
 
 }
@@ -2618,10 +2623,10 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  AccessControlProps accessControlProps)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes,  AccessControlProps accessControlProps)  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps():
-return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.accessControlProps);case _:
+return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.accessControlProps);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2638,10 +2643,10 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  AccessControlProps accessControlProps)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes,  AccessControlProps accessControlProps)?  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
-return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.accessControlProps);case _:
+return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.accessControlProps);case _:
   return null;
 
 }
@@ -2653,7 +2658,7 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_tha
 @JsonSerializable()
 
 class _VpnProps implements VpnProps {
-  const _VpnProps({this.enable = true, this.systemProxy = true, this.ipv6 = false, this.allowBypass = true, this.dnsHijacking = false, this.inet4Address = '', this.inet6Address = '', this.accessControlProps = defaultAccessControlProps});
+  const _VpnProps({this.enable = true, this.systemProxy = true, this.ipv6 = false, this.allowBypass = true, this.dnsHijacking = false, this.inet4Address = '', this.inet6Address = '', this.iosIncludeAllNetworks = false, this.iosExcludeLocalNetworks = false, this.iosExcludeCellularServices = false, this.iosExcludeApns = false, this.iosEnforceRoutes = false, this.accessControlProps = defaultAccessControlProps});
   factory _VpnProps.fromJson(Map<String, dynamic> json) => _$VpnPropsFromJson(json);
 
 @override@JsonKey() final  bool enable;
@@ -2663,6 +2668,11 @@ class _VpnProps implements VpnProps {
 @override@JsonKey() final  bool dnsHijacking;
 @override@JsonKey() final  String inet4Address;
 @override@JsonKey() final  String inet6Address;
+@override@JsonKey() final  bool iosIncludeAllNetworks;
+@override@JsonKey() final  bool iosExcludeLocalNetworks;
+@override@JsonKey() final  bool iosExcludeCellularServices;
+@override@JsonKey() final  bool iosExcludeApns;
+@override@JsonKey() final  bool iosEnforceRoutes;
 @override@JsonKey() final  AccessControlProps accessControlProps;
 
 /// Create a copy of VpnProps
@@ -2678,18 +2688,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.dnsHijacking, dnsHijacking) || other.dnsHijacking == dnsHijacking)&&(identical(other.inet4Address, inet4Address) || other.inet4Address == inet4Address)&&(identical(other.inet6Address, inet6Address) || other.inet6Address == inet6Address)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.dnsHijacking, dnsHijacking) || other.dnsHijacking == dnsHijacking)&&(identical(other.inet4Address, inet4Address) || other.inet4Address == inet4Address)&&(identical(other.inet6Address, inet6Address) || other.inet6Address == inet6Address)&&(identical(other.iosIncludeAllNetworks, iosIncludeAllNetworks) || other.iosIncludeAllNetworks == iosIncludeAllNetworks)&&(identical(other.iosExcludeLocalNetworks, iosExcludeLocalNetworks) || other.iosExcludeLocalNetworks == iosExcludeLocalNetworks)&&(identical(other.iosExcludeCellularServices, iosExcludeCellularServices) || other.iosExcludeCellularServices == iosExcludeCellularServices)&&(identical(other.iosExcludeApns, iosExcludeApns) || other.iosExcludeApns == iosExcludeApns)&&(identical(other.iosEnforceRoutes, iosEnforceRoutes) || other.iosEnforceRoutes == iosEnforceRoutes)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,enable,systemProxy,ipv6,allowBypass,dnsHijacking,inet4Address,inet6Address,accessControlProps);
+    return Object.hash(runtimeType,enable,systemProxy,ipv6,allowBypass,dnsHijacking,inet4Address,inet6Address,iosIncludeAllNetworks,iosExcludeLocalNetworks,iosExcludeCellularServices,iosExcludeApns,iosEnforceRoutes,accessControlProps);
 }
 
 @override
 String toString() {
-    return 'VpnProps(enable: $enable, systemProxy: $systemProxy, ipv6: $ipv6, allowBypass: $allowBypass, dnsHijacking: $dnsHijacking, inet4Address: $inet4Address, inet6Address: $inet6Address, accessControlProps: $accessControlProps)';
+    return 'VpnProps(enable: $enable, systemProxy: $systemProxy, ipv6: $ipv6, allowBypass: $allowBypass, dnsHijacking: $dnsHijacking, inet4Address: $inet4Address, inet6Address: $inet6Address, iosIncludeAllNetworks: $iosIncludeAllNetworks, iosExcludeLocalNetworks: $iosExcludeLocalNetworks, iosExcludeCellularServices: $iosExcludeCellularServices, iosExcludeApns: $iosExcludeApns, iosEnforceRoutes: $iosEnforceRoutes, accessControlProps: $accessControlProps)';
 }
 
 
@@ -2700,7 +2710,7 @@ abstract mixin class _$VpnPropsCopyWith<$Res> implements $VpnPropsCopyWith<$Res>
   factory _$VpnPropsCopyWith(_VpnProps value, $Res Function(_VpnProps) _then) = __$VpnPropsCopyWithImpl;
 @override @useResult
 $Res call({
- bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, AccessControlProps accessControlProps
+ bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes, AccessControlProps accessControlProps
 });
 
 
@@ -2717,7 +2727,7 @@ class __$VpnPropsCopyWithImpl<$Res>
 
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? systemProxy = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? inet4Address = null,Object? inet6Address = null,Object? accessControlProps = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? systemProxy = null,Object? ipv6 = null,Object? allowBypass = null,Object? dnsHijacking = null,Object? inet4Address = null,Object? inet6Address = null,Object? iosIncludeAllNetworks = null,Object? iosExcludeLocalNetworks = null,Object? iosExcludeCellularServices = null,Object? iosExcludeApns = null,Object? iosEnforceRoutes = null,Object? accessControlProps = null,}) {
   return _then(_VpnProps(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
@@ -2726,7 +2736,12 @@ as bool,allowBypass: null == allowBypass ? _self.allowBypass : allowBypass // ig
 as bool,dnsHijacking: null == dnsHijacking ? _self.dnsHijacking : dnsHijacking // ignore: cast_nullable_to_non_nullable
 as bool,inet4Address: null == inet4Address ? _self.inet4Address : inet4Address // ignore: cast_nullable_to_non_nullable
 as String,inet6Address: null == inet6Address ? _self.inet6Address : inet6Address // ignore: cast_nullable_to_non_nullable
-as String,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
+as String,iosIncludeAllNetworks: null == iosIncludeAllNetworks ? _self.iosIncludeAllNetworks : iosIncludeAllNetworks // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeLocalNetworks: null == iosExcludeLocalNetworks ? _self.iosExcludeLocalNetworks : iosExcludeLocalNetworks // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeCellularServices: null == iosExcludeCellularServices ? _self.iosExcludeCellularServices : iosExcludeCellularServices // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeApns: null == iosExcludeApns ? _self.iosExcludeApns : iosExcludeApns // ignore: cast_nullable_to_non_nullable
+as bool,iosEnforceRoutes: null == iosEnforceRoutes ? _self.iosEnforceRoutes : iosEnforceRoutes // ignore: cast_nullable_to_non_nullable
+as bool,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
 as AccessControlProps,
   ));
 }

@@ -46,11 +46,13 @@ ConfigToggleItem _vpnToggle({
   required ConfigLabel title,
   required bool Function(VpnProps state) select,
   required _VpnUpdate<bool> update,
+  bool enabled = true,
 }) {
   return ConfigToggleItem(
     title: title,
     selector: vpnSettingProvider.select(select),
     onChanged: _vpnWriter(update),
+    enabled: enabled,
   );
 }
 
@@ -582,6 +584,62 @@ class VpnSections extends ConsumerWidget {
   }
 }
 
+/// The iOS system tunnel options (NEVPNProtocol). The exclusions only
+/// apply while include-all-networks is on (local networks also under
+/// enforce-routes), and the system ignores enforce-routes while
+/// include-all-networks is on, so those rows grey out accordingly.
+class IosVpnSections extends ConsumerWidget {
+  const IosVpnSections({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final includeAll = ref.watch(
+      vpnSettingProvider.select((state) => state.iosIncludeAllNetworks),
+    );
+    final enforceRoutes = ref.watch(
+      vpnSettingProvider.select((state) => state.iosEnforceRoutes),
+    );
+    return generateSection(
+      title: 'VPN',
+      items: [
+        _vpnToggle(
+          title: (l) => l.includeAllNetworks,
+          select: (state) => state.iosIncludeAllNetworks,
+          update: (state, value) =>
+              state.copyWith(iosIncludeAllNetworks: value),
+        ),
+        _vpnToggle(
+          title: (l) => l.excludeLocalNetworks,
+          select: (state) => state.iosExcludeLocalNetworks,
+          update: (state, value) =>
+              state.copyWith(iosExcludeLocalNetworks: value),
+          enabled: includeAll || enforceRoutes,
+        ),
+        _vpnToggle(
+          title: (l) => l.excludeCellularServices,
+          select: (state) => state.iosExcludeCellularServices,
+          update: (state, value) =>
+              state.copyWith(iosExcludeCellularServices: value),
+          enabled: includeAll,
+        ),
+        _vpnToggle(
+          title: (l) => l.excludeApns,
+          select: (state) => state.iosExcludeApns,
+          update: (state, value) => state.copyWith(iosExcludeApns: value),
+          enabled: includeAll,
+        ),
+        _vpnToggle(
+          title: (l) => l.enforceRoutes,
+          select: (state) => state.iosEnforceRoutes,
+          update: (state, value) => state.copyWith(iosEnforceRoutes: value),
+          enabled: !includeAll,
+        ),
+      ],
+      footer: context.appLocalizations.iosTunnelOptionsDesc,
+    );
+  }
+}
+
 class SystemProxySection extends ConsumerWidget {
   const SystemProxySection({super.key});
 
@@ -633,6 +691,7 @@ class NetworkListView extends StatelessWidget {
     return SectionsView(
       children: [
         if (system.isAndroid) const VpnSections(),
+        if (system.isIOS) const IosVpnSections(),
         if (system.isDesktop) const SystemProxySection(),
         const NetworkOptionsSection(),
         TunSection(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/battery.dart';
 import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/plugins/wifi_ssid.dart';
@@ -26,6 +27,24 @@ void syncOnDemandToSystem(
   }
   unawaited(
     iosServiceChannel.setOnDemand(excludeSSIDs, userEdited: userEdited),
+  );
+}
+
+/// The iOS system tunnel options live in the VPN configuration, so
+/// they are handed over whole at startup and whenever one changes;
+/// a running tunnel applies them on its next restart.
+void syncTunnelOptionsToSystem(VpnProps vpnProps) {
+  if (!system.isIOS) {
+    return;
+  }
+  unawaited(
+    iosServiceChannel.setTunnelOptions(
+      includeAllNetworks: vpnProps.iosIncludeAllNetworks,
+      excludeLocalNetworks: vpnProps.iosExcludeLocalNetworks,
+      excludeCellularServices: vpnProps.iosExcludeCellularServices,
+      excludeApns: vpnProps.iosExcludeApns,
+      enforceRoutes: vpnProps.iosEnforceRoutes,
+    ),
   );
 }
 

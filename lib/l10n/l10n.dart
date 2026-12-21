@@ -9579,6 +9579,42 @@ abstract class AppLocalizations {
   /// **'On an excluded Wi-Fi network the system disconnects the VPN automatically and reconnects on other networks. A manual stop pauses the on-demand rules until the next manual start.'**
   String get onDemandIosDesc;
 
+  /// No description provided for @includeAllNetworks.
+  ///
+  /// In en, this message translates to:
+  /// **'Include all networks'**
+  String get includeAllNetworks;
+
+  /// No description provided for @excludeLocalNetworks.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude local networks'**
+  String get excludeLocalNetworks;
+
+  /// No description provided for @excludeCellularServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude cellular services'**
+  String get excludeCellularServices;
+
+  /// No description provided for @excludeApns.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude APNs'**
+  String get excludeApns;
+
+  /// No description provided for @enforceRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforce routes'**
+  String get enforceRoutes;
+
+  /// No description provided for @iosTunnelOptionsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.'**
+  String get iosTunnelOptionsDesc;
+
   /// No description provided for @mitmRemoveIosTip.
   ///
   /// In en, this message translates to:

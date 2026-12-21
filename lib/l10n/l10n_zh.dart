@@ -5166,5 +5166,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onDemandIosDesc => '连接到被排除的 Wi-Fi 时，系统会自动断开 VPN；在其他网络下会自动连接。手动关闭 VPN 后按需规则会暂停，下次手动开启时恢复。';
 
   @override
+  String get includeAllNetworks => '包含所有网络';
+
+  @override
+  String get excludeLocalNetworks => '排除本地网络';
+
+  @override
+  String get excludeCellularServices => '排除蜂窝服务';
+
+  @override
+  String get excludeApns => '排除 APNs';
+
+  @override
+  String get enforceRoutes => '强制路由';
+
+  @override
+  String get iosTunnelOptionsDesc => '系统隧道开关。排除项在「包含所有网络」开启时生效（排除本地网络在「强制路由」开启时也生效）；「包含所有网络」开启时系统忽略「强制路由」。改动后重启 VPN 生效。排除蜂窝服务和 APNs 需要 iOS 16.4 或更高版本。';
+
+  @override
   String get mitmRemoveIosTip => 'iOS 不允许应用移除证书。请到“设置 › 通用 › VPN与设备管理”删除该描述文件，并到“设置 › 通用 › 关于本机 › 证书信任设置”关闭该 CA 的完全信任。';
 }

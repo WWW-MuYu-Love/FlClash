@@ -47,6 +47,23 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
         (system.isAndroid ? app!.networkChanges : networkChanges());
     subscription = stream.listen(_handleResults);
     if (system.isIOS) {
+      syncTunnelOptionsToSystem(ref.read(vpnSettingProvider));
+      ref.listenManual(
+        vpnSettingProvider.select(
+          (state) => (
+            state.iosIncludeAllNetworks,
+            state.iosExcludeLocalNetworks,
+            state.iosExcludeCellularServices,
+            state.iosExcludeApns,
+            state.iosEnforceRoutes,
+          ),
+        ),
+        (previous, next) {
+          if (previous != next) {
+            syncTunnelOptionsToSystem(ref.read(vpnSettingProvider));
+          }
+        },
+      );
       syncOnDemandToSystem(ref.read(excludeSSIDsProvider));
       ref.listenManual(excludeSSIDsProvider, (previous, next) {
         if (previous != next) {

@@ -492,6 +492,12 @@ abstract class VpnProps with _$VpnProps {
     @Default(false) bool dnsHijacking,
     @Default('') String inet4Address,
     @Default('') String inet6Address,
+    // iOS system tunnel options (NEVPNProtocol); unused elsewhere.
+    @Default(false) bool iosIncludeAllNetworks,
+    @Default(false) bool iosExcludeLocalNetworks,
+    @Default(false) bool iosExcludeCellularServices,
+    @Default(false) bool iosExcludeApns,
+    @Default(false) bool iosEnforceRoutes,
     @Default(defaultAccessControlProps) AccessControlProps accessControlProps,
   }) = _VpnProps;
 

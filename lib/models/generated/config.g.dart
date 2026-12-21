@@ -378,6 +378,11 @@ _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
   dnsHijacking: json['dnsHijacking'] as bool? ?? false,
   inet4Address: json['inet4Address'] as String? ?? '',
   inet6Address: json['inet6Address'] as String? ?? '',
+  iosIncludeAllNetworks: json['iosIncludeAllNetworks'] as bool? ?? false,
+  iosExcludeLocalNetworks: json['iosExcludeLocalNetworks'] as bool? ?? false,
+  iosExcludeCellularServices: json['iosExcludeCellularServices'] as bool? ?? false,
+  iosExcludeApns: json['iosExcludeApns'] as bool? ?? false,
+  iosEnforceRoutes: json['iosEnforceRoutes'] as bool? ?? false,
   accessControlProps: json['accessControlProps'] == null
       ? defaultAccessControlProps
       : AccessControlProps.fromJson(
@@ -393,6 +398,11 @@ Map<String, dynamic> _$VpnPropsToJson(_VpnProps instance) => <String, dynamic>{
   'dnsHijacking': instance.dnsHijacking,
   'inet4Address': instance.inet4Address,
   'inet6Address': instance.inet6Address,
+  'iosIncludeAllNetworks': instance.iosIncludeAllNetworks,
+  'iosExcludeLocalNetworks': instance.iosExcludeLocalNetworks,
+  'iosExcludeCellularServices': instance.iosExcludeCellularServices,
+  'iosExcludeApns': instance.iosExcludeApns,
+  'iosEnforceRoutes': instance.iosEnforceRoutes,
   'accessControlProps': instance.accessControlProps,
 };
 

@@ -62,6 +62,11 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
   private var profileBackgroundTask: UIBackgroundTaskIdentifier = .invalid
   // Nil until Dart asks; starts then leave saved rules alone.
   private var desiredOnDemand: (enabled: Bool, excludedSsids: [String])?
+  // Same for the system tunnel options (NEVPNProtocol).
+  private var desiredTunnelOptions: (
+    includeAllNetworks: Bool, excludeLocalNetworks: Bool,
+    excludeCellularServices: Bool, excludeApns: Bool, enforceRoutes: Bool
+  )?
   // A manual stop pauses on-demand until the next manual start or
   // list edit; persisted so a relaunch does not re-arm the rules.
   private var onDemandSuspended: Bool {
@@ -467,6 +472,17 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
         userEdited: arguments?["userEdited"] as? Bool ?? false,
         result: result
       )
+    case "setTunnelOptions":
+      setTunnelOptions(
+        includeAllNetworks: arguments?["includeAllNetworks"] as? Bool ?? false,
+        excludeLocalNetworks:
+          arguments?["excludeLocalNetworks"] as? Bool ?? false,
+        excludeCellularServices:
+          arguments?["excludeCellularServices"] as? Bool ?? false,
+        excludeApns: arguments?["excludeApns"] as? Bool ?? false,
+        enforceRoutes: arguments?["enforceRoutes"] as? Bool ?? false,
+        result: result
+      )
     case "openAppSettings":
       guard let url = URL(string: UIApplication.openSettingsURLString) else {
         result(false)
@@ -575,6 +591,74 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     } else {
       manager.isOnDemandEnabled = false
       manager.onDemandRules = nil
+    }
+  }
+
+  /// Saved into the VPN configuration like on-demand; a running
+  /// tunnel picks the options up on its next restart. With every
+  /// option off and no manager yet there is nothing to save, so the
+  /// first launch does not create a configuration (and prompt for
+  /// VPN permission) just to store defaults.
+  private func setTunnelOptions(
+    includeAllNetworks: Bool,
+    excludeLocalNetworks: Bool,
+    excludeCellularServices: Bool,
+    excludeApns: Bool,
+    enforceRoutes: Bool,
+    staleRetry: Int = 0,
+    result: @escaping FlutterResult
+  ) {
+    desiredTunnelOptions = (
+      includeAllNetworks, excludeLocalNetworks, excludeCellularServices,
+      excludeApns, enforceRoutes
+    )
+    withManagerLoaded { [weak self] in
+      guard let self else {
+        result(false)
+        return
+      }
+      let anyOn = includeAllNetworks || excludeLocalNetworks
+        || excludeCellularServices || excludeApns || enforceRoutes
+      if manager == nil, !anyOn {
+        result(true)
+        return
+      }
+      ensureManager(
+        staleRetry: staleRetry,
+        retry: { [weak self] next in
+          self?.setTunnelOptions(
+            includeAllNetworks: includeAllNetworks,
+            excludeLocalNetworks: excludeLocalNetworks,
+            excludeCellularServices: excludeCellularServices,
+            excludeApns: excludeApns,
+            enforceRoutes: enforceRoutes,
+            staleRetry: next,
+            result: result
+          )
+        },
+        abandon: { [weak self] error in
+          self?.logger.error(
+            "setTunnelOptions save failed: \(error.localizedDescription, privacy: .public)"
+          )
+        }
+      ) { manager in
+        result(manager != nil)
+      }
+    }
+  }
+
+  private func applyDesiredTunnelOptions(to proto: NETunnelProviderProtocol) {
+    guard let options = desiredTunnelOptions else {
+      return
+    }
+    proto.includeAllNetworks = options.includeAllNetworks
+    if #available(iOS 14.2, *) {
+      proto.excludeLocalNetworks = options.excludeLocalNetworks
+      proto.enforceRoutes = options.enforceRoutes
+    }
+    if #available(iOS 16.4, *) {
+      proto.excludeCellularServices = options.excludeCellularServices
+      proto.excludeAPNs = options.excludeApns
     }
   }
 
@@ -1074,6 +1158,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
         "token": ensureToken(),
         "socket": "core.sock",
       ]
+      applyDesiredTunnelOptions(to: proto)
       manager.protocolConfiguration = proto
       manager.localizedDescription = "FlClash"
       manager.isEnabled = true
