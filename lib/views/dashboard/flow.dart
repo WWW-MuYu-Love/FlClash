@@ -488,6 +488,12 @@ class _DashboardFlowState extends ConsumerState<DashboardFlow>
             end: DashboardEditBadge.size,
             child: MemorySettingsBadge(),
           ),
+        if (card == DashboardWidget.serviceStatus)
+          const PositionedDirectional(
+            top: 0,
+            end: DashboardEditBadge.size,
+            child: ServiceStatusSettingsBadge(),
+          ),
         if (card.removable)
           PositionedDirectional(
             top: 0,

@@ -1,5 +1,7 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/service_probe.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/service_status.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
@@ -14,9 +16,12 @@ import 'service_status_badge.dart';
 import 'service_status_sheet.dart';
 
 class ServiceStatusCard extends ConsumerStatefulWidget {
-  const ServiceStatusCard({super.key, this.columns = 2});
+  const ServiceStatusCard({super.key, this.columns = 2, this.style});
 
   final int columns;
+
+  /// Overrides the saved style, for the settings preview.
+  final ServiceStatusStyle? style;
 
   @override
   ConsumerState<ServiceStatusCard> createState() => _ServiceStatusCardState();
@@ -69,14 +74,25 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
     final density = DashboardDensityScope.of(context);
     final mobile = !density.isDesktop;
     final appLocalizations = context.appLocalizations;
-    // At most four: what the Core checks at once (serviceCheckConcurrency).
-    final shownCount = (mobile ? 1 : 2) * widget.columns;
+    final style =
+        widget.style ??
+        ref.watch(
+          appSettingProvider.select((state) => state.serviceStatusStyle),
+        );
+    // Card tiers pin exactly that many services; classic keeps its room:
+    // at most four, what the Core checks at once (serviceCheckConcurrency).
+    final shownCount = switch (style) {
+      ServiceStatusStyle.classic => (mobile ? 1 : 2) * widget.columns,
+      ServiceStatusStyle.cardOne => 1,
+      ServiceStatusStyle.cardTwo => 2,
+      ServiceStatusStyle.cardThree => 3,
+    };
     final stacked = widget.columns == 1;
     final shown = ref
         .watch(enabledServiceTargetsProvider)
         .take(shownCount)
         .toList();
-    _syncShown(shown.toSet(), shownCount);
+    if (widget.style == null) _syncShown(shown.toSet(), shownCount);
     final state = ref.watch(serviceStatusProvider);
     final services = [
       for (final target in shown)
@@ -96,19 +112,21 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
         : null;
     Future<void> openSheet() => showServiceStatusSheet(context);
     final scale = DashboardDensityScope.scaleOf(context);
-    final grid = _ServiceGrid(
-      services: services,
-      columns: widget.columns,
-      fill: !mobile,
-      cellHeight:
-          (mobile
-              ? 44
-              : density.isCompact
-              ? 40
-              : 46) *
-          scale,
-      gap: density.isCompact ? 6 : 8,
-    );
+    final grid = style != ServiceStatusStyle.classic
+        ? _ServiceCards(services: services, scale: scale)
+        : _ServiceGrid(
+            services: services,
+            columns: widget.columns,
+            fill: !mobile,
+            cellHeight:
+                (mobile
+                    ? 44
+                    : density.isCompact
+                    ? 40
+                    : 46) *
+                scale,
+            gap: density.isCompact ? 6 : 8,
+          );
     return DashboardCard(
       semanticLabel: appLocalizations.serviceStatus,
       onTap: mobile ? openSheet : null,
@@ -146,6 +164,89 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
           if (mobile) const SizedBox(height: 12) else const Spacer(),
           grid,
         ],
+      ),
+    );
+  }
+}
+
+/// The card tiers: one mini card per pinned service, name over its status
+/// or delay.
+class _ServiceCards extends StatelessWidget {
+  const _ServiceCards({required this.services, required this.scale});
+
+  final List<ServiceStatusEntry> services;
+  final double scale;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 92 * scale,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          for (final service in services)
+            Expanded(child: _ServiceMiniCard(service: service)),
+        ],
+      ),
+    );
+  }
+}
+
+class _ServiceMiniCard extends StatelessWidget {
+  const _ServiceMiniCard({required this.service});
+
+  final ServiceStatusEntry service;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, color) = service.statusOf(context);
+    final status = AppTextStyle.caption1
+        .of(context, emphasized: true)
+        .toTabular
+        .copyWith(color: color);
+    return Semantics(
+      label: service.target.label,
+      value: label,
+      liveRegion: true,
+      child: Tooltip(
+        message: '${service.target.label}\n$label',
+        excludeFromSemantics: true,
+        child: DashboardBlock(
+          radius: DashboardCorner.tab,
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ServiceBadge(
+                target: service.target,
+                size: 30,
+                radius: DashboardCorner.tab - 10,
+                color: DashboardColors.of(context).card,
+                ink: context.colorScheme.onSurfaceVariant,
+                dot: service.dotOf(context),
+              ),
+              const Spacer(),
+              Text(
+                service.target.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle.footnote.of(context, emphasized: true),
+              ),
+              const SizedBox(height: 2),
+              ExcludeSemantics(
+                child: service.loading
+                    ? SkeletonText(width: 44, style: status)
+                    : Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: status,
+                      ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

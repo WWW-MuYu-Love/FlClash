@@ -11,6 +11,7 @@ import 'layout.dart';
 import 'style.dart';
 import 'widgets/card.dart';
 import 'widgets/memory_info.dart';
+import 'widgets/service_status.dart';
 import 'widgets/status_card.dart';
 
 const _sheetInset = 16.0;
@@ -44,6 +45,64 @@ class MemorySettingsBadge extends StatelessWidget {
     onPressed: () =>
         showDashboardEditorSheet(context, const _MemorySettingsSheet()),
   );
+}
+
+class ServiceStatusSettingsBadge extends StatelessWidget {
+  const ServiceStatusSettingsBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => DashboardEditBadge(
+    glyph: AppGlyphs.sliders,
+    tooltip: context.appLocalizations.serviceStatusCardSettings,
+    onPressed: () =>
+        showDashboardEditorSheet(context, const _ServiceStatusSettingsSheet()),
+  );
+}
+
+class _ServiceStatusSettingsSheet extends ConsumerWidget {
+  const _ServiceStatusSettingsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final selected = ref.watch(
+      appSettingProvider.select((setting) => setting.serviceStatusStyle),
+    );
+    return Scaffold(
+      backgroundColor: DashboardColors.of(context).page,
+      title: l.serviceStatusCardSettings,
+      body: SingleChildScrollView(
+        padding: context.listInsets.page().copyWith(
+          top: context.contentTopPadding,
+          bottom: _sheetInset + context.bottomInset,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: _sheetInset,
+          children: [
+            for (final style in ServiceStatusStyle.values)
+              _StyleOption(
+                height: null,
+                selected: selected == style,
+                label: switch (style) {
+                  ServiceStatusStyle.classic => l.statusStyleClassic,
+                  ServiceStatusStyle.cardOne => l.serviceStyleCardOne,
+                  ServiceStatusStyle.cardTwo => l.serviceStyleCardTwo,
+                  ServiceStatusStyle.cardThree => l.serviceStyleCardThree,
+                },
+                onPressed: () => ref
+                    .read(appSettingProvider.notifier)
+                    .update(
+                      (setting) =>
+                          setting.copyWith(serviceStatusStyle: style),
+                    ),
+                child: ServiceStatusCard(style: style),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class StatusSettingsSheet extends ConsumerWidget {

@@ -29,6 +29,12 @@ _AppSettingProps _$AppSettingPropsFromJson(
       StatusCardStyle.formal,
   statusCardExitAddress: json['statusCardExitAddress'] as bool? ?? true,
   memoryTrend: json['memoryTrend'] as bool? ?? false,
+  serviceStatusStyle:
+      $enumDecodeNullable(
+        _$ServiceStatusStyleEnumMap,
+        json['serviceStatusStyle'],
+      ) ??
+      ServiceStatusStyle.classic,
   onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? false,
   trafficStatistics: json['trafficStatistics'] as bool? ?? true,
   showNotificationStopAction:
@@ -126,6 +132,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(
   'statusCardStyle': _$StatusCardStyleEnumMap[instance.statusCardStyle]!,
   'statusCardExitAddress': instance.statusCardExitAddress,
   'memoryTrend': instance.memoryTrend,
+  'serviceStatusStyle': _$ServiceStatusStyleEnumMap[instance.serviceStatusStyle]!,
   'onlyStatisticsProxy': instance.onlyStatisticsProxy,
   'trafficStatistics': instance.trafficStatistics,
   'showNotificationStopAction': instance.showNotificationStopAction,
@@ -167,6 +174,13 @@ const _$StatusCardStyleEnumMap = {
   StatusCardStyle.formal: 'formal',
   StatusCardStyle.classic: 'classic',
   StatusCardStyle.bloom: 'bloom',
+};
+
+const _$ServiceStatusStyleEnumMap = {
+  ServiceStatusStyle.classic: 'classic',
+  ServiceStatusStyle.cardOne: 'cardOne',
+  ServiceStatusStyle.cardTwo: 'cardTwo',
+  ServiceStatusStyle.cardThree: 'cardThree',
 };
 
 const _$TabAnimationEnumMap = {

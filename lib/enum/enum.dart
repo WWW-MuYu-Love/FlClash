@@ -486,6 +486,10 @@ enum DashboardWidget {
 /// How [DashboardWidget.currentOutbound] looks: its backdrop and start button.
 enum StatusCardStyle { formal, classic, bloom }
 
+/// How the service status card lays its services out: the classic rows, or
+/// mini cards showing one, two, or three services.
+enum ServiceStatusStyle { classic, cardOne, cardTwo, cardThree }
+
 enum UsagePeriod { day, week, month }
 
 enum RequestsSegment { connections, http, dns }

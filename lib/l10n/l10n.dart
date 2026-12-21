@@ -3228,6 +3228,30 @@ abstract class AppLocalizations {
   /// **'Memory card settings'**
   String get memoryCardSettings;
 
+  /// No description provided for @serviceStatusCardSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Service status card settings'**
+  String get serviceStatusCardSettings;
+
+  /// No description provided for @serviceStyleCardOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards · One'**
+  String get serviceStyleCardOne;
+
+  /// No description provided for @serviceStyleCardTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards · Two'**
+  String get serviceStyleCardTwo;
+
+  /// No description provided for @serviceStyleCardThree.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards · Three'**
+  String get serviceStyleCardThree;
+
   /// No description provided for @memoryDistribution.
   ///
   /// In en, this message translates to:

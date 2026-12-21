@@ -317,6 +317,8 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(StatusCardStyle.formal) StatusCardStyle statusCardStyle,
     @Default(true) bool statusCardExitAddress,
     @Default(false) bool memoryTrend,
+    @Default(ServiceStatusStyle.classic)
+    ServiceStatusStyle serviceStatusStyle,
     @Default(false) bool onlyStatisticsProxy,
     @Default(true) bool trafficStatistics,
     @Default(true) bool showNotificationStopAction,
