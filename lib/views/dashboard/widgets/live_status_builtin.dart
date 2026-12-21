@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/error_message.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
@@ -86,7 +87,21 @@ final class CoreLiveStatus extends LiveStatus {
     final colorScheme = context.colorScheme;
     final appLocalizations = context.appLocalizations;
     final core = ref.read(coreActionProvider.notifier);
-    final restart = scope.effect(() => unawaited(_restartCore(core)));
+    // On iOS the Core lives in the tunnel, so restarting a stopped one
+    // means starting the tunnel; asking the absent Core only errors.
+    final startTunnel =
+        phase == CoreStatus.disconnected &&
+        system.isIOS &&
+        !ref.read(isStartProvider);
+    final setup = startTunnel
+        ? ref.read(setupActionProvider.notifier)
+        : null;
+    final initialize = startTunnel && !ref.read(initProvider);
+    final restart = scope.effect(
+      () => unawaited(
+        _restartCore(core, setup: setup, initialize: initialize),
+      ),
+    );
     return switch (phase) {
       CoreStatus.disconnected => (
         tint: colorScheme.errorContainer,
@@ -135,11 +150,22 @@ final class CoreLiveStatus extends LiveStatus {
     };
   }
 
-  static Future<void> _restartCore(CoreAction core) async {
+  static Future<void> _restartCore(
+    CoreAction core, {
+    SetupAction? setup,
+    bool initialize = false,
+  }) async {
     try {
-      await core.restartCore();
+      if (setup != null) {
+        await setup.setRunning(true, initialize: initialize);
+      } else {
+        await core.restartCore();
+      }
     } catch (error) {
-      dialogs.showBanner(error.toString(), level: BannerLevel.error);
+      dialogs.showBanner(
+        userFacingErrorMessage(error, currentAppLocalizations),
+        level: BannerLevel.error,
+      );
     }
   }
 }
