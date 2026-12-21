@@ -338,6 +338,8 @@
   "backgroundBlur": "背景模糊",
   "listIcons": "列表图标",
   "filledIcons": "填充图标",
+  "envWatermarkFollowTheme": "跟随主题色",
+  "envWatermark": "环境水印",
   "liquidGlass": "液态玻璃",
   "keepAliveIntervalDesc": "TCP保持活动间隔",
   "entries": "个条目",

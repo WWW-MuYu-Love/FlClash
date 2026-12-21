@@ -162,12 +162,19 @@ class AppEnvManager extends ConsumerWidget {
     final message = _bannerMessage(
       developerBuild: ref.watch(isDeveloperBuildProvider),
     );
-    if (message == null) {
+    final theme = ref.watch(themeSettingProvider);
+    if (message == null || !theme.envWatermark) {
       return child;
     }
+    final color = theme.envWatermarkFollowTheme
+        ? Color(theme.primaryColor ?? defaultThemeColor)
+        : theme.envWatermarkColor != null
+        ? Color(theme.envWatermarkColor!)
+        : const Color(0xFFB71C1C);
     return Banner(
       message: message,
       location: BannerLocation.topEnd,
+      color: color,
       child: child,
     );
   }

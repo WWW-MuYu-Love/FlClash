@@ -58,6 +58,9 @@ String appIconNameForColor(int color) {
 }
 
 String appIconLabel(AppLocalizations appLocalizations, String? name) {
+  if (name == 'AppIconThemeLightPink') {
+    return appLocalizations.appIconThemeColor;
+  }
   for (final option in appIconOptions) {
     if (option.name == name) {
       return option.label(appLocalizations);

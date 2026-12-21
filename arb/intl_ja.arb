@@ -338,6 +338,8 @@
   "backgroundBlur": "背景のぼかし",
   "listIcons": "リストのアイコン",
   "filledIcons": "塗りつぶしアイコン",
+  "envWatermarkFollowTheme": "Follow theme color",
+  "envWatermark": "Environment watermark",
   "liquidGlass": "リキッドグラス",
   "keepAliveIntervalDesc": "TCPキープアライブ間隔",
   "entries": " 件",

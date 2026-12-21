@@ -1096,6 +1096,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get filledIcons => 'Заполненные значки';
 
   @override
+  String get envWatermark => 'Environment watermark';
+
+  @override
+  String get envWatermarkFollowTheme => 'Follow theme color';
+
+  @override
   String get liquidGlass => 'Жидкое стекло';
 
   @override

@@ -387,6 +387,8 @@
   "backgroundBlur": "Background blur",
   "listIcons": "List icons",
   "filledIcons": "Filled icons",
+  "envWatermarkFollowTheme": "Follow theme color",
+  "envWatermark": "Environment watermark",
   "liquidGlass": "Liquid Glass",
   "keepAliveIntervalDesc": "TCP keep-alive interval",
   "entries": " entries",

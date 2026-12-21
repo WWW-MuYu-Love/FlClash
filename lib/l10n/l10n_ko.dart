@@ -1067,6 +1067,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get filledIcons => '채워진 아이콘';
 
   @override
+  String get envWatermark => 'Environment watermark';
+
+  @override
+  String get envWatermarkFollowTheme => 'Follow theme color';
+
+  @override
   String get liquidGlass => 'Liquid Glass';
 
   @override

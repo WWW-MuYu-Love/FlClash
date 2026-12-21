@@ -338,6 +338,8 @@
   "backgroundBlur": "Flou d’arrière-plan",
   "listIcons": "Icônes de liste",
   "filledIcons": "Icônes remplies",
+  "envWatermarkFollowTheme": "Follow theme color",
+  "envWatermark": "Environment watermark",
   "liquidGlass": "Liquid Glass",
   "keepAliveIntervalDesc": "Intervalle keep-alive TCP",
   "entries": " entrées",

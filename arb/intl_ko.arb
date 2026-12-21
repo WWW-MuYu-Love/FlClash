@@ -338,6 +338,8 @@
   "backgroundBlur": "배경 흐림",
   "listIcons": "목록 아이콘",
   "filledIcons": "채워진 아이콘",
+  "envWatermarkFollowTheme": "Follow theme color",
+  "envWatermark": "Environment watermark",
   "liquidGlass": "Liquid Glass",
   "keepAliveIntervalDesc": "TCP 킵얼라이브 간격",
   "entries": "개 항목",

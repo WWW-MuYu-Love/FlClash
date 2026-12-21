@@ -662,6 +662,10 @@ abstract class ThemeProps with _$ThemeProps {
     // `fontFamily` held the names of a removed enum, which old configs may
     // still carry.
     @JsonKey(name: 'systemFontFamily') String? fontFamily,
+    @Default(true) bool envWatermark,
+    @Default(true) bool envWatermarkFollowTheme,
+    int? envWatermarkColor,
+    @Default(false) bool appIconPinkDefaultApplied,
   }) = _ThemeProps;
 
   factory ThemeProps.fromJson(Map<String, Object?> json) =>

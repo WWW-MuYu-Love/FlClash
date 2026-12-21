@@ -338,6 +338,8 @@
   "backgroundBlur": "Размытие фона",
   "listIcons": "Значки списков",
   "filledIcons": "Заполненные значки",
+  "envWatermarkFollowTheme": "Follow theme color",
+  "envWatermark": "Environment watermark",
   "liquidGlass": "Жидкое стекло",
   "keepAliveIntervalDesc": "Интервал TCP keep-alive",
   "entries": " записей",

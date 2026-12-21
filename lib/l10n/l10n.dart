@@ -2139,6 +2139,18 @@ abstract class AppLocalizations {
   /// **'Filled icons'**
   String get filledIcons;
 
+  /// No description provided for @envWatermark.
+  ///
+  /// In zh, this message translates to:
+  /// **'环境水印'**
+  String get envWatermark;
+
+  /// No description provided for @envWatermarkFollowTheme.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随主题色'**
+  String get envWatermarkFollowTheme;
+
   /// No description provided for @liquidGlass.
   ///
   /// In en, this message translates to:

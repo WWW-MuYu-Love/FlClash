@@ -38,6 +38,8 @@ class ThemeView extends StatelessWidget {
           const SizedBox(height: infoSectionSpacing),
           const ThemePrimaryColorItem(),
           const SizedBox(height: infoSectionSpacing),
+          const _EnvWatermarkItem(),
+          const SizedBox(height: infoSectionSpacing),
           const _NavigationBarItem(),
           const SizedBox(height: infoSectionSpacing),
           const _TabAnimationItem(),
@@ -158,6 +160,88 @@ class _PureBlackItem extends ConsumerWidget {
             .read(themeSettingProvider.notifier)
             .update((state) => state.copyWith(pureBlack: value));
       },
+    );
+  }
+}
+
+class _EnvWatermarkItem extends ConsumerWidget {
+  const _EnvWatermarkItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final theme = ref.watch(themeSettingProvider);
+    final customColor = theme.envWatermarkColor;
+    final customEnabled = theme.envWatermark && !theme.envWatermarkFollowTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InfoHeader(
+          info: Info(
+            label: appLocalizations.envWatermark,
+            glyph: AppGlyphs.layers,
+          ),
+        ),
+        Padding(
+          padding: context.listInsets.page(top: infoSectionContentGap),
+          child: generateGroup([
+            ConfigToggleItem(
+              title: (l) => l.envWatermark,
+              selector: themeSettingProvider.select(
+                (state) => state.envWatermark,
+              ),
+              onChanged: (ref, value) => ref
+                  .read(themeSettingProvider.notifier)
+                  .update((state) => state.copyWith(envWatermark: value)),
+            ),
+            ConfigToggleItem(
+              title: (l) => l.envWatermarkFollowTheme,
+              enabled: theme.envWatermark,
+              selector: themeSettingProvider.select(
+                (state) => state.envWatermarkFollowTheme,
+              ),
+              onChanged: (ref, value) => ref
+                  .read(themeSettingProvider.notifier)
+                  .update(
+                    (state) =>
+                        state.copyWith(envWatermarkFollowTheme: value),
+                  ),
+            ),
+            ListItem(
+              title: Text(appLocalizations.customColor),
+              subtitle: Text(
+                customColor == null
+                    ? appLocalizations.defaultText
+                    : '#${(customColor & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+              ),
+              trailing: Container(
+                width: 28,
+                height: 28,
+                decoration: ShapeDecoration(
+                  color: customColor != null
+                      ? Color(customColor)
+                      : const Color(0xFFB71C1C),
+                  shape: AppShape.full,
+                ),
+              ),
+              onTap: customEnabled
+                  ? () => showCustomColorSheet(
+                      context,
+                      customColor != null
+                          ? Color(customColor)
+                          : const Color(0xFFB71C1C),
+                      (color) => ref
+                          .read(themeSettingProvider.notifier)
+                          .update(
+                            (state) =>
+                                state.copyWith(envWatermarkColor: color),
+                          ),
+                    )
+                  : null,
+            ),
+          ]),
+        ),
+      ],
     );
   }
 }
@@ -448,14 +532,14 @@ class _FontFamilyItem extends ConsumerWidget {
   }
 }
 
-class _AppIconItem extends StatefulWidget {
+class _AppIconItem extends ConsumerStatefulWidget {
   const _AppIconItem();
 
   @override
-  State<_AppIconItem> createState() => _AppIconItemState();
+  ConsumerState<_AppIconItem> createState() => _AppIconItemState();
 }
 
-class _AppIconItemState extends State<_AppIconItem> {
+class _AppIconItemState extends ConsumerState<_AppIconItem> {
   String? _current;
 
   @override
@@ -470,6 +554,29 @@ class _AppIconItemState extends State<_AppIconItem> {
       return;
     }
     setState(() => _current = name);
+    await _applyPinkDefault(name);
+  }
+
+  // The system confirms every icon switch with its own alert, so the pink
+  // default lands on the first theme-page visit instead of at launch.
+  Future<void> _applyPinkDefault(String? name) async {
+    final theme = ref.read(themeSettingProvider);
+    if (theme.appIconPinkDefaultApplied) {
+      return;
+    }
+    ref
+        .read(themeSettingProvider.notifier)
+        .update((state) => state.copyWith(appIconPinkDefaultApplied: true));
+    if (name != null) {
+      return;
+    }
+    final error = await iosServiceChannel.setAlternateIcon(
+      'AppIconThemeLightPink',
+    );
+    if (!mounted || error != null) {
+      return;
+    }
+    setState(() => _current = 'AppIconThemeLightPink');
   }
 
   @override

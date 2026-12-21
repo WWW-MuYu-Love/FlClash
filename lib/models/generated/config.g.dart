@@ -616,6 +616,10 @@ _ThemeProps _$ThemePropsFromJson(Map<String, dynamic> json) => _ThemeProps(
       ? const TextScale()
       : TextScale.fromJson(json['textScale'] as Map<String, dynamic>),
   fontFamily: json['systemFontFamily'] as String?,
+  envWatermark: json['envWatermark'] as bool? ?? true,
+  envWatermarkFollowTheme: json['envWatermarkFollowTheme'] as bool? ?? true,
+  envWatermarkColor: (json['envWatermarkColor'] as num?)?.toInt(),
+  appIconPinkDefaultApplied: json['appIconPinkDefaultApplied'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$ThemePropsToJson(_ThemeProps instance) =>
@@ -630,6 +634,10 @@ Map<String, dynamic> _$ThemePropsToJson(_ThemeProps instance) =>
       'liquidGlass': _$LiquidGlassModeEnumMap[instance.liquidGlass]!,
       'textScale': instance.textScale,
       'systemFontFamily': instance.fontFamily,
+      'envWatermark': instance.envWatermark,
+      'envWatermarkFollowTheme': instance.envWatermarkFollowTheme,
+      'envWatermarkColor': instance.envWatermarkColor,
+      'appIconPinkDefaultApplied': instance.appIconPinkDefaultApplied,
     };
 
 const _$ThemeModeEnumMap = {

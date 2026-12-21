@@ -1064,6 +1064,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get filledIcons => '填充图标';
 
   @override
+  String get envWatermark => '环境水印';
+
+  @override
+  String get envWatermarkFollowTheme => '跟随主题色';
+
+  @override
   String get liquidGlass => '液态玻璃';
 
   @override

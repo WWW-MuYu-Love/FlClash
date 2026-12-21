@@ -1108,6 +1108,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get filledIcons => 'Iconos rellenos';
 
   @override
+  String get envWatermark => 'Environment watermark';
+
+  @override
+  String get envWatermarkFollowTheme => 'Follow theme color';
+
+  @override
   String get liquidGlass => 'Liquid Glass';
 
   @override
