@@ -5533,4 +5533,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mitmRemoveIosTip => 'iOS does not let the app remove the certificate. Delete the profile in Settings › General › VPN & Device Management, and turn off full trust for this CA in Settings › General › About › Certificate Trust Settings.';
+
+  @override
+  String get liveActivity => 'Live Activity';
+
+  @override
+  String get liveActivityDesc => 'Show the tunnel state and runtime on the lock screen and Dynamic Island while connected. Traffic is a snapshot from when the app was last in the foreground and does not refresh in the background.';
+
+  @override
+  String get siriShortcuts => 'Siri and Shortcuts';
+
+  @override
+  String get siriShortcutsDesc => 'Ask Siri to turn the FlClash tunnel on or off, add the actions in the Shortcuts app, or add the FlClash tunnel switch to Control Center (iOS 18 or later).';
 }

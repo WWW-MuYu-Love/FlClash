@@ -51,6 +51,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>FlClash requests this permission to scan QR code.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>FlClash requests this permission to connect with servers on your local network.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

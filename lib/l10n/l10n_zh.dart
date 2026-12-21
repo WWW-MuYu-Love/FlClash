@@ -5185,4 +5185,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmRemoveIosTip => 'iOS 不允许应用移除证书。请到“设置 › 通用 › VPN与设备管理”删除该描述文件，并到“设置 › 通用 › 关于本机 › 证书信任设置”关闭该 CA 的完全信任。';
+
+  @override
+  String get liveActivity => '实时活动';
+
+  @override
+  String get liveActivityDesc => '隧道连接时在锁屏和灵动岛显示状态与运行时长。流量为上次打开 App 时的快照，后台不刷新。';
+
+  @override
+  String get siriShortcuts => 'Siri 与快捷指令';
+
+  @override
+  String get siriShortcutsDesc => '可用 Siri 开关 FlClash 隧道，也可在「快捷指令」App 中添加开关动作，或把 FlClash 隧道开关加入控制中心（iOS 18 或更高版本）。';
 }

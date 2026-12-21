@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
@@ -287,6 +290,13 @@ class GeneralView extends ConsumerWidget {
         title: Text(appLocalizations.onDemand),
         widget: const OnDemandView(),
       ),
+      if (system.isIOS) ...[
+        const _LiveActivityItem(),
+        ListItem(
+          title: Text(appLocalizations.siriShortcuts),
+          subtitle: Text(appLocalizations.siriShortcutsDesc),
+        ),
+      ],
       if (!system.isIOS)
         _appSettingToggle(
           title: (l) => l.minimizeOnExit,
@@ -462,6 +472,49 @@ class GeneralView extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The iOS Live Activity switch; its state lives natively, so the row
+/// loads it once and writes every change straight back.
+class _LiveActivityItem extends StatefulWidget {
+  const _LiveActivityItem();
+
+  @override
+  State<_LiveActivityItem> createState() => _LiveActivityItemState();
+}
+
+class _LiveActivityItemState extends State<_LiveActivityItem> {
+  bool? _enabled;
+
+  @override
+  void initState() {
+    super.initState();
+    iosServiceChannel.getLiveActivityEnabled().then((enabled) {
+      if (mounted) {
+        setState(() {
+          _enabled = enabled;
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return ListItem.toggle(
+      title: Text(appLocalizations.liveActivity),
+      subtitle: Text(appLocalizations.liveActivityDesc),
+      value: _enabled ?? false,
+      onChanged: _enabled == null
+          ? null
+          : (value) {
+              setState(() {
+                _enabled = value;
+              });
+              unawaited(iosServiceChannel.setLiveActivityEnabled(value));
+            },
     );
   }
 }

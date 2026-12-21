@@ -60,31 +60,27 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
   private var profileListener: NWListener?
   private var profileShutdown: DispatchWorkItem?
   private var profileBackgroundTask: UIBackgroundTaskIdentifier = .invalid
-  // Nil until Dart asks; starts then leave saved rules alone.
-  private var desiredOnDemand: (enabled: Bool, excludedSsids: [String])?
+  // Nil until Dart asks; starts then leave saved rules alone. Each
+  // sync also persists into the App Group (TunnelControl), so a cold
+  // Siri / Shortcuts / Control Center start re-arms the same rules.
+  private var desiredOnDemand: TunnelOnDemandSetting?
   // Same for the system tunnel options (NEVPNProtocol).
-  private var desiredTunnelOptions: (
-    includeAllNetworks: Bool, excludeLocalNetworks: Bool,
-    excludeCellularServices: Bool, excludeApns: Bool, enforceRoutes: Bool
-  )?
+  private var desiredTunnelOptions: TunnelSystemOptions?
   // A manual stop pauses on-demand until the next manual start or
-  // list edit; persisted so a relaunch does not re-arm the rules.
+  // list edit; persisted in the App Group so every process agrees.
   private var onDemandSuspended: Bool {
-    get { UserDefaults.standard.bool(forKey: "onDemandSuspended") }
-    set { UserDefaults.standard.set(newValue, forKey: "onDemandSuspended") }
+    get { TunnelControl.onDemandSuspended }
+    set { TunnelControl.onDemandSuspended = newValue }
   }
   // `disconnecting` clears the run before `disconnected` sees it ran.
   private var droppedEstablishedRun = false
+  private var lastStatusForControls: NEVPNStatus?
   private var sessionId: Int?
-  private var token: String?
   private var cachedContainerURL: URL?
 
-  private var bundleIdentifier: String {
-    Bundle.main.bundleIdentifier ?? "love.muyu.flclash"
-  }
 
   private var extensionBundleIdentifier: String {
-    "\(AppGroupResolver.appBundleIdentifier(bundleIdentifier)).NECore"
+    TunnelControl.extensionBundleIdentifier
   }
 
   static func register(with messenger: FlutterBinaryMessenger) {
@@ -115,6 +111,26 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     methodChannel.setMethodCallHandler(handler)
     appChannel.setMethodCallHandler(handler)
     eventChannel.setStreamHandler(self)
+    // Siri / Shortcuts / Control Center intents in this process run
+    // through this state machine; a cold process with no channel yet
+    // takes TunnelControl's direct NE path instead.
+    TunnelControl.inAppHandler = { [weak self] action, completion in
+      guard let self else {
+        return false
+      }
+      self.handleIntentAction(action, completion: completion)
+      return true
+    }
+    NotificationCenter.default.addObserver(
+      forName: UIApplication.didBecomeActiveNotification,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      // A tunnel raised while backgrounded (Siri, on-demand) gets its
+      // Live Activity now that the app may start one.
+      self?.syncLiveActivity()
+      TunnelControl.reloadControls()
+    }
     loadManager()
     if Self.pendingShortcutToggle {
       Self.pendingShortcutToggle = false
@@ -157,38 +173,56 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     }
   }
 
+  /// The warm intent path: same manual switch as the shortcut, so
+  /// Dart's observation, the start grace and the on-demand suspension
+  /// all stay consistent. Completes with the requested state once the
+  /// switch is issued, not once the tunnel connects.
+  private func handleIntentAction(
+    _ action: TunnelControl.Action,
+    completion: @escaping (Result<Bool, Error>) -> Void
+  ) {
+    withManagerLoaded { [weak self] in
+      guard let self else {
+        completion(.failure(TunnelControlError.message(
+          TunnelControl.localized(
+            zh: "FlClash 尚未准备好",
+            en: "FlClash is not ready yet"
+          )
+        )))
+        return
+      }
+      let isOn: Bool
+      switch action {
+      case .start:
+        isOn = true
+      case .stop:
+        isOn = false
+      case .toggle:
+        switch manager?.connection.status {
+        case .connected, .connecting, .reasserting:
+          isOn = false
+        default:
+          isOn = true
+        }
+      case .set(let value):
+        isOn = value
+      }
+      if isOn {
+        startTunnel(revision: nil)
+      } else {
+        stopTunnel()
+      }
+      completion(.success(isOn))
+    }
+  }
+
   // MARK: - App Group container
 
   private func containerURL() -> URL {
     if let cachedContainerURL {
       return cachedContainerURL
     }
-    let url: URL
-    if let group = AppGroupResolver.resolveAppGroupDirectory(
-      bundleIdentifier: bundleIdentifier
-    ) {
-      // The formal release layout: everything shared with the extension
-      // lives in the FlClash folder inside the App Group container.
-      url = group.appendingPathComponent("FlClash", isDirectory: true)
-      try? FileManager.default.createDirectory(
-        at: url,
-        withIntermediateDirectories: true
-      )
-    } else {
-      // No resolvable group (unsigned or mis-signed install): keep the
-      // contract working against a private container. The extension
-      // cannot see these files, so the tunnel cannot really start.
-      logger.error("App Group container not found, using private fallback")
-      let support = FileManager.default.urls(
-        for: .applicationSupportDirectory,
-        in: .userDomainMask
-      ).first ?? FileManager.default.temporaryDirectory
-      url = support.appendingPathComponent("FlClash", isDirectory: true)
-      try? FileManager.default.createDirectory(
-        at: url,
-        withIntermediateDirectories: true
-      )
-    }
+    let url = TunnelControl.containerURL()
     cachedContainerURL = url
     return url
   }
@@ -199,52 +233,17 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
 
   // MARK: - Core token
 
-  /// The token the extension's `concord_listen` accepts: 32 lowercase
-  /// hex digits. A fresh one is generated for every tunnel start; the
-  /// file copy lets a relaunched app reach a tunnel that outlived it.
+  /// The token the extension's `concord_listen` accepts; see
+  /// TunnelControl. Re-read from the shared file on every ask, so a
+  /// token a cold intent rotated under this process is picked up
+  /// instead of dialing the core with the stale one.
   private func ensureToken() -> String {
-    if let token {
-      return token
-    }
-    if let saved = try? String(
-      contentsOf: containerFile("core_token.txt"),
-      encoding: .utf8
-    ) {
-      let trimmed = saved.trimmingCharacters(in: .whitespacesAndNewlines)
-      if Self.isValidToken(trimmed) {
-        token = trimmed
-        return trimmed
-      }
-    }
-    return regenerateToken()
+    TunnelControl.ensureToken()
   }
 
   @discardableResult
   private func regenerateToken() -> String {
-    var bytes = [UInt8](repeating: 0, count: 16)
-    let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-    let generated: String
-    if status == errSecSuccess {
-      generated = bytes.map { String(format: "%02x", $0) }.joined()
-    } else {
-      generated = UUID().uuidString
-        .replacingOccurrences(of: "-", with: "")
-        .lowercased()
-    }
-    token = generated
-    try? generated.write(
-      to: containerFile("core_token.txt"),
-      atomically: true,
-      encoding: .utf8
-    )
-    return generated
-  }
-
-  private static func isValidToken(_ token: String) -> Bool {
-    token.count == 32
-      && token.allSatisfy { character in
-        character.isNumber || ("a"..."f").contains(character)
-      }
+    TunnelControl.regenerateToken()
   }
 
   // MARK: - Method channel
@@ -483,6 +482,18 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
         enforceRoutes: arguments?["enforceRoutes"] as? Bool ?? false,
         result: result
       )
+    case "getLiveActivityEnabled":
+      result(TunnelControl.liveActivityEnabled)
+    case "setLiveActivityEnabled":
+      TunnelControl.liveActivityEnabled =
+        arguments?["enabled"] as? Bool ?? false
+      syncLiveActivity()
+      result(true)
+    case "updateLiveActivityTraffic":
+      let up = (arguments?["up"] as? NSNumber)?.int64Value ?? 0
+      let down = (arguments?["down"] as? NSNumber)?.int64Value ?? 0
+      LiveActivityManager.updateTraffic(up: up, down: down)
+      result(nil)
     case "openAppSettings":
       guard let url = URL(string: UIApplication.openSettingsURLString) else {
         result(false)
@@ -544,7 +555,11 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     if userEdited {
       onDemandSuspended = false
     }
-    desiredOnDemand = (enabled, excludedSsids)
+    desiredOnDemand = TunnelOnDemandSetting(
+      enabled: enabled,
+      excludedSsids: excludedSsids
+    )
+    TunnelControl.desiredOnDemand = desiredOnDemand
     withManagerLoaded { [weak self] in
       guard let self else {
         result(false)
@@ -577,21 +592,11 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
   }
 
   private func applyDesiredOnDemand(to manager: NETunnelProviderManager) {
+    // Nil until Dart first syncs: leave the saved rules alone.
     guard let desiredOnDemand else {
       return
     }
-    if desiredOnDemand.enabled, !desiredOnDemand.excludedSsids.isEmpty,
-      !onDemandSuspended
-    {
-      let disconnect = NEOnDemandRuleDisconnect()
-      disconnect.interfaceTypeMatch = .wiFi
-      disconnect.ssidMatch = desiredOnDemand.excludedSsids
-      manager.onDemandRules = [disconnect, NEOnDemandRuleConnect()]
-      manager.isOnDemandEnabled = true
-    } else {
-      manager.isOnDemandEnabled = false
-      manager.onDemandRules = nil
-    }
+    TunnelControl.applyOnDemand(to: manager, setting: desiredOnDemand)
   }
 
   /// Saved into the VPN configuration like on-demand; a running
@@ -608,10 +613,14 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     staleRetry: Int = 0,
     result: @escaping FlutterResult
   ) {
-    desiredTunnelOptions = (
-      includeAllNetworks, excludeLocalNetworks, excludeCellularServices,
-      excludeApns, enforceRoutes
+    desiredTunnelOptions = TunnelSystemOptions(
+      includeAllNetworks: includeAllNetworks,
+      excludeLocalNetworks: excludeLocalNetworks,
+      excludeCellularServices: excludeCellularServices,
+      excludeApns: excludeApns,
+      enforceRoutes: enforceRoutes
     )
+    TunnelControl.desiredTunnelOptions = desiredTunnelOptions
     withManagerLoaded { [weak self] in
       guard let self else {
         result(false)
@@ -644,21 +653,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
       ) { manager in
         result(manager != nil)
       }
-    }
-  }
-
-  private func applyDesiredTunnelOptions(to proto: NETunnelProviderProtocol) {
-    guard let options = desiredTunnelOptions else {
-      return
-    }
-    proto.includeAllNetworks = options.includeAllNetworks
-    if #available(iOS 14.2, *) {
-      proto.excludeLocalNetworks = options.excludeLocalNetworks
-      proto.enforceRoutes = options.enforceRoutes
-    }
-    if #available(iOS 16.4, *) {
-      proto.excludeCellularServices = options.excludeCellularServices
-      proto.excludeAPNs = options.excludeApns
     }
   }
 
@@ -1127,13 +1121,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
   }
 
   private static func isRetryablePreferenceError(_ error: Error) -> Bool {
-    let error = error as NSError
-    guard error.domain == NEVPNErrorDomain,
-      let code = NEVPNError.Code(rawValue: error.code)
-    else {
-      return false
-    }
-    return code == .configurationStale || code == .configurationInvalid
+    TunnelControl.isRetryablePreferenceError(error)
   }
 
   /// On a stale configuration the caller re-runs via `retry`
@@ -1149,20 +1137,13 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
         completion(nil)
         return
       }
-      let proto =
-        (manager.protocolConfiguration as? NETunnelProviderProtocol)
-        ?? NETunnelProviderProtocol()
-      proto.providerBundleIdentifier = extensionBundleIdentifier
-      proto.serverAddress = "127.0.0.1"
-      proto.providerConfiguration = [
-        "token": ensureToken(),
-        "socket": "core.sock",
-      ]
-      applyDesiredTunnelOptions(to: proto)
-      manager.protocolConfiguration = proto
-      manager.localizedDescription = "FlClash"
-      manager.isEnabled = true
-      applyDesiredOnDemand(to: manager)
+      TunnelControl.configure(
+        manager,
+        token: ensureToken(),
+        onDemandSetting: desiredOnDemand,
+        applyOnDemandSetting: desiredOnDemand != nil,
+        tunnelOptions: desiredTunnelOptions
+      )
       manager.saveToPreferences { [weak self] error in
         DispatchQueue.main.async {
           guard let self else {
@@ -1350,6 +1331,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     let status = manager?.connection.status
     settled = status == nil || status == .disconnected || status == .invalid
     publish()
+    LiveActivityManager.end()
+    TunnelControl.cachedIsOn = false
+    TunnelControl.reloadControls()
     disableOnDemandThenStop()
   }
 
@@ -1533,6 +1517,26 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     actualOptions = nil
   }
 
+  /// The Live Activity follows the tunnel and its switch; the
+  /// manager dedupes, so calling this on every refresh is cheap.
+  private func syncLiveActivity() {
+    switch manager?.connection.status {
+    case .connected where !stopRequested:
+      LiveActivityManager.sync(
+        connected: true,
+        startedAt: manager?.connection.connectedDate
+      )
+    case .connecting, .reasserting:
+      // Transient: keep a running activity (and its runtime) rather
+      // than ending and restarting it on the next connected.
+      if stopRequested {
+        LiveActivityManager.sync(connected: false, startedAt: nil)
+      }
+    default:
+      LiveActivityManager.sync(connected: false, startedAt: nil)
+    }
+  }
+
   /// Folds the NE connection status into the observation state and
   /// publishes. The invariants Dart checks (run and actual together,
   /// paused implies wanted, settled+wanted implies a run) are kept by
@@ -1542,6 +1546,14 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
       publish()
       return
     }
+    if manager.connection.status != lastStatusForControls {
+      lastStatusForControls = manager.connection.status
+      TunnelControl.cachedIsOn = TunnelControl.isOn(
+        manager.connection.status
+      ) && !stopRequested
+      TunnelControl.reloadControls()
+    }
+    syncLiveActivity()
     switch manager.connection.status {
     case .connected:
       if stopRequested {
