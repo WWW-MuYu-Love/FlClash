@@ -204,6 +204,18 @@ abstract class AppLocalizations {
   /// **'Uptime'**
   String get usageUptime;
 
+  /// No description provided for @usageOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic overview'**
+  String get usageOverview;
+
+  /// No description provided for @usageTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic trend'**
+  String get usageTrend;
+
   /// No description provided for @usageYesterday.
   ///
   /// In en, this message translates to:

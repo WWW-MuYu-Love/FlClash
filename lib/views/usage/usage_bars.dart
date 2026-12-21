@@ -34,6 +34,7 @@ class UsageBars extends StatefulWidget {
     this.wide = false,
     this.peakLabel,
     this.peakLabelHeight = 0,
+    this.byDirection = false,
   });
 
   final UsageRange range;
@@ -45,6 +46,9 @@ class UsageBars extends StatefulWidget {
 
   final Widget Function(BuildContext context, Widget peak)? peakLabel;
   final double peakLabelHeight;
+
+  /// Stack download under upload instead of proxy under direct.
+  final bool byDirection;
 
   static double spacingOf(UsageRange range, {required bool wide}) =>
       switch ((range.period, wide)) {
@@ -87,6 +91,7 @@ class _UsageBarsState extends State<UsageBars>
     spacing: UsageBars.spacingOf(widget.range, wide: widget.wide),
     maxWidth: widget.wide ? 44 : 28,
     now: clock.now(),
+    byDirection: widget.byDirection,
   );
 
   void _commit(double width, {required bool reduceMotion}) {

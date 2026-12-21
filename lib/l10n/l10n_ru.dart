@@ -57,6 +57,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usageUptime => 'Uptime';
 
   @override
+  String get usageOverview => 'Traffic overview';
+
+  @override
+  String get usageTrend => 'Traffic trend';
+
+  @override
   String get usageYesterday => 'Вчера';
 
   @override

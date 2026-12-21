@@ -57,6 +57,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageUptime => '累计运行';
 
   @override
+  String get usageOverview => '流量概括';
+
+  @override
+  String get usageTrend => '流量趋势';
+
+  @override
   String get usageYesterday => '昨天';
 
   @override

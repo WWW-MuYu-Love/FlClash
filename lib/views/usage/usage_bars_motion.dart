@@ -214,6 +214,7 @@ final class _Layout {
     required this.spacing,
     required double maxWidth,
     required DateTime now,
+    bool byDirection = false,
   }) : extent = width + spacing,
        peak = bars
            .fold(0, (value, bar) => math.max(value, bar.total))
@@ -233,9 +234,15 @@ final class _Layout {
           left: left,
           right: left + barWidth,
           height: height,
-          proxy: bar.proxy == 0
+          proxy: (byDirection ? bar.down : bar.proxy) == 0
               ? 0
-              : math.min(height, math.max(2.0, height * bar.proxy / bar.total)),
+              : math.min(
+                  height,
+                  math.max(
+                    2.0,
+                    height * (byDirection ? bar.down : bar.proxy) / bar.total,
+                  ),
+                ),
           active: bar.total > 0 ? 1 : 0,
           opacity: 1,
         ),

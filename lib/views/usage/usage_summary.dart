@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/usage_period.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/percent_ring.dart';
@@ -11,6 +12,7 @@ import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import 'usage_bars.dart';
@@ -137,7 +139,8 @@ class UsageFigures extends StatelessWidget {
                 maxLines: 1,
               ),
               Wrap(
-                spacing: 12,
+                spacing: 8,
+                runSpacing: 6,
                 children: [
                   for (final (glyph, label, value) in [
                     (AppGlyphs.arrowDown, l.download, sum.down),
@@ -145,17 +148,27 @@ class UsageFigures extends StatelessWidget {
                   ])
                     Semantics(
                       label: label,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 3,
-                        children: [
-                          GlyphIcon(
-                            glyph,
-                            size: footnoteGlyphSize,
-                            color: secondary.color,
-                          ),
-                          Text(dashboardTraffic(value), style: secondary),
-                        ],
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: DashboardColors.of(context).tone,
+                          shape: AppShape.full,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 3,
+                          children: [
+                            GlyphIcon(
+                              glyph,
+                              size: footnoteGlyphSize,
+                              color: secondary.color,
+                            ),
+                            Text(dashboardTraffic(value), style: secondary),
+                          ],
+                        ),
                       ),
                     ),
                 ],
@@ -282,8 +295,7 @@ class UsageSummary extends StatelessWidget {
     required this.wide,
   });
 
-  static const _sideWidth = 280.0;
-  static const _blockSpacing = 14.0;
+  static const _blockSpacing = 12.0;
 
   final UsageRange range;
   final List<UsageSum> bars;
@@ -299,54 +311,259 @@ class UsageSummary extends StatelessWidget {
     final sum = selected != null && selected < bars.length
         ? bars[selected]
         : usageSumOf(bars);
-    final header = _Header(
-      range: range,
-      selected: selected,
-      onOlder: onOlder,
-      onNewer: onNewer,
-    );
-    final chart = _Chart(
+    final overview = _OverviewCard(sum: sum, wide: wide);
+    final trend = _TrendCard(
       range: range,
       bars: bars,
       selected: selected,
       onSelect: onSelect,
       wide: wide,
     );
-    return UsageCard(
-      padding: wide ? LargeCardInsets.wide : LargeCardInsets.narrow,
-      child: wide
-          ? IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 32,
-                children: [
-                  SizedBox(
-                    width: _sideWidth,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        header,
-                        const SizedBox(height: _blockSpacing),
-                        UsageFigures(sum: sum),
-                        const Expanded(child: SizedBox(height: _blockSpacing)),
-                        UsageSplit(sum: sum),
-                      ],
-                    ),
-                  ),
-                  Expanded(child: chart),
-                ],
-              ),
-            )
-          : Column(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: _blockSpacing,
+      children: [
+        _Header(
+          range: range,
+          selected: selected,
+          onOlder: onOlder,
+          onNewer: onNewer,
+        ),
+        if (wide)
+          IntrinsicHeight(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: _blockSpacing,
               children: [
-                header,
-                UsageFigures(sum: sum),
-                chart,
-                UsageSplit(sum: sum),
+                Expanded(child: overview),
+                Expanded(child: trend),
               ],
             ),
+          )
+        else ...[
+          overview,
+          trend,
+        ],
+      ],
+    );
+  }
+}
+
+class _CardTitle extends StatelessWidget {
+  const _CardTitle({required this.glyph, required this.title, this.trailing});
+
+  final Glyph glyph;
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final trailing = this.trailing;
+    return Row(
+      spacing: 10,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: ShapeDecoration(
+            color: colorScheme.primaryContainer,
+            shape: AppShape.all(AppCorner.md),
+          ),
+          child: Center(
+            child: GlyphIcon(glyph, size: 19, color: colorScheme.primary),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.headline.of(context),
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+  }
+}
+
+class _OverviewCard extends StatelessWidget {
+  const _OverviewCard({required this.sum, required this.wide});
+
+  final UsageSum sum;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    return UsageCard(
+      padding: wide ? LargeCardInsets.wide : LargeCardInsets.narrow,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          _CardTitle(glyph: AppGlyphs.dataUsage, title: l.usageOverview),
+          UsageFigures(sum: sum, caption: l.totalTraffic, ringSize: 96),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              const Expanded(child: _UptimeBox()),
+              Expanded(child: _SplitBox(sum: sum)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UptimeBox extends ConsumerWidget {
+  const _UptimeBox();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final runTime = ref.watch(runTimeProvider);
+    final minutes = runTime == null ? 0 : runTime ~/ 60000;
+    final figure = minutes >= 60
+        ? '${minutes ~/ 60} ${l.hours} ${minutes % 60} ${l.minutes}'
+        : '$minutes ${l.minutes}';
+    return FigureCard(
+      glyph: AppGlyphs.clock,
+      label: l.usageUptime,
+      figure: figure,
+    );
+  }
+}
+
+class _SplitBox extends StatelessWidget {
+  const _SplitBox({required this.sum});
+
+  final UsageSum sum;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final colors = DashboardColors.of(context);
+    return Card(
+      shape: AppShape.all(AppCorner.lg),
+      child: Padding(
+        padding: figureCardPadding,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          spacing: 6,
+          children: [
+            for (final (label, value, color) in [
+              (l.usageProxy, sum.proxy, context.colorScheme.primary),
+              (l.direct, sum.direct, colors.series2),
+            ])
+              Row(
+                spacing: 6,
+                children: [
+                  DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: color,
+                      shape: AppShape.circle,
+                    ),
+                    child: const SizedBox.square(dimension: 8),
+                  ),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.listCaptionStyle,
+                    ),
+                  ),
+                  Text(
+                    dashboardTraffic(value),
+                    maxLines: 1,
+                    style: AppTextStyle.headline
+                        .of(context, emphasized: true)
+                        .toTabular,
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TrendCard extends StatelessWidget {
+  const _TrendCard({
+    required this.range,
+    required this.bars,
+    required this.selected,
+    required this.onSelect,
+    required this.wide,
+  });
+
+  final UsageRange range;
+  final List<UsageSum> bars;
+  final int? selected;
+  final ValueChanged<int?> onSelect;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.appLocalizations;
+    final colors = DashboardColors.of(context);
+    return UsageCard(
+      padding: wide ? LargeCardInsets.wide : LargeCardInsets.narrow,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          _CardTitle(
+            glyph: AppGlyphs.speed,
+            title: l.usageTrend,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                _LegendDot(
+                  color: context.colorScheme.primary,
+                  label: l.download,
+                ),
+                _LegendDot(color: colors.series2, label: l.upload),
+              ],
+            ),
+          ),
+          _Chart(
+            range: range,
+            bars: bars,
+            selected: selected,
+            onSelect: onSelect,
+            wide: wide,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 5,
+      children: [
+        DecoratedBox(
+          decoration: ShapeDecoration(color: color, shape: AppShape.circle),
+          child: const SizedBox.square(dimension: 8),
+        ),
+        Text(label, style: _secondary(context)),
+      ],
     );
   }
 }
@@ -457,6 +674,7 @@ class _Chart extends StatelessWidget {
             onSelect: onSelect,
             height: wide ? _wideBarsHeight : 132,
             wide: wide,
+            byDirection: true,
             peakLabelHeight: 2 * _peakClearance,
             peakLabel: (context, peak) => Row(
               spacing: 8,
