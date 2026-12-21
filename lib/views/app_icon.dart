@@ -97,6 +97,26 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
   var _loaded = false;
   var _switching = false;
 
+  // Which theme color the light/dark previews show; follows the applied
+  // icon, and moves ahead of it while a swatch tap is being applied.
+  var _previewIndex = 0;
+
+  int? get _themeIndex {
+    if (!_loaded) {
+      return null;
+    }
+    if (_current == null) {
+      return 0;
+    }
+    for (var i = 0; i < appIconThemeOptions.length; i++) {
+      if (appIconThemeOptions[i].name == _current ||
+          appIconThemeDarkOptions[i].name == _current) {
+        return i;
+      }
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -111,33 +131,59 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
     setState(() {
       _loaded = true;
       _current = ok ? name : null;
+      _previewIndex = _themeIndex ?? _previewIndex;
     });
   }
 
-  Future<void> _select(AppIconOption option) => _selectName(option.name);
+  Future<void> _select(AppIconOption option) async {
+    await _selectName(option.name);
+  }
 
-  Future<void> _selectName(String? name) async {
-    if (_switching || (_loaded && name == _current)) {
-      return;
+  Future<void> _selectTheme(int index) async {
+    final previous = _previewIndex;
+    setState(() {
+      _previewIndex = index;
+    });
+    final follow = ref.read(themeSettingProvider).appIconFollowAppearance;
+    final dark = follow
+        ? context.colorScheme.brightness == Brightness.dark
+        : (_current?.endsWith('Dark') ?? false);
+    final name = dark
+        ? appIconThemeDarkOptions[index].name
+        : appIconThemeOptions[index].name;
+    if (!await _selectName(name) && mounted) {
+      setState(() {
+        _previewIndex = previous;
+      });
+    }
+  }
+
+  Future<bool> _selectName(String? name) async {
+    if (_loaded && name == _current) {
+      return true;
+    }
+    if (_switching) {
+      return false;
     }
     _switching = true;
     final error = await iosServiceChannel.setAlternateIcon(name);
     _switching = false;
     if (!mounted) {
-      return;
+      return error == null;
     }
     if (error != null) {
       dialogs.showBanner(
         '${currentAppLocalizations.appIconChangeFailed} ($error)',
         level: BannerLevel.error,
       );
-      return;
+      return false;
     }
     Haptics.toggle();
     setState(() {
       _loaded = true;
       _current = name;
     });
+    return true;
   }
 
   @override
@@ -177,10 +223,10 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
                   .copyWith(color: colorScheme.onSurfaceVariant),
             ),
           ),
-          _sectionTitle(context, appLocalizations.light),
-          _grid(context, [...appIconOptions, ...appIconThemeOptions]),
-          _sectionTitle(context, appLocalizations.dark),
-          _grid(context, appIconThemeDarkOptions),
+          _sectionTitle(context, appLocalizations.appIconThemeColor),
+          _themePicker(context),
+          _sectionTitle(context, appLocalizations.other),
+          _grid(context, appIconOptions),
           Padding(
             padding: context.listInsets.page(top: 20),
             child: Text(
@@ -201,6 +247,54 @@ extension on _AppIconViewState {
     return Padding(
       padding: context.listInsets.page(top: 28),
       child: Text(title, style: AppTextStyle.headline.of(context)),
+    );
+  }
+
+  Widget _themePicker(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final level = context.raisedSurfaceLevel;
+    return Padding(
+      padding: context.listInsets.page(top: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+        decoration: ShapeDecoration(
+          color: level.colorOf(colorScheme),
+          shape: AppShape.xl,
+        ),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _IconPreview(
+                  asset: appIconThemeOptions[_previewIndex].asset,
+                ),
+                const SizedBox(width: 28),
+                _IconPreview(
+                  asset: appIconThemeDarkOptions[_previewIndex].asset,
+                ),
+              ],
+            ),
+            const SizedBox(height: 28),
+            LayoutBuilder(
+              builder: (_, constraints) {
+                final cell = constraints.maxWidth / defaultPrimaryColors.length;
+                return Row(
+                  children: [
+                    for (var i = 0; i < defaultPrimaryColors.length; i++)
+                      _ThemeSwatch(
+                        color: Color(defaultPrimaryColors[i]),
+                        size: cell,
+                        selected: _loaded && _themeIndex == i,
+                        onTap: () => unawaited(_selectTheme(i)),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -246,45 +340,144 @@ class _AppIconChoice extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: ShapeDecoration(
-                    shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(19),
-                      side: selected
-                          ? BorderSide(color: colorScheme.primary, width: 2.5)
-                          : BorderSide.none,
-                    ),
-                  ),
-                  child: ClipRSuperellipse(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image.asset(
-                      'assets/images/${option.asset}.png',
-                      width: 72,
-                      height: 72,
-                    ),
-                  ),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: ShapeDecoration(
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(19),
+                  side: selected
+                      ? BorderSide(color: colorScheme.primary, width: 2.5)
+                      : BorderSide.none,
                 ),
-                if (selected)
-                  Positioned(
-                    top: -6,
-                    right: -6,
-                    child: GlyphIcon(
-                      AppGlyphs.checkCircle,
-                      size: 24,
-                      color: colorScheme.primary,
-                      fill: 1,
-                    ),
-                  ),
-              ],
+              ),
+              child: ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset(
+                  'assets/images/${option.asset}.png',
+                  width: 72,
+                  height: 72,
+                ),
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               option.label(context.appLocalizations),
               style: AppTextStyle.subheadline.of(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IconPreview extends StatelessWidget {
+  const _IconPreview({required this.asset});
+
+  final String asset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        shadows: [
+          BoxShadow(
+            color: const Color(0xFF000000).withValues(alpha: 0.14),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(20),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.94, end: 1).animate(animation),
+              child: child,
+            ),
+          ),
+          child: Image.asset(
+            'assets/images/$asset.png',
+            key: ValueKey(asset),
+            width: 88,
+            height: 88,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeSwatch extends StatelessWidget {
+  const _ThemeSwatch({
+    required this.color,
+    required this.size,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color color;
+  final double size;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dot = size * 32 / 44;
+    final check = color.computeLuminance() > 0.5
+        ? const Color(0xFF000000)
+        : const Color(0xFFFFFFFF);
+    return SizedBox.square(
+      dimension: size,
+      child: PressSurface(
+        fill: const Color(0x00000000),
+        shape: AppShape.circle,
+        ringStandsOff: selected,
+        selected: selected,
+        childFills: true,
+        onPressed: onTap,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            AnimatedOpacity(
+              opacity: selected ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  shape: AppShape.circle.copyWith(
+                    side: BorderSide(color: color, width: 2.5),
+                  ),
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+            SizedBox.square(
+              dimension: dot,
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: color,
+                  shape: AppShape.circle,
+                ),
+              ),
+            ),
+            AnimatedScale(
+              scale: selected ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutBack,
+              child: GlyphIcon(
+                AppGlyphs.check,
+                size: 16,
+                fill: 1,
+                color: check,
+              ),
             ),
           ],
         ),

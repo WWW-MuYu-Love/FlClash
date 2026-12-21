@@ -2,7 +2,7 @@
 """Render the iOS app icons: light and dark plates, glyph in theme color.
 
 iOS alternate icons must ship inside the app, so each picker entry is a
-pre-rendered variant. The theme colors come in a light set (warm-white
+pre-rendered variant. The theme colors come in a light set (pure-white
 plate) and a dark set (near-black plate, name suffixed Dark); the glyph
 (the primary icon's alpha
 shape, scaled to 90%, kept in tool/app_icon_glyph_mask.png) filled with a
@@ -112,15 +112,16 @@ def glyph_mask(size):
 def render(color, mask, dark=False):
     size = SIZE * SS
     glyph_stops, shadow = palette_for(color)
-    # Warm-white plate, a touch deeper toward the bottom left; the dark
-    # set mirrors it in near-black.
+    # Pure-white plate for the light set; the dark set mirrors it in
+    # near-black, a touch deeper toward the bottom left.
     plate_colors = ([(8, 8, 11), (18, 18, 23), (34, 34, 42)] if dark else
-                    [(237, 232, 225), (248, 245, 240), (255, 255, 255)])
+                    [(255, 255, 255), (255, 255, 255), (255, 255, 255)])
     plate = [np.array(c, dtype=np.float32) / 255 for c in plate_colors]
     img = diagonal(size, plate)
-    # A whisper of the glyph's hue behind it, and glass light top-left.
+    # A whisper of the glyph's hue behind it on the dark set only, so the
+    # light plate stays pure white; glass light top-left.
     ambient = radial(size, size * 0.5, size * 0.46, size * 0.72)[..., None]
-    img = img + (shadow - img) * ambient * (0.16 if dark else 0.07)
+    img = img + (shadow - img) * ambient * (0.16 if dark else 0.0)
     light = radial(size, size * 0.12, size * 0.02, size * 0.95)[..., None]
     img = img + (1 - img) * light * (0.10 if dark else 0.05)
     base = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
