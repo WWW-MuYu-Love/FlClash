@@ -9866,6 +9866,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Authentication failed. The setting was not changed.**
   String get faceIdAuthFailed;
+
+  /// No description provided for @liveActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Activity'**
+  String get liveActivity;
+
+  /// No description provided for @liveActivityDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the tunnel state and runtime on the lock screen and Dynamic Island while connected. Traffic is a snapshot from when the app was last in the foreground and does not refresh in the background.'**
+  String get liveActivityDesc;
+
+  /// No description provided for @siriShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Siri and Shortcuts'**
+  String get siriShortcuts;
+
+  /// No description provided for @siriShortcutsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Siri to turn the FlClash tunnel on or off, add the actions in the Shortcuts app, or add the FlClash tunnel switch to Control Center (iOS 18 or later).'**
+  String get siriShortcutsDesc;
 }
 
 class _AppLocalizationsDelegate

@@ -117,6 +117,42 @@ class IOSServiceChannel {
     }
   }
 
+  /// The Live Activity switch lives natively (App Group defaults,
+  /// default off); the settings row reads and writes it here.
+  Future<bool> getLiveActivityEnabled() =>
+      _invokeBool('getLiveActivityEnabled');
+
+  Future<bool> setLiveActivityEnabled(bool enabled) =>
+      _invokeBool('setLiveActivityEnabled', {'enabled': enabled});
+
+  /// The foreground traffic snapshot the Live Activity shows; the
+  /// native side throttles and stores it, it never refreshes in the
+  /// background.
+  Future<void> updateLiveActivityTraffic({
+    required int up,
+    required int down,
+  }) async {
+    if (!system.isIOS) {
+      return;
+    }
+    try {
+      await _channel.invokeMethod<void>('updateLiveActivityTraffic', {
+        'up': up,
+        'down': down,
+      });
+    } on PlatformException catch (error) {
+      commonPrint.log(
+        'iOS updateLiveActivityTraffic failed: ${error.message}',
+        logLevel: LogLevel.warning,
+      );
+    } on MissingPluginException {
+      commonPrint.log(
+        'iOS updateLiveActivityTraffic is not implemented natively',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
   Future<bool> clearAppGroupData() => _invokeBool('clearAppGroupData');
 
   /// Face ID with the device passcode as fallback

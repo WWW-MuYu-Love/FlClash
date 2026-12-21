@@ -1625,5 +1625,9 @@
   "appIconMono": "黑白",
   "appIconDesc": "更换后主屏幕图标立即更新。重签或重装后若备用图标丢失，回到这里重新选择即可。",
   "appIconChangeFailed": "更换图标失败，请重试。",
-  "faceIdAuthFailed": "验证失败，设置未更改。"
+  "faceIdAuthFailed": "验证失败，设置未更改。",
+  "liveActivity": "实时活动",
+  "liveActivityDesc": "隧道连接时在锁屏和灵动岛显示状态与运行时长。流量为上次打开 App 时的快照，后台不刷新。",
+  "siriShortcuts": "Siri 与快捷指令",
+  "siriShortcutsDesc": "可用 Siri 开关 FlClash 隧道，也可在「快捷指令」App 中添加开关动作，或把 FlClash 隧道开关加入控制中心（iOS 18 或更高版本）。"
 }

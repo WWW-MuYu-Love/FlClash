@@ -26,6 +26,19 @@
 		69BFB72206801614596979CA /* libresolv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A3C47D20CB177E1D6BD4BA58 /* libresolv.tbd */; };
 		5B9A62ADC6A6345004CD77AF /* libconcord_ios.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 4D2856A13243E9D2BA7D3CBA /* libconcord_ios.a */; };
 		C4C098E45A5E5832A129756A /* NECore.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A5B5AB8214AB18143E30A1AD /* NECore.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FB8F7E9C2AE2E4348581619C /* TunnelControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82C235729801A5F68F0FCFEA /* TunnelControl.swift */; };
+		A1C1164CE5901F51F7C6FB6D /* TunnelIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 782F9C5A6C38387B939ED034 /* TunnelIntents.swift */; };
+		93040D16BA3215B84B0841A4 /* TunnelActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0EEA1723F4C69384FB2244 /* TunnelActivityAttributes.swift */; };
+		31BEB762915C0670EAF8BC61 /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBECCFE219E3CA255B394113 /* LiveActivityManager.swift */; };
+		8203223F6491E0FF07BEE303 /* FlClashWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CEC38EA49EF79D4DC7EAFD8 /* FlClashWidgetBundle.swift */; };
+		496D53EF1164775DFFA22AD3 /* TunnelControlWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8577125EEF9FA94A7B186E94 /* TunnelControlWidget.swift */; };
+		A056257AB058E3EDFF23C76E /* TunnelLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B169303FB48893519C0EEFCD /* TunnelLiveActivityWidget.swift */; };
+		219BC758A01E9AD6672135A9 /* TunnelControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82C235729801A5F68F0FCFEA /* TunnelControl.swift */; };
+		8290E035C368648FD6F8A686 /* TunnelIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 782F9C5A6C38387B939ED034 /* TunnelIntents.swift */; };
+		1C5BDBDE3E91EF1BFF07E6A9 /* TunnelActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0EEA1723F4C69384FB2244 /* TunnelActivityAttributes.swift */; };
+		E9906538BE61934095B328A8 /* AppGroupResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E00555C3EF289AF3B3CDC92 /* AppGroupResolver.swift */; };
+		A6CD6C843FEAB9E61EA3D997 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 059F138B41B3176597E288DE /* NetworkExtension.framework */; };
+		279EBA1AB31777CDA8F2E037 /* FlClashWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = C055E28C73FF458F51991F38 /* FlClashWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,6 +48,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = EDBFB6823C43ADB350AC1295;
 			remoteInfo = NECore;
+		};
+		2DEBAFA29121CD8FC1A0157B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C1B16E36EEC02A0080C5DE4E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1A3215FC75F40AB8B1D44438;
+			remoteInfo = FlClashWidget;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -57,6 +77,7 @@
 			name = "Embed App Extensions";
 			files = (
 				C4C098E45A5E5832A129756A /* NECore.appex in Embed App Extensions */,
+				279EBA1AB31777CDA8F2E037 /* FlClashWidget.appex in Embed App Extensions */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -93,6 +114,16 @@
 		A5B5AB8214AB18143E30A1AD /* NECore.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NECore.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		3859BAC012ADCADB9AE6700E /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		209AC2A1FF4446D1A617E8F7 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		82C235729801A5F68F0FCFEA /* TunnelControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelControl.swift; sourceTree = "<group>"; };
+		782F9C5A6C38387B939ED034 /* TunnelIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelIntents.swift; sourceTree = "<group>"; };
+		1C0EEA1723F4C69384FB2244 /* TunnelActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelActivityAttributes.swift; sourceTree = "<group>"; };
+		FBECCFE219E3CA255B394113 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
+		4CEC38EA49EF79D4DC7EAFD8 /* FlClashWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlClashWidgetBundle.swift; sourceTree = "<group>"; };
+		8577125EEF9FA94A7B186E94 /* TunnelControlWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelControlWidget.swift; sourceTree = "<group>"; };
+		B169303FB48893519C0EEFCD /* TunnelLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelLiveActivityWidget.swift; sourceTree = "<group>"; };
+		9325616B28AF353CE3BFCBF3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		E1EFC61F419B4234A5586251 /* FlClashWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FlClashWidget.entitlements; sourceTree = "<group>"; };
+		C055E28C73FF458F51991F38 /* FlClashWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FlClashWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -114,6 +145,14 @@
 				519D0D1EEF265C4B71C229EE /* SystemConfiguration.framework in Frameworks */,
 				69BFB72206801614596979CA /* libresolv.tbd in Frameworks */,
 				5B9A62ADC6A6345004CD77AF /* libconcord_ios.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		53EB2D12E51A0A54DB0A994C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A6CD6C843FEAB9E61EA3D997 /* NetworkExtension.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -145,6 +184,7 @@
 				816FB9EF2729702857D12B95 /* AppDelegate.swift */,
 				3601A53F87868437FB1AFC76 /* SceneDelegate.swift */,
 				7FC88505E81903214B9CA683 /* ServiceChannel.swift */,
+				FBECCFE219E3CA255B394113 /* LiveActivityManager.swift */,
 				1E00555C3EF289AF3B3CDC92 /* AppGroupResolver.swift */,
 				81A1DCCA58A7D1F2C0947276 /* Runner-Bridging-Header.h */,
 			);
@@ -181,6 +221,7 @@
 			children = (
 				BD597E0C793FC316642ECFE6 /* Runner.app */,
 				A5B5AB8214AB18143E30A1AD /* NECore.appex */,
+				C055E28C73FF458F51991F38 /* FlClashWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -191,9 +232,33 @@
 				ADCE5D78006366C1BA4F7D2F /* Flutter */,
 				7F305D87BFBB9A6418C181C6 /* Runner */,
 				7658F22CB92861EF4DAF017F /* NECore */,
+				192D3D1595E850B90CC99196 /* Shared */,
+				84564A4DD30C23785BE680ED /* Widget */,
 				5FB1148EED49A551FFCA677B /* Products */,
 				22791903B24CE096302624AD /* Frameworks */,
 			);
+			sourceTree = "<group>";
+		};
+		192D3D1595E850B90CC99196 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				82C235729801A5F68F0FCFEA /* TunnelControl.swift */,
+				782F9C5A6C38387B939ED034 /* TunnelIntents.swift */,
+				1C0EEA1723F4C69384FB2244 /* TunnelActivityAttributes.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		84564A4DD30C23785BE680ED /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				4CEC38EA49EF79D4DC7EAFD8 /* FlClashWidgetBundle.swift */,
+				8577125EEF9FA94A7B186E94 /* TunnelControlWidget.swift */,
+				B169303FB48893519C0EEFCD /* TunnelLiveActivityWidget.swift */,
+				9325616B28AF353CE3BFCBF3 /* Info.plist */,
+				E1EFC61F419B4234A5586251 /* FlClashWidget.entitlements */,
+			);
+			path = Widget;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -215,6 +280,7 @@
 			);
 			dependencies = (
 				E8BD7FFDD55DF8F58E71B65F /* PBXTargetDependency */,
+				03D2A48A0770ACACEFE00488 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -241,6 +307,23 @@
 			productReference = A5B5AB8214AB18143E30A1AD /* NECore.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		1A3215FC75F40AB8B1D44438 /* FlClashWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 63358E34BC7129C188C75348 /* Build configuration list for PBXNativeTarget "FlClashWidget" */;
+			buildPhases = (
+				74CF774EA7B703A42C0D5240 /* Sources */,
+				53EB2D12E51A0A54DB0A994C /* Frameworks */,
+				71AC829C6B1DB1275803414D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FlClashWidget;
+			productName = FlClashWidget;
+			productReference = C055E28C73FF458F51991F38 /* FlClashWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -256,6 +339,9 @@
 						CreatedOnToolsVersion = 26.6;
 					};
 					EDBFB6823C43ADB350AC1295 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					1A3215FC75F40AB8B1D44438 = {
 						CreatedOnToolsVersion = 26.6;
 					};
 				};
@@ -282,6 +368,7 @@
 			targets = (
 				BB719ABA0EB641590334E596 /* Runner */,
 				EDBFB6823C43ADB350AC1295 /* NECore */,
+				1A3215FC75F40AB8B1D44438 /* FlClashWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -299,6 +386,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		441AE22F171CFA7B2865C5DD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		71AC829C6B1DB1275803414D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -351,6 +445,10 @@
 				F157B119FCC7492CADE5CDDA /* SceneDelegate.swift in Sources */,
 				4F184BC3ADF3CD932669EFD2 /* ServiceChannel.swift in Sources */,
 				636C859F8DE7166DF077E71B /* AppGroupResolver.swift in Sources */,
+				FB8F7E9C2AE2E4348581619C /* TunnelControl.swift in Sources */,
+				A1C1164CE5901F51F7C6FB6D /* TunnelIntents.swift in Sources */,
+				93040D16BA3215B84B0841A4 /* TunnelActivityAttributes.swift in Sources */,
+				31BEB762915C0670EAF8BC61 /* LiveActivityManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -363,6 +461,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		74CF774EA7B703A42C0D5240 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8203223F6491E0FF07BEE303 /* FlClashWidgetBundle.swift in Sources */,
+				496D53EF1164775DFFA22AD3 /* TunnelControlWidget.swift in Sources */,
+				A056257AB058E3EDFF23C76E /* TunnelLiveActivityWidget.swift in Sources */,
+				219BC758A01E9AD6672135A9 /* TunnelControl.swift in Sources */,
+				8290E035C368648FD6F8A686 /* TunnelIntents.swift in Sources */,
+				1C5BDBDE3E91EF1BFF07E6A9 /* TunnelActivityAttributes.swift in Sources */,
+				E9906538BE61934095B328A8 /* AppGroupResolver.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -370,6 +482,11 @@
 			isa = PBXTargetDependency;
 			target = EDBFB6823C43ADB350AC1295 /* NECore */;
 			targetProxy = 5F3B78F565116C29352EB09F /* PBXContainerItemProxy */;
+		};
+		03D2A48A0770ACACEFE00488 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1A3215FC75F40AB8B1D44438 /* FlClashWidget */;
+			targetProxy = 2DEBAFA29121CD8FC1A0157B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -789,6 +906,94 @@
 			};
 			name = Profile;
 		};
+		695A080E568C31C6D41827F1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = FBFE11FE1FD877B86C31EEBE /* Debug.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/FlClashWidget.entitlements;
+				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = FlClash;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG FLCLASH_WIDGET $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FB0393752BF1ED002B7CA0B4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 1F16551365BC4D28223BF57E /* Release.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/FlClashWidget.entitlements;
+				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = FlClash;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "FLCLASH_WIDGET $(inherited)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		4716B962DE3BA8D73BD86F57 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 1F16551365BC4D28223BF57E /* Release.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/FlClashWidget.entitlements;
+				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = FlClash;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).widget";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "FLCLASH_WIDGET $(inherited)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -818,6 +1023,16 @@
 				6D37E4FDBEB28567BD87C3B9 /* Debug */,
 				9E6922FD8BAAC4CB760BFF40 /* Release */,
 				116874676770FAB585203721 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		63358E34BC7129C188C75348 /* Build configuration list for PBXNativeTarget "FlClashWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				695A080E568C31C6D41827F1 /* Debug */,
+				FB0393752BF1ED002B7CA0B4 /* Release */,
+				4716B962DE3BA8D73BD86F57 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

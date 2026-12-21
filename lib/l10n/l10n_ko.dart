@@ -5445,4 +5445,16 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get faceIdAuthFailed => 'Authentication failed. The setting was not changed.';
 
+
+  @override
+  String get liveActivity => 'Live Activity';
+
+  @override
+  String get liveActivityDesc => 'Show the tunnel state and runtime on the lock screen and Dynamic Island while connected. Traffic is a snapshot from when the app was last in the foreground and does not refresh in the background.';
+
+  @override
+  String get siriShortcuts => 'Siri and Shortcuts';
+
+  @override
+  String get siriShortcutsDesc => 'Ask Siri to turn the FlClash tunnel on or off, add the actions in the Shortcuts app, or add the FlClash tunnel switch to Control Center (iOS 18 or later).';
 }

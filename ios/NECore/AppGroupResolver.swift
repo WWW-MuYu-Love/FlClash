@@ -65,11 +65,11 @@ enum AppGroupResolver {
   /// The containing app's bundle ID: an extension's ID is the app's ID
   /// plus a suffix, and the shared group is derived from the app's ID.
   static func appBundleIdentifier(_ bundleIdentifier: String) -> String {
-    let suffix = ".NECore"
-    guard bundleIdentifier.hasSuffix(suffix) else {
-      return bundleIdentifier
+    for suffix in [".NECore", ".widget"]
+    where bundleIdentifier.hasSuffix(suffix) {
+      return String(bundleIdentifier.dropLast(suffix.count))
     }
-    return String(bundleIdentifier.dropLast(suffix.count))
+    return bundleIdentifier
   }
 
   private static func candidateIdentifiers(

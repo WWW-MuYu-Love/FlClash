@@ -138,7 +138,8 @@ workflows:
             || ! grep -q "BUILD SUCCEEDED" build-ios.log \
             || [ ! -x "$APP_SRC/Runner" ] \
             || [ ! -f "$APP_SRC/Frameworks/App.framework/App" ] \
-            || [ ! -d "$APP_SRC/PlugIns/NECore.appex" ]; then
+            || [ ! -d "$APP_SRC/PlugIns/NECore.appex" ] \
+            || [ ! -d "$APP_SRC/PlugIns/FlClashWidget.appex" ]; then
             echo "xcodebuild failed (exit $XCODE_EXIT) or app bundle incomplete"
             grep -n -i -E "error:|failed|panic:" build-ios.log | head -150
             L=$(grep -n "PhaseScriptExecution failed" build-ios.log | head -1 | cut -d: -f1)
@@ -162,6 +163,10 @@ workflows:
             [ -d "$BUNDLE" ] || continue
             case "$BUNDLE" in
               *NECore*) ENT=ios/NECore/NECore.entitlements ;;
+              # The widget extension carries only the App Group; the
+              # Runner entitlements would hand it the packet-tunnel
+              # and Wi-Fi capabilities it must not claim.
+              *FlClashWidget*) ENT=ios/Widget/FlClashWidget.entitlements ;;
               *) ENT=ios/Runner/Runner.entitlements ;;
             esac
             sed 's/$(APP_BUNDLE_ID)/love.muyu.flclash/g' "$ENT" > /tmp/ent.plist
@@ -177,6 +182,7 @@ workflows:
           unzip -l FlClash-unsigned.ipa > /tmp/ipa-contents.txt
           grep -q "Payload/Runner.app/Runner$" /tmp/ipa-contents.txt
           grep -q "Payload/Runner.app/PlugIns/NECore.appex/NECore$" /tmp/ipa-contents.txt
+          grep -q "Payload/Runner.app/PlugIns/FlClashWidget.appex/FlClashWidget$" /tmp/ipa-contents.txt
           grep -q "Payload/Runner.app/Frameworks/App.framework/App$" /tmp/ipa-contents.txt
       - name: Publish to GitHub Releases
         script: |

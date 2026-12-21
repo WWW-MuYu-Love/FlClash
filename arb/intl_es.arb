@@ -1625,5 +1625,9 @@
   "appIconMono": "Mono",
   "appIconDesc": "The home screen icon updates right away. If an alternate icon is lost after re-signing or reinstalling, pick it here again.",
   "appIconChangeFailed": "Failed to change the icon. Please try again.",
-  "faceIdAuthFailed": "Authentication failed. The setting was not changed."
+  "faceIdAuthFailed": "Authentication failed. The setting was not changed.",
+  "liveActivity": "Live Activity",
+  "liveActivityDesc": "Show the tunnel state and runtime on the lock screen and Dynamic Island while connected. Traffic is a snapshot from when the app was last in the foreground and does not refresh in the background.",
+  "siriShortcuts": "Siri and Shortcuts",
+  "siriShortcutsDesc": "Ask Siri to turn the FlClash tunnel on or off, add the actions in the Shortcuts app, or add the FlClash tunnel switch to Control Center (iOS 18 or later)."
 }
