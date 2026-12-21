@@ -200,6 +200,9 @@ jobs:
             || [ ! -d "$APP_SRC/PlugIns/FlClashWidget.appex" ]; then
             echo "xcodebuild failed (exit $XCODE_EXIT) or app bundle incomplete"
             grep -n -i -E "error:|failed|panic:" build-ios.log | head -150
+            grep -i -E "error:" build-ios.log | head -20 | while IFS= read -r line; do
+              echo "::error::${line:0:900}"
+            done
             L=$(grep -n "PhaseScriptExecution failed" build-ios.log | head -1 | cut -d: -f1)
             if [ -n "$L" ]; then
               sed -n "$((L>200?L-200:1)),${L}p" build-ios.log

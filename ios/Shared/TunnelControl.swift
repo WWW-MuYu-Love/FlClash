@@ -540,7 +540,7 @@ enum TunnelControl {
 
   static func reloadControls() {
     if #available(iOS 18.0, *) {
-      WidgetCenter.shared.reloadControls(ofKind: controlKind)
+      ControlCenter.shared.reloadControls(ofKind: controlKind)
     }
   }
 

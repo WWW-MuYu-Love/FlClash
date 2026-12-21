@@ -25,7 +25,7 @@ struct TunnelControlValueProvider: ControlValueProvider {
 @available(iOS 18.0, *)
 struct TunnelControlWidget: ControlWidget {
   var body: some ControlWidgetConfiguration {
-    DynamicControlConfiguration(
+    StaticControlConfiguration(
       kind: TunnelControl.controlKind,
       provider: TunnelControlValueProvider()
     ) { isOn in
