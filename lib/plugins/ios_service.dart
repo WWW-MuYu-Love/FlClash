@@ -61,6 +61,23 @@ class IOSServiceChannel {
     });
   }
 
+  Future<bool> requestNotificationPermission() =>
+      _invokeBool('requestNotificationPermission');
+
+  /// Stored in the App Group so the extension can read it while the
+  /// app is not running; the texts are the current locale's.
+  Future<bool> setDisconnectNotification({
+    required bool enabled,
+    required String title,
+    required String body,
+  }) {
+    return _invokeBool('setDisconnectNotification', {
+      'enabled': enabled,
+      'title': title,
+      'body': body,
+    });
+  }
+
   Future<bool> openAppSettings() => _invokeBool('openAppSettings');
 
   Future<List<String>> listFontFamilies() async {

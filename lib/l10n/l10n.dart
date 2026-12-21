@@ -9615,6 +9615,60 @@ abstract class AppLocalizations {
   /// **'System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.'**
   String get iosTunnelOptionsDesc;
 
+  /// No description provided for @dnsMatchDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS match domains'**
+  String get dnsMatchDomains;
+
+  /// No description provided for @dnsMatchDomainsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All domains'**
+  String get dnsMatchDomainsAll;
+
+  /// No description provided for @iosDnsMatchDomainsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS only. Empty means every domain uses the tunnel DNS. With domains listed, only those domains and their subdomains use the tunnel DNS; everything else falls back to the system DNS, which can leak DNS queries or bypass your rules. Changes apply after restarting the VPN; editing while it runs prompts for a restart.'**
+  String get iosDnsMatchDomainsDesc;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
+  /// No description provided for @tunnelDisconnectNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel disconnect alerts'**
+  String get tunnelDisconnectNotification;
+
+  /// No description provided for @tunnelDisconnectNotificationDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends a local notification when the system stops the tunnel or it drops unexpectedly; stopping it yourself does not alert. If the app has been killed, or the extension is reclaimed by the system while the app is not running, the alert may not arrive.'**
+  String get tunnelDisconnectNotificationDesc;
+
+  /// No description provided for @notificationPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are not allowed, so disconnect alerts cannot be sent. Allow FlClash to send notifications in system Settings.'**
+  String get notificationPermissionDenied;
+
+  /// No description provided for @tunnelDisconnectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel disconnected'**
+  String get tunnelDisconnectedTitle;
+
+  /// No description provided for @tunnelDisconnectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN tunnel disconnected unexpectedly; traffic may no longer go through the proxy.'**
+  String get tunnelDisconnectedBody;
+
   /// No description provided for @mitmRemoveIosTip.
   ///
   /// In en, this message translates to:

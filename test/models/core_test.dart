@@ -45,6 +45,7 @@ void main() {
         options.copyWith(allowBypass: false),
         options.copyWith(systemProxy: false),
         options.copyWith(bypassDomain: const ['example.com']),
+        options.copyWith(dnsMatchDomains: const ['example.com']),
         options.copyWith(routeAddress: const ['10.0.0.0/8']),
         options.copyWith(mtu: 1500),
         options.copyWith(congestionController: 'bbr'),

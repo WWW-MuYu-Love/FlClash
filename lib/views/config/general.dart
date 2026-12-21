@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
@@ -261,6 +264,57 @@ ConfigToggleItem _appSettingToggle({
   );
 }
 
+class TunnelDisconnectNotificationItem extends ConsumerWidget {
+  const TunnelDisconnectNotificationItem({super.key});
+
+  Future<void> _enable(BuildContext context, WidgetRef ref) async {
+    final granted = await iosServiceChannel.requestNotificationPermission();
+    if (!context.mounted) {
+      return;
+    }
+    if (!granted) {
+      final appLocalizations = context.appLocalizations;
+      final needGo = await dialogs.showMessage(
+        message: TextSpan(
+          text: appLocalizations.notificationPermissionDenied,
+        ),
+        confirmText: appLocalizations.go,
+      );
+      if (needGo == true) {
+        unawaited(iosServiceChannel.openAppSettings());
+      }
+      return;
+    }
+    ref
+        .read(appSettingProvider.notifier)
+        .update(
+          (state) => state.copyWith(iosTunnelDisconnectNotification: true),
+        );
+  }
+
+  @override
+  Widget build(BuildContext context, ref) {
+    return ConfigToggleItem(
+      title: (l) => l.tunnelDisconnectNotification,
+      selector: appSettingProvider.select(
+        (state) => state.iosTunnelDisconnectNotification,
+      ),
+      onChanged: (ref, value) {
+        if (value) {
+          unawaited(_enable(context, ref));
+        } else {
+          ref
+              .read(appSettingProvider.notifier)
+              .update(
+                (state) =>
+                    state.copyWith(iosTunnelDisconnectNotification: false),
+              );
+        }
+      },
+    );
+  }
+}
+
 class GeneralView extends ConsumerWidget {
   const GeneralView({super.key});
 
@@ -454,6 +508,12 @@ class GeneralView extends ConsumerWidget {
             spec: _generalOverrideSpec,
             items: _coreItems(),
           ),
+          if (system.isIOS)
+            generateSection(
+              title: appLocalizations.notifications,
+              items: const [TunnelDisconnectNotificationItem()],
+              footer: appLocalizations.tunnelDisconnectNotificationDesc,
+            ),
           generateSection(
             title: appLocalizations.logsAndDiagnostics,
             items: _logItems(),

@@ -386,6 +386,10 @@ abstract class OverrideSpec<K extends OverrideKey, M> {
   List<String> notesOf(WidgetRef ref, Iterable<K> keys, AppLocalizations l) =>
       const [];
 
+  /// Sections below the picked keys, shown even while none is picked.
+  List<Widget> trailingSections(BuildContext context, WidgetRef ref) =>
+      const [];
+
   String? footerOf(Iterable<K> keys, AppLocalizations l) {
     final lines = [for (final key in keys) ?description(key)?.call(l)];
     return lines.isEmpty ? null : lines.join('\n');
@@ -554,10 +558,11 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
       ),
     );
     final addEntry = target.addEntry(appLocalizations);
+    final trailing = spec.trailingSections(context, ref);
     return Scaffold(
       title: spec.title(appLocalizations),
       iconActions: [
-        if (!isEmpty)
+        if (!isEmpty || trailing.isNotEmpty)
           IconButtonData(
             glyph: AppGlyphs.addCircle,
             onPressed: canAdd ? () => _handleAdd(context, ref) : null,
@@ -571,7 +576,7 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
           ),
       ],
       body: NullStatusSwitcher(
-        isEmpty: isEmpty,
+        isEmpty: isEmpty && trailing.isEmpty,
         nullStatus: NullStatus(
           label: appLocalizations.nullTip(target.entries(appLocalizations)),
           description: target.description(appLocalizations),
@@ -583,16 +588,17 @@ class OverrideView<K extends OverrideKey, M> extends ConsumerWidget {
             onPressed: () => _handleAdd(context, ref),
           ),
         ),
-        child: _OverrideList(spec: spec),
+        child: _OverrideList(spec: spec, trailing: trailing),
       ),
     );
   }
 }
 
 class _OverrideList<K extends OverrideKey, M> extends ConsumerWidget {
-  const _OverrideList({required this.spec});
+  const _OverrideList({required this.spec, this.trailing = const []});
 
   final OverrideSpec<K, M> spec;
+  final List<Widget> trailing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -628,6 +634,21 @@ class _OverrideList<K extends OverrideKey, M> extends ConsumerWidget {
               ),
           ],
         ),
+        if (entries.isEmpty && trailing.isNotEmpty)
+          generateSection(
+            items: [
+              FormRow(
+                key: const ValueKey(#add),
+                leading: EntryButton.add(
+                  onPressed: () => showOverrideAddSheet(context, ref, spec),
+                ),
+                title: spec.target.addEntry(appLocalizations),
+                titleStyle: TextStyle(color: context.colorScheme.primary),
+                onPressed: () => showOverrideAddSheet(context, ref, spec),
+              ),
+            ],
+          ),
+        ...trailing,
         Padding(
           padding: EdgeInsets.only(top: 16.mAp(context)),
           child: ListFooter(

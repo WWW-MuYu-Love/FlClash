@@ -320,6 +320,8 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool onlyStatisticsProxy,
     @Default(true) bool trafficStatistics,
     @Default(true) bool showNotificationStopAction,
+    // iOS only: alert when the tunnel drops without the user stopping it.
+    @Default(false) bool iosTunnelDisconnectNotification,
     @Default(false) bool autoLaunch,
     @Default(false) bool silentLaunch,
     @Default(false) bool autoRun,
@@ -498,6 +500,8 @@ abstract class VpnProps with _$VpnProps {
     @Default(false) bool iosExcludeCellularServices,
     @Default(false) bool iosExcludeApns,
     @Default(false) bool iosEnforceRoutes,
+    // iOS only: NEDNSSettings.matchDomains; empty means every domain.
+    @Default([]) List<String> iosDnsMatchDomains,
     @Default(defaultAccessControlProps) AccessControlProps accessControlProps,
   }) = _VpnProps;
 

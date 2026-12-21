@@ -64,6 +64,22 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
           }
         },
       );
+      syncDisconnectNotificationToSystem(ref.read(appSettingProvider));
+      ref.listenManual(
+        appSettingProvider.select(
+          (state) => state.iosTunnelDisconnectNotification,
+        ),
+        (previous, next) {
+          if (previous != next) {
+            syncDisconnectNotificationToSystem(ref.read(appSettingProvider));
+          }
+        },
+      );
+      ref.listenManual(loadedLocaleProvider, (previous, next) {
+        if (previous != next) {
+          syncDisconnectNotificationToSystem(ref.read(appSettingProvider));
+        }
+      });
       syncOnDemandToSystem(ref.read(excludeSSIDsProvider));
       ref.listenManual(excludeSSIDsProvider, (previous, next) {
         if (previous != next) {
