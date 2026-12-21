@@ -198,6 +198,12 @@ abstract class AppLocalizations {
   /// **'Today'**
   String get usageToday;
 
+  /// No description provided for @usageUptime.
+  ///
+  /// In en, this message translates to:
+  /// **'Uptime'**
+  String get usageUptime;
+
   /// No description provided for @usageYesterday.
   ///
   /// In en, this message translates to:

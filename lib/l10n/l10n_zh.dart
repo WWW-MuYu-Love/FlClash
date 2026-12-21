@@ -54,6 +54,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageToday => '今天';
 
   @override
+  String get usageUptime => '累计运行';
+
+  @override
   String get usageYesterday => '昨天';
 
   @override

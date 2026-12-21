@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/database/usage.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -21,7 +23,7 @@ import 'card.dart';
 class UsageTodayCard extends ConsumerWidget {
   const UsageTodayCard({super.key});
 
-  static const _bodyHeight = 66.0;
+  static const _bodyHeight = 122.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -209,36 +211,119 @@ class _RecentState extends ConsumerState<_Recent> {
   }
 }
 
-class _MobileTotal extends StatelessWidget {
+class _MobileTotal extends ConsumerWidget {
   const _MobileTotal({required this.sum});
 
   final UsageSum sum;
 
   @override
-  Widget build(BuildContext context) {
-    final total = sum.total.traffic;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    final colors = DashboardColors.of(context);
+    final runTime = ref.watch(runTimeProvider);
+    final minutes = runTime == null ? 0 : runTime ~/ 60000;
+    final uptime = minutes >= 60
+        ? '${minutes ~/ 60} ${l.hours} ${minutes % 60} ${l.minutes}'
+        : '$minutes ${l.minutes}';
     return Column(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text.rich(
-            TextSpan(
-              text: total.value,
-              style: DashboardText.figure(context, AppTextStyle.display),
-              children: [
-                TextSpan(
-                  text: ' ${total.unit}',
-                  style: DashboardText.unit(context),
-                ),
-              ],
-            ),
-            maxLines: 1,
-          ),
+        Text(
+          sum.total.traffic.show,
+          maxLines: 1,
+          style: DashboardText.figure(context, AppTextStyle.title2),
         ),
-        const _TodayTag(),
+        Wrap(
+          spacing: 8,
+          children: [
+            _Pill(label: '↓ ${sum.down.traffic.show}'),
+            _Pill(label: '↑ ${sum.up.traffic.show}'),
+          ],
+        ),
+        Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            _SplitGroup(
+              color: colorScheme.primary,
+              label: l.usageProxy,
+              value: sum.proxy.traffic.show,
+            ),
+            _SplitGroup(
+              color: colors.series2,
+              label: l.direct,
+              value: sum.direct.traffic.show,
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            GlyphIcon(
+              AppGlyphs.clock,
+              size: 14,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '${l.usageUptime} $uptime',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DashboardText.label(context),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: ShapeDecoration(
+        color: DashboardColors.of(context).tone,
+        shape: AppShape.full,
+      ),
+      child: Text(label, maxLines: 1, style: DashboardText.label(context)),
+    );
+  }
+}
+
+class _SplitGroup extends StatelessWidget {
+  const _SplitGroup({
+    required this.color,
+    required this.label,
+    required this.value,
+  });
+
+  final Color color;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: ShapeDecoration(color: color, shape: AppShape.full),
+        ),
+        const SizedBox(width: 4),
+        Text(label, style: DashboardText.label(context)),
+        const SizedBox(width: 4),
+        Text(value, style: DashboardText.label(context)),
       ],
     );
   }

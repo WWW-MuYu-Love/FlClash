@@ -54,6 +54,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get usageToday => '今日';
 
   @override
+  String get usageUptime => 'Uptime';
+
+  @override
   String get usageYesterday => '昨日';
 
   @override

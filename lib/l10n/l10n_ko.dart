@@ -54,6 +54,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageToday => '오늘';
 
   @override
+  String get usageUptime => 'Uptime';
+
+  @override
   String get usageYesterday => '어제';
 
   @override
