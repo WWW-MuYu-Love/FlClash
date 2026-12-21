@@ -120,7 +120,13 @@ class UsageAction extends _$UsageAction {
     }
     final batch = await api.takeUsage();
     if (batch.id != 0) {
-      await usageDatabase.ingest(batch.id, _samples(batch));
+      await usageDatabase.ingest(
+        batch.id,
+        _samples(
+          batch,
+          onlyProxy: ref.read(appSettingProvider).onlyStatisticsProxy,
+        ),
+      );
       await api.ackUsage(batch.id);
     }
   }
@@ -178,10 +184,11 @@ class UsageAction extends _$UsageAction {
   }
 
   Future<UsageStored?> _parse(String file, String text) async {
+    final onlyProxy = ref.read(appSettingProvider).onlyStatisticsProxy;
     try {
       return text.length < coreOffloadBytes
-          ? _decode(text)
-          : await Isolate.run(() => _decode(text));
+          ? _decode(text, onlyProxy: onlyProxy)
+          : await Isolate.run(() => _decode(text, onlyProxy: onlyProxy));
     } catch (error) {
       commonPrint.log(
         'usage batch $file dropped: ${compactError(error)}',
@@ -192,21 +199,25 @@ class UsageAction extends _$UsageAction {
   }
 }
 
-UsageStored _decode(String text) {
+UsageStored _decode(String text, {bool onlyProxy = false}) {
   final batch = UsageBatch.fromJson(json.decode(text) as Map<String, Object?>);
-  return (id: batch.id, samples: _samples(batch));
+  return (id: batch.id, samples: _samples(batch, onlyProxy: onlyProxy));
 }
 
-List<UsageSample> _samples(UsageBatch batch) => [
+/// With "only count proxy traffic" on, direct entries never reach the
+/// statistics database. Already stored history stays as it was; the
+/// switch only governs what is counted from now on.
+List<UsageSample> _samples(UsageBatch batch, {bool onlyProxy = false}) => [
   for (final entry in batch.entries)
-    UsageSample(
-      slot: DateTime.fromMillisecondsSinceEpoch(entry.slot, isUtc: true),
-      app: entry.app,
-      domain: entry.domain,
-      host: entry.host,
-      node: entry.node,
-      direct: entry.direct,
-      up: entry.up,
-      down: entry.down,
-    ),
+    if (!onlyProxy || !entry.direct)
+      UsageSample(
+        slot: DateTime.fromMillisecondsSinceEpoch(entry.slot, isUtc: true),
+        app: entry.app,
+        domain: entry.domain,
+        host: entry.host,
+        node: entry.node,
+        direct: entry.direct,
+        up: entry.up,
+        down: entry.down,
+      ),
 ];
