@@ -32,11 +32,14 @@ Widget buildManagerStack({
   final platformApp = isDesktop
       ? WindowHeaderContainer(child: child)
       : VpnManager(child: child);
+  final lockedApp = system.isIOS
+      ? AppLockManager(child: platformApp)
+      : platformApp;
   final state = AppStateManager(
     child: CoreManager(
       child: ConnectivityManager(
         onConnectivityChanged: onConnectivityChanged,
-        child: platformApp,
+        child: lockedApp,
       ),
     ),
   );

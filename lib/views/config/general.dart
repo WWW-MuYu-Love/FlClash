@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/manager/app_lock_manager.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/providers/mitm.dart';
@@ -315,6 +316,47 @@ class TunnelDisconnectNotificationItem extends ConsumerWidget {
   }
 }
 
+/// The Face ID lock switch: flipping it either way first asks the
+/// system to authenticate, and only a success changes the setting.
+class FaceIdLockItem extends ConsumerWidget {
+  const FaceIdLockItem({super.key});
+
+  Future<void> _toggle(WidgetRef ref, bool value) async {
+    final appLocalizations = currentAppLocalizations;
+    AppLockManager.beginToggleAuthentication();
+    final ok = await iosServiceChannel.authenticate(
+      value
+          ? appLocalizations.faceIdEnableReason
+          : appLocalizations.faceIdDisableReason,
+    );
+    AppLockManager.endToggleAuthentication();
+    if (!ok) {
+      dialogs.showBanner(
+        appLocalizations.faceIdAuthFailed,
+        level: BannerLevel.warning,
+      );
+      return;
+    }
+    Haptics.toggle();
+    ref
+        .read(appSettingProvider.notifier)
+        .update((state) => state.copyWith(faceIdLock: value));
+  }
+
+  @override
+  Widget build(BuildContext context, ref) {
+    final appLocalizations = context.appLocalizations;
+    final enabled = ref.watch(
+      appSettingProvider.select((state) => state.faceIdLock),
+    );
+    return ListItem.toggle(
+      title: Text(appLocalizations.faceIdLock),
+      value: enabled,
+      onChanged: (value) => unawaited(_toggle(ref, value)),
+    );
+  }
+}
+
 class GeneralView extends ConsumerWidget {
   const GeneralView({super.key});
 
@@ -482,6 +524,35 @@ class GeneralView extends ConsumerWidget {
             items: _startupItems(appLocalizations),
             footer: appLocalizations.autoRunDesc,
           ),
+          if (system.isIOS) ...[
+            generateSection(
+              title: appLocalizations.security,
+              items: const [FaceIdLockItem()],
+              footer: appLocalizations.faceIdLockDesc,
+            ),
+            generateSection(
+              title: appLocalizations.interaction,
+              items: [
+                ConfigToggleItem(
+                  title: (l) => l.hapticFeedback,
+                  selector: appSettingProvider.select(
+                    (state) => state.hapticFeedback,
+                  ),
+                  onChanged: (ref, value) {
+                    // Mirror synchronously so the switch row's own
+                    // feedback already follows the new value.
+                    Haptics.enabled = value;
+                    ref
+                        .read(appSettingProvider.notifier)
+                        .update(
+                          (state) => state.copyWith(hapticFeedback: value),
+                        );
+                  },
+                ),
+              ],
+              footer: appLocalizations.hapticFeedbackDesc,
+            ),
+          ],
           generateSection(
             title: appLocalizations.requests,
             items: _requestItems(),

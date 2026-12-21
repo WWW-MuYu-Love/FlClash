@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -7,6 +10,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'app_icon.dart';
 import 'font_family.dart';
 import 'theme_color.dart';
 import 'theme_preview.dart';
@@ -49,6 +53,10 @@ class ThemeView extends StatelessWidget {
           const _FontFamilyItem(),
           const SizedBox(height: infoSectionSpacing),
           const ThemeTextScaleItem(),
+          if (system.isIOS) ...const [
+            SizedBox(height: infoSectionSpacing),
+            _AppIconItem(),
+          ],
         ],
       ),
     );
@@ -434,6 +442,58 @@ class _FontFamilyItem extends ConsumerWidget {
                     builder: (_) => const FontFamilyView(),
                   ),
                 ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AppIconItem extends StatefulWidget {
+  const _AppIconItem();
+
+  @override
+  State<_AppIconItem> createState() => _AppIconItemState();
+}
+
+class _AppIconItemState extends State<_AppIconItem> {
+  String? _current;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final (ok, name) = await iosServiceChannel.alternateIconName();
+    if (!mounted || !ok) {
+      return;
+    }
+    setState(() => _current = name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InfoHeader(
+          info: Info(
+            label: appLocalizations.appIcon,
+            glyph: AppGlyphs.iconTile,
+          ),
+        ),
+        Padding(
+          padding: context.listInsets.page(top: infoSectionContentGap),
+          child: generateGroup([
+            ListItem.open(
+              title: Text(appLocalizations.appIcon),
+              subtitle: Text(appIconLabel(appLocalizations, _current)),
+              widget: const AppIconView(),
+              onChanged: (_) => unawaited(_load()),
+            ),
+          ]),
         ),
       ],
     );

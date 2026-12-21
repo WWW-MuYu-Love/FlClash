@@ -107,6 +107,8 @@ _AppSettingProps _$AppSettingPropsFromJson(
       : RequestsViewProps.fromJson(
           json['requestsView'] as Map<String, dynamic>,
         ),
+  faceIdLock: json['faceIdLock'] as bool? ?? false,
+  hapticFeedback: json['hapticFeedback'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
@@ -155,6 +157,8 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'tableColumnWidths': instance.tableColumnWidths,
       'usagePeriod': _$UsagePeriodEnumMap[instance.usagePeriod]!,
       'requestsView': instance.requestsView,
+      'faceIdLock': instance.faceIdLock,
+      'hapticFeedback': instance.hapticFeedback,
     };
 
 const _$StatusCardStyleEnumMap = {

@@ -1,5 +1,6 @@
 import Flutter
 import Foundation
+import LocalAuthentication
 import Network
 import NetworkExtension
 import Security
@@ -552,6 +553,18 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       result(UIFont.familyNames.sorted())
     case "clearAppGroupData":
       clearAppGroupData(result: result)
+    case "authenticate":
+      authenticate(
+        reason: arguments?["reason"] as? String,
+        result: result
+      )
+    case "alternateIconName":
+      result(UIApplication.shared.alternateIconName)
+    case "setAlternateIcon":
+      setAlternateIcon(
+        name: arguments?["name"] as? String,
+        result: result
+      )
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -899,6 +912,62 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       }
       DispatchQueue.main.async {
         result(cleared)
+      }
+    }
+  }
+
+  // MARK: - Face ID lock and alternate icon
+
+  /// Face ID with the device passcode as fallback. A device with no
+  /// passcode cannot evaluate the policy, so the lock can neither be
+  /// turned on nor trap the user outside.
+  private func authenticate(reason: String?, result: @escaping FlutterResult) {
+    let context = LAContext()
+    var error: NSError?
+    guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
+    else {
+      logger.error(
+        "authenticate unavailable: \(error?.localizedDescription ?? "unknown", privacy: .public)"
+      )
+      result(false)
+      return
+    }
+    context.evaluatePolicy(
+      .deviceOwnerAuthentication,
+      localizedReason: reason ?? "Unlock FlClash"
+    ) { success, _ in
+      DispatchQueue.main.async {
+        result(success)
+      }
+    }
+  }
+
+  /// A nil name restores the primary icon. The system shows its own
+  /// confirmation alert after a successful switch.
+  private func setAlternateIcon(name: String?, result: @escaping FlutterResult) {
+    guard UIApplication.shared.supportsAlternateIcons else {
+      result(
+        FlutterError(
+          code: "unsupported",
+          message: "This device does not support alternate icons",
+          details: nil
+        )
+      )
+      return
+    }
+    UIApplication.shared.setAlternateIconName(name) { error in
+      DispatchQueue.main.async {
+        if let error {
+          result(
+            FlutterError(
+              code: "setAlternateIconFailed",
+              message: error.localizedDescription,
+              details: nil
+            )
+          )
+        } else {
+          result(true)
+        }
       }
     }
   }

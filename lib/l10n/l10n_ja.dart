@@ -5302,4 +5302,60 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get onDemandDomainRulesDesc => 'The system evaluates these domains when an app connects to them and decides whether to start the VPN. This is not a routing rule and does not change where traffic goes once connected. Connect if needed only tries when the domain cannot be resolved on the current network; never connect keeps that domain from starting the VPN. With domain rules set, networks no interface rule claims are evaluated per domain instead of connecting unconditionally.';
+
+  @override
+  String get security => 'Security';
+
+  @override
+  String get interaction => 'Interaction';
+
+  @override
+  String get faceIdLock => 'Face ID lock';
+
+  @override
+  String get faceIdLockDesc => 'Require Face ID or your device passcode when returning to FlClash. Returning within 30 seconds does not lock, so system prompts and quick trips to Safari stay smooth. The tunnel keeps running while locked.';
+
+  @override
+  String get faceIdEnableReason => 'Authenticate to turn on the Face ID lock';
+
+  @override
+  String get faceIdDisableReason => 'Authenticate to turn off the Face ID lock';
+
+  @override
+  String get faceIdUnlockReason => 'Unlock FlClash';
+
+  @override
+  String get appLocked => 'FlClash is locked';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String get hapticFeedback => 'Haptic feedback';
+
+  @override
+  String get hapticFeedbackDesc => 'Vibration for the power button, switches and pull-to-refresh.';
+
+  @override
+  String get appIcon => 'App icon';
+
+  @override
+  String get appIconPurple => 'Purple';
+
+  @override
+  String get appIconBlue => 'Blue';
+
+  @override
+  String get appIconMono => 'Mono';
+
+  @override
+  String get appIconDesc => 'The home screen icon updates right away. If an alternate icon is lost after re-signing or reinstalling, pick it here again.';
+
+  @override
+  String get appIconChangeFailed => 'Failed to change the icon. Please try again.';
+
+
+  @override
+  String get faceIdAuthFailed => 'Authentication failed. The setting was not changed.';
+
 }

@@ -9758,6 +9758,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The system evaluates these domains when an app connects to them and decides whether to start the VPN. This is not a routing rule and does not change where traffic goes once connected. Connect if needed only tries when the domain cannot be resolved on the current network; never connect keeps that domain from starting the VPN. With domain rules set, networks no interface rule claims are evaluated per domain instead of connecting unconditionally.'**
   String get onDemandDomainRulesDesc;
+
+  /// No description provided for @security.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get security;
+
+  /// No description provided for @interaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Interaction'**
+  String get interaction;
+
+  /// No description provided for @faceIdLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Face ID lock'**
+  String get faceIdLock;
+
+  /// No description provided for @faceIdLockDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Require Face ID or your device passcode when returning to FlClash. Returning within 30 seconds does not lock, so system prompts and quick trips to Safari stay smooth. The tunnel keeps running while locked.'**
+  String get faceIdLockDesc;
+
+  /// No description provided for @faceIdEnableReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticate to turn on the Face ID lock'**
+  String get faceIdEnableReason;
+
+  /// No description provided for @faceIdDisableReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticate to turn off the Face ID lock'**
+  String get faceIdDisableReason;
+
+  /// No description provided for @faceIdUnlockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock FlClash'**
+  String get faceIdUnlockReason;
+
+  /// No description provided for @appLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'FlClash is locked'**
+  String get appLocked;
+
+  /// No description provided for @unlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get unlock;
+
+  /// No description provided for @hapticFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic feedback'**
+  String get hapticFeedback;
+
+  /// No description provided for @hapticFeedbackDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration for the power button, switches and pull-to-refresh.'**
+  String get hapticFeedbackDesc;
+
+  /// No description provided for @appIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'App icon'**
+  String get appIcon;
+
+  /// No description provided for @appIconPurple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get appIconPurple;
+
+  /// No description provided for @appIconBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get appIconBlue;
+
+  /// No description provided for @appIconMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono'**
+  String get appIconMono;
+
+  /// No description provided for @appIconDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The home screen icon updates right away. If an alternate icon is lost after re-signing or reinstalling, pick it here again.'**
+  String get appIconDesc;
+
+  /// No description provided for @appIconChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to change the icon. Please try again.'**
+  String get appIconChangeFailed;
+
+  /// No description provided for @faceIdAuthFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication failed. The setting was not changed.**
+  String get faceIdAuthFailed;
 }
 
 class _AppLocalizationsDelegate

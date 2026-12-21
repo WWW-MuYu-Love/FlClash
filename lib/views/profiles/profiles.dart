@@ -274,7 +274,7 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
           bounces: !widget.picker,
           label: context.appLocalizations.update,
           refreshingLabel: context.appLocalizations.updatingProfiles,
-          onArmed: HapticFeedback.selectionClick,
+          onArmed: Haptics.selectionClick,
           onRefresh: widget.onRefresh,
           refreshing: widget.refreshing,
           padding: _padding,

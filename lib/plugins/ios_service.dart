@@ -118,6 +118,54 @@ class IOSServiceChannel {
   }
 
   Future<bool> clearAppGroupData() => _invokeBool('clearAppGroupData');
+
+  /// Face ID with the device passcode as fallback
+  /// (`deviceOwnerAuthentication`); false when the user cancels, fails,
+  /// or the device has no passcode to fall back to.
+  Future<bool> authenticate(String reason) =>
+      _invokeBool('authenticate', {'reason': reason});
+
+  /// The alternate icon in use, or null for the primary icon. The first
+  /// value is false when the native side could not answer at all, so the
+  /// caller does not mistake a failure for the primary icon.
+  Future<(bool, String?)> alternateIconName() async {
+    if (!system.isIOS) {
+      return (false, null);
+    }
+    try {
+      final name = await _channel.invokeMethod<String>('alternateIconName');
+      return (true, name);
+    } on PlatformException catch (error) {
+      commonPrint.log(
+        'iOS alternateIconName failed: ${error.message}',
+        logLevel: LogLevel.warning,
+      );
+      return (false, null);
+    } on MissingPluginException {
+      return (false, null);
+    }
+  }
+
+  /// Switches to the alternate icon [name], or back to the primary icon
+  /// when [name] is null. Returns null on success, otherwise the failure
+  /// message to show the user.
+  Future<String?> setAlternateIcon(String? name) async {
+    if (!system.isIOS) {
+      return 'not iOS';
+    }
+    try {
+      await _channel.invokeMethod<bool>('setAlternateIcon', {'name': name});
+      return null;
+    } on PlatformException catch (error) {
+      commonPrint.log(
+        'iOS setAlternateIcon failed: ${error.message}',
+        logLevel: LogLevel.warning,
+      );
+      return error.message ?? error.code;
+    } on MissingPluginException {
+      return 'not implemented natively';
+    }
+  }
 }
 
 const iosServiceChannel = IOSServiceChannel();
