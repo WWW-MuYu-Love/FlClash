@@ -64,7 +64,7 @@ final class AndroidRun {
     // Adoption cannot rely on the observation edge alone: the run can
     // appear while the Core is still connecting, or the dial can fail,
     // and then nothing asks again while the tunnel stays up.
-    _coreStatus ??= _ref.listenManual(coreStatusProvider, (_, next) {
+    _coreStatus ??= _ref.listen(coreStatusProvider, (_, next) {
       if (next == CoreStatus.disconnected) {
         _maybeAdopt();
       } else if (next == CoreStatus.connected) {
