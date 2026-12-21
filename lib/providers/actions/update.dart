@@ -46,8 +46,7 @@ class UpdateAction extends _$UpdateAction {
       release = await request.checkForUpdate(
         ref.read(appSettingProvider).updateChannel,
         installedVersion: globalState.packageInfo.version,
-        installedBuild:
-            int.tryParse(globalState.packageInfo.buildNumber) ?? 0,
+        installedBuild: int.tryParse(globalState.packageInfo.buildNumber) ?? 0,
       );
     } catch (error) {
       commonPrint.log(
@@ -87,13 +86,9 @@ class UpdateAction extends _$UpdateAction {
     _state = const UpdatePrompted();
     bool? accepted;
     try {
-      accepted = await _ask(
-        title: currentAppLocalizations.discoverNewVersion,
-        message: _releaseSpan(
-          globalState.navigatorKey.currentContext!,
-          _releaseLabel(release, tag),
-          release['body'] as String?,
-        ),
+      accepted = await _askUpdate(
+        label: _releaseLabel(release, tag),
+        entries: _releaseEntries(release['body'] as String?),
         confirmText: system.isIOS
             ? currentAppLocalizations.downloadUpdatePackage
             : asset == null
@@ -120,14 +115,31 @@ class UpdateAction extends _$UpdateAction {
     return UpdateCheckOutcome.settled;
   }
 
-  /// iOS preview builds share one tag, so the prompt names the build the
-  /// release body carries (`0.9.7+2026122123`) beside the tag.
+  /// The prompt names the release for people, not by its raw tag; iOS
+  /// preview builds share one tag, so the build the release body carries
+  /// is what tells them apart.
   String _releaseLabel(Map<String, dynamic> release, String tag) {
-    final build = release['_ios_build'] as int? ?? 0;
-    final version = release['_ios_version'] as String?;
-    if (!system.isIOS || build == 0 || version == null) return tag;
-    return '$tag ($version+$build)';
+    final channel = ref.read(appSettingProvider).updateChannel;
+    if (system.isIOS) {
+      final version = release['_ios_version'] as String?;
+      if (version != null) {
+        return updateReleaseLabel(
+          channel: channel,
+          version: version,
+          build: release['_ios_build'] as int? ?? 0,
+        );
+      }
+    }
+    return updateReleaseLabel(
+      channel: channel,
+      version: tag.replaceFirst(RegExp('^v'), ''),
+    );
   }
+
+  String get _currentVersionLabel => updateCurrentVersionLabel(
+    version: globalState.packageInfo.version,
+    build: int.tryParse(globalState.packageInfo.buildNumber) ?? 0,
+  );
 
   void _report(String title, Object error) {
     unawaited(
@@ -169,48 +181,79 @@ class UpdateAction extends _$UpdateAction {
     );
   }
 
-  TextSpan _releaseSpan(BuildContext context, String tagName, String? body) {
+  List<String> _releaseEntries(String? body) {
     final version = parseReleaseChangelog(body);
-    return TextSpan(
-      text: '$tagName \n',
-      style: AppTextStyle.title2.of(context),
-      children: version == null
-          ? [
-              TextSpan(text: '\n', style: AppTextStyle.subheadline.of(context)),
-              for (final submit in parseReleaseBody(body))
-                TextSpan(
-                  text: '- $submit \n',
-                  style: AppTextStyle.subheadline.of(context),
-                ),
-            ]
-          : _changelogSpans(context, version),
-    );
+    if (version == null) return parseReleaseBody(body);
+    return [
+      for (final group in version.visibleGroups)
+        for (final entry in group.entries) entry.text,
+    ];
   }
 
-  List<TextSpan> _changelogSpans(
-    BuildContext context,
-    ChangelogVersion version,
-  ) {
-    return [
-      for (final group in version.visibleGroups) ...[
-        TextSpan(
-          text:
-              '\n${changelogGroupTitle(currentAppLocalizations, group.type)}\n',
-          style: AppTextStyle.subheadline
-              .of(context, emphasized: true)
-              .copyWith(
-                color: group.type == ChangelogType.breaking
-                    ? context.colorScheme.error
-                    : context.colorScheme.primary,
+  /// The update prompt: version, current build, and the release notes
+  /// folded to five lines behind a more-content toggle.
+  Future<bool?> _askUpdate({
+    required String label,
+    required List<String> entries,
+    required String confirmText,
+    String? cancelText,
+  }) {
+    var expanded = false;
+    return dialogs.showCommonDialog<bool>(
+      child: StatefulBuilder(
+        builder: (context, setState) {
+          final appLocalizations = context.appLocalizations;
+          final shown = expanded ? entries : entries.take(5).toList();
+          return AlertDialog(
+            title: appLocalizations.discoverNewVersion,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(cancelText ?? appLocalizations.cancel),
               ),
-        ),
-        for (final entry in group.entries)
-          TextSpan(
-            text: '• ${entry.text}\n',
-            style: AppTextStyle.subheadline.of(context),
-          ),
-      ],
-    ];
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(confirmText),
+              ),
+            ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: AppTextStyle.title2.of(context)),
+                const SizedBox(height: 4),
+                Text(
+                  _currentVersionLabel,
+                  style: AppTextStyle.subheadline
+                      .of(context)
+                      .copyWith(color: context.colorScheme.onSurfaceVariant),
+                ),
+                if (entries.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  for (final entry in shown)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text(
+                        '• $entry',
+                        style: AppTextStyle.subheadline.of(context),
+                      ),
+                    ),
+                  if (entries.length > 5)
+                    TextButton(
+                      onPressed: () => setState(() => expanded = !expanded),
+                      child: Text(
+                        expanded
+                            ? appLocalizations.showLess
+                            : appLocalizations.moreContent,
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
   void _openReleasePage(String tag) {
@@ -256,9 +299,9 @@ class UpdateAction extends _$UpdateAction {
       if (system.isIOS) {
         // Keep the package across relaunches so it can be shared again
         // without downloading it twice; settle() restores this state.
-        await File(join(directory, _updateMarkerName)).writeAsString(
-          jsonEncode({'tag': tag, 'path': ready}),
-        );
+        await File(
+          join(directory, _updateMarkerName),
+        ).writeAsString(jsonEncode({'tag': tag, 'path': ready}));
       }
       dialogs.showBanner(
         system.isIOS
@@ -455,8 +498,10 @@ class UpdateAction extends _$UpdateAction {
       final marker = File(join(directory, _updateMarkerName));
       if (!await marker.exists()) return false;
       final decoded = jsonDecode(await marker.readAsString());
-      if (decoded case {'tag': final String tag, 'path': final String path}
-          when await File(path).exists()) {
+      if (decoded case {
+        'tag': final String tag,
+        'path': final String path,
+      } when await File(path).exists()) {
         _state = UpdateReady(tag, path);
         return true;
       }

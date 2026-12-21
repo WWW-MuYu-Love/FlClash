@@ -180,9 +180,7 @@ class AboutView extends ConsumerWidget {
                 ),
                 onChanged: (ref, value) => ref
                     .read(appSettingProvider.notifier)
-                    .update(
-                      (state) => state.copyWith(autoCheckUpdate: value),
-                    ),
+                    .update((state) => state.copyWith(autoCheckUpdate: value)),
               ),
               ConfigOptionsItem<UpdateChannel>(
                 leading: buildLeading(AppGlyphs.updateChannel),
@@ -195,16 +193,35 @@ class AboutView extends ConsumerWidget {
                 ),
                 onChanged: (ref, value) => ref
                     .read(appSettingProvider.notifier)
-                    .update(
-                      (state) => state.copyWith(updateChannel: value),
-                    ),
+                    .update((state) => state.copyWith(updateChannel: value)),
               ),
               // A downloaded iOS package stays shareable until discarded.
               if (system.isIOS && readyUpdate != null)
                 ListItem(
                   leading: buildLeading(AppGlyphs.send),
                   title: Text(appLocalizations.shareUpdatePackage),
-                  subtitle: Text(readyUpdate.tag),
+                  subtitle: Text(
+                    updateReleaseLabel(
+                      channel:
+                          iosReleaseVersionOfTag(
+                                readyUpdate.tag,
+                                preview: true,
+                              ) !=
+                              null
+                          ? UpdateChannel.pre
+                          : UpdateChannel.stable,
+                      version:
+                          iosReleaseVersionOfTag(
+                            readyUpdate.tag,
+                            preview: true,
+                          ) ??
+                          iosReleaseVersionOfTag(
+                            readyUpdate.tag,
+                            preview: false,
+                          ) ??
+                          readyUpdate.tag,
+                    ),
+                  ),
                   onTap: () {
                     unawaited(
                       ref.read(updateActionProvider.notifier).install(),

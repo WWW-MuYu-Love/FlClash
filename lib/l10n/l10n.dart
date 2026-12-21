@@ -8532,6 +8532,48 @@ abstract class AppLocalizations {
   /// **'Download update package'**
   String get downloadUpdatePackage;
 
+  /// No description provided for @updateReleasePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview {version} · Build {build}'**
+  String updateReleasePreview(String version, String build);
+
+  /// No description provided for @updateReleaseStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable {version} · Build {build}'**
+  String updateReleaseStable(String version, String build);
+
+  /// No description provided for @updateReleasePreviewNoBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview {version}'**
+  String updateReleasePreviewNoBuild(Object version);
+
+  /// No description provided for @updateReleaseStableNoBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable {version}'**
+  String updateReleaseStableNoBuild(Object version);
+
+  /// No description provided for @updateCurrentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Current {version} · Build {build}'**
+  String updateCurrentVersion(String version, String build);
+
+  /// No description provided for @updateCurrentVersionNoBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Current {version}'**
+  String updateCurrentVersionNoBuild(Object version);
+
+  /// No description provided for @moreContent.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreContent;
+
   /// No description provided for @shareUpdatePackage.
   ///
   /// In en, this message translates to:

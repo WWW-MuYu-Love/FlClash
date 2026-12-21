@@ -138,9 +138,25 @@ if [ -z "$REL" ]; then
   echo "错误：无法定位或新建$RELEASE_LABEL release $TAG（$REPO），终止发版" >&2
   exit 1
 fi
+# 更新内容：上一个构建 tag 到本次提交之间的标题，去掉 bump/merge。
+# App 更新弹窗解析标记段内的 "- " 条目，标记外正文保持原样。
+NOTES=""
+PREV_TAG=""
+for t in $(git tag --merged HEAD --list 'ios-preview-build-*' --sort=-creatordate 2>/dev/null); do
+  if [ "$(git rev-list -n 1 "$t" 2>/dev/null)" != "$SHA" ]; then PREV_TAG="$t"; break; fi
+done
+if [ -n "$PREV_TAG" ]; then RANGE="$PREV_TAG..HEAD"; else RANGE="-20 HEAD"; fi
+NOTES=$(git log $RANGE --no-merges --pretty=%s 2>/dev/null | grep -v -i -E '^chore.*bump|^merge' | sed -E 's/^(feat|fix|perf|refactor|docs|style|test|build|ci|chore)(\([^)]*\))?!?: //' | sed 's/^/- /' || true)
+export NOTES
+echo "更新内容（${PREV_TAG:-最近20条}）："
+echo "${NOTES:-（无）}"
 BODY_JSON=$(python3 -c "import json,os
 sha = os.environ['SHA']; msg = os.environ['MSG']
-body = f\"**Commit:** [{sha}](https://github.com/{os.environ['REPO']}/commit/{sha})\\n**Version:** {os.environ['FULL_VER']}\\n**Message:** {msg}\\n**Build:** {os.environ['BUILD_LINK']}\\n\\n由 CI 自动构建发布。\"
+notes = os.environ.get('NOTES', '').strip()
+body = f\"**Commit:** [{sha}](https://github.com/{os.environ['REPO']}/commit/{sha})\\n**Version:** {os.environ['FULL_VER']}\\n**Message:** {msg}\\n**Build:** {os.environ['BUILD_LINK']}\\n\"
+if notes:
+    body += f\"\\n<!-- flclash:changelog:begin -->\\n## 更新内容\\n{notes}\\n<!-- flclash:changelog:end -->\\n\"
+body += \"\\n由 CI 自动构建发布。\"
 print(json.dumps({'body': body}))")
 PATCH_OUT=$(curl -s -w $'\n%{http_code}' -X PATCH "${AUTH[@]}" "$API/releases/$REL" -d "$BODY_JSON")
 PATCH_CODE=$(printf '%s' "$PATCH_OUT" | tail -n 1)

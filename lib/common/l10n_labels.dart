@@ -31,6 +31,41 @@ extension UpdateChannelL10n on UpdateChannel {
   }
 }
 
+/// Date-stamped build numbers (`2026122129`) read as their tail (`2129`).
+String shortBuildNumber(int build) =>
+    build > 9999 ? '${build % 10000}'.padLeft(4, '0') : '$build';
+
+/// A release named for people (`预览版 0.9.7 · 构建 2129`), not by its tag.
+String updateReleaseLabel({
+  required UpdateChannel channel,
+  required String version,
+  int build = 0,
+}) {
+  final appLocalizations = currentAppLocalizations;
+  return switch ((channel, build > 0)) {
+    (UpdateChannel.pre, true) => appLocalizations.updateReleasePreview(
+      version,
+      shortBuildNumber(build),
+    ),
+    (UpdateChannel.pre, false) => appLocalizations.updateReleasePreviewNoBuild(
+      version,
+    ),
+    (UpdateChannel.stable, true) => appLocalizations.updateReleaseStable(
+      version,
+      shortBuildNumber(build),
+    ),
+    (UpdateChannel.stable, false) =>
+      appLocalizations.updateReleaseStableNoBuild(version),
+  };
+}
+
+String updateCurrentVersionLabel({required String version, int build = 0}) {
+  final appLocalizations = currentAppLocalizations;
+  return build > 0
+      ? appLocalizations.updateCurrentVersion(version, shortBuildNumber(build))
+      : appLocalizations.updateCurrentVersionNoBuild(version);
+}
+
 extension DnsQueryInitiatorL10n on DnsQueryInitiator {
   String get label {
     final appLocalizations = currentAppLocalizations;
@@ -232,8 +267,7 @@ extension OnDemandInterfaceActionL10n on OnDemandInterfaceAction {
     final appLocalizations = currentAppLocalizations;
     return switch (this) {
       OnDemandInterfaceAction.off => appLocalizations.onDemandActionOff,
-      OnDemandInterfaceAction.connect =>
-        appLocalizations.onDemandActionConnect,
+      OnDemandInterfaceAction.connect => appLocalizations.onDemandActionConnect,
       OnDemandInterfaceAction.disconnect =>
         appLocalizations.onDemandActionDisconnect,
     };

@@ -4814,6 +4814,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadUpdatePackage => 'Download update package';
 
   @override
+  String updateReleasePreview(String version, String build) {
+    return 'Preview $version · Build $build';
+  }
+
+  @override
+  String updateReleaseStable(String version, String build) {
+    return 'Stable $version · Build $build';
+  }
+
+  @override
+  String updateReleasePreviewNoBuild(Object version) {
+    return 'Preview $version';
+  }
+
+  @override
+  String updateReleaseStableNoBuild(Object version) {
+    return 'Stable $version';
+  }
+
+  @override
+  String updateCurrentVersion(String version, String build) {
+    return 'Current $version · Build $build';
+  }
+
+  @override
+  String updateCurrentVersionNoBuild(Object version) {
+    return 'Current $version';
+  }
+
+  @override
+  String get moreContent => 'More';
+
+  @override
   String get shareUpdatePackage => 'Share update package';
 
   @override

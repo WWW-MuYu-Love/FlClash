@@ -4563,6 +4563,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadUpdatePackage => '下载更新包';
 
   @override
+  String updateReleasePreview(String version, String build) {
+    return '预览版 $version · 构建 $build';
+  }
+
+  @override
+  String updateReleaseStable(String version, String build) {
+    return '正式版 $version · 构建 $build';
+  }
+
+  @override
+  String updateReleasePreviewNoBuild(Object version) {
+    return '预览版 $version';
+  }
+
+  @override
+  String updateReleaseStableNoBuild(Object version) {
+    return '正式版 $version';
+  }
+
+  @override
+  String updateCurrentVersion(String version, String build) {
+    return '当前 $version · 构建 $build';
+  }
+
+  @override
+  String updateCurrentVersionNoBuild(Object version) {
+    return '当前 $version';
+  }
+
+  @override
+  String get moreContent => '更多内容';
+
+  @override
   String get shareUpdatePackage => '分享更新包';
 
   @override
