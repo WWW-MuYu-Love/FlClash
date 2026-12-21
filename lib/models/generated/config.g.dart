@@ -631,12 +631,6 @@ _ThemeProps _$ThemePropsFromJson(Map<String, dynamic> json) => _ThemeProps(
         _readLiquidGlass(json, 'liquidGlass'),
       ) ??
       LiquidGlassMode.none,
-  liquidGlassStyle:
-      $enumDecodeNullable(
-        _$LiquidGlassRendererEnumMap,
-        json['liquidGlassStyle'],
-      ) ??
-      LiquidGlassRenderer.author,
   textScale: json['textScale'] == null
       ? const TextScale()
       : TextScale.fromJson(json['textScale'] as Map<String, dynamic>),
@@ -647,25 +641,23 @@ _ThemeProps _$ThemePropsFromJson(Map<String, dynamic> json) => _ThemeProps(
   appIconFollowAppearance: json['appIconFollowAppearance'] as bool? ?? true,
 );
 
-Map<String, dynamic> _$ThemePropsToJson(
-  _ThemeProps instance,
-) => <String, dynamic>{
-  'primaryColor': instance.primaryColor,
-  'primaryColors': instance.primaryColors,
-  'themeMode': _$ThemeModeEnumMap[instance.themeMode]!,
-  'colorStyle': _$ColorStyleEnumMap[instance.colorStyle]!,
-  'pureBlack': instance.pureBlack,
-  'sidebarBlur': instance.sidebarBlur,
-  'filledPrefixIcons': instance.filledPrefixIcons,
-  'liquidGlass': _$LiquidGlassModeEnumMap[instance.liquidGlass]!,
-  'liquidGlassStyle': _$LiquidGlassRendererEnumMap[instance.liquidGlassStyle]!,
-  'textScale': instance.textScale,
-  'systemFontFamily': instance.fontFamily,
-  'envWatermark': instance.envWatermark,
-  'envWatermarkFollowTheme': instance.envWatermarkFollowTheme,
-  'envWatermarkColor': instance.envWatermarkColor,
-  'appIconFollowAppearance': instance.appIconFollowAppearance,
-};
+Map<String, dynamic> _$ThemePropsToJson(_ThemeProps instance) =>
+    <String, dynamic>{
+      'primaryColor': instance.primaryColor,
+      'primaryColors': instance.primaryColors,
+      'themeMode': _$ThemeModeEnumMap[instance.themeMode]!,
+      'colorStyle': _$ColorStyleEnumMap[instance.colorStyle]!,
+      'pureBlack': instance.pureBlack,
+      'sidebarBlur': instance.sidebarBlur,
+      'filledPrefixIcons': instance.filledPrefixIcons,
+      'liquidGlass': _$LiquidGlassModeEnumMap[instance.liquidGlass]!,
+      'textScale': instance.textScale,
+      'systemFontFamily': instance.fontFamily,
+      'envWatermark': instance.envWatermark,
+      'envWatermarkFollowTheme': instance.envWatermarkFollowTheme,
+      'envWatermarkColor': instance.envWatermarkColor,
+      'appIconFollowAppearance': instance.appIconFollowAppearance,
+    };
 
 const _$ThemeModeEnumMap = {
   ThemeMode.system: 'system',
@@ -684,11 +676,6 @@ const _$LiquidGlassModeEnumMap = {
   LiquidGlassMode.none: 'none',
   LiquidGlassMode.standard: 'standard',
   LiquidGlassMode.ultra: 'ultra',
-};
-
-const _$LiquidGlassRendererEnumMap = {
-  LiquidGlassRenderer.author: 'author',
-  LiquidGlassRenderer.native: 'native',
 };
 
 _TailscaleInbound _$TailscaleInboundFromJson(Map<String, dynamic> json) =>

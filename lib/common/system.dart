@@ -43,15 +43,6 @@ class System {
 
   bool get isIOS => Platform.isIOS;
 
-  /// The iOS major version (26 on iOS 26), 0 off iOS.
-  int get iosMajorVersion {
-    if (!isIOS) return 0;
-    final match = RegExp(
-      r'Version (\d+)',
-    ).firstMatch(Platform.operatingSystemVersion);
-    return int.tryParse(match?.group(1) ?? '') ?? 0;
-  }
-
   bool get isLinux => Platform.isLinux;
 
   bool get isTV => _isTV;

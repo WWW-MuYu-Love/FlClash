@@ -1123,19 +1123,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get liquidGlass => '液态玻璃';
 
   @override
-  String get liquidGlassStyle => '液态玻璃样式';
-
-  @override
-  String get liquidGlassAuthor => '作者';
-
-  @override
-  String get liquidGlassNative => 'iOS 原生';
-
-  @override
-  String get liquidGlassNativeFallback =>
-      'iOS 原生液态玻璃需要 iOS 26，当前系统将继续使用作者液态玻璃。';
-
-  @override
   String get keepAliveIntervalDesc => 'TCP保持活动间隔';
 
   @override

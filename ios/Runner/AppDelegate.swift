@@ -9,10 +9,6 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     ServiceChannel.register(with: engineBridge.applicationRegistrar.messenger())
     LinkChannel.register(with: engineBridge.applicationRegistrar.messenger())
-    engineBridge.applicationRegistrar.register(
-      NativeLiquidGlassFactory(),
-      withId: "flclash/native-liquid-glass"
-    )
   }
 
   // Both delegate paths feed one queue, which drops repeats.

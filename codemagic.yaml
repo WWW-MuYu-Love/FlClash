@@ -18,10 +18,6 @@ workflows:
         script: |
           git config --global url."https://github.com/".insteadOf "git@github.com:"
           git submodule update --init --recursive
-          # Optional iOS native Liquid Glass (UIGlassEffect) panes,
-          # switchable in theme settings; default stays the author's
-          # shader. The submodule itself stays pristine upstream.
-          git -C plugins/prism_ui apply ../../ios/patches/prism_ui-native-liquid-glass.patch
           # Usage ledger carries policy/rule/hits for the statistics page;
           # the concord submodule itself stays pristine upstream.
           git -C concord apply ../ios/patches/concord-usage-rule-policy.patch

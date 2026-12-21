@@ -10,7 +10,6 @@
 		60DA3BABE3D2136AF9368C1D /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816FB9EF2729702857D12B95 /* AppDelegate.swift */; };
 		F157B119FCC7492CADE5CDDA /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3601A53F87868437FB1AFC76 /* SceneDelegate.swift */; };
 		4F184BC3ADF3CD932669EFD2 /* ServiceChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC88505E81903214B9CA683 /* ServiceChannel.swift */; };
-		A1B2C3D4E5F60718293A4B5C /* NativeLiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* NativeLiquidGlass.swift */; };
 		636C859F8DE7166DF077E71B /* AppGroupResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E00555C3EF289AF3B3CDC92 /* AppGroupResolver.swift */; };
 		4D892C43392A0043E4F1F0AA /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 5D1D7EC2F41F690040F3184C /* GeneratedPluginRegistrant.m */; };
 		258C7B6AA8B42EDDCA3ABDC0 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 2685B2912DD1A1415DE94FAA /* Main.storyboard */; };
@@ -84,7 +83,6 @@
 		816FB9EF2729702857D12B95 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		3601A53F87868437FB1AFC76 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		7FC88505E81903214B9CA683 /* ServiceChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceChannel.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B5D /* NativeLiquidGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeLiquidGlass.swift; sourceTree = "<group>"; };
 		1E00555C3EF289AF3B3CDC92 /* AppGroupResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroupResolver.swift; sourceTree = "<group>"; };
 		922D66F27D5B0ACD8A5155DB /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		5D1D7EC2F41F690040F3184C /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
@@ -179,7 +177,6 @@
 				816FB9EF2729702857D12B95 /* AppDelegate.swift */,
 				3601A53F87868437FB1AFC76 /* SceneDelegate.swift */,
 				7FC88505E81903214B9CA683 /* ServiceChannel.swift */,
-				A1B2C3D4E5F60718293A4B5D /* NativeLiquidGlass.swift */,
 				1E00555C3EF289AF3B3CDC92 /* AppGroupResolver.swift */,
 				81A1DCCA58A7D1F2C0947276 /* Runner-Bridging-Header.h */,
 			);
@@ -437,7 +434,6 @@
 				4D892C43392A0043E4F1F0AA /* GeneratedPluginRegistrant.m in Sources */,
 				F157B119FCC7492CADE5CDDA /* SceneDelegate.swift in Sources */,
 				4F184BC3ADF3CD932669EFD2 /* ServiceChannel.swift in Sources */,
-				A1B2C3D4E5F60718293A4B5C /* NativeLiquidGlass.swift in Sources */,
 				636C859F8DE7166DF077E71B /* AppGroupResolver.swift in Sources */,
 				FB8F7E9C2AE2E4348581619C /* TunnelControl.swift in Sources */,
 				A1C1164CE5901F51F7C6FB6D /* TunnelIntents.swift in Sources */,
