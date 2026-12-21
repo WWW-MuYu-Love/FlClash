@@ -52,6 +52,13 @@ workflows:
           export PATH="$HOME/.cargo/bin:$PATH"
           export IPHONEOS_DEPLOYMENT_TARGET=15.0
           cd concord
+          # concord-ios is the only host bin that does not enable the
+          # engine's script feature (android/desktop/ohos all do), so a
+          # profile with an override script fails apply with "this build
+          # of the core runs no scripts" and falls back to refuse-all.
+          # Enable it for the iOS build; the submodule stays pristine.
+          sed -i '' 's/^concord-engine = { workspace = true }$/concord-engine = { workspace = true, features = ["script"] }/' bins/ios/Cargo.toml
+          grep -q 'concord-engine = { workspace = true, features = \["script"\] }' bins/ios/Cargo.toml
           cargo build -p concord-ios --release --target aarch64-apple-ios
           cd ..
           mkdir -p ios/Frameworks
