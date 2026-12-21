@@ -482,6 +482,26 @@ class _AddColorButton extends StatelessWidget {
   }
 }
 
+/// The theme page's custom-color sheet, shared with the app-icon picker.
+void showCustomColorSheet(
+  BuildContext context,
+  Color initialColor,
+  ValueChanged<int> onConfirmed,
+) {
+  showNestedSheet<void>(
+    context,
+    detents: const [0.9],
+    builder: (_) => _CustomColorSheet(
+      initialColor: initialColor,
+      onConfirmed: (color) {
+        if (context.mounted) {
+          onConfirmed(color);
+        }
+      },
+    ),
+  );
+}
+
 class _CustomColorSheet extends StatefulWidget {
   const _CustomColorSheet({
     required this.initialColor,

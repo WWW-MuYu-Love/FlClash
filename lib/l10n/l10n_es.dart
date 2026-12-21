@@ -5654,6 +5654,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get appIconChangeFailed => 'Failed to change the icon. Please try again.';
 
+  @override
+  String get appIconThemeColor => 'Theme colors';
+
+  @override
+  String get appIconCustomDesc => 'iOS requires alternate icons to ship inside the app, so a custom color uses the nearest pre-rendered icon.';
+
 
   @override
   String get faceIdAuthFailed => 'Authentication failed. The setting was not changed.';

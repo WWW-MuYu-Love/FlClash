@@ -9861,6 +9861,18 @@ abstract class AppLocalizations {
   /// **'Failed to change the icon. Please try again.'**
   String get appIconChangeFailed;
 
+  /// No description provided for @appIconThemeColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme colors'**
+  String get appIconThemeColor;
+
+  /// No description provided for @appIconCustomDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS requires alternate icons to ship inside the app, so a custom color uses the nearest pre-rendered icon.'**
+  String get appIconCustomDesc;
+
   /// No description provided for @faceIdAuthFailed.
   ///
   /// In en, this message translates to:

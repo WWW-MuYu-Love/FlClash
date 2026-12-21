@@ -7,6 +7,8 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
+import 'theme_color.dart';
+
 /// One selectable home-screen icon; a null name is the primary icon.
 class AppIconOption {
   const AppIconOption(this.name, this.asset);
@@ -30,6 +32,29 @@ const appIconOptions = [
   AppIconOption('AppIconBlue', 'AppIconBlue'),
   AppIconOption('AppIconMono', 'AppIconMono'),
 ];
+
+/// Theme-page colors, one pre-rendered icon each.
+/// Rendered by tool/generate_ios_app_icons.py.
+const appIconThemeOptions = [
+  (0xFFF44847, 'AppIconThemeRed'),
+  (0xFF007AFF, 'AppIconThemeBlue'),
+  (0xFFCB30E0, 'AppIconThemeMagenta'),
+  (0xFFFF2D55, 'AppIconThemePink'),
+  (0xFFFF8D28, 'AppIconThemeOrange'),
+  (0xFFFFCC00, 'AppIconThemeYellow'),
+  (0xFF34C759, 'AppIconThemeGreen'),
+  (0xFF8E8E93, 'AppIconThemeGray'),
+];
+
+/// Nearest pre-rendered hue icon for a custom color; grays use the gray icon.
+String appIconNameForColor(int color) {
+  final hsv = HSVColor.fromColor(Color(color));
+  if (hsv.saturation < 0.12) {
+    return 'AppIconThemeGray';
+  }
+  final hue = (hsv.hue / 10).round() * 10 % 360;
+  return 'AppIconHue${hue.toString().padLeft(3, '0')}';
+}
 
 String appIconLabel(AppLocalizations appLocalizations, String? name) {
   for (final option in appIconOptions) {
@@ -70,12 +95,14 @@ class _AppIconViewState extends State<AppIconView> {
     });
   }
 
-  Future<void> _select(AppIconOption option) async {
-    if (_switching || (_loaded && option.name == _current)) {
+  Future<void> _select(AppIconOption option) => _selectName(option.name);
+
+  Future<void> _selectName(String? name) async {
+    if (_switching || (_loaded && name == _current)) {
       return;
     }
     _switching = true;
-    final error = await iosServiceChannel.setAlternateIcon(option.name);
+    final error = await iosServiceChannel.setAlternateIcon(name);
     _switching = false;
     if (!mounted) {
       return;
@@ -90,7 +117,7 @@ class _AppIconViewState extends State<AppIconView> {
     Haptics.toggle();
     setState(() {
       _loaded = true;
-      _current = option.name;
+      _current = name;
     });
   }
 
@@ -122,7 +149,48 @@ class _AppIconViewState extends State<AppIconView> {
             ),
           ),
           Padding(
-            padding: context.listInsets.page(top: 24),
+            padding: context.listInsets.page(top: 28),
+            child: Text(
+              appLocalizations.appIconThemeColor,
+              style: AppTextStyle.headline.of(context),
+            ),
+          ),
+          Padding(
+            padding: context.listInsets.page(top: 12),
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                for (final (color, name) in appIconThemeOptions)
+                  _AppIconColorDot(
+                    color: Color(color),
+                    selected: _loaded && name == _current,
+                    onTap: () => unawaited(_selectName(name)),
+                  ),
+                _AppIconCustomEntry(
+                  selected:
+                      _loaded && (_current?.startsWith('AppIconHue') ?? false),
+                  onTap: () => showCustomColorSheet(
+                    context,
+                    colorScheme.primary,
+                    (color) =>
+                        unawaited(_selectName(appIconNameForColor(color))),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: context.listInsets.page(top: 16),
+            child: Text(
+              appLocalizations.appIconCustomDesc,
+              style: AppTextStyle.footnote
+                  .of(context)
+                  .copyWith(color: colorScheme.onSurfaceVariant),
+            ),
+          ),
+          Padding(
+            padding: context.listInsets.page(top: 12),
             child: Text(
               appLocalizations.appIconDesc,
               style: AppTextStyle.footnote
@@ -149,7 +217,6 @@ class _AppIconChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
     return PressSurface(
       fill: colorScheme.surface,
@@ -200,6 +267,104 @@ class _AppIconChoice extends StatelessWidget {
               option.label(appLocalizations),
               style: AppTextStyle.subheadline.of(context),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class _AppIconColorDot extends StatelessWidget {
+  const _AppIconColorDot({
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final check = ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
+    return PressSurface(
+      fill: Colors.transparent,
+      shape: AppShape.circle,
+      ringStandsOff: selected,
+      selected: selected,
+      childFills: true,
+      onPressed: onTap,
+      child: SizedBox.square(
+        dimension: 44,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (selected)
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  shape: AppShape.circle.copyWith(
+                    side: BorderSide(color: color, width: 2.5),
+                  ),
+                ),
+                child: const SizedBox.expand(),
+              ),
+            SizedBox.square(
+              dimension: 32,
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: color,
+                  shape: AppShape.circle,
+                ),
+              ),
+            ),
+            if (selected)
+              GlyphIcon(AppGlyphs.check, size: 18, fill: 1, color: check),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AppIconCustomEntry extends StatelessWidget {
+  const _AppIconCustomEntry({required this.selected, required this.onTap});
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return PressSurface(
+      fill: colorScheme.surface,
+      shape: AppShape.circle,
+      selected: selected,
+      onPressed: onTap,
+      child: SizedBox.square(
+        dimension: 44,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            GlyphIcon(
+              AppGlyphs.palette,
+              size: 22,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            if (selected)
+              Positioned(
+                top: 2,
+                right: 2,
+                child: GlyphIcon(
+                  AppGlyphs.checkCircle,
+                  size: 16,
+                  color: colorScheme.primary,
+                  fill: 1,
+                ),
+              ),
           ],
         ),
       ),

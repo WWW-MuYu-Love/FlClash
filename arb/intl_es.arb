@@ -1625,6 +1625,8 @@
   "appIconMono": "Mono",
   "appIconDesc": "The home screen icon updates right away. If an alternate icon is lost after re-signing or reinstalling, pick it here again.",
   "appIconChangeFailed": "Failed to change the icon. Please try again.",
+  "appIconCustomDesc": "iOS requires alternate icons to ship inside the app, so a custom color uses the nearest pre-rendered icon.",
+  "appIconThemeColor": "Theme colors",
   "faceIdAuthFailed": "Authentication failed. The setting was not changed.",
   "liveActivity": "Live Activity",
   "liveActivityDesc": "Show the tunnel state and runtime on the lock screen and Dynamic Island while connected. Traffic is a snapshot from when the app was last in the foreground and does not refresh in the background.",

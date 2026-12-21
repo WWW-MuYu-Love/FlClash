@@ -5306,6 +5306,12 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get appIconChangeFailed => '更换图标失败，请重试。';
 
+  @override
+  String get appIconThemeColor => '主题色';
+
+  @override
+  String get appIconCustomDesc => 'iOS 要求备用图标预先打包在 App 内，自定义颜色会取最接近的预置图标。';
+
 
   @override
   String get faceIdAuthFailed => '验证失败，设置未更改。';
