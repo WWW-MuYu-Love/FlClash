@@ -75,3 +75,13 @@ LogLevel coreFailureLogLevel(Object? error) {
       ? LogLevel.debug
       : LogLevel.warning;
 }
+
+/// The tunnel is off, so the extension Core is not running and there is
+/// nothing to dial. As in the formal release this is a quiet state, not
+/// an error to banner.
+class CoreNotRunningException implements Exception {
+  const CoreNotRunningException();
+
+  @override
+  String toString() => 'CoreNotRunningException: the tunnel is not running';
+}

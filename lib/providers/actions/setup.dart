@@ -356,6 +356,7 @@ class SetupAction extends _$SetupAction
   }
 
   void _reportStartFailure(RunRequest? request, Object error) {
+    if (error is CoreNotRunningException) return;
     if (request != null && _runs.isCurrent(request)) {
       dialogs.showBanner(
         userFacingErrorMessage(error, currentAppLocalizations),

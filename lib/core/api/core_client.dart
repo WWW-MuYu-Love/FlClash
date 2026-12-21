@@ -163,6 +163,8 @@ final class CoreClient {
       throw _unavailable('Core is not connected', 'core_unavailable');
     } on CoreMethodException {
       rethrow;
+    } on CoreNotRunningException {
+      rethrow;
     } catch (error) {
       throw CoreMethodException(
         code: 'transport_error',

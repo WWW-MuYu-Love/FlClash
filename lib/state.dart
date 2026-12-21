@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
+import 'package:fl_clash/core/api/errors.dart';
 import 'package:fl_clash/core/error_message.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -166,6 +167,15 @@ class GlobalState {
       onStart?.call();
       return await futureFunction();
     } catch (e, s) {
+      if (e is CoreNotRunningException) {
+        // The tunnel is off, so the iOS extension Core is not running:
+        // a quiet state the formal release does not banner about.
+        commonPrint.log(
+          title == null ? '$e' : '$title ===> $e',
+          logLevel: LogLevel.debug,
+        );
+        return null;
+      }
       commonPrint.log(
         title == null
             ? '${compactError(e)}, $s'

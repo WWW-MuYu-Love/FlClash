@@ -23,7 +23,9 @@ class CommonAction extends _$CommonAction {
       if (running && (!view.known || view.animation == true)) return;
       ref.read(androidServiceViewProvider.notifier).animate(running);
     }
-    if (running && ref.read(coreStatusProvider) == CoreStatus.disconnected) {
+    if (running &&
+        !system.isIOS &&
+        ref.read(coreStatusProvider) == CoreStatus.disconnected) {
       ref.read(setupActionProvider.notifier).resumeOnRestart();
       unawaited(
         globalState.safeRun(ref.read(coreActionProvider.notifier).restartCore),

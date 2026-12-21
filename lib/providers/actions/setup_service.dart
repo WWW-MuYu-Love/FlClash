@@ -79,6 +79,20 @@ final class AndroidRun {
     if (!next.wanted && previous?.wanted == true) {
       _dropPendingApply();
     }
+    // A tunnel that came up outside a run this app started (system
+    // settings, Swift restart with a fresh token): dial its Core and
+    // re-apply, as the formal release reconciles on tunnel state.
+    if (next.run != null &&
+        _ref.read(coreStatusProvider) == CoreStatus.disconnected) {
+      unawaited(
+        globalState.safeRun(() async {
+          await _ref.read(coreActionProvider.notifier).startCore();
+          _ref
+              .read(setupActionProvider.notifier)
+              .applyProfileDebounce(silence: true, force: true);
+        }),
+      );
+    }
     final failed = next.failedOperation;
     if (next.failure != null && failed != null) {
       unawaited(

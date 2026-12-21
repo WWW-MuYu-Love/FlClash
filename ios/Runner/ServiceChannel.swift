@@ -214,6 +214,11 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
           startIssued = false
           stopRequested = false
           publish()
+          // The extension Core only exists while the tunnel runs, and
+          // the first apply builds the profile over RPC before its
+          // preload would start the tunnel: start it now, or that RPC
+          // dials a socket nobody creates and the run rolls back.
+          startTunnel(revision: revision)
           result(0)
         } else {
           result(nil)
@@ -229,6 +234,10 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
       stopRequested = false
       clearFailure()
       publish()
+      // As in restore: claiming a run on iOS means the tunnel, and
+      // with it the extension Core, has to come up before the apply
+      // that follows can build or push a profile over RPC.
+      startTunnel(revision: revision)
       result(0)
     case "take":
       withManagerLoaded { [weak self] in
@@ -355,6 +364,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
       result([
         "path": containerFile("core.sock").path,
         "token": ensureToken(),
+        "running": manager?.connection.status == .connected
+          || manager?.connection.status == .connecting,
+        "wanted": wanted,
       ])
     case "appGroupPath":
       result(containerURL().deletingLastPathComponent().path)

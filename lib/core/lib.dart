@@ -36,7 +36,16 @@ class CoreLib extends CoreBackend {
 
   @visibleForTesting
   CoreLib.scoped(this._service, {CoreApi? api})
-    : api = api ?? RpcCoreApi(CoreClient(_service.frames)) {
+    : api =
+          api ??
+          RpcCoreApi(
+            CoreClient(
+              _service.frames,
+              connectTimeout: system.isIOS
+                  ? const Duration(seconds: 30)
+                  : const Duration(seconds: 10),
+            ),
+          ) {
     _watchSession();
   }
 
@@ -45,7 +54,15 @@ class CoreLib extends CoreBackend {
 
   void _watchSession() {
     _sessionEvents = _service.frames.events.listen((event) {
-      if (event is ChannelDisconnected && _connected && !_closed) {
+      if (event is ChannelConnected) {
+        _connected = true;
+      }
+      if (event is ChannelDisconnected) {
+        final wasConnected = _connected;
+        _connected = false;
+        if (!wasConnected || _closed) {
+          return;
+        }
         commonPrint.log(
           'Core session lost (${Abi.current()}, generation ${event.generation}): ${event.error}',
           logLevel: LogLevel.warning,
@@ -114,7 +131,6 @@ class CoreLib extends CoreBackend {
     } finally {
       elapsed('frames.connect');
     }
-    _connected = true;
     final String syncError;
     try {
       try {

@@ -48,7 +48,7 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
     MethodChannel? channel,
     @visibleForTesting Future<Socket> Function(String path)? dial,
     Duration handshakeTimeout = const Duration(seconds: 5),
-    Duration dialTimeout = const Duration(seconds: 10),
+    Duration dialTimeout = const Duration(seconds: 30),
   }) : _channel = channel ?? const MethodChannel('$packageName/service'),
        _dial = dial ?? _dialUnixSocket,
        _handshakeTimeout = handshakeTimeout,
@@ -84,74 +84,72 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
 
   Future<void> _connect(int attempt, int generation) async {
     try {
-      final reply = await _channel.invokeMapMethod<String, Object?>(
-        'coreSocket',
-      );
-      if (attempt != _attempt) {
-        return;
-      }
-      final path = reply?['path'];
-      final token = reply?['token'];
-      if (path is! String ||
-          path.isEmpty ||
-          token is! String ||
-          !_tokenPattern.hasMatch(token)) {
-        throw StateError('The platform gave no Core socket to dial');
-      }
-      final socket = await _dialUntilListening(attempt, path);
-      if (socket == null) {
-        return;
-      }
-      _socket = socket;
-      _decoder = _FrameDecoder();
-      final handshake = _handshake = IpcInitiatorHandshake(token);
-      _subscription = socket.listen(
-        (chunk) => _onData(attempt, generation, chunk),
-        onError: (Object error) => _fail(attempt, error),
-        onDone: () => _fail(
-          attempt,
-          StateError('The Core closed the session socket'),
-        ),
-      );
-      socket.done.ignore();
-      _handshakeTimer = Timer(
-        _handshakeTimeout,
-        () => _fail(
-          attempt,
-          const IpcAuthException('the peer did not answer in time'),
-        ),
-      );
-      _writeFrame(socket, handshake.start());
-    } catch (error) {
-      _fail(attempt, error);
-    }
-  }
-
-  /// The extension may not be listening yet when the platform answers, so a
-  /// refused dial is retried until [_dialTimeout] rather than failing the
-  /// start on the extension's cold start.
-  Future<Socket?> _dialUntilListening(int attempt, String path) async {
-    final deadline = DateTime.now().add(_dialTimeout);
-    while (true) {
-      try {
-        final socket = await _dial(path);
+      final deadline = DateTime.now().add(_dialTimeout);
+      while (true) {
+        final reply = await _channel.invokeMapMethod<String, Object?>(
+          'coreSocket',
+        );
+        if (attempt != _attempt) {
+          return;
+        }
+        final path = reply?['path'];
+        final token = reply?['token'];
+        if (path is! String ||
+            path.isEmpty ||
+            token is! String ||
+            !_tokenPattern.hasMatch(token)) {
+          throw StateError('The platform gave no Core socket to dial');
+        }
+        // The Core only exists while the tunnel runs. Nobody wants it
+        // running: fail at once instead of dialling a missing socket,
+        // as the formal release stays quiet with the tunnel off.
+        if (reply?['running'] != true && reply?['wanted'] != true) {
+          throw const CoreNotRunningException();
+        }
+        final Socket socket;
+        try {
+          socket = await _dial(path);
+        } on SocketException {
+          if (attempt != _attempt) {
+            return;
+          }
+          if (DateTime.now().isAfter(deadline)) {
+            rethrow;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          if (attempt != _attempt) {
+            return;
+          }
+          continue;
+        }
         if (attempt != _attempt) {
           socket.destroy();
-          return null;
+          return;
         }
-        return socket;
-      } on SocketException {
-        if (attempt != _attempt) {
-          return null;
-        }
-        if (DateTime.now().isAfter(deadline)) {
-          rethrow;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 250));
-        if (attempt != _attempt) {
-          return null;
-        }
+        _socket = socket;
+        _decoder = _FrameDecoder();
+        final handshake = _handshake = IpcInitiatorHandshake(token);
+        _subscription = socket.listen(
+          (chunk) => _onData(attempt, generation, chunk),
+          onError: (Object error) => _fail(attempt, error),
+          onDone: () => _fail(
+            attempt,
+            StateError('The Core closed the session socket'),
+          ),
+        );
+        socket.done.ignore();
+        _handshakeTimer = Timer(
+          _handshakeTimeout,
+          () => _fail(
+            attempt,
+            const IpcAuthException('the peer did not answer in time'),
+          ),
+        );
+        _writeFrame(socket, handshake.start());
+        return;
       }
+    } catch (error) {
+      _fail(attempt, error);
     }
   }
 
@@ -200,10 +198,12 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
     }
     final generation = _activeGeneration;
     _teardown();
-    commonPrint.log(
-      'Core session socket failed: $error',
-      logLevel: LogLevel.warning,
-    );
+    if (error is! CoreNotRunningException) {
+      commonPrint.log(
+        'Core session socket failed: $error',
+        logLevel: LogLevel.warning,
+      );
+    }
     _settleWaiters(error);
     if (generation != null) {
       _events.add(ChannelDisconnected(generation, error: error));
@@ -254,6 +254,9 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
     }
     final waiter = Completer<int>();
     _waiters.add(waiter);
+    if (!_connecting && !_closed) {
+      connect();
+    }
     return waiter.future.timeout(
       timeout,
       onTimeout: () {

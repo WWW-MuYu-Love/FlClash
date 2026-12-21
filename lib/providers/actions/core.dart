@@ -41,10 +41,12 @@ class CoreAction extends _$CoreAction {
       await _applyLifecycleResult(result);
     } catch (error) {
       _markStopped(error);
-      dialogs.showBanner(
-        ref.read(coreStopReasonProvider) ?? '',
-        level: BannerLevel.error,
-      );
+      if (error is! CoreNotRunningException) {
+        dialogs.showBanner(
+          ref.read(coreStopReasonProvider) ?? '',
+          level: BannerLevel.error,
+        );
+      }
     }
   }
 
