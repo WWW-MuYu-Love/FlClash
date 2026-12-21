@@ -257,41 +257,11 @@ enum TunnelControl {
     }
   }
 
-  /// The Live Activity switch (通用 › 启动与后台), default off.
-  static var liveActivityEnabled: Bool {
-    get { groupDefaults?.bool(forKey: "liveActivityEnabled") ?? false }
-    set { groupDefaults?.set(newValue, forKey: "liveActivityEnabled") }
-  }
-
   /// Last known on/off, for the Control Center toggle when the NE
   /// configuration cannot be read from the extension process.
   static var cachedIsOn: Bool {
     get { groupDefaults?.bool(forKey: "tunnelCachedIsOn") ?? false }
     set { groupDefaults?.set(newValue, forKey: "tunnelCachedIsOn") }
-  }
-
-  /// The traffic snapshot the Live Activity shows; written by the app
-  /// while it is in the foreground, never refreshed in the background.
-  static var trafficSnapshot: (up: Int64, down: Int64, at: Date?) {
-    get {
-      guard let defaults = groupDefaults else {
-        return (0, 0, nil)
-      }
-      let at = defaults.object(forKey: "liveActivityTrafficAt") as? Date
-      return (
-        Int64(defaults.integer(forKey: "liveActivityTrafficUp")),
-        Int64(defaults.integer(forKey: "liveActivityTrafficDown")),
-        at
-      )
-    }
-    set {
-      guard let defaults = groupDefaults else {
-        return
-      }
-      defaults.set(Int(newValue.up), forKey: "liveActivityTrafficUp")
-      defaults.set(Int(newValue.down), forKey: "liveActivityTrafficDown")
-      defaults.set(newValue.at, forKey: "liveActivityTrafficAt")
-    }
   }
 
   // MARK: - Core token

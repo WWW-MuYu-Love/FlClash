@@ -38,7 +38,6 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
   late final SsidReader _readSsid = widget.readSsid ?? wifiSsidManager.getSsid;
 
   int _ssidRequestId = 0;
-  DateTime? _lastLiveActivityTrafficAt;
   bool _onWifi = false;
 
   @override
@@ -66,22 +65,6 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
           }
         },
       );
-      // The Live Activity traffic snapshot only moves while the app
-      // is in the foreground; the native side throttles again.
-      ref.listenManual(totalTrafficProvider, (previous, next) {
-        final now = DateTime.now();
-        final last = _lastLiveActivityTrafficAt;
-        if (last != null && now.difference(last).inSeconds < 15) {
-          return;
-        }
-        _lastLiveActivityTrafficAt = now;
-        unawaited(
-          iosServiceChannel.updateLiveActivityTraffic(
-            up: next.up.toInt(),
-            down: next.down.toInt(),
-          ),
-        );
-      });
       syncDisconnectNotificationToSystem(ref.read(appSettingProvider));
       ref.listenManual(
         appSettingProvider.select(

@@ -5315,17 +5315,4 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get faceIdAuthFailed => '验证失败，设置未更改。';
-
-
-  @override
-  String get liveActivity => '实时活动';
-
-  @override
-  String get liveActivityDesc => '隧道连接时在锁屏和灵动岛显示状态与运行时长。流量为上次打开 App 时的快照，后台不刷新。';
-
-  @override
-  String get siriShortcuts => 'Siri 与快捷指令';
-
-  @override
-  String get siriShortcutsDesc => '可用 Siri 开关 FlClash 隧道，也可在「快捷指令」App 中添加开关动作，或把 FlClash 隧道开关加入控制中心（iOS 18 或更高版本）。';
 }

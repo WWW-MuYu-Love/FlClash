@@ -144,9 +144,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       object: nil,
       queue: .main
     ) { [weak self] _ in
-      // A tunnel raised while backgrounded (Siri, on-demand) gets its
-      // Live Activity now that the app may start one.
-      self?.syncLiveActivity()
       TunnelControl.reloadControls()
     }
     loadManager()
@@ -533,18 +530,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         body: arguments?["body"] as? String ?? "",
         result: result
       )
-    case "getLiveActivityEnabled":
-      result(TunnelControl.liveActivityEnabled)
-    case "setLiveActivityEnabled":
-      TunnelControl.liveActivityEnabled =
-        arguments?["enabled"] as? Bool ?? false
-      syncLiveActivity()
-      result(true)
-    case "updateLiveActivityTraffic":
-      let up = (arguments?["up"] as? NSNumber)?.int64Value ?? 0
-      let down = (arguments?["down"] as? NSNumber)?.int64Value ?? 0
-      LiveActivityManager.updateTraffic(up: up, down: down)
-      result(nil)
     case "openAppSettings":
       guard let url = URL(string: UIApplication.openSettingsURLString) else {
         result(false)
@@ -1558,7 +1543,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     let status = manager?.connection.status
     settled = status == nil || status == .disconnected || status == .invalid
     publish()
-    LiveActivityManager.end()
     TunnelControl.cachedIsOn = false
     TunnelControl.reloadControls()
     disableOnDemandThenStop()
@@ -1741,26 +1725,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     actualOptions = nil
   }
 
-  /// The Live Activity follows the tunnel and its switch; the
-  /// manager dedupes, so calling this on every refresh is cheap.
-  private func syncLiveActivity() {
-    switch manager?.connection.status {
-    case .connected where !stopRequested:
-      LiveActivityManager.sync(
-        connected: true,
-        startedAt: manager?.connection.connectedDate
-      )
-    case .connecting, .reasserting:
-      // Transient: keep a running activity (and its runtime) rather
-      // than ending and restarting it on the next connected.
-      if stopRequested {
-        LiveActivityManager.sync(connected: false, startedAt: nil)
-      }
-    default:
-      LiveActivityManager.sync(connected: false, startedAt: nil)
-    }
-  }
-
   /// Folds the NE connection status into the observation state and
   /// publishes. The invariants Dart checks (run and actual together,
   /// paused implies wanted, settled+wanted implies a run) are kept by
@@ -1777,7 +1741,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       ) && !stopRequested
       TunnelControl.reloadControls()
     }
-    syncLiveActivity()
     switch manager.connection.status {
     case .connected:
       if stopRequested {

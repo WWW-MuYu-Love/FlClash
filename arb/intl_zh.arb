@@ -1627,9 +1627,6 @@
   "appIconChangeFailed": "更换图标失败，请重试。",
   "appIconCustomDesc": "iOS 要求备用图标预先打包在 App 内，自定义颜色会取最接近的预置图标。",
   "appIconThemeColor": "主题色",
-  "faceIdAuthFailed": "验证失败，设置未更改。",
-  "liveActivity": "实时活动",
-  "liveActivityDesc": "隧道连接时在锁屏和灵动岛显示状态与运行时长。流量为上次打开 App 时的快照，后台不刷新。",
-  "siriShortcuts": "Siri 与快捷指令",
-  "siriShortcutsDesc": "可用 Siri 开关 FlClash 隧道，也可在「快捷指令」App 中添加开关动作，或把 FlClash 隧道开关加入控制中心（iOS 18 或更高版本）。"
+  "faceIdAuthFailed": "验证失败，设置未更改。"
+
 }

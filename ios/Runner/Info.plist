@@ -947,8 +947,6 @@
 	<string>FlClash 使用面容 ID 锁定应用，回到应用时验证身份。</string>
 	<key>NSCameraUsageDescription</key>
 	<string>FlClash requests this permission to scan QR code.</string>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>FlClash requests this permission to connect with servers on your local network.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

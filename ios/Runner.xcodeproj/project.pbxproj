@@ -28,14 +28,10 @@
 		C4C098E45A5E5832A129756A /* NECore.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A5B5AB8214AB18143E30A1AD /* NECore.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FB8F7E9C2AE2E4348581619C /* TunnelControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82C235729801A5F68F0FCFEA /* TunnelControl.swift */; };
 		A1C1164CE5901F51F7C6FB6D /* TunnelIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 782F9C5A6C38387B939ED034 /* TunnelIntents.swift */; };
-		93040D16BA3215B84B0841A4 /* TunnelActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0EEA1723F4C69384FB2244 /* TunnelActivityAttributes.swift */; };
-		31BEB762915C0670EAF8BC61 /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBECCFE219E3CA255B394113 /* LiveActivityManager.swift */; };
 		8203223F6491E0FF07BEE303 /* FlClashWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CEC38EA49EF79D4DC7EAFD8 /* FlClashWidgetBundle.swift */; };
 		496D53EF1164775DFFA22AD3 /* TunnelControlWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8577125EEF9FA94A7B186E94 /* TunnelControlWidget.swift */; };
-		A056257AB058E3EDFF23C76E /* TunnelLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B169303FB48893519C0EEFCD /* TunnelLiveActivityWidget.swift */; };
 		219BC758A01E9AD6672135A9 /* TunnelControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82C235729801A5F68F0FCFEA /* TunnelControl.swift */; };
 		8290E035C368648FD6F8A686 /* TunnelIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 782F9C5A6C38387B939ED034 /* TunnelIntents.swift */; };
-		1C5BDBDE3E91EF1BFF07E6A9 /* TunnelActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0EEA1723F4C69384FB2244 /* TunnelActivityAttributes.swift */; };
 		E9906538BE61934095B328A8 /* AppGroupResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E00555C3EF289AF3B3CDC92 /* AppGroupResolver.swift */; };
 		A6CD6C843FEAB9E61EA3D997 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 059F138B41B3176597E288DE /* NetworkExtension.framework */; };
 		279EBA1AB31777CDA8F2E037 /* FlClashWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = C055E28C73FF458F51991F38 /* FlClashWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -116,11 +112,8 @@
 		209AC2A1FF4446D1A617E8F7 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		82C235729801A5F68F0FCFEA /* TunnelControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelControl.swift; sourceTree = "<group>"; };
 		782F9C5A6C38387B939ED034 /* TunnelIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelIntents.swift; sourceTree = "<group>"; };
-		1C0EEA1723F4C69384FB2244 /* TunnelActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelActivityAttributes.swift; sourceTree = "<group>"; };
-		FBECCFE219E3CA255B394113 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
 		4CEC38EA49EF79D4DC7EAFD8 /* FlClashWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlClashWidgetBundle.swift; sourceTree = "<group>"; };
 		8577125EEF9FA94A7B186E94 /* TunnelControlWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelControlWidget.swift; sourceTree = "<group>"; };
-		B169303FB48893519C0EEFCD /* TunnelLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelLiveActivityWidget.swift; sourceTree = "<group>"; };
 		9325616B28AF353CE3BFCBF3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		E1EFC61F419B4234A5586251 /* FlClashWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FlClashWidget.entitlements; sourceTree = "<group>"; };
 		C055E28C73FF458F51991F38 /* FlClashWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FlClashWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -184,7 +177,6 @@
 				816FB9EF2729702857D12B95 /* AppDelegate.swift */,
 				3601A53F87868437FB1AFC76 /* SceneDelegate.swift */,
 				7FC88505E81903214B9CA683 /* ServiceChannel.swift */,
-				FBECCFE219E3CA255B394113 /* LiveActivityManager.swift */,
 				1E00555C3EF289AF3B3CDC92 /* AppGroupResolver.swift */,
 				81A1DCCA58A7D1F2C0947276 /* Runner-Bridging-Header.h */,
 			);
@@ -244,7 +236,6 @@
 			children = (
 				82C235729801A5F68F0FCFEA /* TunnelControl.swift */,
 				782F9C5A6C38387B939ED034 /* TunnelIntents.swift */,
-				1C0EEA1723F4C69384FB2244 /* TunnelActivityAttributes.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -254,7 +245,6 @@
 			children = (
 				4CEC38EA49EF79D4DC7EAFD8 /* FlClashWidgetBundle.swift */,
 				8577125EEF9FA94A7B186E94 /* TunnelControlWidget.swift */,
-				B169303FB48893519C0EEFCD /* TunnelLiveActivityWidget.swift */,
 				9325616B28AF353CE3BFCBF3 /* Info.plist */,
 				E1EFC61F419B4234A5586251 /* FlClashWidget.entitlements */,
 			);
@@ -447,8 +437,6 @@
 				636C859F8DE7166DF077E71B /* AppGroupResolver.swift in Sources */,
 				FB8F7E9C2AE2E4348581619C /* TunnelControl.swift in Sources */,
 				A1C1164CE5901F51F7C6FB6D /* TunnelIntents.swift in Sources */,
-				93040D16BA3215B84B0841A4 /* TunnelActivityAttributes.swift in Sources */,
-				31BEB762915C0670EAF8BC61 /* LiveActivityManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -467,10 +455,8 @@
 			files = (
 				8203223F6491E0FF07BEE303 /* FlClashWidgetBundle.swift in Sources */,
 				496D53EF1164775DFFA22AD3 /* TunnelControlWidget.swift in Sources */,
-				A056257AB058E3EDFF23C76E /* TunnelLiveActivityWidget.swift in Sources */,
 				219BC758A01E9AD6672135A9 /* TunnelControl.swift in Sources */,
 				8290E035C368648FD6F8A686 /* TunnelIntents.swift in Sources */,
-				1C5BDBDE3E91EF1BFF07E6A9 /* TunnelActivityAttributes.swift in Sources */,
 				E9906538BE61934095B328A8 /* AppGroupResolver.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
