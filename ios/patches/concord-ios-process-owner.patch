@@ -1,0 +1,164 @@
+diff --git a/crates/platform/src/owner/darwin.rs b/crates/platform/src/owner/darwin.rs
+index afb96e7e..009c62a4 100644
+--- a/crates/platform/src/owner/darwin.rs
++++ b/crates/platform/src/owner/darwin.rs
+@@ -1,6 +1,11 @@
+ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
++#[cfg(target_os = "ios")]
++use std::collections::HashMap;
+ use std::path::Path;
+-use std::sync::atomic::{AtomicI32, Ordering};
++use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
++#[cfg(target_os = "ios")]
++use std::sync::{Mutex, OnceLock};
++use std::time::{SystemTime, UNIX_EPOCH};
+ 
+ use concord_common::{Network, ProcessInfo};
+ 
+@@ -165,13 +170,13 @@ fn path_of(pid: u32) -> Option<String> {
+ /// caller, as a desktop host app starts Concord. libproc still reads the descriptors of every
+ /// process of the same user, as lsof does, so a miss there falls back to walking them.
+ pub fn find(network: Network, src: SocketAddr) -> Option<ProcessInfo> {
++    if !can_read_others() {
++        return None;
++    }
+     let listed = read_pcblist(network).and_then(|dump| select(parse_pcblist(&dump), network, src));
+     let pid = listed.or_else(|| find_by_descriptors(network, src))?;
+     let path = path_of(pid)?;
+-    let name = Path::new(&path)
+-        .file_name()
+-        .map(|name| name.to_string_lossy().into_owned())
+-        .unwrap_or_default();
++    let name = display_name(&path);
+     Some(ProcessInfo {
+         uid: None,
+         name,
+@@ -179,6 +184,93 @@ pub fn find(network: Network, src: SocketAddr) -> Option<ProcessInfo> {
+     })
+ }
+ 
++/// Whether other processes are readable at all: always for a same-user macOS
++/// caller, on iOS only with jailbreak/TrollStore privileges. A sandboxed iOS
++/// extension can list neither other pids' paths nor their sockets, so probing
++/// once a minute keeps every flow from paying a doomed table scan; the lookup
++/// then answers `None` and usage stays unattributed, as before.
++fn can_read_others() -> bool {
++    static CAPABLE: AtomicI32 = AtomicI32::new(-1);
++    static PROBED_AT: AtomicU64 = AtomicU64::new(0);
++    let now = SystemTime::now()
++        .duration_since(UNIX_EPOCH)
++        .map_or(0, |since| since.as_secs());
++    let capable = CAPABLE.load(Ordering::Relaxed);
++    if capable >= 0 && now.saturating_sub(PROBED_AT.load(Ordering::Relaxed)) < 60 {
++        return capable == 1;
++    }
++    let own = std::process::id();
++    let readable = all_pids()
++        .into_iter()
++        .any(|pid| pid > 0 && pid as u32 != own && path_of(pid as u32).is_some());
++    CAPABLE.store(i32::from(readable), Ordering::Relaxed);
++    PROBED_AT.store(now, Ordering::Relaxed);
++    readable
++}
++
++/// The name usage ranks by. On iOS an app bundle's display name reads better
++/// than its executable (`WeChat` over `WeChat` is luck; many differ), so the
++/// bundle's Info.plist wins, then the bundle name, then the executable.
++/// macOS keeps the executable name PROCESS-NAME rules already match on.
++fn display_name(path: &str) -> String {
++    #[cfg(target_os = "ios")]
++    {
++        static CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
++        let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
++        if let Ok(held) = cache.lock()
++            && let Some(name) = held.get(path)
++        {
++            return name.clone();
++        }
++        let name = bundle_display_name(path).unwrap_or_else(|| executable_name(path));
++        if let Ok(mut held) = cache.lock() {
++            held.insert(path.to_string(), name.clone());
++        }
++        name
++    }
++    #[cfg(not(target_os = "ios"))]
++    executable_name(path)
++}
++
++fn executable_name(path: &str) -> String {
++    Path::new(path)
++        .file_name()
++        .map(|name| name.to_string_lossy().into_owned())
++        .unwrap_or_default()
++}
++
++#[cfg(target_os = "ios")]
++fn bundle_display_name(path: &str) -> Option<String> {
++    let bundle = Path::new(path)
++        .ancestors()
++        .find(|dir| dir.extension().is_some_and(|ext| ext == "app"))?;
++    let plist = std::fs::read_to_string(bundle.join("Info.plist")).unwrap_or_default();
++    for key in ["CFBundleDisplayName", "CFBundleName"] {
++        if let Some(name) = plist_string(&plist, key).filter(|name| !name.is_empty()) {
++            return Some(name);
++        }
++    }
++    bundle
++        .file_stem()
++        .map(|stem| stem.to_string_lossy().into_owned())
++}
++
++/// One `<key>name</key><string>value</string>` pair of an XML plist; a binary
++/// plist reads as no pairs and the bundle name stands.
++#[cfg(target_os = "ios")]
++fn plist_string(plist: &str, key: &str) -> Option<String> {
++    let after_key = plist.split(&format!("<key>{key}</key>")).nth(1)?;
++    let value = after_key.split("<string>").nth(1)?.split("</string>").next()?;
++    Some(
++        value
++            .replace("&amp;", "&")
++            .replace("&lt;", "<")
++            .replace("&gt;", ">")
++            .trim()
++            .to_string(),
++    )
++}
++
+ /// The process the last descriptor walk found, tried first: a browser opens its connections in
+ /// bursts from one process.
+ static LAST_FOUND: AtomicI32 = AtomicI32::new(0);
+diff --git a/crates/platform/src/owner/mod.rs b/crates/platform/src/owner/mod.rs
+index 58b92cf7..07cf2b6e 100644
+--- a/crates/platform/src/owner/mod.rs
++++ b/crates/platform/src/owner/mod.rs
+@@ -1,4 +1,4 @@
+-#[cfg(target_os = "macos")]
++#[cfg(any(target_os = "macos", target_os = "ios"))]
+ mod darwin;
+ #[cfg(linux_host)]
+ mod linux;
+@@ -41,7 +41,7 @@ fn closest_bind<T>(sockets: impl IntoIterator<Item = (Bound, T)>) -> Option<T> {
+ 
+ /// Next buffer capacity for a kernel-sized table read: starts at `needed`, then at least
+ /// doubles on retry, returning `None` once the capacity cannot strictly grow within `max`.
+-#[cfg(any(target_os = "macos", test))]
++#[cfg(any(target_os = "macos", target_os = "ios", test))]
+ pub(crate) fn next_capacity(prev: usize, needed: usize, max: usize) -> Option<usize> {
+     let next = needed.max(prev.saturating_mul(2)).min(max);
+     (next > prev).then_some(next)
+@@ -56,13 +56,13 @@ pub(super) fn next_table_size(prev: u32, needed: u32) -> Option<u32> {
+ 
+ /// Blocking table scan, and `None` on Android where only the embedding app can answer.
+ pub fn find_owner_blocking(network: Network, src: SocketAddr) -> Option<ProcessInfo> {
+-    #[cfg(target_os = "macos")]
++    #[cfg(any(target_os = "macos", target_os = "ios"))]
+     return darwin::find(network, src);
+     #[cfg(linux_host)]
+     return linux::find(network, src);
+     #[cfg(windows)]
+     return windows::find(network, src);
+-    #[cfg(not(any(target_os = "macos", linux_host, windows)))]
++    #[cfg(not(any(target_os = "macos", target_os = "ios", linux_host, windows)))]
+     {
+         let _ = (network, src);
+         None

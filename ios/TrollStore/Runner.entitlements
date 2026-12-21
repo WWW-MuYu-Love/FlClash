@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TrollStore/jailbreak variant entitlements (reference only; no TrollStore
+     package is built or published). Signing Runner.app and NECore.appex with
+     these (e.g. ldid -S) lets the core read other processes' sockets so usage
+     ranks by real app; sandboxed installs fall back to FlClash/other apps.
+     Replace $(APP_BUNDLE_ID) with the bundle id before signing. -->
+<plist version="1.0">
+<dict>
+	<key>platform-application</key>
+	<true/>
+	<key>com.apple.private.security.no-sandbox</key>
+	<true/>
+	<key>com.apple.private.security.container-required</key>
+	<false/>
+	<key>com.apple.developer.networking.networkextension</key>
+	<array>
+		<string>packet-tunnel-provider</string>
+	</array>
+	<key>com.apple.developer.networking.wifi-info</key>
+	<true/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.$(APP_BUNDLE_ID)</string>
+	</array>
+</dict>
+</plist>

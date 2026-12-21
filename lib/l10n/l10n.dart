@@ -306,6 +306,30 @@ abstract class AppLocalizations {
   /// **'All apps'**
   String get usageAllApps;
 
+  /// No description provided for @usageOtherApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Other apps'**
+  String get usageOtherApps;
+
+  /// No description provided for @usageClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear statistics'**
+  String get usageClear;
+
+  /// No description provided for @usageClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearing removes all traffic records. This can't be undone.'**
+  String get usageClearConfirm;
+
+  /// No description provided for @usageRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get usageRefresh;
+
   /// No description provided for @usageAllDomains.
   ///
   /// In en, this message translates to:

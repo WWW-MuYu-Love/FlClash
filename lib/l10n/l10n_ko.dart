@@ -114,6 +114,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageAllApps => '모든 앱';
 
   @override
+  String get usageOtherApps => 'Other apps';
+
+  @override
+  String get usageClear => 'Clear statistics';
+
+  @override
+  String get usageClearConfirm => 'Clearing removes all traffic records. This can\'t be undone.';
+
+  @override
+  String get usageRefresh => 'Refresh';
+
+  @override
   String get usageAllDomains => '모든 도메인';
 
   @override

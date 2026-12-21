@@ -45,7 +45,12 @@ String usageShownName(
   String? label,
 }) {
   if (name.isEmpty) {
-    return dimension == UsageDimension.app ? l.unknown : l.other;
+    return dimension == UsageDimension.app ? l.usageOtherApps : l.other;
+  }
+  // The iOS host process is Runner; unattributed traffic is the empty name
+  // above. Both read as what they are, stored values untouched.
+  if (dimension == UsageDimension.app && name == 'Runner') {
+    return 'FlClash';
   }
   if ((dimension == UsageDimension.node ||
           dimension == UsageDimension.policy) &&

@@ -300,6 +300,13 @@ class UsageDatabase extends _$UsageDatabase {
   Future<bool> recorded() async =>
       await (select(usageHours)..limit(1)).getSingleOrNull() != null;
 
+  /// Drops every record; the batch mark stays, so a batch stored before the
+  /// clear and never acknowledged is not counted again when it comes back.
+  Future<void> clear() => transaction(() async {
+    await delete(usageHours).go();
+    await delete(usageRecords).go();
+  });
+
   Future<Map<int, UsageSum>> hours(int day) {
     return _hourSums(usageHours.hour, usageHours.day.equals(day));
   }

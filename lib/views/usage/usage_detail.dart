@@ -180,7 +180,12 @@ class _Head extends ConsumerWidget {
           : null,
       title: shown,
       subtitle: RecordLabelLine(
-        text: dimension == UsageDimension.app && shown != name ? name : '',
+        text: dimension == UsageDimension.app &&
+                shown != name &&
+                name.isNotEmpty &&
+                name != 'Runner'
+            ? name
+            : '',
         labels: [
           RecordLabel(label: context.appLocalizations.usageShare(share)),
         ],

@@ -114,6 +114,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageAllApps => '全部应用';
 
   @override
+  String get usageOtherApps => '其他应用';
+
+  @override
+  String get usageClear => '清空统计';
+
+  @override
+  String get usageClearConfirm => '清空后流量记录全部删除，无法恢复。';
+
+  @override
+  String get usageRefresh => '刷新';
+
+  @override
   String get usageAllDomains => '全部域名';
 
   @override

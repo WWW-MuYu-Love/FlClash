@@ -105,6 +105,28 @@ class _UsageViewState extends ConsumerState<UsageView>
     super.dispose();
   }
 
+  Future<void> _handleClear() async {
+    final l = context.appLocalizations;
+    final confirmed = await dialogs.showMessage(
+      title: l.usageClear,
+      message: TextSpan(text: l.usageClearConfirm),
+      confirmText: l.delete,
+      destructive: true,
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    await usageDatabase.clear();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _offset = 0;
+      _selected = null;
+      _shown = null;
+    });
+  }
+
   void _show(UsagePeriod period, int offset) {
     setState(() {
       _period = period;
@@ -236,6 +258,19 @@ class _UsageViewState extends ConsumerState<UsageView>
     final loading = recorded == null || (recorded && shown == null);
     return Scaffold(
       title: l.trafficUsage,
+      iconActions: [
+        IconButtonData(
+          glyph: AppGlyphs.delete,
+          tooltip: l.usageClear,
+          onPressed: () => unawaited(_handleClear()),
+        ),
+        IconButtonData(
+          glyph: AppGlyphs.refresh,
+          tooltip: l.usageRefresh,
+          onPressed: () =>
+              unawaited(ref.read(usageActionProvider.notifier).collect()),
+        ),
+      ],
       isLoading: loading,
       body: loading
           ? const SizedBox.expand()
@@ -546,6 +581,7 @@ class _Rankings extends StatelessWidget {
             (UsageDimension.node, l.nodes),
             (UsageDimension.domain, l.domain),
             (UsageDimension.profile, l.profile),
+            (UsageDimension.app, l.usageApps),
           ],
           value: dimension,
           onChanged: onTab,
