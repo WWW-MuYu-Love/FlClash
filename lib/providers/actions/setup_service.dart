@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/actions/setup_run.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 final class AndroidRun {
@@ -26,6 +27,10 @@ final class AndroidRun {
   final void Function() _resetTraffic;
   final void Function() _dropPendingApply;
   StreamSubscription<ServiceObservation>? _subscription;
+  ProviderSubscription<CoreStatus>? _coreStatus;
+  Timer? _adoptRetry;
+  var _adoptFailures = 0;
+  var _adopting = false;
   int? _lastFailure;
 
   int get minimumSeen => _service.minimumSeen;
@@ -56,9 +61,23 @@ final class AndroidRun {
       reconnect ??= Timer(const Duration(milliseconds: 250), listen);
       _ref.read(androidServiceViewProvider.notifier).display(null);
     };
+    // Adoption cannot rely on the observation edge alone: the run can
+    // appear while the Core is still connecting, or the dial can fail,
+    // and then nothing asks again while the tunnel stays up.
+    _coreStatus ??= _ref.listenManual(coreStatusProvider, (_, next) {
+      if (next == CoreStatus.disconnected) {
+        _maybeAdopt();
+      } else if (next == CoreStatus.connected) {
+        _adoptFailures = 0;
+        _adoptRetry?.cancel();
+        _adoptRetry = null;
+      }
+    });
     _ref.onDispose(() {
       _service.onUncertainDelivery = null;
       reconnect?.cancel();
+      _adoptRetry?.cancel();
+      _coreStatus?.close();
       unawaited(_subscription?.cancel());
     });
     unawaited(listen());
@@ -82,16 +101,12 @@ final class AndroidRun {
     // A tunnel that came up outside a run this app started (system
     // settings, Swift restart with a fresh token): dial its Core and
     // re-apply, as the formal release reconciles on tunnel state.
-    if (next.run != null &&
-        _ref.read(coreStatusProvider) == CoreStatus.disconnected) {
-      unawaited(
-        globalState.safeRun(() async {
-          await _ref.read(coreActionProvider.notifier).startCore();
-          _ref
-              .read(setupActionProvider.notifier)
-              .applyProfileDebounce(silence: true, force: true);
-        }),
-      );
+    if (next.run != null) {
+      _maybeAdopt();
+    } else {
+      _adoptFailures = 0;
+      _adoptRetry?.cancel();
+      _adoptRetry = null;
     }
     final failed = next.failedOperation;
     if (next.failure != null && failed != null) {
@@ -114,6 +129,40 @@ final class AndroidRun {
         }),
       );
     }
+  }
+
+  void _maybeAdopt() {
+    if (!system.isIOS ||
+        !_ref.mounted ||
+        _adopting ||
+        _ref.read(androidServiceViewProvider).last?.run == null ||
+        _ref.read(coreStatusProvider) != CoreStatus.disconnected) {
+      return;
+    }
+    _adopting = true;
+    unawaited(
+      globalState
+          .safeRun(() async {
+            await _ref.read(coreActionProvider.notifier).startCore();
+            _ref
+                .read(setupActionProvider.notifier)
+                .applyProfileDebounce(silence: true, force: true);
+          })
+          .whenComplete(() {
+            _adopting = false;
+            if (!_ref.mounted ||
+                _ref.read(androidServiceViewProvider).last?.run == null ||
+                _ref.read(coreStatusProvider) == CoreStatus.connected) {
+              _adoptFailures = 0;
+              return;
+            }
+            const delays = [1, 2, 5, 10, 30];
+            final delay = delays[_adoptFailures.clamp(0, delays.length - 1)];
+            _adoptFailures++;
+            _adoptRetry?.cancel();
+            _adoptRetry = Timer(Duration(seconds: delay), _maybeAdopt);
+          }),
+    );
   }
 
   /// The command that asks, and since when the run to keep has run, in
