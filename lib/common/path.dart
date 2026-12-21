@@ -12,100 +12,108 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 
-const _iosLegacyMigrationMarker = '.ios-legacy-data-migrated';
+/// The folder inside the iOS App Group container the extension Core
+/// calls home, as in the formal release: app data stays in the private
+/// support directory and only what the Core reads is mirrored here.
+const sharedFlClashDirectoryName = 'FlClash';
 
-/// One-time copy of the pre-extension support directory into the App
-/// Group container. Profile files are the already-migrated signal, not
-/// the database: a new build creates an empty one before this runs.
+/// Mirrors the files the extension Core reads from the private [home]
+/// into its [coreHome]: profiles (with their provider files), scripts,
+/// MITM modules/resources/CA, rule-provider cache and geo data. The
+/// database and settings never leave the private directory. Provider
+/// caches the Core downloaded itself are kept; everything else follows
+/// the private copy, deletions included.
 @visibleForTesting
-Future<bool> migrateIOSLegacyData({
-  required Directory legacy,
-  required Directory shared,
+Future<void> syncIOSCoreFiles({
+  required Directory home,
+  required Directory coreHome,
 }) async {
-  if (legacy.path == shared.path) {
-    return false;
+  if (home.path == coreHome.path) {
+    return;
   }
-  final marker = File(join(shared.path, _iosLegacyMigrationMarker));
-  if (await marker.exists()) {
-    return false;
-  }
-  if (!await File(join(legacy.path, 'database.sqlite')).exists()) {
-    return false;
-  }
-  await shared.create(recursive: true);
-  if (await _hasProfileFiles(shared)) {
-    await marker.writeAsString('');
-    return false;
-  }
+  await coreHome.create(recursive: true);
   for (final name in const [
-    'database.sqlite-wal',
-    'database.sqlite-shm',
-    'usage.sqlite-wal',
-    'usage.sqlite-shm',
+    profilesDirectoryName,
+    'scripts',
+    mitmDirectoryName,
+    providersDirectoryName,
   ]) {
-    if (!await File(join(legacy.path, name)).exists()) {
-      final stale = File(join(shared.path, name));
-      if (await stale.exists()) {
-        await stale.delete();
-      }
+    await _syncTree(
+      Directory(join(home.path, name)),
+      Directory(join(coreHome.path, name)),
+      prune: name != providersDirectoryName,
+      keepCoreCache: name == profilesDirectoryName,
+    );
+  }
+  for (final name in const [MMDB, ASN, GEOSITE]) {
+    final source = File(join(home.path, name));
+    if (await source.exists()) {
+      await _syncFile(source, File(join(coreHome.path, name)));
     }
   }
-  // Profiles last, so an interrupted copy retries whole next launch.
-  await _copyLegacyTree(legacy, shared, skipProfiles: true);
-  await _copyLegacyTree(
-    Directory(join(legacy.path, profilesDirectoryName)),
-    Directory(join(shared.path, profilesDirectoryName)),
-  );
-  await marker.writeAsString('');
-  return true;
 }
 
-Future<bool> _hasProfileFiles(Directory shared) async {
-  final profiles = Directory(join(shared.path, profilesDirectoryName));
-  if (!await profiles.exists()) {
-    return false;
-  }
-  await for (final entity in profiles.list()) {
-    if (entity is File && entity.path.endsWith('.yaml')) {
-      return true;
-    }
-  }
-  return false;
-}
-
-Future<void> _copyLegacyTree(
+Future<void> _syncTree(
   Directory source,
   Directory target, {
-  bool skipProfiles = false,
+  required bool prune,
+  bool keepCoreCache = false,
 }) async {
   if (!await source.exists()) {
+    if (prune && await target.exists()) {
+      await target.delete(recursive: true);
+    }
     return;
   }
   await target.create(recursive: true);
+  final names = <String>{};
   await for (final entity in source.list()) {
     final name = basename(entity.path);
-    if (skipProfiles &&
-        const {
-          profilesDirectoryName,
-          coreTempDirectoryName,
-          'restore',
-          'FlClash.lock',
-          'backup.zip',
-          _iosLegacyMigrationMarker,
-        }.contains(name)) {
+    names.add(name);
+    if (entity is File) {
+      await _syncFile(entity, File(join(target.path, name)));
+    } else if (entity is Directory) {
+      await _syncTree(
+        entity,
+        Directory(join(target.path, name)),
+        prune: prune && !(keepCoreCache && name == providersDirectoryName),
+      );
+    }
+  }
+  if (!prune) {
+    return;
+  }
+  await for (final entity in target.list()) {
+    final name = basename(entity.path);
+    if (names.contains(name)) {
       continue;
     }
-    if (entity is File) {
-      await entity.copy(join(target.path, name));
-    } else if (entity is Directory) {
-      await _copyLegacyTree(entity, Directory(join(target.path, name)));
+    if (keepCoreCache && name == providersDirectoryName) {
+      continue;
     }
+    await entity.delete(recursive: entity is Directory);
+  }
+}
+
+Future<void> _syncFile(File source, File target) async {
+  var copy = !await target.exists();
+  if (!copy) {
+    final sourceStat = await source.stat();
+    final targetStat = await target.stat();
+    copy =
+        sourceStat.size != targetStat.size ||
+        sourceStat.modified.isAfter(targetStat.modified);
+  }
+  if (copy) {
+    await target.parent.create(recursive: true);
+    await source.copy(target.path);
   }
 }
 
 class AppPath {
   static AppPath? _instance;
   late ResolveOnce<Directory> _dataDir;
+  late ResolveOnce<Directory> _coreHomeDir;
   late ResolveOnce<Directory?> _downloadDir;
   late ResolveOnce<Directory> _tempDir;
   Completer<Directory> cacheDir = Completer();
@@ -129,24 +137,18 @@ class AppPath {
     }
   }
 
-  /// On iOS the Core runs in the tunnel extension, which can only read the
-  /// App Group container, so the data directory — home, profiles and the
-  /// rest — lives there; without a group path it falls back to the app's
-  /// own support directory and the extension cannot see the profiles.
-  static Future<Directory> _dataDirectory() async {
+  /// Where the Core calls home: on iOS the FlClash folder inside the
+  /// App Group container, the only place the tunnel extension can read;
+  /// everywhere else the app data directory itself. Without a group
+  /// path it falls back to the data directory and the extension cannot
+  /// see the profiles.
+  static Future<Directory> _coreHomeDirectory() async {
     if (system.isIOS) {
       final group = await appGroupDirectory();
       if (group != null && group.isNotEmpty) {
-        final shared = Directory(group);
-        try {
-          await migrateIOSLegacyData(
-            legacy: await supportDirectory(),
-            shared: shared,
-          );
-        } catch (_) {
-          // No marker written: the next launch retries the migration.
-        }
-        return shared;
+        final coreHome = Directory(join(group, sharedFlClashDirectoryName));
+        await coreHome.create(recursive: true);
+        return coreHome;
       }
     }
     return supportDirectory();
@@ -172,11 +174,17 @@ class AppPath {
   Future<void> rebind() async {
     cacheDir = Completer();
     _bind();
-    await Future.wait([_dataDir.value, _downloadDir.value, _tempDir.value]);
+    await Future.wait([
+      _dataDir.value,
+      _coreHomeDir.value,
+      _downloadDir.value,
+      _tempDir.value,
+    ]);
   }
 
   void _bind() {
-    _dataDir = ResolveOnce(_dataDirectory);
+    _dataDir = ResolveOnce(supportDirectory);
+    _coreHomeDir = ResolveOnce(_coreHomeDirectory);
     _downloadDir = ResolveOnce(downloadDirectory);
     _tempDir = ResolveOnce(temporaryDirectory);
     cacheDirectory().then(cacheDir.complete);
@@ -214,6 +222,41 @@ class AppPath {
     return directory.path;
   }
 
+  Future<String> get coreHomeDirPath async {
+    final directory = await _coreHomeDir.value;
+    return directory.path;
+  }
+
+  /// The same file as the Core sees it: a path inside the private data
+  /// directory maps to its mirror in the Core home, anything else is
+  /// handed over unchanged.
+  Future<String> corePathFor(String path) async {
+    if (!system.isIOS) {
+      return path;
+    }
+    final home = await homeDirPath;
+    if (!isWithin(home, path)) {
+      return path;
+    }
+    return join(await coreHomeDirPath, relative(path, from: home));
+  }
+
+  /// Mirrors what the extension Core reads into its home. Best-effort:
+  /// a failed sync leaves the previous mirror in place.
+  Future<void> syncCoreFiles() async {
+    if (!system.isIOS) {
+      return;
+    }
+    try {
+      await syncIOSCoreFiles(
+        home: await _dataDir.value,
+        coreHome: await _coreHomeDir.value,
+      );
+    } catch (error) {
+      debugPrint('failed to sync iOS core files: $error');
+    }
+  }
+
   Future<String> get databasePath async {
     final mHomeDirPath = await homeDirPath;
     return join(mHomeDirPath, 'database.sqlite');
@@ -232,7 +275,7 @@ class AppPath {
   /// A file the Core is asked to read: an elevated Core reads only inside its
   /// home directory, so it cannot sit in the system temporary directory.
   Future<String> get coreTempFilePath async {
-    return join(await homeDirPath, coreTempDirectoryName, 'temp$uniqueId');
+    return join(await coreHomeDirPath, coreTempDirectoryName, 'temp$uniqueId');
   }
 
   /// On Android the app's external downloads directory, the one the system

@@ -143,7 +143,9 @@ class SetupProfileBuilder {
       }
       proxies[entry.key] = {
         'type': 'file',
-        'path': await appPath.getProfilePath(entry.value.toString()),
+        'path': await appPath.corePathFor(
+          await appPath.getProfilePath(entry.value.toString()),
+        ),
         ...?options[entry.key]?.definition,
       };
     }
@@ -156,7 +158,9 @@ class SetupProfileBuilder {
         continue;
       }
       final prepared = await clashProvidersAction.prepare(provider);
-      ruleProviders[prepared.label] = prepared.definition(await prepared.path);
+      ruleProviders[prepared.label] = prepared.definition(
+        await appPath.corePathFor(await prepared.path),
+      );
     }
     return (proxies: proxies, rules: ruleProviders);
   }

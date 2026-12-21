@@ -437,7 +437,7 @@ String _geoFileName(GeoResource type) => switch (type) {
 };
 
 Future<FileInfo?> _geoFileInfo(GeoResource type) async {
-  final homePath = await appPath.homeDirPath;
+  final homePath = await appPath.coreHomeDirPath;
   return File(join(homePath, _geoFileName(type))).getFileInfo();
 }
 

@@ -29,10 +29,22 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     Bundle.main.bundleIdentifier ?? "love.muyu.flclash.NECore"
   }
 
+  /// The FlClash folder inside the App Group container, the extension
+  /// Core's home in the formal release layout.
   private var appGroupDirectory: URL? {
-    AppGroupResolver.resolveAppGroupDirectory(
-      bundleIdentifier: bundleIdentifier
+    guard
+      let group = AppGroupResolver.resolveAppGroupDirectory(
+        bundleIdentifier: bundleIdentifier
+      )
+    else {
+      return nil
+    }
+    let url = group.appendingPathComponent("FlClash", isDirectory: true)
+    try? FileManager.default.createDirectory(
+      at: url,
+      withIntermediateDirectories: true
     )
+    return url
   }
 
   override func startTunnel(

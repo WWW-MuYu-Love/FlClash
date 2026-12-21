@@ -135,17 +135,22 @@ Future<Recipe> sourceRecipeOf({
   required bool trustInbounds,
   required int? scriptId,
 }) async {
+  await appPath.syncCoreFiles();
   final script = scriptId == null
       ? null
-      : await appPath.getScriptPath('$scriptId');
+      : await appPath.corePathFor(await appPath.getScriptPath('$scriptId'));
   return Recipe(
-    source: await appPath.getProfilePath('$profileId'),
+    source: await appPath.corePathFor(
+      await appPath.getProfilePath('$profileId'),
+    ),
     inbounds: type != ProfileType.url || trustInbounds,
     system: type != ProfileType.url,
     script: script == null || await readTextFileTask(script) == ''
         ? null
         : script,
-    providers: await appPath.getProfileProvidersPath(profileId),
+    providers: await appPath.corePathFor(
+      await appPath.getProfileProvidersPath(profileId),
+    ),
   );
 }
 

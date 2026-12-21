@@ -26,7 +26,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   CoreController.scoped(this._backend);
 
   static Future<void> ensureHomeDir() async {
-    final homePath = await appPath.homeDirPath;
+    final homePath = await appPath.coreHomeDirPath;
     final homeDir = Directory(homePath);
     final isExists = await homeDir.exists();
     if (!isExists) {
@@ -36,7 +36,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   }
 
   static Future<void> initGeo() async {
-    final homePath = await appPath.homeDirPath;
+    final homePath = await appPath.coreHomeDirPath;
     const geoFileNameList = [MMDB, GEOSITE];
     try {
       for (final geoFileName in geoFileNameList) {
@@ -72,8 +72,9 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
 
   Future<void> init(int version) async {
     await ensureHomeDir();
+    await appPath.syncCoreFiles();
     await initGeo();
-    await api.init(home: await appPath.homeDirPath, sdkInt: version);
+    await api.init(home: await appPath.coreHomeDirPath, sdkInt: version);
   }
 
   /// An age-encrypted config is rewritten in place into its plaintext, and a
@@ -83,20 +84,22 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     String ageSecretKey = '',
   ]) async {
     final file = File(path);
+    await appPath.syncCoreFiles();
+    final corePath = await appPath.corePathFor(path);
     if (await file.isAgeEncrypted) {
       if (ageSecretKey.isEmpty) {
         throw const AgeSecretKeyRequiredException();
       }
-      final plain = await api.decryptConfig(path, ageSecretKey);
+      final plain = await api.decryptConfig(corePath, ageSecretKey);
       await file.safeWriteAsString(plain.text ?? '');
     }
-    final issue = await validateConfig(path);
+    final issue = await validateConfig(corePath);
     if (issue == null) {
       return null;
     }
     final List<Map<String, dynamic>> proxies;
     try {
-      proxies = await api.convertSubscription(path);
+      proxies = await api.convertSubscription(corePath);
     } on Exception {
       return issue;
     }
@@ -177,6 +180,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     Future<void> Function()? preloadInvoke,
     int? generation,
   }) async {
+    await appPath.syncCoreFiles();
     final apply = api.applyConfig(
       profile: profile,
       selection: selection,

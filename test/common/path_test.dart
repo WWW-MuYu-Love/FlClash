@@ -96,89 +96,68 @@ void main() {
     });
   });
 
-  group('iOS legacy data migration', () {
-    late Directory legacy;
-    late Directory shared;
+  group('iOS core file sync', () {
+    late Directory home;
+    late Directory coreHome;
 
     setUp(() {
-      legacy = Directory(join(root.path, 'legacy'))..createSync();
-      shared = Directory(join(root.path, 'shared'))..createSync();
-      File(join(legacy.path, 'database.sqlite')).writeAsStringSync('legacy');
-      Directory(join(legacy.path, profilesDirectoryName)).createSync();
+      home = Directory(join(root.path, 'home'))..createSync();
+      coreHome = Directory(join(root.path, 'core-home'))..createSync();
+      File(join(home.path, 'database.sqlite')).writeAsStringSync('db');
+      Directory(join(home.path, profilesDirectoryName)).createSync();
       File(
-        join(legacy.path, profilesDirectoryName, '1.yaml'),
+        join(home.path, profilesDirectoryName, '1.yaml'),
       ).writeAsStringSync('profile');
     });
 
     tearDown(() {
-      for (final dir in [legacy, shared]) {
+      for (final dir in [home, coreHome]) {
         if (dir.existsSync()) {
           dir.deleteSync(recursive: true);
         }
       }
     });
 
-    test('copies legacy data over the empty database of a new build', () async {
-      File(join(shared.path, 'database.sqlite')).writeAsStringSync('empty');
-      File(join(shared.path, 'database.sqlite-wal')).writeAsStringSync('stale');
+    test('mirrors profiles but never the database', () async {
+      await syncIOSCoreFiles(home: home, coreHome: coreHome);
 
       expect(
-        await migrateIOSLegacyData(legacy: legacy, shared: shared),
-        isTrue,
-      );
-      expect(
-        File(join(shared.path, 'database.sqlite')).readAsStringSync(),
-        'legacy',
-      );
-      expect(
-        File(join(shared.path, 'database.sqlite-wal')).existsSync(),
-        isFalse,
-      );
-      expect(
         File(
-          join(shared.path, profilesDirectoryName, '1.yaml'),
+          join(coreHome.path, profilesDirectoryName, '1.yaml'),
         ).readAsStringSync(),
         'profile',
       );
-      // The marker keeps a later delete-everything from resurrecting it.
-      Directory(
-        join(shared.path, profilesDirectoryName),
-      ).deleteSync(recursive: true);
       expect(
-        await migrateIOSLegacyData(legacy: legacy, shared: shared),
-        isFalse,
-      );
-      expect(
-        Directory(join(shared.path, profilesDirectoryName)).existsSync(),
+        File(join(coreHome.path, 'database.sqlite')).existsSync(),
         isFalse,
       );
     });
 
-    test('keeps profiles the new build already added', () async {
-      Directory(join(shared.path, profilesDirectoryName)).createSync();
-      File(
-        join(shared.path, profilesDirectoryName, '2.yaml'),
-      ).writeAsStringSync('new');
-      File(join(shared.path, 'database.sqlite')).writeAsStringSync('new');
+    test('deletions follow, core provider cache stays', () async {
+      await syncIOSCoreFiles(home: home, coreHome: coreHome);
+      final cache = File(
+        join(
+          coreHome.path,
+          profilesDirectoryName,
+          providersDirectoryName,
+          '1',
+          'proxies',
+          'cache.yaml',
+        ),
+      );
+      await cache.parent.create(recursive: true);
+      await cache.writeAsString('cache');
+      File(join(home.path, profilesDirectoryName, '1.yaml')).deleteSync();
+
+      await syncIOSCoreFiles(home: home, coreHome: coreHome);
 
       expect(
-        await migrateIOSLegacyData(legacy: legacy, shared: shared),
+        File(
+          join(coreHome.path, profilesDirectoryName, '1.yaml'),
+        ).existsSync(),
         isFalse,
       );
-      expect(
-        File(join(shared.path, 'database.sqlite')).readAsStringSync(),
-        'new',
-      );
-    });
-
-    test('does nothing without a legacy database', () async {
-      File(join(legacy.path, 'database.sqlite')).deleteSync();
-
-      expect(
-        await migrateIOSLegacyData(legacy: legacy, shared: shared),
-        isFalse,
-      );
-      expect(File(join(shared.path, 'database.sqlite')).existsSync(), isFalse);
+      expect(cache.existsSync(), isTrue);
     });
   });
 

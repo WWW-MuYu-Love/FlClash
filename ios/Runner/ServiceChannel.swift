@@ -95,7 +95,13 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
     if let group = AppGroupResolver.resolveAppGroupDirectory(
       bundleIdentifier: bundleIdentifier
     ) {
-      url = group
+      // The formal release layout: everything shared with the extension
+      // lives in the FlClash folder inside the App Group container.
+      url = group.appendingPathComponent("FlClash", isDirectory: true)
+      try? FileManager.default.createDirectory(
+        at: url,
+        withIntermediateDirectories: true
+      )
     } else {
       // No resolvable group (unsigned or mis-signed install): keep the
       // contract working against a private container. The extension
@@ -105,7 +111,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
         for: .applicationSupportDirectory,
         in: .userDomainMask
       ).first ?? FileManager.default.temporaryDirectory
-      url = support.appendingPathComponent("FlClashShared", isDirectory: true)
+      url = support.appendingPathComponent("FlClash", isDirectory: true)
       try? FileManager.default.createDirectory(
         at: url,
         withIntermediateDirectories: true
@@ -351,7 +357,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler {
         "token": ensureToken(),
       ])
     case "appGroupPath":
-      result(containerURL().path)
+      result(containerURL().deletingLastPathComponent().path)
     default:
       result(FlutterMethodNotImplemented)
     }
