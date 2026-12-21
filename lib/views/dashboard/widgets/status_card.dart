@@ -3,6 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
+import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +22,10 @@ _Button _buttonOf(StatusCardStyle style, DashboardDensity density) =>
     switch ((density, style)) {
       (DashboardDensity.standard, _) => (size: 104, slot: 120, end: 22),
       (DashboardDensity.compact, _) => (size: 84, slot: 100, end: 20),
-      (DashboardDensity.mobile, StatusCardStyle.classic) => (
+      (
+        DashboardDensity.mobile,
+        StatusCardStyle.formal || StatusCardStyle.classic,
+      ) => (
         size: 88,
         slot: 88,
         end: 16,
@@ -85,7 +89,10 @@ class StatusCard extends ConsumerWidget {
           child: ClipRSuperellipse(
             borderRadius: AppRadius.all(dashboardCardRadius(density)),
             child: switch (style) {
-              StatusCardStyle.classic => _cookieOf(density, running: animate),
+              StatusCardStyle.formal || StatusCardStyle.classic => _cookieOf(
+                density,
+                running: animate,
+              ),
               StatusCardStyle.bloom => GlowBackdrop(
                 running: animate,
                 centerFromEnd: button.end + button.slot / 2,
@@ -118,6 +125,7 @@ class StatusCard extends ConsumerWidget {
                 width: button.slot,
                 child: Center(
                   child: switch (style) {
+                    StatusCardStyle.formal ||
                     StatusCardStyle.classic => OutboundStartToggle(
                       size: button.size,
                       running: animate,
@@ -138,6 +146,12 @@ class StatusCard extends ConsumerWidget {
     );
     if (!suAccessGlowShown) {
       return DashboardCard(
+        color: style == StatusCardStyle.formal
+            ? null
+            : Color.alphaBlend(
+                context.colorScheme.primary.withValues(alpha: 0.07),
+                DashboardColors.of(context).card,
+              ),
         padding: EdgeInsets.zero,
         semanticLabel: context.appLocalizations.status,
         child: content,

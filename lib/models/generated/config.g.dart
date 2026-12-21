@@ -26,7 +26,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
       : dashboardSlotsFromJson(json['dashboardSlots'] as List?),
   statusCardStyle:
       $enumDecodeNullable(_$StatusCardStyleEnumMap, json['statusCardStyle']) ??
-      StatusCardStyle.bloom,
+      StatusCardStyle.formal,
   statusCardExitAddress: json['statusCardExitAddress'] as bool? ?? true,
   memoryTrend: json['memoryTrend'] as bool? ?? false,
   onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? false,
@@ -164,6 +164,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(
 };
 
 const _$StatusCardStyleEnumMap = {
+  StatusCardStyle.formal: 'formal',
   StatusCardStyle.classic: 'classic',
   StatusCardStyle.bloom: 'bloom',
 };

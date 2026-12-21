@@ -59,7 +59,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 10;
+  static const upgradeVersion = 11;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -72,6 +72,7 @@ class Migration {
     8: _followIconColor,
     9: _dropSystemRed,
     10: _reorderThemeColors,
+    11: _adoptFormalStatusCard,
   };
 
   Future<Config> run() async {
@@ -314,6 +315,11 @@ Config _reorderThemeColors(Config config) {
 // The 0.9.6 pre-releases stored their default, classic, picked or not.
 Config _adoptBloomStatusCard(Config config) =>
     config.copyWith.appSettingProps(statusCardStyle: StatusCardStyle.bloom);
+
+// Stored styles carry no mark of a manual pick, so the formal style
+// becomes everyone's default once; classic and bloom stay selectable.
+Config _adoptFormalStatusCard(Config config) =>
+    config.copyWith.appSettingProps(statusCardStyle: StatusCardStyle.formal);
 
 // Releases stored sidebar blur on while its switch stayed hidden.
 Config _turnOffSidebarBlur(Config config) =>

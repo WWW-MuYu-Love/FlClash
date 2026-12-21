@@ -120,7 +120,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageClear => 'Clear statistics';
 
   @override
-  String get usageClearConfirm => 'Clearing removes all traffic records. This can\'t be undone.';
+  String get usageClearConfirm =>
+      'Clearing removes all traffic records. This can\'t be undone.';
 
   @override
   String get usageRefresh => 'Refresh';
@@ -4028,6 +4029,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get statusExitAddressDesc => '끄면 카드에 실행 시간, 프로필, 아웃바운드 모드가 표시됩니다';
+
+  @override
+  String get statusStyleFormal => '정식판';
 
   @override
   String get statusStyleClassic => '클래식';

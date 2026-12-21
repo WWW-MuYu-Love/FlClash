@@ -92,6 +92,8 @@ class StatusSettingsSheet extends ConsumerWidget {
                   height: height,
                   selected: style == selected,
                   label: switch (style) {
+                    StatusCardStyle.formal =>
+                      appLocalizations.statusStyleFormal,
                     StatusCardStyle.classic =>
                       appLocalizations.statusStyleClassic,
                     StatusCardStyle.bloom => appLocalizations.statusStyleBloom,

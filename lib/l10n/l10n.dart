@@ -321,7 +321,7 @@ abstract class AppLocalizations {
   /// No description provided for @usageClearConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Clearing removes all traffic records. This can't be undone.'**
+  /// **'Clearing removes all traffic records. This can\'t be undone.'**
   String get usageClearConfirm;
 
   /// No description provided for @usageRefresh.
@@ -7415,6 +7415,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When off, the card shows the run time, profile and outbound mode'**
   String get statusExitAddressDesc;
+
+  /// No description provided for @statusStyleFormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Formal'**
+  String get statusStyleFormal;
 
   /// No description provided for @statusStyleClassic.
   ///

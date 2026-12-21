@@ -314,7 +314,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(defaultDashboardSlots)
     @JsonKey(fromJson: dashboardSlotsFromJson)
     List<DashboardWidget> dashboardSlots,
-    @Default(StatusCardStyle.bloom) StatusCardStyle statusCardStyle,
+    @Default(StatusCardStyle.formal) StatusCardStyle statusCardStyle,
     @Default(true) bool statusCardExitAddress,
     @Default(false) bool memoryTrend,
     @Default(false) bool onlyStatisticsProxy,

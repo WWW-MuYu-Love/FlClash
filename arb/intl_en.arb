@@ -1370,6 +1370,7 @@
   "statusCardSettings": "Status card settings",
   "statusExitAddress": "Exit IP check",
   "statusExitAddressDesc": "When off, the card shows the run time, profile and outbound mode",
+  "statusStyleFormal": "Formal",
   "statusStyleClassic": "Classic",
   "statusStyleBloom": "Bloom",
   "dashboardReplaceCard": "Replace {name}",

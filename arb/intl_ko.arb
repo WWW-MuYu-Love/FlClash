@@ -1224,6 +1224,7 @@
   "statusCardSettings": "상태 카드 설정",
   "statusExitAddress": "출구 IP 확인",
   "statusExitAddressDesc": "끄면 카드에 실행 시간, 프로필, 아웃바운드 모드가 표시됩니다",
+  "statusStyleFormal": "정식판",
   "statusStyleClassic": "클래식",
   "statusStyleBloom": "개화",
   "dashboardReplaceCard": "{name} 교체",

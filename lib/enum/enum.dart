@@ -484,7 +484,7 @@ enum DashboardWidget {
 }
 
 /// How [DashboardWidget.currentOutbound] looks: its backdrop and start button.
-enum StatusCardStyle { classic, bloom }
+enum StatusCardStyle { formal, classic, bloom }
 
 enum UsagePeriod { day, week, month }
 

@@ -120,7 +120,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get usageClear => 'Clear statistics';
 
   @override
-  String get usageClearConfirm => 'Clearing removes all traffic records. This can\'t be undone.';
+  String get usageClearConfirm =>
+      'Clearing removes all traffic records. This can\'t be undone.';
 
   @override
   String get usageRefresh => 'Refresh';
@@ -3946,6 +3947,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get statusExitAddressDesc => 'オフにすると稼働時間、プロファイル、アウトバウンドモードを表示します';
+
+  @override
+  String get statusStyleFormal => '正式版';
 
   @override
   String get statusStyleClassic => 'クラシック';

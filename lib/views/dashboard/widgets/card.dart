@@ -33,6 +33,7 @@ class DashboardCard extends StatelessWidget {
     this.semanticLabel,
     this.clipBehavior = Clip.none,
     this.side = BorderSide.none,
+    this.color,
     required this.child,
   });
 
@@ -46,6 +47,9 @@ class DashboardCard extends StatelessWidget {
   /// Off by default so a control swelling under an [ElasticPress] can paint
   /// past the card's edge; only a card whose own content bleeds clips.
   final Clip clipBehavior;
+
+  /// Overrides the formal card color, for a style that tints its card.
+  final Color? color;
   final Widget child;
 
   @override
@@ -59,7 +63,7 @@ class DashboardCard extends StatelessWidget {
       ),
     );
     final onTap = this.onTap;
-    final color = DashboardColors.of(context).card;
+    final color = this.color ?? DashboardColors.of(context).card;
     final card = Container(
       clipBehavior: clipBehavior,
       decoration: ShapeDecoration(color: color, shape: shape),

@@ -3916,6 +3916,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statusExitAddressDesc => '关闭后显示运行时长、配置和出站模式';
 
   @override
+  String get statusStyleFormal => '正式版';
+
+  @override
   String get statusStyleClassic => '经典';
 
   @override

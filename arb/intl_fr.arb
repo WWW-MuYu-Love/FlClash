@@ -1224,6 +1224,7 @@
   "statusCardSettings": "Réglages de la carte d’état",
   "statusExitAddress": "Vérification de l’IP de sortie",
   "statusExitAddressDesc": "Désactivée, la carte affiche la durée d’exécution, le profil et le mode de sortie",
+  "statusStyleFormal": "Formel",
   "statusStyleClassic": "Classique",
   "statusStyleBloom": "Éclosion",
   "dashboardReplaceCard": "Remplacer « {name} »",

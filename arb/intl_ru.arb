@@ -1224,6 +1224,7 @@
   "statusCardSettings": "Настройки карточки статуса",
   "statusExitAddress": "Проверка выходного IP",
   "statusExitAddressDesc": "Если выключено, карточка показывает время работы, профиль и режим исходящего трафика",
+  "statusStyleFormal": "Официальный",
   "statusStyleClassic": "Классический",
   "statusStyleBloom": "Цветение",
   "dashboardReplaceCard": "Заменить «{name}»",

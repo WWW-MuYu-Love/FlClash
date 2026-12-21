@@ -1224,6 +1224,7 @@
   "statusCardSettings": "ステータスカードの設定",
   "statusExitAddress": "出口 IP の確認",
   "statusExitAddressDesc": "オフにすると稼働時間、プロファイル、アウトバウンドモードを表示します",
+  "statusStyleFormal": "正式版",
   "statusStyleClassic": "クラシック",
   "statusStyleBloom": "開花",
   "dashboardReplaceCard": "「{name}」を置き換え",

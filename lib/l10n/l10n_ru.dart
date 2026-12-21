@@ -120,7 +120,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usageClear => 'Clear statistics';
 
   @override
-  String get usageClearConfirm => 'Clearing removes all traffic records. This can\'t be undone.';
+  String get usageClearConfirm =>
+      'Clearing removes all traffic records. This can\'t be undone.';
 
   @override
   String get usageRefresh => 'Refresh';
@@ -4118,6 +4119,9 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get statusExitAddressDesc =>
       'Если выключено, карточка показывает время работы, профиль и режим исходящего трафика';
+
+  @override
+  String get statusStyleFormal => 'Официальный';
 
   @override
   String get statusStyleClassic => 'Классический';

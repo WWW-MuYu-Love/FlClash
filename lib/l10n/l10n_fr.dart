@@ -120,7 +120,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get usageClear => 'Clear statistics';
 
   @override
-  String get usageClearConfirm => 'Clearing removes all traffic records. This can\'t be undone.';
+  String get usageClearConfirm =>
+      'Clearing removes all traffic records. This can\'t be undone.';
 
   @override
   String get usageRefresh => 'Refresh';
@@ -4164,6 +4165,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get statusExitAddressDesc =>
       'Désactivée, la carte affiche la durée d’exécution, le profil et le mode de sortie';
+
+  @override
+  String get statusStyleFormal => 'Formel';
 
   @override
   String get statusStyleClassic => 'Classique';
