@@ -4274,10 +4274,10 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get mitmCertificateIosTip => 'Install Certificate opens the profile in the system previewer. If the preview has no install button, share it to Files and tap the profile there. Then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings.';
+  String get mitmCertificateIosTip => 'Install Certificate opens Safari to download the profile. Tap Allow, then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings. If a share sheet appears instead, save the profile to Files and tap it there to install.';
 
   @override
-  String get mitmCertificateInstallFailed => 'Couldn\'t open the certificate install preview. Export the certificate and install it manually instead.';
+  String get mitmCertificateInstallFailed => 'Couldn\'t start certificate install. Export the certificate and install it manually instead.';
 
   @override
   String get openSettings => '설정 열기';

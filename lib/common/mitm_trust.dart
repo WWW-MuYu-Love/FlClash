@@ -124,7 +124,7 @@ class IOSMitmTrustStore implements MitmTrustStore {
     }
   }
 
-  /// Opens the CA profile in the system previewer.
+  /// Hands the CA profile to Safari to download for Settings.
   @override
   Future<MitmInstallOutcome> install(MitmCertificate ca) async {
     try {

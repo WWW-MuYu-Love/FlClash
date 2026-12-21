@@ -1,7 +1,7 @@
 import Flutter
 import Foundation
+import Network
 import NetworkExtension
-import QuickLook
 import Security
 import UIKit
 import os
@@ -15,9 +15,7 @@ import os
 ///
 /// All state is touched on the main queue only: platform channels call
 /// in there, and NetworkExtension completions are dispatched back.
-final class ServiceChannel: NSObject, FlutterStreamHandler,
-  QLPreviewControllerDataSource
-{
+final class ServiceChannel: NSObject, FlutterStreamHandler {
   private static var instance: ServiceChannel?
 
   private let logger = Logger(
@@ -59,7 +57,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   private var pendingStartFailure: (revision: Int?, message: String)?
   private var stopRequested = false
   private var pendingVpnOptions: [String: Any]?
-  private var previewItemURL: URL?
+  private var profileListener: NWListener?
+  private var profileShutdown: DispatchWorkItem?
+  private var profileBackgroundTask: UIBackgroundTaskIdentifier = .invalid
   // Nil until Dart asks; starts then leave saved rules alone.
   private var desiredOnDemand: (enabled: Bool, excludedSsids: [String])?
   // A manual stop pauses on-demand until the next manual start or
@@ -642,8 +642,8 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     return SecCertificateCreateWithData(nil, der as CFData)
   }
 
-  /// Opens the CA as a configuration profile in the system
-  /// previewer; iOS has no direct install API.
+  /// Serves the CA profile on loopback for Safari to download;
+  /// iOS has no direct install API and QuickLook only shows text.
   private func installMitmCertificate(
     pem: String?,
     name: String?,
@@ -686,8 +686,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     ]
     let url = FileManager.default.temporaryDirectory
       .appendingPathComponent("FlClash-CA.mobileconfig")
+    let data: Data
     do {
-      let data = try PropertyListSerialization.data(
+      data = try PropertyListSerialization.data(
         fromPropertyList: profile,
         format: .xml,
         options: 0
@@ -697,20 +698,208 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       fail("could not write profile: \(error.localizedDescription)")
       return
     }
+    serveProfile(data: data, fileURL: url, fail: fail, result: result)
+  }
+
+  private func serveProfile(
+    data: Data,
+    fileURL: URL,
+    fail: @escaping (String) -> Void,
+    result: @escaping FlutterResult
+  ) {
+    stopProfileServer()
+    var answered = false
+    func answer(_ value: Bool) {
+      guard !answered else { return }
+      answered = true
+      result(value)
+    }
+    func fallback() {
+      stopProfileServer()
+      presentProfileShare(fileURL: fileURL, fail: fail) {
+        answer(true)
+      }
+    }
+    let token = UUID().uuidString.lowercased()
+    let parameters = NWParameters.tcp
+    parameters.requiredLocalEndpoint = .hostPort(
+      host: NWEndpoint.Host("127.0.0.1"),
+      port: .any
+    )
+    parameters.allowLocalEndpointReuse = true
+    let listener: NWListener
+    do {
+      listener = try NWListener(using: parameters)
+    } catch {
+      logger.error(
+        "Profile server failed: \(error.localizedDescription, privacy: .public)"
+      )
+      fallback()
+      return
+    }
+    profileListener = listener
+    profileBackgroundTask = UIApplication.shared.beginBackgroundTask(
+      withName: "mitm-profile-download"
+    ) { [weak self] in
+      self?.stopProfileServer()
+    }
+    listener.newConnectionHandler = { [weak self] connection in
+      self?.handleProfileConnection(
+        connection,
+        profile: data,
+        token: token
+      )
+    }
+    listener.stateUpdateHandler = { [weak self] state in
+      guard let self, self.profileListener === listener else { return }
+      switch state {
+      case .ready:
+        guard let port = listener.port,
+          let url = URL(
+            string:
+              "http://127.0.0.1:\(port.rawValue)/\(token)/FlClash-CA.mobileconfig"
+          )
+        else {
+          fallback()
+          return
+        }
+        UIApplication.shared.open(url, options: [:]) { opened in
+          if opened {
+            answer(true)
+          } else {
+            fallback()
+          }
+        }
+      case .failed(let error):
+        logger.error(
+          "Profile server failed: \(error.localizedDescription, privacy: .public)"
+        )
+        if !answered {
+          fallback()
+        }
+      default:
+        break
+      }
+    }
+    listener.start(queue: .main)
+    scheduleProfileShutdown(after: 180)
+  }
+
+  private func handleProfileConnection(
+    _ connection: NWConnection,
+    profile: Data,
+    token: String
+  ) {
+    connection.start(queue: .main)
+    readProfileRequest(connection, profile: profile, token: token)
+  }
+
+  private func readProfileRequest(
+    _ connection: NWConnection,
+    profile: Data,
+    token: String,
+    accumulated: Data = Data()
+  ) {
+    connection.receive(
+      minimumIncompleteLength: 1,
+      maximumLength: 16384
+    ) { [weak self] chunk, _, isComplete, _ in
+      guard let self else {
+        connection.cancel()
+        return
+      }
+      var request = accumulated
+      if let chunk {
+        request.append(chunk)
+      }
+      let text = String(decoding: request, as: UTF8.self)
+      if !text.contains("\r\n\r\n"), !isComplete, request.count < 16384 {
+        self.readProfileRequest(
+          connection,
+          profile: profile,
+          token: token,
+          accumulated: request
+        )
+        return
+      }
+      let path = text.split(separator: " ").dropFirst().first ?? ""
+      guard path == "/\(token)/FlClash-CA.mobileconfig" else {
+        let response = Data(
+          "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            .utf8
+        )
+        connection.send(
+          content: response,
+          completion: .contentProcessed { _ in connection.cancel() }
+        )
+        return
+      }
+      var response = Data(
+        (
+          "HTTP/1.1 200 OK\r\n"
+            + "Content-Type: application/x-apple-aspen-config\r\n"
+            + "Content-Disposition: attachment; "
+            + "filename=\"FlClash-CA.mobileconfig\"\r\n"
+            + "Content-Length: \(profile.count)\r\n"
+            + "Cache-Control: no-store\r\n"
+            + "Connection: close\r\n\r\n"
+        ).utf8
+      )
+      response.append(profile)
+      connection.send(
+        content: response,
+        completion: .contentProcessed { _ in connection.cancel() }
+      )
+      // Safari may fetch again; stay up briefly, then close.
+      self.scheduleProfileShutdown(after: 10)
+    }
+  }
+
+  private func scheduleProfileShutdown(after seconds: TimeInterval) {
+    profileShutdown?.cancel()
+    let work = DispatchWorkItem { [weak self] in
+      self?.stopProfileServer()
+    }
+    profileShutdown = work
+    DispatchQueue.main.asyncAfter(
+      deadline: .now() + seconds,
+      execute: work
+    )
+  }
+
+  private func stopProfileServer() {
+    profileShutdown?.cancel()
+    profileShutdown = nil
+    profileListener?.cancel()
+    profileListener = nil
+    if profileBackgroundTask != .invalid {
+      UIApplication.shared.endBackgroundTask(profileBackgroundTask)
+      profileBackgroundTask = .invalid
+    }
+  }
+
+  private func presentProfileShare(
+    fileURL: URL,
+    fail: @escaping (String) -> Void,
+    presented: @escaping () -> Void
+  ) {
     guard let presenter = Self.topViewController() else {
       fail("no view controller to present from")
       return
     }
-    previewItemURL = url
-    if let preview = presenter as? QLPreviewController {
-      preview.reloadData()
-      result(true)
-      return
-    }
-    let preview = QLPreviewController()
-    preview.dataSource = self
-    presenter.present(preview, animated: true) {
-      result(true)
+    let sheet = UIActivityViewController(
+      activityItems: [fileURL],
+      applicationActivities: nil
+    )
+    sheet.popoverPresentationController?.sourceView = presenter.view
+    sheet.popoverPresentationController?.sourceRect = CGRect(
+      x: presenter.view.bounds.midX,
+      y: presenter.view.bounds.midY,
+      width: 0,
+      height: 0
+    )
+    presenter.present(sheet, animated: true) {
+      presented()
     }
   }
 
@@ -757,17 +946,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       top = presented
     }
     return top
-  }
-
-  func numberOfPreviewItems(in controller: QLPreviewController) -> Int {
-    previewItemURL == nil ? 0 : 1
-  }
-
-  func previewController(
-    _ controller: QLPreviewController,
-    previewItemAt index: Int
-  ) -> QLPreviewItem {
-    previewItemURL! as NSURL
   }
 
   // MARK: - Usage spool
