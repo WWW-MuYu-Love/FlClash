@@ -30,11 +30,13 @@ class _StartPress extends ConsumerStatefulWidget {
     required this.running,
     required this.suspended,
     required this.builder,
+    this.enabled = true,
   });
 
   final bool running;
   final bool suspended;
-  final Widget Function(double overlay, BorderSide? ring) builder;
+  final bool enabled;
+  final Widget Function(double overlay, BorderSide? ring, bool pressed) builder;
 
   @override
   ConsumerState<_StartPress> createState() => _StartPressState();
@@ -43,8 +45,11 @@ class _StartPress extends ConsumerStatefulWidget {
 class _StartPressState extends ConsumerState<_StartPress> {
   var _hovered = false;
   var _focused = false;
+  var _pressed = false;
 
-  double get _overlay => _focused
+  double get _overlay => !widget.enabled
+      ? 0
+      : _focused
       ? 0.1
       : _hovered
       ? 0.08
@@ -69,20 +74,25 @@ class _StartPressState extends ConsumerState<_StartPress> {
       message: tooltip,
       child: Semantics(
         button: true,
-        enabled: true,
+        enabled: widget.enabled,
         label: tooltip,
         child: PressRegion(
-          onTap: () {
-            Haptics.impact();
-            ref.read(commonActionProvider.notifier).toggleRunning();
-          },
+          onTap: widget.enabled
+              ? () {
+                  Haptics.impact();
+                  ref.read(commonActionProvider.notifier).toggleRunning();
+                }
+              : null,
           onHover: (value) => setState(() => _hovered = value),
+          onPressChange: (value) => setState(() => _pressed = value),
           onFocusChange: (value) => setState(() => _focused = value),
           child: ElasticPress(
+            enabled: widget.enabled,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: _overlay),
               duration: context.motionDuration(_stateDuration),
-              builder: (_, overlay, _) => widget.builder(overlay, ring),
+              builder: (_, overlay, _) =>
+                  widget.builder(overlay, ring, _pressed),
             ),
           ),
         ),
@@ -99,11 +109,18 @@ class OutboundStartToggle extends StatefulWidget {
     required this.size,
     required this.running,
     required this.suspended,
+    this.formal = false,
+    this.enabled = true,
   });
 
   final double size;
   final bool running;
   final bool suspended;
+
+  /// The formal release's toggle: greyed with no profile, liquid glass
+  /// while the glass theme is on.
+  final bool formal;
+  final bool enabled;
 
   @override
   State<OutboundStartToggle> createState() => _OutboundStartToggleState();
@@ -141,8 +158,12 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final size = widget.size;
-    final fill = colorScheme.primary;
-    final ink = colorScheme.onPrimary;
+    final enabled = !widget.formal || widget.enabled;
+    final fill = enabled
+        ? colorScheme.primary
+        : DashboardColors.of(context).tone2;
+    final ink = enabled ? colorScheme.onPrimary : colorScheme.onSurfaceVariant;
+    final glass = widget.formal && LiquidGlassScope.of(context);
     final glyph = SizedBox.square(
       dimension: size,
       child: Center(
@@ -169,17 +190,32 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
     return _StartPress(
       running: widget.running,
       suspended: widget.suspended,
-      builder: (overlay, ring) => AnimatedBuilder(
+      enabled: enabled,
+      builder: (overlay, ring, pressed) => AnimatedBuilder(
         animation: _progress,
-        builder: (_, child) => CustomPaint(
-          painter: _MorphPainter(
-            progress: _progress.value,
-            color: Color.alphaBlend(ink.withValues(alpha: overlay), fill),
-            shadow: colorScheme.primary.withValues(alpha: 0.3),
-            ring: ring,
-          ),
-          child: child,
-        ),
+        builder: (_, child) {
+          final color = Color.alphaBlend(ink.withValues(alpha: overlay), fill);
+          return CustomPaint(
+            painter: _MorphPainter(
+              progress: _progress.value,
+              color: glass ? null : color,
+              shadow: enabled
+                  ? colorScheme.primary.withValues(alpha: 0.3)
+                  : Colors.transparent,
+              ring: ring,
+            ),
+            child: glass
+                ? ClipPath(
+                    clipper: _MorphClipper(_progress.value),
+                    child: LiquidGlass(
+                      style: LiquidGlassStyle.tinted(colorScheme, color),
+                      pressed: pressed,
+                      child: child,
+                    ),
+                  )
+                : child,
+          );
+        },
         child: glyph,
       ),
     );
@@ -198,13 +234,16 @@ class _MorphPainter extends CustomPainter {
   static const _shadowBlur = 14.0;
 
   final double progress;
-  final Color color;
+
+  /// Null leaves the inside to glass; the shadow is cast only outside it.
+  final Color? color;
   final Color shadow;
   final BorderSide? ring;
 
   @override
   void paint(Canvas canvas, Size size) {
     final path = _morphPath(progress);
+    final color = this.color;
     canvas
       ..save()
       ..translate(size.width / 2, size.height / 2)
@@ -212,8 +251,16 @@ class _MorphPainter extends CustomPainter {
       ..scale(size.width, size.height)
       ..translate(-0.5, -0.5);
     if (shadow.a > 0) {
+      canvas.save();
+      if (color == null) {
+        canvas.clipPath(
+          Path()
+            ..fillType = PathFillType.evenOdd
+            ..addRect(const Rect.fromLTRB(-1, -1, 2, 2))
+            ..addPath(path, Offset.zero),
+        );
+      }
       canvas
-        ..save()
         ..translate(
           _shadowOffset.dx / size.width,
           _shadowOffset.dy / size.height,
@@ -229,7 +276,9 @@ class _MorphPainter extends CustomPainter {
         )
         ..restore();
     }
-    canvas.drawPath(path, Paint()..color = color);
+    if (color != null) {
+      canvas.drawPath(path, Paint()..color = color);
+    }
     if (ring case final ring?) {
       strokeUnitShape(canvas, path, size.width, ring);
     }
@@ -242,6 +291,26 @@ class _MorphPainter extends CustomPainter {
       oldDelegate.color != color ||
       oldDelegate.shadow != shadow ||
       oldDelegate.ring != ring;
+}
+
+class _MorphClipper extends CustomClipper<Path> {
+  const _MorphClipper(this.progress);
+
+  final double progress;
+
+  @override
+  Path getClip(Size size) {
+    final transform =
+        Matrix4.translationValues(size.width / 2, size.height / 2, 0)
+          ..rotateZ(_morphTurn(progress))
+          ..scaleByDouble(size.width, size.height, 1, 1)
+          ..translateByDouble(-0.5, -0.5, 0, 1);
+    return _morphPath(progress).transform(transform.storage);
+  }
+
+  @override
+  bool shouldReclip(_MorphClipper oldClipper) =>
+      oldClipper.progress != progress;
 }
 
 const _bloomSpan = Duration(milliseconds: 500);
@@ -325,7 +394,7 @@ class _BloomStartToggleState extends State<BloomStartToggle>
     return _StartPress(
       running: widget.running,
       suspended: widget.suspended,
-      builder: (overlay, ring) => AnimatedBuilder(
+      builder: (overlay, ring, _) => AnimatedBuilder(
         animation: _controller,
         builder: (_, _) {
           final time = _controller.value;

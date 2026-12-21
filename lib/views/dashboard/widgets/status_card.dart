@@ -25,11 +25,8 @@ _Button _buttonOf(StatusCardStyle style, DashboardDensity density) =>
       (
         DashboardDensity.mobile,
         StatusCardStyle.formal || StatusCardStyle.classic,
-      ) => (
-        size: 88,
-        slot: 88,
-        end: 16,
-      ),
+      ) =>
+        (size: 88, slot: 88, end: 16),
       (DashboardDensity.mobile, StatusCardStyle.bloom) => (
         size: 100,
         slot: 100,
@@ -82,17 +79,20 @@ class StatusCard extends ConsumerWidget {
     final metrics = statusMetricsOf(density);
     final button = _buttonOf(style, density);
     final shape = AppShape.all(dashboardCardRadius(density));
-    final header = StatusCardHeader(running: running, suspended: suspended);
+    final formal = style == StatusCardStyle.formal;
+    final header = StatusCardHeader(
+      running: running,
+      suspended: suspended,
+      formal: formal,
+    );
     final content = Stack(
       children: [
         Positioned.fill(
           child: ClipRSuperellipse(
             borderRadius: AppRadius.all(dashboardCardRadius(density)),
             child: switch (style) {
-              StatusCardStyle.formal || StatusCardStyle.classic => _cookieOf(
-                density,
-                running: animate,
-              ),
+              StatusCardStyle.formal ||
+              StatusCardStyle.classic => _cookieOf(density, running: animate),
               StatusCardStyle.bloom => GlowBackdrop(
                 running: animate,
                 centerFromEnd: button.end + button.slot / 2,
@@ -112,11 +112,13 @@ class StatusCard extends ConsumerWidget {
                       header: header,
                       running: active,
                       suspended: suspended,
+                      formal: formal,
                     )
                   : ExitStatusContent(
                       header: header,
                       running: active,
                       suspended: suspended,
+                      formal: formal,
                     ),
             ),
             Padding(
@@ -130,6 +132,10 @@ class StatusCard extends ConsumerWidget {
                       size: button.size,
                       running: animate,
                       suspended: suspended,
+                      formal: formal,
+                      enabled: ref.watch(
+                        profilesProvider.select((state) => state.isNotEmpty),
+                      ),
                     ),
                     StatusCardStyle.bloom => BloomStartToggle(
                       size: button.size,
@@ -144,14 +150,35 @@ class StatusCard extends ConsumerWidget {
         ),
       ],
     );
+    if (formal) {
+      // The formal release's card: plain card color, a primary border
+      // while root access is granted.
+      final rootAccess = ref.watch(rootAccessProvider).value ?? false;
+      return TweenAnimationBuilder<double>(
+        tween: Tween(end: rootAccess ? 1 : 0),
+        duration: context.motionDuration(commonDuration),
+        builder: (context, root, child) => DashboardCard(
+          padding: EdgeInsets.zero,
+          semanticLabel: rootAccess
+              ? '${context.appLocalizations.status} ${context.appLocalizations.root}'
+              : context.appLocalizations.status,
+          side: root == 0
+              ? BorderSide.none
+              : BorderSide(
+                  color: context.colorScheme.primary.withValues(alpha: root),
+                  width: 1.5,
+                ),
+          child: child!,
+        ),
+        child: content,
+      );
+    }
     if (!suAccessGlowShown) {
       return DashboardCard(
-        color: style == StatusCardStyle.formal
-            ? null
-            : Color.alphaBlend(
-                context.colorScheme.primary.withValues(alpha: 0.07),
-                DashboardColors.of(context).card,
-              ),
+        color: Color.alphaBlend(
+          context.colorScheme.primary.withValues(alpha: 0.07),
+          DashboardColors.of(context).card,
+        ),
         padding: EdgeInsets.zero,
         semanticLabel: context.appLocalizations.status,
         child: content,
@@ -171,10 +198,12 @@ class StatusCardHeader extends StatelessWidget {
     super.key,
     required this.running,
     required this.suspended,
+    this.formal = false,
   });
 
   final bool running;
   final bool suspended;
+  final bool formal;
 
   @override
   Widget build(BuildContext context) {
@@ -188,7 +217,7 @@ class StatusCardHeader extends StatelessWidget {
       glyph: AppGlyphs.status,
       title: appLocalizations.status,
       leading: [DashboardChip(label: label, tone: tone, dot: running)],
-      scalesDown: true,
+      scalesDown: !formal,
     );
   }
 }
