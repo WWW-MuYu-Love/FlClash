@@ -2160,6 +2160,30 @@ abstract class AppLocalizations {
   /// **'Liquid Glass'**
   String get liquidGlass;
 
+  /// No description provided for @liquidGlassStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Liquid Glass style'**
+  String get liquidGlassStyle;
+
+  /// No description provided for @liquidGlassAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get liquidGlassAuthor;
+
+  /// No description provided for @liquidGlassNative.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS native'**
+  String get liquidGlassNative;
+
+  /// No description provided for @liquidGlassNativeFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Native Liquid Glass needs iOS 26. On this system the author\'s Liquid Glass keeps drawing.'**
+  String get liquidGlassNativeFallback;
+
   /// No description provided for @keepAliveIntervalDesc.
   ///
   /// In en, this message translates to:

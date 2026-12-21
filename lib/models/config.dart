@@ -658,6 +658,7 @@ abstract class ThemeProps with _$ThemeProps {
     @Default(LiquidGlassMode.none)
     @JsonKey(readValue: _readLiquidGlass)
     LiquidGlassMode liquidGlass,
+    @Default(LiquidGlassRenderer.author) LiquidGlassRenderer liquidGlassStyle,
     @Default(TextScale()) TextScale textScale,
     // `fontFamily` held the names of a removed enum, which old configs may
     // still carry.

@@ -45,6 +45,10 @@ class ThemeView extends StatelessWidget {
           const _TabAnimationItem(),
           const SizedBox(height: infoSectionSpacing),
           const _LiquidGlassItem(),
+          if (system.isIOS) ...const [
+            SizedBox(height: infoSectionSpacing),
+            _LiquidGlassRendererItem(),
+          ],
           const SizedBox(height: infoSectionSpacing),
           if (system.isMacOS || system.isWindows) ...const [
             _SidebarBlurItem(),
@@ -380,6 +384,63 @@ class _LiquidGlassItem extends ConsumerWidget {
         ref
             .read(themeSettingProvider.notifier)
             .update((state) => state.copyWith(liquidGlass: value));
+      },
+    );
+  }
+}
+
+/// iOS only: who draws the glass panes, prism_ui's shader or the
+/// system's own UIGlassEffect (iOS 26+; below that the shader draws).
+class _LiquidGlassRendererItem extends ConsumerWidget {
+  const _LiquidGlassRendererItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final style = ref.watch(
+      themeSettingProvider.select((state) => state.liquidGlassStyle),
+    );
+    final colorScheme = context.colorScheme;
+    Widget preview() => MiniScreenThumb(
+      screen: MiniScreen(
+        colorScheme: colorScheme,
+        floatingBar: true,
+        liquidGlass: true,
+        selected: 1,
+      ),
+    );
+    return PreviewChoiceGroup<LiquidGlassRenderer>(
+      info: Info(
+        label: appLocalizations.liquidGlassStyle,
+        glyph: AppGlyphs.liquidGlass,
+      ),
+      value: style,
+      choices: [
+        PreviewChoice(
+          value: LiquidGlassRenderer.author,
+          label: appLocalizations.liquidGlassAuthor,
+          pictogram: preview(),
+        ),
+        PreviewChoice(
+          value: LiquidGlassRenderer.native,
+          label: appLocalizations.liquidGlassNative,
+          pictogram: preview(),
+        ),
+      ],
+      onChanged: (value) {
+        ref
+            .read(themeSettingProvider.notifier)
+            .update((state) => state.copyWith(liquidGlassStyle: value));
+        if (value == LiquidGlassRenderer.native &&
+            system.iosMajorVersion < 26) {
+          unawaited(
+            dialogs.showAlert(
+              message: TextSpan(
+                text: appLocalizations.liquidGlassNativeFallback,
+              ),
+            ),
+          );
+        }
       },
     );
   }

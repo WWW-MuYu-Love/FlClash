@@ -53,6 +53,10 @@ jobs:
         run: |
           git config --global url."https://github.com/".insteadOf "git@github.com:"
           git submodule update --init --recursive
+          # Optional iOS native Liquid Glass (UIGlassEffect) panes,
+          # switchable in theme settings; default stays the author's
+          # shader. The submodule itself stays pristine upstream.
+          git -C plugins/prism_ui apply ../../ios/patches/prism_ui-native-liquid-glass.patch
 
       - name: Select Xcode 26
         run: |

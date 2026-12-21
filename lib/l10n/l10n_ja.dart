@@ -1076,6 +1076,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get liquidGlass => 'リキッドグラス';
 
   @override
+  String get liquidGlassStyle => 'Liquid Glass style';
+
+  @override
+  String get liquidGlassAuthor => 'Author';
+
+  @override
+  String get liquidGlassNative => 'iOS native';
+
+  @override
+  String get liquidGlassNativeFallback =>
+      'Native Liquid Glass needs iOS 26. On this system the author\'s Liquid Glass keeps drawing.';
+
+  @override
   String get keepAliveIntervalDesc => 'TCPキープアライブ間隔';
 
   @override

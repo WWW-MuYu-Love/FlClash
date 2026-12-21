@@ -188,6 +188,11 @@ class ApplicationState extends ConsumerState<Application> {
             LiquidGlassMode.ultra => LiquidGlassQuality.ultra,
             LiquidGlassMode.standard => LiquidGlassQuality.standard,
           },
+          // Native glass needs iOS 26's UIGlassEffect; below that the
+          // author's shader draws instead.
+          liquidGlassNative:
+              themeProps.liquidGlassStyle == LiquidGlassRenderer.native &&
+              system.iosMajorVersion >= 26,
           emojiFont: (family: FontFamily.twEmoji.value, pattern: emojiPattern),
           stackedBanners: !ref.watch(isMobileViewProvider),
           bannerTopInset: ref.watch(overlayTopOffsetProvider),

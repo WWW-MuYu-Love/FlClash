@@ -1145,6 +1145,10 @@ enum UpdateChannel { stable, pre }
 
 enum LiquidGlassMode { none, standard, ultra }
 
+/// Who draws the glass panes: prism_ui's shader, or iOS's own
+/// UIGlassEffect (iOS only; elsewhere the shader always draws).
+enum LiquidGlassRenderer { author, native }
+
 enum Language { yaml, javaScript, json, ini, xml, text }
 
 enum ScrollPositionCacheKey { proxiesTabList }
