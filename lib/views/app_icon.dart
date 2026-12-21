@@ -268,7 +268,7 @@ class _AppIconChoice extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              option.label(appLocalizations),
+              option.label(context.appLocalizations),
               style: AppTextStyle.subheadline.of(context),
             ),
           ],
