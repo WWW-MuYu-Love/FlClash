@@ -1061,6 +1061,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get list => 'リスト';
 
   @override
+  String get icons => 'カード';
+
+  @override
   String get delay => '遅延';
 
   @override

@@ -1090,6 +1090,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get list => 'Список';
 
   @override
+  String get icons => 'Карточки';
+
+  @override
   String get delay => 'Задержка';
 
   @override

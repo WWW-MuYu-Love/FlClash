@@ -1101,6 +1101,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get list => 'Liste';
 
   @override
+  String get icons => 'Cartes';
+
+  @override
   String get delay => 'Délai';
 
   @override

@@ -1101,6 +1101,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get list => 'Lista';
 
   @override
+  String get icons => 'Tarjetas';
+
+  @override
   String get delay => 'Latencia';
 
   @override

@@ -2124,6 +2124,12 @@ abstract class AppLocalizations {
   /// **'List'**
   String get list;
 
+  /// No description provided for @icons.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards'**
+  String get icons;
+
   /// No description provided for @delay.
   ///
   /// In en, this message translates to:

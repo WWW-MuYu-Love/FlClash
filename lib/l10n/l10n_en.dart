@@ -1090,6 +1090,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get list => 'List';
 
   @override
+  String get icons => 'Cards';
+
+  @override
   String get delay => 'Delay';
 
   @override

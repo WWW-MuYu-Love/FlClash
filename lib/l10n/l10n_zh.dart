@@ -1057,6 +1057,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get list => '列表';
 
   @override
+  String get icons => '卡片';
+
+  @override
   String get delay => '延迟';
 
   @override

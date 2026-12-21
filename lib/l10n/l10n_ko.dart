@@ -1061,6 +1061,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get list => '목록';
 
   @override
+  String get icons => '카드';
+
+  @override
   String get delay => '지연';
 
   @override

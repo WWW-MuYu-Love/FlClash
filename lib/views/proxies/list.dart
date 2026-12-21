@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
 import 'common.dart';
+import 'icon_card.dart';
 import 'unfold.dart';
 
 const _headerInset = 10.0;
@@ -58,6 +59,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
   int _columns = 1;
   int _groupColumns = 1;
   double _gap = 0;
+  double _headerHeight = 0;
 
   @override
   void initState() {
@@ -84,7 +86,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
     }
     final state = ref.read(proxiesListStateProvider);
     final rowExtent = getRowExtent(state.proxyCardType);
-    final headerExtent = listHeaderHeight + _gap;
+    final headerExtent = _headerHeight + _gap;
     return groupOffset(
       groups: widget.groups,
       groupName: groupName,
@@ -110,7 +112,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
       ),
       pixels: pixels,
       start: offset,
-      end: offset + listHeaderHeight,
+      end: offset + _headerHeight,
     );
   }
 
@@ -138,29 +140,120 @@ class _GroupListState extends ConsumerState<_GroupList> {
     final proxiesLayout = ref.watch(
       proxiesStyleSettingProvider.select((state) => state.layout),
     );
+    final iconMode = ref.watch(
+      proxiesStyleSettingProvider.select(
+        (state) => state.type == ProxiesType.icons,
+      ),
+    );
+    final iconStyle = ref.watch(
+      proxiesStyleSettingProvider.select((state) => state.iconStyle),
+    );
+    final unfoldSet = ref.watch(unfoldSetProvider);
     return WidthBuilder(
       builder: (_, maxWidth) {
         final gap = cardSpacingOf(context, viewMode);
         final margin = context.listInsets.margin;
         final width = max(maxWidth - margin * 2, 0.0);
-        final groupColumns = getGroupColumns(viewMode, width, gap);
+        final groupColumns = iconMode
+            ? 2
+            : getGroupColumns(viewMode, width, gap);
         final groupWidth = (width - gap * (groupColumns - 1)) / groupColumns;
         final columns = getProxiesColumns(
           max(groupWidth - _headerInset * 2, 0),
           proxiesLayout,
         );
+        final fullColumns = getProxiesColumns(
+          max(width - _headerInset * 2, 0),
+          proxiesLayout,
+        );
+        final headerHeight = iconMode
+            ? groupIconCardHeightOf(cardType, iconStyle)
+            : listHeaderHeight;
         _columns = columns;
         _groupColumns = groupColumns;
         _gap = gap;
-        Widget buildGroup(Group group) => _GroupSliver(
-          key: _GroupSliverKey(group.name),
-          group: group,
-          columns: columns,
-          cardType: cardType,
-          gap: gap,
-          onChange: _handleChange,
-          onScrollToSelected: _scrollToGroupSelected,
-        );
+        _headerHeight = headerHeight;
+        Widget buildGroup(Group group, {bool fullWidth = false}) =>
+            _GroupSliver(
+              key: _GroupSliverKey(group.name),
+              group: group,
+              columns: fullWidth ? fullColumns : columns,
+              cardType: cardType,
+              gap: gap,
+              iconMode: iconMode,
+              headerHeight: headerHeight,
+              iconStyle: iconStyle,
+              onChange: _handleChange,
+              onScrollToSelected: _scrollToGroupSelected,
+            );
+        // Card style pairs folded groups two to a row; an unfolded group
+        // takes the full width so its nodes get the whole grid.
+        List<Widget> buildIconSegments() {
+          final slivers = <Widget>[];
+          var folded = <Group>[];
+          void flushFolded() {
+            if (folded.isEmpty) {
+              return;
+            }
+            final pair = folded;
+            folded = [];
+            slivers.add(
+              pair.length == 1
+                  ? SliverCrossAxisGroup(
+                      slivers: [
+                        SliverCrossAxisExpanded(
+                          flex: 1,
+                          sliver: SliverMainAxisGroup(
+                            slivers: [buildGroup(pair.single)],
+                          ),
+                        ),
+                        SliverConstrainedCrossAxis(
+                          maxExtent: gap,
+                          sliver: const SliverToBoxAdapter(),
+                        ),
+                        const SliverCrossAxisExpanded(
+                          flex: 1,
+                          sliver: SliverToBoxAdapter(),
+                        ),
+                      ],
+                    )
+                  : SliverCrossAxisGroup(
+                      slivers: [
+                        SliverCrossAxisExpanded(
+                          flex: 1,
+                          sliver: SliverMainAxisGroup(
+                            slivers: [buildGroup(pair[0])],
+                          ),
+                        ),
+                        SliverConstrainedCrossAxis(
+                          maxExtent: gap,
+                          sliver: const SliverToBoxAdapter(),
+                        ),
+                        SliverCrossAxisExpanded(
+                          flex: 1,
+                          sliver: SliverMainAxisGroup(
+                            slivers: [buildGroup(pair[1])],
+                          ),
+                        ),
+                      ],
+                    ),
+            );
+          }
+
+          for (final group in groups) {
+            if (unfoldSet.contains(group.name)) {
+              flushFolded();
+              slivers.add(buildGroup(group, fullWidth: true));
+            } else {
+              folded.add(group);
+              if (folded.length == 2) {
+                flushFolded();
+              }
+            }
+          }
+          flushFolded();
+          return slivers;
+        }
         Widget buildList({required List<Widget> slivers}) =>
             ArrivalCacheExtentBuilder(
               builder: (cacheExtent) => CustomScrollView(
@@ -180,9 +273,13 @@ class _GroupListState extends ConsumerState<_GroupList> {
               ),
               SliverPadding(
                 padding: EdgeInsets.symmetric(horizontal: margin),
-                sliver: groupColumns == 1
+                sliver: iconMode
+                    ? SliverMainAxisGroup(slivers: buildIconSegments())
+                    : groupColumns == 1
                     ? SliverMainAxisGroup(
-                        slivers: groups.map(buildGroup).toList(),
+                        slivers: groups
+                            .map((group) => buildGroup(group))
+                            .toList(),
                       )
                     : SliverCrossAxisGroup(
                         slivers: [
@@ -241,6 +338,9 @@ class _GroupSliver extends ConsumerStatefulWidget {
     required this.columns,
     required this.cardType,
     required this.gap,
+    required this.iconMode,
+    required this.headerHeight,
+    required this.iconStyle,
     required this.onChange,
     required this.onScrollToSelected,
   });
@@ -249,6 +349,9 @@ class _GroupSliver extends ConsumerStatefulWidget {
   final int columns;
   final ProxyCardType cardType;
   final double gap;
+  final bool iconMode;
+  final double headerHeight;
+  final ProxiesIconStyle iconStyle;
   final void Function(String groupName) onChange;
   final ValueChanged<Group> onScrollToSelected;
 
@@ -295,7 +398,8 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     super.didUpdateWidget(oldWidget);
     if (widget.group != oldWidget.group ||
         widget.columns != oldWidget.columns ||
-        widget.cardType != oldWidget.cardType) {
+        widget.cardType != oldWidget.cardType ||
+        widget.iconMode != oldWidget.iconMode) {
       _rows = null;
     }
   }
@@ -404,19 +508,35 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
       _rows = null;
     }
     Widget buildHeader({double floating = 0, double lift = 0}) => SizedBox(
-      height: listHeaderHeight,
-      child: ListHeader(
-        enterAnimated: false,
-        floating: floating,
-        lift: lift,
-        onScrollToSelected: widget.onScrollToSelected,
-        key: ValueKey(groupName),
-        isExpand: isExpand,
-        unfolded: unfolded,
-        unfold: _controller,
-        group: widget.group,
-        onChange: widget.onChange,
-      ),
+      height: widget.headerHeight,
+      child: widget.iconMode
+          ? GroupIconCard(
+              key: ValueKey(groupName),
+              group: widget.group,
+              cardType: widget.cardType,
+              iconStyle: widget.iconStyle,
+              unfolded: unfolded,
+              floating: floating,
+              lift: lift,
+              onChange: () => widget.onChange(groupName),
+              onDelayTest: () {
+                ref
+                    .read(proxiesActionProvider.notifier)
+                    .delayTestPageGroup(groupName);
+              },
+            )
+          : ListHeader(
+              enterAnimated: false,
+              floating: floating,
+              lift: lift,
+              onScrollToSelected: widget.onScrollToSelected,
+              key: ValueKey(groupName),
+              isExpand: isExpand,
+              unfolded: unfolded,
+              unfold: _controller,
+              group: widget.group,
+              onChange: widget.onChange,
+            ),
     );
     return _buildGroup(isExpand, buildHeader, rows);
   }
@@ -443,7 +563,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     final rowsExtent = isExpand ? _rowsExtent(rowCount, _rowExtent) : 0.0;
     final coversRows = !_controller.isDismissed;
     final groupExtent =
-        listHeaderHeight +
+        widget.headerHeight +
         (coversRows ? _rowsExtent(rowCount, getRowExtent(widget.cardType)) : 0);
     (double, double, double, Color)? headerState;
     Widget? group;
@@ -469,7 +589,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
         headerState = state;
         if (state == null) {
           return group = coversRows
-              ? withHeader(SizedBox(height: listHeaderHeight))
+              ? withHeader(SizedBox(height: widget.headerHeight))
               : SliverPadding(
                   padding: EdgeInsets.only(bottom: groupExtent + widget.gap),
                 );
@@ -485,7 +605,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
                     top: -cover,
                     left: 0,
                     right: 0,
-                    height: cover + listHeaderHeight / 2,
+                    height: cover + widget.headerHeight / 2,
                     child: ColoredBox(color: pageColor),
                   ),
                 buildHeader(floating: floating, lift: lift),
