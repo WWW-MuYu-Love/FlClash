@@ -645,6 +645,10 @@ Subjects follow Conventional Commits and are enforced by the `commit-msg` hook i
 Write what the change does, not that something changed: `perf(views): stop redoing per-frame work in build`, not
 `Optimize more details`.
 
+On `release-preview`, write the description in Chinese (for example `feat(ios): 更新内容中文化`): the publish
+script turns subjects since the last published commit into the in-app update notes, so the subject is user-facing
+copy there. The script's translation table only covers older English subjects as a fallback.
+
 Install the hooks once with `pre-commit install --hook-type pre-commit --hook-type commit-msg`. No hook runs on push.
 CI analyzes every pushed branch of a public repository; a private copy starts its jobs by hand.
 

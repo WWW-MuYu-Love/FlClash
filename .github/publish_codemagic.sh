@@ -138,17 +138,82 @@ if [ -z "$REL" ]; then
   echo "错误：无法定位或新建$RELEASE_LABEL release $TAG（$REPO），终止发版" >&2
   exit 1
 fi
-# 更新内容：上一个构建 tag 到本次提交之间的标题，去掉 bump/merge。
+# 更新内容：上次已发布版本 commit 到本次提交之间的标题，去掉
+# bump/merge，输出中文条目（后续提交标题约定用中文，见
+# .agents/rules.md；已有英文标题靠下面映射表+词组替换兜底）。
+# 范围不能只看构建 tag：失败构建的 tag 会把整批截断漏掉。
 # App 更新弹窗解析标记段内的 "- " 条目，标记外正文保持原样。
+PREV_BODY=$(curl -s "${AUTH[@]}" "$API/releases/$REL" | python3 -c "import json,sys
+try:
+    print(json.load(sys.stdin).get('body') or '')
+except Exception:
+    print('')")
+export PREV_BODY
+PREV_SHA=$(printf '%s' "$PREV_BODY" | sed -n -E 's/.*\*\*Commit:\*\* \[([0-9a-f]{40})\].*/\1/p' | head -n 1)
 NOTES=""
-PREV_TAG=""
-for t in $(git tag --merged HEAD --list 'ios-preview-build-*' --sort=-creatordate 2>/dev/null); do
-  if [ "$(git rev-list -n 1 "$t" 2>/dev/null)" != "$SHA" ]; then PREV_TAG="$t"; break; fi
-done
-if [ -n "$PREV_TAG" ]; then RANGE="$PREV_TAG..HEAD"; else RANGE="-20 HEAD"; fi
-NOTES=$(git log $RANGE --no-merges --pretty=%s 2>/dev/null | grep -v -i -E '^chore.*bump|^merge' | sed -E 's/^(feat|fix|perf|refactor|docs|style|test|build|ci|chore)(\([^)]*\))?!?: //' | sed 's/^/- /' || true)
+BASE_DESC=""
+if [ -n "$PREV_SHA" ] && [ "$PREV_SHA" != "$SHA" ] && git merge-base --is-ancestor "$PREV_SHA" HEAD 2>/dev/null; then
+  RANGE="$PREV_SHA..HEAD"; BASE_DESC="上次发布 ${PREV_SHA:0:7}"
+elif [ "$PREV_SHA" = "$SHA" ]; then
+  # 同一提交重发：保留旧正文里的更新内容，不重新算范围。
+  NOTES=$(printf '%s' "$PREV_BODY" | sed -n '/flclash:changelog:begin/,/flclash:changelog:end/p' | grep '^- ' || true)
+  BASE_DESC="同提交重发，沿用旧条目"
+else
+  PREV_TAG=""
+  for t in $(git tag --merged HEAD --list 'ios-preview-build-*' --sort=-creatordate 2>/dev/null); do
+    if [ "$(git rev-list -n 1 "$t" 2>/dev/null)" != "$SHA" ]; then PREV_TAG="$t"; break; fi
+  done
+  if [ -n "$PREV_TAG" ]; then RANGE="$PREV_TAG..HEAD"; BASE_DESC="$PREV_TAG"; else RANGE="-20 HEAD"; BASE_DESC="最近20条"; fi
+fi
+if [ -z "$NOTES" ]; then
+  NOTES=$(git log $RANGE --reverse --no-merges --pretty=%s 2>/dev/null | python3 -c "
+import re, sys
+exact = {
+ 'add MuYu GitHub entry and contributor to about page': '关于页加 GitHub 入口和贡献者',
+ 'external tunnel stop wins over on-demand': '外部开关关隧道不再被按需运行拉起',
+ 'only-proxy switch also filters usage statistics': '仅统计代理流量开关对统计页生效',
+ 'default env watermark custom color to pink': '环境水印自定义颜色默认粉色',
+ 'light and dark theme-color app icons with appearance follow': '图标分浅色白底/深色黑底两套，自动深浅跟随',
+ 'prettier update prompt with folded release notes': '更新弹窗文案美化，带更新内容折叠展开',
+ 'optional native Liquid Glass style in theme settings': '主题液态玻璃加 iOS 原生样式选项',
+ 'formal-style left half on usage card, keep week bars': '仪表盘流量卡左半换正式版样式',
+ 'split usage page into overview and trend cards': '流量统计拆成概括卡和趋势卡',
+ 'formal rule-hit cards and traffic rankings on usage page': '统计页加规则命中卡片和流量排行',
+ 'app attribution on jailbreak/TrollStore, usage clear/refresh actions': '越狱/巨魔显示真实 App 归属，统计页加删除/刷新',
+ 'declare libproc for iOS in concord patch, harden external stop': '修复应用归属编译问题，外部开关再补两个洞',
+ 'formal card colors and formal status card style by default': '卡片换正式版颜色，状态卡默认正式版风格',
+}
+phrases = [
+ ('usage page', '流量统计页'), ('usage card', '流量卡'), ('status card', '状态卡'),
+ ('app icons', 'App 图标'), ('app icon', 'App 图标'), ('about page', '关于页'),
+ ('theme settings', '主题设置'), ('update prompt', '更新弹窗'),
+ ('release notes', '更新内容'), ('traffic rankings', '流量排行'),
+ ('rule-hit', '规则命中'), ('on-demand', '按需运行'),
+ ('external tunnel stop', '外部关隧道'), ('env watermark', '环境水印'),
+ ('Liquid Glass', '液态玻璃'), ('formal-style', '正式版样式'),
+ ('formal', '正式版'), ('by default', '设为默认'), ('default', '默认'),
+ ('optional', '可选'), ('native', '原生'), ('style', '风格'),
+ ('colors', '颜色'), ('color', '颜色'), ('cards', '卡片'), ('card', '卡片'),
+ ('add ', '新增'), ('fix ', '修复'), ('keep ', '保留'), ('split ', '拆分'),
+]
+seen, out = set(), []
+for line in sys.stdin:
+    s = line.strip()
+    if not s or re.match(r'(?i)chore.*bump|merge', s):
+        continue
+    s = re.sub(r'^(feat|fix|perf|refactor|docs|style|test|build|ci|chore)(\([^)]*\))?!?: ', '', s)
+    if s in exact:
+        s = exact[s]
+    elif not re.search(r'[\u4e00-\u9fff]', s):
+        for en, zh in phrases:
+            s = s.replace(en, zh)
+    if s and s not in seen:
+        seen.add(s); out.append('- ' + s)
+print('\n'.join(out))
+" || true)
+fi
 export NOTES
-echo "更新内容（${PREV_TAG:-最近20条}）："
+echo "更新内容（$BASE_DESC）："
 echo "${NOTES:-（无）}"
 BODY_JSON=$(python3 -c "import json,os
 sha = os.environ['SHA']; msg = os.environ['MSG']
