@@ -52,6 +52,15 @@
 				<key>UIPrerenderedIcon</key>
 				<false/>
 			</dict>
+			<key>AppIconThemeLightPink</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconThemeLightPink</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
 			<key>AppIconThemeRed</key>
 			<dict>
 				<key>CFBundleIconFiles</key>
@@ -495,6 +504,15 @@
 				<key>CFBundleIconFiles</key>
 				<array>
 					<string>AppIconMono</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>AppIconThemeLightPink</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconThemeLightPink</string>
 				</array>
 				<key>UIPrerenderedIcon</key>
 				<false/>

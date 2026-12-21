@@ -26,13 +26,14 @@ SS = 4  # supersampling factor: render at 4096, downscale to 1024
 
 # The theme page palette (defaultPrimaryColors in lib/common/constant.dart).
 THEME_COLORS = {
-    "AppIconThemeRed": 0xF44847,
+    "AppIconThemeLightPink": 0xFFB1E8,
     "AppIconThemeBlue": 0x007AFF,
-    "AppIconThemeMagenta": 0xCB30E0,
+    "AppIconThemeRed": 0xF44847,
     "AppIconThemePink": 0xFF2D55,
     "AppIconThemeOrange": 0xFF8D28,
     "AppIconThemeYellow": 0xFFCC00,
     "AppIconThemeGreen": 0x34C759,
+    "AppIconThemeMagenta": 0xCB30E0,
     "AppIconThemeGray": 0x8E8E93,
 }
 

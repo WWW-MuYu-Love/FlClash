@@ -45,7 +45,7 @@ class ThemePrimaryColorItem extends ConsumerWidget {
     ref.read(themeSettingProvider.notifier).update((state) {
       return state.copyWith(
         primaryColors: defaultPrimaryColors,
-        primaryColor: defaultPrimaryColor,
+        primaryColor: defaultThemeColor,
         colorStyle: ColorStyle.vivid,
       );
     });
@@ -71,8 +71,8 @@ class ThemePrimaryColorItem extends ConsumerWidget {
       final primaryColors = List<int>.from(state.primaryColors)..remove(color);
       var primaryColor = state.primaryColor;
       if (primaryColor == color) {
-        primaryColor = primaryColors.contains(defaultPrimaryColor)
-            ? defaultPrimaryColor
+        primaryColor = primaryColors.contains(defaultThemeColor)
+            ? defaultThemeColor
             : null;
       }
       return state.copyWith(
@@ -159,7 +159,7 @@ class ThemePrimaryColorItem extends ConsumerWidget {
           primaryColors: state.primaryColors,
           colorStyle: state.colorStyle,
           isDefault:
-              state.primaryColor == defaultPrimaryColor &&
+              state.primaryColor == defaultThemeColor &&
               intListEquality.equals(
                 state.primaryColors,
                 defaultPrimaryColors,

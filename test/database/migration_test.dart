@@ -209,7 +209,7 @@ void main() {
         final config = await Migration(store: store).run();
 
         final theme = config.themeProps;
-        expect(theme.primaryColor, defaultPrimaryColor);
+        expect(theme.primaryColor, defaultThemeColor);
         expect(theme.primaryColors, defaultPrimaryColors);
         expect(theme.colorStyle, ColorStyle.vivid);
         expect(theme.themeMode, ThemeMode.dark);
@@ -281,10 +281,10 @@ void main() {
         final moved = await upgrade(2);
         expect(moved.primaryColor, 0xFFFF8D28);
         expect(moved.primaryColors, [
-          defaultPrimaryColor,
+          defaultThemeColor,
           0xFF007AFF,
-          0xFFCB30E0,
           0xFFFF8D28,
+          0xFFCB30E0,
           0xFF123456,
         ]);
         expect((await upgrade(3)).primaryColor, 0xFFFF9500);
@@ -319,18 +319,28 @@ void main() {
           return (await Migration(store: store).run()).themeProps;
         }
 
+        const followedColors = [
+          defaultThemeColor,
+          0xFF007AFF,
+          0xFFFF2D55,
+          0xFFFF8D28,
+          0xFFFFCC00,
+          0xFF34C759,
+          0xFFCB30E0,
+          0xFF8E8E93,
+        ];
         final followed = await upgrade(5);
-        expect(followed.primaryColor, defaultPrimaryColor);
-        expect(followed.primaryColors, defaultPrimaryColors);
+        expect(followed.primaryColor, defaultThemeColor);
+        expect(followed.primaryColors, followedColors);
 
         final picked = await upgrade(5, color: 0xFF34C759);
         expect(picked.primaryColor, 0xFF34C759);
-        expect(picked.primaryColors, defaultPrimaryColors);
+        expect(picked.primaryColors, followedColors);
 
         final own = await upgrade(5, colors: const [0xFF007AFF, 0xFF123456]);
         expect(own.primaryColor, 0xFF007AFF);
         expect(own.primaryColors, [
-          defaultPrimaryColor,
+          defaultThemeColor,
           0xFF007AFF,
           0xFF123456,
         ]);
@@ -359,8 +369,8 @@ void main() {
         final followed = await upgrade(7, 0xFFF04D13);
         expect(followed.primaryColor, defaultPrimaryColor);
         expect(followed.primaryColors, [
-          defaultPrimaryColor,
           0xFF007AFF,
+          defaultPrimaryColor,
           0xFF123456,
         ]);
         expect((await upgrade(7, 0xFF123456)).primaryColor, 0xFF123456);
@@ -394,7 +404,7 @@ void main() {
             0xFF007AFF,
           ]);
           expect(theme.primaryColor, 0xFF007AFF);
-          expect(theme.primaryColors, [defaultPrimaryColor, 0xFF007AFF]);
+          expect(theme.primaryColors, [0xFF007AFF, defaultPrimaryColor]);
         });
 
         test('gives way to the default when picked', () async {
@@ -402,8 +412,8 @@ void main() {
             0xFF007AFF,
             0xFFFF383C,
           ]);
-          expect(theme.primaryColor, defaultPrimaryColor);
-          expect(theme.primaryColors, [defaultPrimaryColor, 0xFF007AFF]);
+          expect(theme.primaryColor, defaultThemeColor);
+          expect(theme.primaryColors, [defaultThemeColor, 0xFF007AFF]);
         });
 
         test('leaves a theme without it alone, as does a later '
@@ -417,6 +427,43 @@ void main() {
           expect(later.primaryColor, 0xFFFF383C);
           expect(later.primaryColors, [0xFFFF383C]);
         });
+      });
+
+      test('puts pink first and blue second, reds together, once', () async {
+        Future<ThemeProps> upgrade(int? color, List<int> colors) async {
+          final configMap = _createConfigMap();
+          (configMap['themeProps']! as Map<String, Object?>)
+            ..['primaryColor'] = color
+            ..['primaryColors'] = colors;
+          final store = _FakeMigrationStore(
+            configMap: configMap,
+            version: Migration.currentVersion,
+            upgradeVersion: 9,
+          );
+          return (await Migration(store: store).run()).themeProps;
+        }
+
+        const formerDefaults = [
+          defaultPrimaryColor,
+          0xFF007AFF,
+          0xFFCB30E0,
+          0xFFFF2D55,
+          0xFFFF8D28,
+          0xFFFFCC00,
+          0xFF34C759,
+          0xFF8E8E93,
+        ];
+        final untouched = await upgrade(defaultPrimaryColor, formerDefaults);
+        expect(untouched.primaryColor, defaultThemeColor);
+        expect(untouched.primaryColors, defaultPrimaryColors);
+
+        final picked = await upgrade(defaultThemeColor, const [
+          ...formerDefaults,
+          defaultThemeColor,
+          0xFF123456,
+        ]);
+        expect(picked.primaryColor, defaultThemeColor);
+        expect(picked.primaryColors, [...defaultPrimaryColors, 0xFF123456]);
       });
 
       test('moves a stored classic status card to the bloom style, and '

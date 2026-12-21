@@ -59,7 +59,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 9;
+  static const upgradeVersion = 10;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -71,6 +71,7 @@ class Migration {
     7: _adoptBloomStatusCard,
     8: _followIconColor,
     9: _dropSystemRed,
+    10: _reorderThemeColors,
   };
 
   Future<Config> run() async {
@@ -168,7 +169,7 @@ class Migration {
 
 Config _resetThemeColors(Config config) => config.copyWith(
   themeProps: config.themeProps.copyWith(
-    primaryColor: defaultPrimaryColor,
+    primaryColor: defaultThemeColor,
     primaryColors: defaultPrimaryColors,
     colorStyle: ColorStyle.vivid,
   ),
@@ -228,10 +229,10 @@ Config _followDefaultColor(Config config) {
       intListEquality.equals(colors, _formerDefaultColors);
   return config.copyWith(
     themeProps: theme.copyWith(
-      primaryColor: untouched ? defaultPrimaryColor : theme.primaryColor,
-      primaryColors: colors.contains(defaultPrimaryColor)
+      primaryColor: untouched ? defaultThemeColor : theme.primaryColor,
+      primaryColors: colors.contains(defaultThemeColor)
           ? colors
-          : [defaultPrimaryColor, ...colors],
+          : [defaultThemeColor, ...colors],
     ),
   );
 }
@@ -261,11 +262,50 @@ Config _dropSystemRed(Config config) {
   final colors = {...theme.primaryColors}..remove(_systemRed);
   return config.copyWith(
     themeProps: theme.copyWith(
-      primaryColor: picked ? defaultPrimaryColor : theme.primaryColor,
+      primaryColor: picked ? defaultThemeColor : theme.primaryColor,
       primaryColors: [
-        if (picked && !colors.contains(defaultPrimaryColor))
-          defaultPrimaryColor,
+        if (picked && !colors.contains(defaultThemeColor)) defaultThemeColor,
         ...colors,
+      ],
+    ),
+  );
+}
+
+const _formerDefaultPrimaryColors = [
+  defaultPrimaryColor,
+  0xFF007AFF,
+  0xFFCB30E0,
+  0xFFFF2D55,
+  0xFFFF8D28,
+  0xFFFFCC00,
+  0xFF34C759,
+  0xFF8E8E93,
+];
+
+// Pink first and blue second, the reds together: stored palettes follow the
+// new preset order, custom colors keep their order after the presets, and a
+// theme still on the former default moves to the pink. A picked color stays.
+Config _reorderThemeColors(Config config) {
+  final theme = config.themeProps;
+  final colors = theme.primaryColors;
+  final untouched =
+      theme.primaryColor == defaultPrimaryColor &&
+      intListEquality.equals(colors, _formerDefaultPrimaryColors);
+  if (untouched) {
+    return config.copyWith(
+      themeProps: theme.copyWith(
+        primaryColor: defaultThemeColor,
+        primaryColors: defaultPrimaryColors,
+      ),
+    );
+  }
+  return config.copyWith(
+    themeProps: theme.copyWith(
+      primaryColors: [
+        for (final color in defaultPrimaryColors)
+          if (colors.contains(color)) color,
+        for (final color in colors)
+          if (!defaultPrimaryColors.contains(color)) color,
       ],
     ),
   );

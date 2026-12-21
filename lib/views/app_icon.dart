@@ -36,13 +36,14 @@ const appIconOptions = [
 /// Theme-page colors, one pre-rendered icon each.
 /// Rendered by tool/generate_ios_app_icons.py.
 const appIconThemeOptions = [
-  (0xFFF44847, 'AppIconThemeRed'),
+  (0xFFFFB1E8, 'AppIconThemeLightPink'),
   (0xFF007AFF, 'AppIconThemeBlue'),
-  (0xFFCB30E0, 'AppIconThemeMagenta'),
+  (0xFFF44847, 'AppIconThemeRed'),
   (0xFFFF2D55, 'AppIconThemePink'),
   (0xFFFF8D28, 'AppIconThemeOrange'),
   (0xFFFFCC00, 'AppIconThemeYellow'),
   (0xFF34C759, 'AppIconThemeGreen'),
+  (0xFFCB30E0, 'AppIconThemeMagenta'),
   (0xFF8E8E93, 'AppIconThemeGray'),
 ];
 

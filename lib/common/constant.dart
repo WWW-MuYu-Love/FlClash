@@ -191,6 +191,9 @@ const profilesStoreKey = PageStorageKey<String>('profiles');
 
 const defaultPrimaryColor = 0xFFF44847;
 
+/// The theme color a fresh install starts on: the user's pink.
+const defaultThemeColor = 0xFFFFB1E8;
+
 const maxLogsLength = 1024;
 const maxRequestsLength = 2000;
 const maxDnsQueriesLength = 1024;
@@ -199,17 +202,18 @@ const pausedMaxDnsQueriesLength = maxDnsQueriesLength * 2;
 
 const trafficSampleLength = 30;
 
-// The app's own red, then iOS 27's system colors but the deeper blue of
-// earlier iOS, in the order of the macOS accent colors, without the system red
-// that looks the same as the app's.
+// The default pink and blue first, then iOS 27's system colors by hue
+// family (the two reds together), without the system red that looks the
+// same as the app's own red.
 const defaultPrimaryColors = [
-  defaultPrimaryColor,
+  defaultThemeColor,
   0xFF007AFF,
-  0xFFCB30E0,
+  defaultPrimaryColor,
   0xFFFF2D55,
   0xFFFF8D28,
   0xFFFFCC00,
   0xFF34C759,
+  0xFFCB30E0,
   0xFF8E8E93,
 ];
 
