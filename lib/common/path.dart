@@ -12,6 +12,97 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 
+const _iosLegacyMigrationMarker = '.ios-legacy-data-migrated';
+
+/// One-time copy of the pre-extension support directory into the App
+/// Group container. Profile files are the already-migrated signal, not
+/// the database: a new build creates an empty one before this runs.
+@visibleForTesting
+Future<bool> migrateIOSLegacyData({
+  required Directory legacy,
+  required Directory shared,
+}) async {
+  if (legacy.path == shared.path) {
+    return false;
+  }
+  final marker = File(join(shared.path, _iosLegacyMigrationMarker));
+  if (await marker.exists()) {
+    return false;
+  }
+  if (!await File(join(legacy.path, 'database.sqlite')).exists()) {
+    return false;
+  }
+  await shared.create(recursive: true);
+  if (await _hasProfileFiles(shared)) {
+    await marker.writeAsString('');
+    return false;
+  }
+  for (final name in const [
+    'database.sqlite-wal',
+    'database.sqlite-shm',
+    'usage.sqlite-wal',
+    'usage.sqlite-shm',
+  ]) {
+    if (!await File(join(legacy.path, name)).exists()) {
+      final stale = File(join(shared.path, name));
+      if (await stale.exists()) {
+        await stale.delete();
+      }
+    }
+  }
+  // Profiles last, so an interrupted copy retries whole next launch.
+  await _copyLegacyTree(legacy, shared, skipProfiles: true);
+  await _copyLegacyTree(
+    Directory(join(legacy.path, profilesDirectoryName)),
+    Directory(join(shared.path, profilesDirectoryName)),
+  );
+  await marker.writeAsString('');
+  return true;
+}
+
+Future<bool> _hasProfileFiles(Directory shared) async {
+  final profiles = Directory(join(shared.path, profilesDirectoryName));
+  if (!await profiles.exists()) {
+    return false;
+  }
+  await for (final entity in profiles.list()) {
+    if (entity is File && entity.path.endsWith('.yaml')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+Future<void> _copyLegacyTree(
+  Directory source,
+  Directory target, {
+  bool skipProfiles = false,
+}) async {
+  if (!await source.exists()) {
+    return;
+  }
+  await target.create(recursive: true);
+  await for (final entity in source.list()) {
+    final name = basename(entity.path);
+    if (skipProfiles &&
+        const {
+          profilesDirectoryName,
+          coreTempDirectoryName,
+          'restore',
+          'FlClash.lock',
+          'backup.zip',
+          _iosLegacyMigrationMarker,
+        }.contains(name)) {
+      continue;
+    }
+    if (entity is File) {
+      await entity.copy(join(target.path, name));
+    } else if (entity is Directory) {
+      await _copyLegacyTree(entity, Directory(join(target.path, name)));
+    }
+  }
+}
+
 class AppPath {
   static AppPath? _instance;
   late ResolveOnce<Directory> _dataDir;
@@ -46,7 +137,16 @@ class AppPath {
     if (system.isIOS) {
       final group = await appGroupDirectory();
       if (group != null && group.isNotEmpty) {
-        return Directory(group);
+        final shared = Directory(group);
+        try {
+          await migrateIOSLegacyData(
+            legacy: await supportDirectory(),
+            shared: shared,
+          );
+        } catch (_) {
+          // No marker written: the next launch retries the migration.
+        }
+        return shared;
       }
     }
     return supportDirectory();

@@ -96,6 +96,92 @@ void main() {
     });
   });
 
+  group('iOS legacy data migration', () {
+    late Directory legacy;
+    late Directory shared;
+
+    setUp(() {
+      legacy = Directory(join(root.path, 'legacy'))..createSync();
+      shared = Directory(join(root.path, 'shared'))..createSync();
+      File(join(legacy.path, 'database.sqlite')).writeAsStringSync('legacy');
+      Directory(join(legacy.path, profilesDirectoryName)).createSync();
+      File(
+        join(legacy.path, profilesDirectoryName, '1.yaml'),
+      ).writeAsStringSync('profile');
+    });
+
+    tearDown(() {
+      for (final dir in [legacy, shared]) {
+        if (dir.existsSync()) {
+          dir.deleteSync(recursive: true);
+        }
+      }
+    });
+
+    test('copies legacy data over the empty database of a new build', () async {
+      File(join(shared.path, 'database.sqlite')).writeAsStringSync('empty');
+      File(join(shared.path, 'database.sqlite-wal')).writeAsStringSync('stale');
+
+      expect(
+        await migrateIOSLegacyData(legacy: legacy, shared: shared),
+        isTrue,
+      );
+      expect(
+        File(join(shared.path, 'database.sqlite')).readAsStringSync(),
+        'legacy',
+      );
+      expect(
+        File(join(shared.path, 'database.sqlite-wal')).existsSync(),
+        isFalse,
+      );
+      expect(
+        File(
+          join(shared.path, profilesDirectoryName, '1.yaml'),
+        ).readAsStringSync(),
+        'profile',
+      );
+      // The marker keeps a later delete-everything from resurrecting it.
+      Directory(
+        join(shared.path, profilesDirectoryName),
+      ).deleteSync(recursive: true);
+      expect(
+        await migrateIOSLegacyData(legacy: legacy, shared: shared),
+        isFalse,
+      );
+      expect(
+        Directory(join(shared.path, profilesDirectoryName)).existsSync(),
+        isFalse,
+      );
+    });
+
+    test('keeps profiles the new build already added', () async {
+      Directory(join(shared.path, profilesDirectoryName)).createSync();
+      File(
+        join(shared.path, profilesDirectoryName, '2.yaml'),
+      ).writeAsStringSync('new');
+      File(join(shared.path, 'database.sqlite')).writeAsStringSync('new');
+
+      expect(
+        await migrateIOSLegacyData(legacy: legacy, shared: shared),
+        isFalse,
+      );
+      expect(
+        File(join(shared.path, 'database.sqlite')).readAsStringSync(),
+        'new',
+      );
+    });
+
+    test('does nothing without a legacy database', () async {
+      File(join(legacy.path, 'database.sqlite')).deleteSync();
+
+      expect(
+        await migrateIOSLegacyData(legacy: legacy, shared: shared),
+        isFalse,
+      );
+      expect(File(join(shared.path, 'database.sqlite')).existsSync(), isFalse);
+    });
+  });
+
   test('ensureProviderDirs creates both provider directories', () async {
     await appPath.ensureProviderDirs(9);
 
