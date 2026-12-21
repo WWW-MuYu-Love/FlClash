@@ -98,5 +98,5 @@ Widget initFailureApp(Object error, StackTrace stack) {
 
 Future<void> _exitAfterInitFailure() async {
   await system.exit();
-  window?.forceExit();
+  exit(0);
 }
