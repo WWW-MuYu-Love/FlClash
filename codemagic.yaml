@@ -59,6 +59,19 @@ workflows:
           # Enable it for the iOS build; the submodule stays pristine.
           sed -i '' 's/^concord-engine = { workspace = true }$/concord-engine = { workspace = true, features = ["script"] }/' bins/ios/Cargo.toml
           grep -q 'concord-engine = { workspace = true, features = \["script"\] }' bins/ios/Cargo.toml
+          # rquickjs-sys ships no pre-generated bindings for
+          # aarch64-apple-ios, so the script engine only compiles with
+          # bindgen generating them at build time -- which is why
+          # concord-mitm enables it for android/ohos. Add ios to that
+          # cfg, point bindgen at the iPhoneOS sysroot, and make sure
+          # clang-sys can find Xcode's libclang.
+          sed -i '' 's/cfg(any(target_os = "android", target_env = "ohos"))/cfg(any(target_os = "android", target_os = "ios", target_env = "ohos"))/' crates/mitm/Cargo.toml
+          grep -q 'cfg(any(target_os = "android", target_os = "ios", target_env = "ohos"))' crates/mitm/Cargo.toml
+          export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$(xcrun --sdk iphoneos --show-sdk-path)"
+          XCODE_LIBCLANG="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+          if [ -f "$XCODE_LIBCLANG/libclang.dylib" ]; then
+            export LIBCLANG_PATH="$XCODE_LIBCLANG"
+          fi
           cargo build -p concord-ios --release --target aarch64-apple-ios
           cd ..
           mkdir -p ios/Frameworks
