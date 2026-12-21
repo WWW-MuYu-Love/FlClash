@@ -256,6 +256,16 @@ List<DashboardWidget> dashboardWidgetsFromJson(
   return {DashboardWidget.currentOutbound, ...kept}.toList();
 }
 
+/// iOS ships on the preview channel; a stored channel always wins.
+final UpdateChannel platformDefaultUpdateChannel = system.isIOS
+    ? UpdateChannel.pre
+    : UpdateChannel.stable;
+
+UpdateChannel updateChannelFromJson(String? channel) {
+  return UpdateChannel.values.asNameMap()[channel] ??
+      platformDefaultUpdateChannel;
+}
+
 Object? _readSidebarExpanded(Map<dynamic, dynamic> json, String key) {
   return json.containsKey(key) ? json[key] : json['showLabel'];
 }
@@ -321,7 +331,9 @@ abstract class AppSettingProps with _$AppSettingProps {
     TabAnimation tabAnimation,
     @Default(true) bool floatingNavigationBar,
     @Default(true) bool autoCheckUpdate,
-    @Default(UpdateChannel.stable) UpdateChannel updateChannel,
+    @Default(UpdateChannel.stable)
+    @JsonKey(fromJson: updateChannelFromJson)
+    UpdateChannel updateChannel,
     @Default(true)
     @JsonKey(readValue: _readSidebarExpanded)
     bool sidebarExpanded,

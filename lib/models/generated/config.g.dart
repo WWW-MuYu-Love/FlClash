@@ -48,9 +48,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
       TabAnimation.fade,
   floatingNavigationBar: json['floatingNavigationBar'] as bool? ?? true,
   autoCheckUpdate: json['autoCheckUpdate'] as bool? ?? true,
-  updateChannel:
-      $enumDecodeNullable(_$UpdateChannelEnumMap, json['updateChannel']) ??
-      UpdateChannel.stable,
+  updateChannel: updateChannelFromJson(json['updateChannel'] as String?),
   sidebarExpanded:
       _readSidebarExpanded(json, 'sidebarExpanded') as bool? ?? true,
   acceptedDisclaimerVersion:
