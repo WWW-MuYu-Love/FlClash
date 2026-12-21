@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/system_dns.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -75,6 +76,33 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         _showIgnoredInbounds(next);
       }
     });
+    if (system.isIOS) {
+      // Follow light/dark with the home-screen icon. iOS confirms every
+      // alternate-icon switch with its own alert, so this only fires on a
+      // real appearance change while the app is in front.
+      ref.listenManual(currentBrightnessProvider, (prev, next) {
+        if (prev == null || prev == next) {
+          return;
+        }
+        if (!ref.read(themeSettingProvider).appIconFollowAppearance ||
+            !ref.read(appVisibleProvider)) {
+          return;
+        }
+        unawaited(iosServiceChannel.syncAlternateIconAppearance(next));
+      });
+      ref.listenManual(
+        themeSettingProvider.select((state) => state.appIconFollowAppearance),
+        (prev, next) {
+          if (next && prev == false) {
+            unawaited(
+              iosServiceChannel.syncAlternateIconAppearance(
+                ref.read(currentBrightnessProvider),
+              ),
+            );
+          }
+        },
+      );
+    }
     if (system.isMacOS && !developerBuild) {
       unawaited(restoreLegacySystemDns());
     }

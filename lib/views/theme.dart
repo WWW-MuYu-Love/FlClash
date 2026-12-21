@@ -203,8 +203,7 @@ class _EnvWatermarkItem extends ConsumerWidget {
               onChanged: (ref, value) => ref
                   .read(themeSettingProvider.notifier)
                   .update(
-                    (state) =>
-                        state.copyWith(envWatermarkFollowTheme: value),
+                    (state) => state.copyWith(envWatermarkFollowTheme: value),
                   ),
             ),
             ListItem(
@@ -231,8 +230,7 @@ class _EnvWatermarkItem extends ConsumerWidget {
                       (color) => ref
                           .read(themeSettingProvider.notifier)
                           .update(
-                            (state) =>
-                                state.copyWith(envWatermarkColor: color),
+                            (state) => state.copyWith(envWatermarkColor: color),
                           ),
                     )
                   : null,
@@ -552,29 +550,6 @@ class _AppIconItemState extends ConsumerState<_AppIconItem> {
       return;
     }
     setState(() => _current = name);
-    await _applyPinkDefault(name);
-  }
-
-  // The system confirms every icon switch with its own alert, so the pink
-  // default lands on the first theme-page visit instead of at launch.
-  Future<void> _applyPinkDefault(String? name) async {
-    final theme = ref.read(themeSettingProvider);
-    if (theme.appIconPinkDefaultApplied) {
-      return;
-    }
-    ref
-        .read(themeSettingProvider.notifier)
-        .update((state) => state.copyWith(appIconPinkDefaultApplied: true));
-    if (name != null) {
-      return;
-    }
-    final error = await iosServiceChannel.setAlternateIcon(
-      'AppIconThemeLightPink',
-    );
-    if (!mounted || error != null) {
-      return;
-    }
-    setState(() => _current = 'AppIconThemeLightPink');
   }
 
   @override

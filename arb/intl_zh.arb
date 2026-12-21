@@ -1624,11 +1624,20 @@
   "appIcon": "App 图标",
   "appIconPurple": "紫色",
   "appIconBlue": "蓝色",
+  "appIconLightPink": "粉色",
+  "appIconRed": "红色",
+  "appIconPink": "粉红",
+  "appIconOrange": "橙色",
+  "appIconYellow": "黄色",
+  "appIconGreen": "绿色",
+  "appIconMagenta": "品红",
+  "appIconGray": "灰色",
   "appIconMono": "黑白",
   "appIconDesc": "更换后主屏幕图标立即更新。重签或重装后若备用图标丢失，回到这里重新选择即可。",
-  "appIconChangeFailed": "更换图标失败，请重试。",
-  "appIconCustomDesc": "iOS 要求备用图标预先打包在 App 内，自定义颜色会取最接近的预置图标。",
   "appIconThemeColor": "主题色",
+  "appIconFollowAppearance": "自动深浅色跟随主题",
+  "appIconFollowAppearanceDesc": "外观切换时图标自动换到对应深浅套装。系统会弹一次图标已更改提示。",
+  "appIconChangeFailed": "更换图标失败，请重试。",
   "faceIdAuthFailed": "验证失败，设置未更改。"
 
 }

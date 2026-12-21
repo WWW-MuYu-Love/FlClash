@@ -83,7 +83,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -91,7 +92,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -2139,17 +2142,17 @@ abstract class AppLocalizations {
   /// **'Filled icons'**
   String get filledIcons;
 
-  /// No description provided for @envWatermark.
-  ///
-  /// In zh, this message translates to:
-  /// **'环境水印'**
-  String get envWatermark;
-
   /// No description provided for @envWatermarkFollowTheme.
   ///
-  /// In zh, this message translates to:
-  /// **'跟随主题色'**
+  /// In en, this message translates to:
+  /// **'Follow theme color'**
   String get envWatermarkFollowTheme;
+
+  /// No description provided for @envWatermark.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment watermark'**
+  String get envWatermark;
 
   /// No description provided for @liquidGlass.
   ///
@@ -7842,13 +7845,13 @@ abstract class AppLocalizations {
   /// No description provided for @mitmCertificateIosTip.
   ///
   /// In en, this message translates to:
-  /// **'Install Certificate opens the profile in the system previewer. If the preview has no install button, share it to Files and tap the profile there. Then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings.'**
+  /// **'Install Certificate opens Safari to download the profile. Tap Allow, then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings. If a share sheet appears instead, save the profile to Files and tap it there to install.'**
   String get mitmCertificateIosTip;
 
   /// No description provided for @mitmCertificateInstallFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn't open the certificate install preview. Export the certificate and install it manually instead.'**
+  /// **'Couldn\'t start certificate install. Export the certificate and install it manually instead.'**
   String get mitmCertificateInstallFailed;
 
   /// No description provided for @openSettings.
@@ -9627,60 +9630,6 @@ abstract class AppLocalizations {
   /// **'System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.'**
   String get iosTunnelOptionsDesc;
 
-  /// No description provided for @dnsMatchDomains.
-  ///
-  /// In en, this message translates to:
-  /// **'DNS match domains'**
-  String get dnsMatchDomains;
-
-  /// No description provided for @dnsMatchDomainsAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All domains'**
-  String get dnsMatchDomainsAll;
-
-  /// No description provided for @iosDnsMatchDomainsDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'iOS only. Empty means every domain uses the tunnel DNS. With domains listed, only those domains and their subdomains use the tunnel DNS; everything else falls back to the system DNS, which can leak DNS queries or bypass your rules. Changes apply after restarting the VPN; editing while it runs prompts for a restart.'**
-  String get iosDnsMatchDomainsDesc;
-
-  /// No description provided for @notifications.
-  ///
-  /// In en, this message translates to:
-  /// **'Notifications'**
-  String get notifications;
-
-  /// No description provided for @tunnelDisconnectNotification.
-  ///
-  /// In en, this message translates to:
-  /// **'Tunnel disconnect alerts'**
-  String get tunnelDisconnectNotification;
-
-  /// No description provided for @tunnelDisconnectNotificationDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Sends a local notification when the system stops the tunnel or it drops unexpectedly; stopping it yourself does not alert. If the app has been killed, or the extension is reclaimed by the system while the app is not running, the alert may not arrive.'**
-  String get tunnelDisconnectNotificationDesc;
-
-  /// No description provided for @notificationPermissionDenied.
-  ///
-  /// In en, this message translates to:
-  /// **'Notifications are not allowed, so disconnect alerts cannot be sent. Allow FlClash to send notifications in system Settings.'**
-  String get notificationPermissionDenied;
-
-  /// No description provided for @tunnelDisconnectedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tunnel disconnected'**
-  String get tunnelDisconnectedTitle;
-
-  /// No description provided for @tunnelDisconnectedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The VPN tunnel disconnected unexpectedly; traffic may no longer go through the proxy.'**
-  String get tunnelDisconnectedBody;
-
   /// No description provided for @mitmRemoveIosTip.
   ///
   /// In en, this message translates to:
@@ -9771,6 +9720,60 @@ abstract class AppLocalizations {
   /// **'The system evaluates these domains when an app connects to them and decides whether to start the VPN. This is not a routing rule and does not change where traffic goes once connected. Connect if needed only tries when the domain cannot be resolved on the current network; never connect keeps that domain from starting the VPN. With domain rules set, networks no interface rule claims are evaluated per domain instead of connecting unconditionally.'**
   String get onDemandDomainRulesDesc;
 
+  /// No description provided for @dnsMatchDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS match domains'**
+  String get dnsMatchDomains;
+
+  /// No description provided for @dnsMatchDomainsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All domains'**
+  String get dnsMatchDomainsAll;
+
+  /// No description provided for @iosDnsMatchDomainsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS only. Empty means every domain uses the tunnel DNS. With domains listed, only those domains and their subdomains use the tunnel DNS; everything else falls back to the system DNS, which can leak DNS queries or bypass your rules. Changes apply after restarting the VPN; editing while it runs prompts for a restart.'**
+  String get iosDnsMatchDomainsDesc;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
+  /// No description provided for @tunnelDisconnectNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel disconnect alerts'**
+  String get tunnelDisconnectNotification;
+
+  /// No description provided for @tunnelDisconnectNotificationDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends a local notification when the system stops the tunnel or it drops unexpectedly; stopping it yourself does not alert. If the app has been killed, or the extension is reclaimed by the system while the app is not running, the alert may not arrive.'**
+  String get tunnelDisconnectNotificationDesc;
+
+  /// No description provided for @notificationPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are not allowed, so disconnect alerts cannot be sent. Allow FlClash to send notifications in system Settings.'**
+  String get notificationPermissionDenied;
+
+  /// No description provided for @tunnelDisconnectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel disconnected'**
+  String get tunnelDisconnectedTitle;
+
+  /// No description provided for @tunnelDisconnectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN tunnel disconnected unexpectedly; traffic may no longer go through the proxy.'**
+  String get tunnelDisconnectedBody;
+
   /// No description provided for @security.
   ///
   /// In en, this message translates to:
@@ -9855,6 +9858,54 @@ abstract class AppLocalizations {
   /// **'Blue'**
   String get appIconBlue;
 
+  /// No description provided for @appIconLightPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get appIconLightPink;
+
+  /// No description provided for @appIconRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get appIconRed;
+
+  /// No description provided for @appIconPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Rose'**
+  String get appIconPink;
+
+  /// No description provided for @appIconOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get appIconOrange;
+
+  /// No description provided for @appIconYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get appIconYellow;
+
+  /// No description provided for @appIconGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get appIconGreen;
+
+  /// No description provided for @appIconMagenta.
+  ///
+  /// In en, this message translates to:
+  /// **'Magenta'**
+  String get appIconMagenta;
+
+  /// No description provided for @appIconGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray'**
+  String get appIconGray;
+
   /// No description provided for @appIconMono.
   ///
   /// In en, this message translates to:
@@ -9867,28 +9918,34 @@ abstract class AppLocalizations {
   /// **'The home screen icon updates right away. If an alternate icon is lost after re-signing or reinstalling, pick it here again.'**
   String get appIconDesc;
 
-  /// No description provided for @appIconChangeFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to change the icon. Please try again.'**
-  String get appIconChangeFailed;
-
   /// No description provided for @appIconThemeColor.
   ///
   /// In en, this message translates to:
   /// **'Theme colors'**
   String get appIconThemeColor;
 
-  /// No description provided for @appIconCustomDesc.
+  /// No description provided for @appIconFollowAppearance.
   ///
   /// In en, this message translates to:
-  /// **'iOS requires alternate icons to ship inside the app, so a custom color uses the nearest pre-rendered icon.'**
-  String get appIconCustomDesc;
+  /// **'Follow light/dark appearance'**
+  String get appIconFollowAppearance;
+
+  /// No description provided for @appIconFollowAppearanceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The icon switches to the matching light or dark set when the appearance changes. iOS shows its icon-changed alert.'**
+  String get appIconFollowAppearanceDesc;
+
+  /// No description provided for @appIconChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to change the icon. Please try again.'**
+  String get appIconChangeFailed;
 
   /// No description provided for @faceIdAuthFailed.
   ///
   /// In en, this message translates to:
-  /// **'Authentication failed. The setting was not changed.**
+  /// **'Authentication failed. The setting was not changed.'**
   String get faceIdAuthFailed;
 }
 

@@ -1624,11 +1624,20 @@
   "appIcon": "App icon",
   "appIconPurple": "Purple",
   "appIconBlue": "Blue",
+  "appIconLightPink": "Pink",
+  "appIconRed": "Red",
+  "appIconPink": "Rose",
+  "appIconOrange": "Orange",
+  "appIconYellow": "Yellow",
+  "appIconGreen": "Green",
+  "appIconMagenta": "Magenta",
+  "appIconGray": "Gray",
   "appIconMono": "Mono",
   "appIconDesc": "The home screen icon updates right away. If an alternate icon is lost after re-signing or reinstalling, pick it here again.",
-  "appIconChangeFailed": "Failed to change the icon. Please try again.",
-  "appIconCustomDesc": "iOS requires alternate icons to ship inside the app, so a custom color uses the nearest pre-rendered icon.",
   "appIconThemeColor": "Theme colors",
+  "appIconFollowAppearance": "Follow light/dark appearance",
+  "appIconFollowAppearanceDesc": "The icon switches to the matching light or dark set when the appearance changes. iOS shows its icon-changed alert.",
+  "appIconChangeFailed": "Failed to change the icon. Please try again.",
   "faceIdAuthFailed": "Authentication failed. The setting was not changed."
 
 }

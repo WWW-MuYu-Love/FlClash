@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/plugins/ios_service.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
-
-import 'theme_color.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// One selectable home-screen icon; a null name is the primary icon.
 class AppIconOption {
@@ -16,13 +16,25 @@ class AppIconOption {
   final String? name;
   final String asset;
 
-  String label(AppLocalizations appLocalizations) => switch (name) {
-    'AppIconDark' => appLocalizations.dark,
-    'AppIconPurple' => appLocalizations.appIconPurple,
-    'AppIconBlue' => appLocalizations.appIconBlue,
-    'AppIconMono' => appLocalizations.appIconMono,
-    _ => appLocalizations.defaultText,
-  };
+  String label(AppLocalizations appLocalizations) =>
+      switch (name?.endsWith('Dark') ?? false
+      ? name!.substring(0, name!.length - 4)
+      : name) {
+        'AppIconDark' => appLocalizations.dark,
+        'AppIconPurple' => appLocalizations.appIconPurple,
+        'AppIconBlue' => appLocalizations.appIconBlue,
+        'AppIconMono' => appLocalizations.appIconMono,
+        'AppIconThemeLightPink' => appLocalizations.appIconLightPink,
+        'AppIconThemeBlue' => appLocalizations.appIconBlue,
+        'AppIconThemeRed' => appLocalizations.appIconRed,
+        'AppIconThemePink' => appLocalizations.appIconPink,
+        'AppIconThemeOrange' => appLocalizations.appIconOrange,
+        'AppIconThemeYellow' => appLocalizations.appIconYellow,
+        'AppIconThemeGreen' => appLocalizations.appIconGreen,
+        'AppIconThemeMagenta' => appLocalizations.appIconMagenta,
+        'AppIconThemeGray' => appLocalizations.appIconGray,
+        _ => appLocalizations.defaultText,
+      };
 }
 
 const appIconOptions = [
@@ -34,34 +46,37 @@ const appIconOptions = [
 ];
 
 /// Theme-page colors, one pre-rendered icon each.
-/// Rendered by tool/generate_ios_app_icons.py.
 const appIconThemeOptions = [
-  (0xFFFFB1E8, 'AppIconThemeLightPink'),
-  (0xFF007AFF, 'AppIconThemeBlue'),
-  (0xFFF44847, 'AppIconThemeRed'),
-  (0xFFFF2D55, 'AppIconThemePink'),
-  (0xFFFF8D28, 'AppIconThemeOrange'),
-  (0xFFFFCC00, 'AppIconThemeYellow'),
-  (0xFF34C759, 'AppIconThemeGreen'),
-  (0xFFCB30E0, 'AppIconThemeMagenta'),
-  (0xFF8E8E93, 'AppIconThemeGray'),
+  AppIconOption('AppIconThemeLightPink', 'AppIconThemeLightPink'),
+  AppIconOption('AppIconThemeBlue', 'AppIconThemeBlue'),
+  AppIconOption('AppIconThemeRed', 'AppIconThemeRed'),
+  AppIconOption('AppIconThemePink', 'AppIconThemePink'),
+  AppIconOption('AppIconThemeOrange', 'AppIconThemeOrange'),
+  AppIconOption('AppIconThemeYellow', 'AppIconThemeYellow'),
+  AppIconOption('AppIconThemeGreen', 'AppIconThemeGreen'),
+  AppIconOption('AppIconThemeMagenta', 'AppIconThemeMagenta'),
+  AppIconOption('AppIconThemeGray', 'AppIconThemeGray'),
 ];
 
-/// Nearest pre-rendered hue icon for a custom color; grays use the gray icon.
-String appIconNameForColor(int color) {
-  final hsv = HSVColor.fromColor(Color(color));
-  if (hsv.saturation < 0.12) {
-    return 'AppIconThemeGray';
-  }
-  final hue = (hsv.hue / 10).round() * 10 % 360;
-  return 'AppIconHue${hue.toString().padLeft(3, '0')}';
-}
+/// The same theme colors on a black plate.
+const appIconThemeDarkOptions = [
+  AppIconOption('AppIconThemeLightPinkDark', 'AppIconThemeLightPinkDark'),
+  AppIconOption('AppIconThemeBlueDark', 'AppIconThemeBlueDark'),
+  AppIconOption('AppIconThemeRedDark', 'AppIconThemeRedDark'),
+  AppIconOption('AppIconThemePinkDark', 'AppIconThemePinkDark'),
+  AppIconOption('AppIconThemeOrangeDark', 'AppIconThemeOrangeDark'),
+  AppIconOption('AppIconThemeYellowDark', 'AppIconThemeYellowDark'),
+  AppIconOption('AppIconThemeGreenDark', 'AppIconThemeGreenDark'),
+  AppIconOption('AppIconThemeMagentaDark', 'AppIconThemeMagentaDark'),
+  AppIconOption('AppIconThemeGrayDark', 'AppIconThemeGrayDark'),
+];
 
 String appIconLabel(AppLocalizations appLocalizations, String? name) {
-  if (name == 'AppIconThemeLightPink') {
-    return appLocalizations.appIconThemeColor;
-  }
-  for (final option in appIconOptions) {
+  for (final option in [
+    ...appIconOptions,
+    ...appIconThemeOptions,
+    ...appIconThemeDarkOptions,
+  ]) {
     if (option.name == name) {
       return option.label(appLocalizations);
     }
@@ -69,14 +84,14 @@ String appIconLabel(AppLocalizations appLocalizations, String? name) {
   return appLocalizations.defaultText;
 }
 
-class AppIconView extends StatefulWidget {
+class AppIconView extends ConsumerStatefulWidget {
   const AppIconView({super.key});
 
   @override
-  State<AppIconView> createState() => _AppIconViewState();
+  ConsumerState<AppIconView> createState() => _AppIconViewState();
 }
 
-class _AppIconViewState extends State<AppIconView> {
+class _AppIconViewState extends ConsumerState<AppIconView> {
   // _loaded tells "not asked yet" apart from the primary icon (null).
   String? _current;
   var _loaded = false;
@@ -139,62 +154,35 @@ class _AppIconViewState extends State<AppIconView> {
         children: [
           Padding(
             padding: context.listInsets.page(),
-            child: Wrap(
-              spacing: 20,
-              runSpacing: 24,
-              children: [
-                for (final option in appIconOptions)
-                  _AppIconChoice(
-                    option: option,
-                    selected: _loaded && option.name == _current,
-                    onTap: () => unawaited(_select(option)),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: context.listInsets.page(top: 28),
-            child: Text(
-              appLocalizations.appIconThemeColor,
-              style: AppTextStyle.headline.of(context),
-            ),
-          ),
-          Padding(
-            padding: context.listInsets.page(top: 12),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 16,
-              children: [
-                for (final (color, name) in appIconThemeOptions)
-                  _AppIconColorDot(
-                    color: Color(color),
-                    selected: _loaded && name == _current,
-                    onTap: () => unawaited(_selectName(name)),
-                  ),
-                _AppIconCustomEntry(
-                  selected:
-                      _loaded && (_current?.startsWith('AppIconHue') ?? false),
-                  onTap: () => showCustomColorSheet(
-                    context,
-                    colorScheme.primary,
-                    (color) =>
-                        unawaited(_selectName(appIconNameForColor(color))),
-                  ),
+            child: generateGroup([
+              ConfigToggleItem(
+                title: (l) => l.appIconFollowAppearance,
+                selector: themeSettingProvider.select(
+                  (state) => state.appIconFollowAppearance,
                 ),
-              ],
-            ),
+                onChanged: (ref, value) => ref
+                    .read(themeSettingProvider.notifier)
+                    .update(
+                      (state) => state.copyWith(appIconFollowAppearance: value),
+                    ),
+              ),
+            ]),
           ),
           Padding(
-            padding: context.listInsets.page(top: 16),
+            padding: context.listInsets.page(top: 8),
             child: Text(
-              appLocalizations.appIconCustomDesc,
+              appLocalizations.appIconFollowAppearanceDesc,
               style: AppTextStyle.footnote
                   .of(context)
                   .copyWith(color: colorScheme.onSurfaceVariant),
             ),
           ),
+          _sectionTitle(context, appLocalizations.light),
+          _grid(context, [...appIconOptions, ...appIconThemeOptions]),
+          _sectionTitle(context, appLocalizations.dark),
+          _grid(context, appIconThemeDarkOptions),
           Padding(
-            padding: context.listInsets.page(top: 12),
+            padding: context.listInsets.page(top: 20),
             child: Text(
               appLocalizations.appIconDesc,
               style: AppTextStyle.footnote
@@ -202,6 +190,33 @@ class _AppIconViewState extends State<AppIconView> {
                   .copyWith(color: colorScheme.onSurfaceVariant),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+extension on _AppIconViewState {
+  Widget _sectionTitle(BuildContext context, String title) {
+    return Padding(
+      padding: context.listInsets.page(top: 28),
+      child: Text(title, style: AppTextStyle.headline.of(context)),
+    );
+  }
+
+  Widget _grid(BuildContext context, List<AppIconOption> options) {
+    return Padding(
+      padding: context.listInsets.page(top: 12),
+      child: Wrap(
+        spacing: 20,
+        runSpacing: 24,
+        children: [
+          for (final option in options)
+            _AppIconChoice(
+              option: option,
+              selected: _loaded && option.name == _current,
+              onTap: () => unawaited(_select(option)),
+            ),
         ],
       ),
     );
@@ -271,104 +286,6 @@ class _AppIconChoice extends StatelessWidget {
               option.label(context.appLocalizations),
               style: AppTextStyle.subheadline.of(context),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-
-class _AppIconColorDot extends StatelessWidget {
-  const _AppIconColorDot({
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final check = ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-        ? Colors.white
-        : Colors.black;
-    return PressSurface(
-      fill: Colors.transparent,
-      shape: AppShape.circle,
-      ringStandsOff: selected,
-      selected: selected,
-      childFills: true,
-      onPressed: onTap,
-      child: SizedBox.square(
-        dimension: 44,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            if (selected)
-              DecoratedBox(
-                decoration: ShapeDecoration(
-                  shape: AppShape.circle.copyWith(
-                    side: BorderSide(color: color, width: 2.5),
-                  ),
-                ),
-                child: const SizedBox.expand(),
-              ),
-            SizedBox.square(
-              dimension: 32,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: color,
-                  shape: AppShape.circle,
-                ),
-              ),
-            ),
-            if (selected)
-              GlyphIcon(AppGlyphs.check, size: 18, fill: 1, color: check),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AppIconCustomEntry extends StatelessWidget {
-  const _AppIconCustomEntry({required this.selected, required this.onTap});
-
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    return PressSurface(
-      fill: colorScheme.surface,
-      shape: AppShape.circle,
-      selected: selected,
-      onPressed: onTap,
-      child: SizedBox.square(
-        dimension: 44,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            GlyphIcon(
-              AppGlyphs.palette,
-              size: 22,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            if (selected)
-              Positioned(
-                top: 2,
-                right: 2,
-                child: GlyphIcon(
-                  AppGlyphs.checkCircle,
-                  size: 16,
-                  color: colorScheme.primary,
-                  fill: 1,
-                ),
-              ),
           ],
         ),
       ),

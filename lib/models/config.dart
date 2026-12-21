@@ -665,7 +665,7 @@ abstract class ThemeProps with _$ThemeProps {
     @Default(true) bool envWatermark,
     @Default(true) bool envWatermarkFollowTheme,
     int? envWatermarkColor,
-    @Default(false) bool appIconPinkDefaultApplied,
+    @Default(true) bool appIconFollowAppearance,
   }) = _ThemeProps;
 
   factory ThemeProps.fromJson(Map<String, Object?> json) =>

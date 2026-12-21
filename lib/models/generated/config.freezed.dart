@@ -289,7 +289,7 @@ as String,
 /// @nodoc
 mixin _$AppSettingProps {
 
- String? get locale;@JsonKey(fromJson: dashboardWidgetsFromJson) List<DashboardWidget> get dashboardWidgets;@JsonKey(fromJson: dashboardSlotsFromJson) List<DashboardWidget> get dashboardSlots; StatusCardStyle get statusCardStyle; bool get statusCardExitAddress; bool get memoryTrend; bool get onlyStatisticsProxy; bool get trafficStatistics; bool get showNotificationStopAction; bool get iosTunnelDisconnectNotification; bool get autoLaunch; bool get silentLaunch; bool get autoRun; bool get openLogs; bool get closeConnections; int get delayTestTimeout;@JsonKey(readValue: _readTabAnimation) TabAnimation get tabAnimation; bool get floatingNavigationBar; bool get autoCheckUpdate; UpdateChannel get updateChannel;@JsonKey(readValue: _readSidebarExpanded) bool get sidebarExpanded; int get acceptedDisclaimerVersion; bool get minimizeOnExit; bool get hidden; bool get developerMode; RestoreStrategy get restoreStrategy; bool get showTrayTitle; bool get monochromeTrayIcon; bool get checkCertificate;@JsonKey(readValue: _readUserAgents) List<String> get userAgents; List<Filter> get filters; bool get hideIp; bool get editorLineWrap; EditorFontSize get editorFontSize; List<String> get serviceOrder; List<String> get disabledServices; Map<String, Map<String, double>> get tableColumnWidths; UsagePeriod get usagePeriod; RequestsViewProps get requestsView; bool get faceIdLock; bool get hapticFeedback;
+ String? get locale;@JsonKey(fromJson: dashboardWidgetsFromJson) List<DashboardWidget> get dashboardWidgets;@JsonKey(fromJson: dashboardSlotsFromJson) List<DashboardWidget> get dashboardSlots; StatusCardStyle get statusCardStyle; bool get statusCardExitAddress; bool get memoryTrend; bool get onlyStatisticsProxy; bool get trafficStatistics; bool get showNotificationStopAction; bool get iosTunnelDisconnectNotification; bool get autoLaunch; bool get silentLaunch; bool get autoRun; bool get openLogs; bool get closeConnections; int get delayTestTimeout;@JsonKey(readValue: _readTabAnimation) TabAnimation get tabAnimation; bool get floatingNavigationBar; bool get autoCheckUpdate;@JsonKey(fromJson: updateChannelFromJson) UpdateChannel get updateChannel;@JsonKey(readValue: _readSidebarExpanded) bool get sidebarExpanded; int get acceptedDisclaimerVersion; bool get minimizeOnExit; bool get hidden; bool get developerMode; RestoreStrategy get restoreStrategy; bool get showTrayTitle; bool get monochromeTrayIcon; bool get checkCertificate;@JsonKey(readValue: _readUserAgents) List<String> get userAgents; List<Filter> get filters; bool get hideIp; bool get editorLineWrap; EditorFontSize get editorFontSize; List<String> get serviceOrder; List<String> get disabledServices; Map<String, Map<String, double>> get tableColumnWidths; UsagePeriod get usagePeriod; RequestsViewProps get requestsView; bool get faceIdLock; bool get hapticFeedback;
 /// Create a copy of AppSettingProps
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -327,7 +327,7 @@ abstract mixin class $AppSettingPropsCopyWith<$Res>  {
   factory $AppSettingPropsCopyWith(AppSettingProps value, $Res Function(AppSettingProps) _then) = _$AppSettingPropsCopyWithImpl;
 @useResult
 $Res call({
- String? locale,@JsonKey(fromJson: dashboardWidgetsFromJson) List<DashboardWidget> dashboardWidgets,@JsonKey(fromJson: dashboardSlotsFromJson) List<DashboardWidget> dashboardSlots, StatusCardStyle statusCardStyle, bool statusCardExitAddress, bool memoryTrend, bool onlyStatisticsProxy, bool trafficStatistics, bool showNotificationStopAction, bool iosTunnelDisconnectNotification, bool autoLaunch, bool silentLaunch, bool autoRun, bool openLogs, bool closeConnections, int delayTestTimeout,@JsonKey(readValue: _readTabAnimation) TabAnimation tabAnimation, bool floatingNavigationBar, bool autoCheckUpdate, UpdateChannel updateChannel,@JsonKey(readValue: _readSidebarExpanded) bool sidebarExpanded, int acceptedDisclaimerVersion, bool minimizeOnExit, bool hidden, bool developerMode, RestoreStrategy restoreStrategy, bool showTrayTitle, bool monochromeTrayIcon, bool checkCertificate,@JsonKey(readValue: _readUserAgents) List<String> userAgents, List<Filter> filters, bool hideIp, bool editorLineWrap, EditorFontSize editorFontSize, List<String> serviceOrder, List<String> disabledServices, Map<String, Map<String, double>> tableColumnWidths, UsagePeriod usagePeriod, RequestsViewProps requestsView, bool faceIdLock, bool hapticFeedback
+ String? locale,@JsonKey(fromJson: dashboardWidgetsFromJson) List<DashboardWidget> dashboardWidgets,@JsonKey(fromJson: dashboardSlotsFromJson) List<DashboardWidget> dashboardSlots, StatusCardStyle statusCardStyle, bool statusCardExitAddress, bool memoryTrend, bool onlyStatisticsProxy, bool trafficStatistics, bool showNotificationStopAction, bool iosTunnelDisconnectNotification, bool autoLaunch, bool silentLaunch, bool autoRun, bool openLogs, bool closeConnections, int delayTestTimeout,@JsonKey(readValue: _readTabAnimation) TabAnimation tabAnimation, bool floatingNavigationBar, bool autoCheckUpdate,@JsonKey(fromJson: updateChannelFromJson) UpdateChannel updateChannel,@JsonKey(readValue: _readSidebarExpanded) bool sidebarExpanded, int acceptedDisclaimerVersion, bool minimizeOnExit, bool hidden, bool developerMode, RestoreStrategy restoreStrategy, bool showTrayTitle, bool monochromeTrayIcon, bool checkCertificate,@JsonKey(readValue: _readUserAgents) List<String> userAgents, List<Filter> filters, bool hideIp, bool editorLineWrap, EditorFontSize editorFontSize, List<String> serviceOrder, List<String> disabledServices, Map<String, Map<String, double>> tableColumnWidths, UsagePeriod usagePeriod, RequestsViewProps requestsView, bool faceIdLock, bool hapticFeedback
 });
 
 
@@ -481,7 +481,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? locale, @JsonKey(fromJson: dashboardWidgetsFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: dashboardSlotsFromJson)  List<DashboardWidget> dashboardSlots,  StatusCardStyle statusCardStyle,  bool statusCardExitAddress,  bool memoryTrend,  bool onlyStatisticsProxy,  bool trafficStatistics,  bool showNotificationStopAction,  bool iosTunnelDisconnectNotification,  bool autoLaunch,  bool silentLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  int delayTestTimeout, @JsonKey(readValue: _readTabAnimation)  TabAnimation tabAnimation,  bool floatingNavigationBar,  bool autoCheckUpdate,  UpdateChannel updateChannel, @JsonKey(readValue: _readSidebarExpanded)  bool sidebarExpanded,  int acceptedDisclaimerVersion,  bool minimizeOnExit,  bool hidden,  bool developerMode,  RestoreStrategy restoreStrategy,  bool showTrayTitle,  bool monochromeTrayIcon,  bool checkCertificate, @JsonKey(readValue: _readUserAgents)  List<String> userAgents,  List<Filter> filters,  bool hideIp,  bool editorLineWrap,  EditorFontSize editorFontSize,  List<String> serviceOrder,  List<String> disabledServices,  Map<String, Map<String, double>> tableColumnWidths,  UsagePeriod usagePeriod,  RequestsViewProps requestsView,  bool faceIdLock,  bool hapticFeedback)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? locale, @JsonKey(fromJson: dashboardWidgetsFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: dashboardSlotsFromJson)  List<DashboardWidget> dashboardSlots,  StatusCardStyle statusCardStyle,  bool statusCardExitAddress,  bool memoryTrend,  bool onlyStatisticsProxy,  bool trafficStatistics,  bool showNotificationStopAction,  bool iosTunnelDisconnectNotification,  bool autoLaunch,  bool silentLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  int delayTestTimeout, @JsonKey(readValue: _readTabAnimation)  TabAnimation tabAnimation,  bool floatingNavigationBar,  bool autoCheckUpdate, @JsonKey(fromJson: updateChannelFromJson)  UpdateChannel updateChannel, @JsonKey(readValue: _readSidebarExpanded)  bool sidebarExpanded,  int acceptedDisclaimerVersion,  bool minimizeOnExit,  bool hidden,  bool developerMode,  RestoreStrategy restoreStrategy,  bool showTrayTitle,  bool monochromeTrayIcon,  bool checkCertificate, @JsonKey(readValue: _readUserAgents)  List<String> userAgents,  List<Filter> filters,  bool hideIp,  bool editorLineWrap,  EditorFontSize editorFontSize,  List<String> serviceOrder,  List<String> disabledServices,  Map<String, Map<String, double>> tableColumnWidths,  UsagePeriod usagePeriod,  RequestsViewProps requestsView,  bool faceIdLock,  bool hapticFeedback)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppSettingProps() when $default != null:
 return $default(_that.locale,_that.dashboardWidgets,_that.dashboardSlots,_that.statusCardStyle,_that.statusCardExitAddress,_that.memoryTrend,_that.onlyStatisticsProxy,_that.trafficStatistics,_that.showNotificationStopAction,_that.iosTunnelDisconnectNotification,_that.autoLaunch,_that.silentLaunch,_that.autoRun,_that.openLogs,_that.closeConnections,_that.delayTestTimeout,_that.tabAnimation,_that.floatingNavigationBar,_that.autoCheckUpdate,_that.updateChannel,_that.sidebarExpanded,_that.acceptedDisclaimerVersion,_that.minimizeOnExit,_that.hidden,_that.developerMode,_that.restoreStrategy,_that.showTrayTitle,_that.monochromeTrayIcon,_that.checkCertificate,_that.userAgents,_that.filters,_that.hideIp,_that.editorLineWrap,_that.editorFontSize,_that.serviceOrder,_that.disabledServices,_that.tableColumnWidths,_that.usagePeriod,_that.requestsView,_that.faceIdLock,_that.hapticFeedback);case _:
@@ -502,7 +502,7 @@ return $default(_that.locale,_that.dashboardWidgets,_that.dashboardSlots,_that.s
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? locale, @JsonKey(fromJson: dashboardWidgetsFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: dashboardSlotsFromJson)  List<DashboardWidget> dashboardSlots,  StatusCardStyle statusCardStyle,  bool statusCardExitAddress,  bool memoryTrend,  bool onlyStatisticsProxy,  bool trafficStatistics,  bool showNotificationStopAction,  bool iosTunnelDisconnectNotification,  bool autoLaunch,  bool silentLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  int delayTestTimeout, @JsonKey(readValue: _readTabAnimation)  TabAnimation tabAnimation,  bool floatingNavigationBar,  bool autoCheckUpdate,  UpdateChannel updateChannel, @JsonKey(readValue: _readSidebarExpanded)  bool sidebarExpanded,  int acceptedDisclaimerVersion,  bool minimizeOnExit,  bool hidden,  bool developerMode,  RestoreStrategy restoreStrategy,  bool showTrayTitle,  bool monochromeTrayIcon,  bool checkCertificate, @JsonKey(readValue: _readUserAgents)  List<String> userAgents,  List<Filter> filters,  bool hideIp,  bool editorLineWrap,  EditorFontSize editorFontSize,  List<String> serviceOrder,  List<String> disabledServices,  Map<String, Map<String, double>> tableColumnWidths,  UsagePeriod usagePeriod,  RequestsViewProps requestsView,  bool faceIdLock,  bool hapticFeedback)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? locale, @JsonKey(fromJson: dashboardWidgetsFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: dashboardSlotsFromJson)  List<DashboardWidget> dashboardSlots,  StatusCardStyle statusCardStyle,  bool statusCardExitAddress,  bool memoryTrend,  bool onlyStatisticsProxy,  bool trafficStatistics,  bool showNotificationStopAction,  bool iosTunnelDisconnectNotification,  bool autoLaunch,  bool silentLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  int delayTestTimeout, @JsonKey(readValue: _readTabAnimation)  TabAnimation tabAnimation,  bool floatingNavigationBar,  bool autoCheckUpdate, @JsonKey(fromJson: updateChannelFromJson)  UpdateChannel updateChannel, @JsonKey(readValue: _readSidebarExpanded)  bool sidebarExpanded,  int acceptedDisclaimerVersion,  bool minimizeOnExit,  bool hidden,  bool developerMode,  RestoreStrategy restoreStrategy,  bool showTrayTitle,  bool monochromeTrayIcon,  bool checkCertificate, @JsonKey(readValue: _readUserAgents)  List<String> userAgents,  List<Filter> filters,  bool hideIp,  bool editorLineWrap,  EditorFontSize editorFontSize,  List<String> serviceOrder,  List<String> disabledServices,  Map<String, Map<String, double>> tableColumnWidths,  UsagePeriod usagePeriod,  RequestsViewProps requestsView,  bool faceIdLock,  bool hapticFeedback)  $default,) {final _that = this;
 switch (_that) {
 case _AppSettingProps():
 return $default(_that.locale,_that.dashboardWidgets,_that.dashboardSlots,_that.statusCardStyle,_that.statusCardExitAddress,_that.memoryTrend,_that.onlyStatisticsProxy,_that.trafficStatistics,_that.showNotificationStopAction,_that.iosTunnelDisconnectNotification,_that.autoLaunch,_that.silentLaunch,_that.autoRun,_that.openLogs,_that.closeConnections,_that.delayTestTimeout,_that.tabAnimation,_that.floatingNavigationBar,_that.autoCheckUpdate,_that.updateChannel,_that.sidebarExpanded,_that.acceptedDisclaimerVersion,_that.minimizeOnExit,_that.hidden,_that.developerMode,_that.restoreStrategy,_that.showTrayTitle,_that.monochromeTrayIcon,_that.checkCertificate,_that.userAgents,_that.filters,_that.hideIp,_that.editorLineWrap,_that.editorFontSize,_that.serviceOrder,_that.disabledServices,_that.tableColumnWidths,_that.usagePeriod,_that.requestsView,_that.faceIdLock,_that.hapticFeedback);case _:
@@ -522,7 +522,7 @@ return $default(_that.locale,_that.dashboardWidgets,_that.dashboardSlots,_that.s
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? locale, @JsonKey(fromJson: dashboardWidgetsFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: dashboardSlotsFromJson)  List<DashboardWidget> dashboardSlots,  StatusCardStyle statusCardStyle,  bool statusCardExitAddress,  bool memoryTrend,  bool onlyStatisticsProxy,  bool trafficStatistics,  bool showNotificationStopAction,  bool iosTunnelDisconnectNotification,  bool autoLaunch,  bool silentLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  int delayTestTimeout, @JsonKey(readValue: _readTabAnimation)  TabAnimation tabAnimation,  bool floatingNavigationBar,  bool autoCheckUpdate,  UpdateChannel updateChannel, @JsonKey(readValue: _readSidebarExpanded)  bool sidebarExpanded,  int acceptedDisclaimerVersion,  bool minimizeOnExit,  bool hidden,  bool developerMode,  RestoreStrategy restoreStrategy,  bool showTrayTitle,  bool monochromeTrayIcon,  bool checkCertificate, @JsonKey(readValue: _readUserAgents)  List<String> userAgents,  List<Filter> filters,  bool hideIp,  bool editorLineWrap,  EditorFontSize editorFontSize,  List<String> serviceOrder,  List<String> disabledServices,  Map<String, Map<String, double>> tableColumnWidths,  UsagePeriod usagePeriod,  RequestsViewProps requestsView,  bool faceIdLock,  bool hapticFeedback)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? locale, @JsonKey(fromJson: dashboardWidgetsFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: dashboardSlotsFromJson)  List<DashboardWidget> dashboardSlots,  StatusCardStyle statusCardStyle,  bool statusCardExitAddress,  bool memoryTrend,  bool onlyStatisticsProxy,  bool trafficStatistics,  bool showNotificationStopAction,  bool iosTunnelDisconnectNotification,  bool autoLaunch,  bool silentLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  int delayTestTimeout, @JsonKey(readValue: _readTabAnimation)  TabAnimation tabAnimation,  bool floatingNavigationBar,  bool autoCheckUpdate, @JsonKey(fromJson: updateChannelFromJson)  UpdateChannel updateChannel, @JsonKey(readValue: _readSidebarExpanded)  bool sidebarExpanded,  int acceptedDisclaimerVersion,  bool minimizeOnExit,  bool hidden,  bool developerMode,  RestoreStrategy restoreStrategy,  bool showTrayTitle,  bool monochromeTrayIcon,  bool checkCertificate, @JsonKey(readValue: _readUserAgents)  List<String> userAgents,  List<Filter> filters,  bool hideIp,  bool editorLineWrap,  EditorFontSize editorFontSize,  List<String> serviceOrder,  List<String> disabledServices,  Map<String, Map<String, double>> tableColumnWidths,  UsagePeriod usagePeriod,  RequestsViewProps requestsView,  bool faceIdLock,  bool hapticFeedback)?  $default,) {final _that = this;
 switch (_that) {
 case _AppSettingProps() when $default != null:
 return $default(_that.locale,_that.dashboardWidgets,_that.dashboardSlots,_that.statusCardStyle,_that.statusCardExitAddress,_that.memoryTrend,_that.onlyStatisticsProxy,_that.trafficStatistics,_that.showNotificationStopAction,_that.iosTunnelDisconnectNotification,_that.autoLaunch,_that.silentLaunch,_that.autoRun,_that.openLogs,_that.closeConnections,_that.delayTestTimeout,_that.tabAnimation,_that.floatingNavigationBar,_that.autoCheckUpdate,_that.updateChannel,_that.sidebarExpanded,_that.acceptedDisclaimerVersion,_that.minimizeOnExit,_that.hidden,_that.developerMode,_that.restoreStrategy,_that.showTrayTitle,_that.monochromeTrayIcon,_that.checkCertificate,_that.userAgents,_that.filters,_that.hideIp,_that.editorLineWrap,_that.editorFontSize,_that.serviceOrder,_that.disabledServices,_that.tableColumnWidths,_that.usagePeriod,_that.requestsView,_that.faceIdLock,_that.hapticFeedback);case _:
@@ -537,7 +537,7 @@ return $default(_that.locale,_that.dashboardWidgets,_that.dashboardSlots,_that.s
 @JsonSerializable()
 
 class _AppSettingProps implements AppSettingProps {
-  const _AppSettingProps({this.locale, @JsonKey(fromJson: dashboardWidgetsFromJson)  List<DashboardWidget> dashboardWidgets = defaultDashboardWidgets, @JsonKey(fromJson: dashboardSlotsFromJson)  List<DashboardWidget> dashboardSlots = defaultDashboardSlots, this.statusCardStyle = StatusCardStyle.bloom, this.statusCardExitAddress = true, this.memoryTrend = false, this.onlyStatisticsProxy = false, this.trafficStatistics = true, this.showNotificationStopAction = true, this.iosTunnelDisconnectNotification = false, this.autoLaunch = false, this.silentLaunch = false, this.autoRun = false, this.openLogs = false, this.closeConnections = true, this.delayTestTimeout = defaultDelayTestTimeout, @JsonKey(readValue: _readTabAnimation) this.tabAnimation = TabAnimation.fade, this.floatingNavigationBar = true, this.autoCheckUpdate = true, this.updateChannel = UpdateChannel.stable, @JsonKey(readValue: _readSidebarExpanded) this.sidebarExpanded = true, this.acceptedDisclaimerVersion = 0, this.minimizeOnExit = true, this.hidden = false, this.developerMode = false, this.restoreStrategy = RestoreStrategy.compatible, this.showTrayTitle = true, this.monochromeTrayIcon = true, this.checkCertificate = true, @JsonKey(readValue: _readUserAgents)  List<String> userAgents = defaultUserAgents,  List<Filter> filters = defaultFilters, this.hideIp = false, this.editorLineWrap = false, this.editorFontSize = EditorFontSize.standard,  List<String> serviceOrder = const [],  List<String> disabledServices = const [],  Map<String, Map<String, double>> tableColumnWidths = const {}, this.usagePeriod = UsagePeriod.day, this.requestsView = const RequestsViewProps(), this.faceIdLock = false, this.hapticFeedback = true}): _dashboardWidgets = dashboardWidgets,_dashboardSlots = dashboardSlots,_userAgents = userAgents,_filters = filters,_serviceOrder = serviceOrder,_disabledServices = disabledServices,_tableColumnWidths = tableColumnWidths;
+  const _AppSettingProps({this.locale, @JsonKey(fromJson: dashboardWidgetsFromJson)  List<DashboardWidget> dashboardWidgets = defaultDashboardWidgets, @JsonKey(fromJson: dashboardSlotsFromJson)  List<DashboardWidget> dashboardSlots = defaultDashboardSlots, this.statusCardStyle = StatusCardStyle.bloom, this.statusCardExitAddress = true, this.memoryTrend = false, this.onlyStatisticsProxy = false, this.trafficStatistics = true, this.showNotificationStopAction = true, this.iosTunnelDisconnectNotification = false, this.autoLaunch = false, this.silentLaunch = false, this.autoRun = false, this.openLogs = false, this.closeConnections = true, this.delayTestTimeout = defaultDelayTestTimeout, @JsonKey(readValue: _readTabAnimation) this.tabAnimation = TabAnimation.fade, this.floatingNavigationBar = true, this.autoCheckUpdate = true, @JsonKey(fromJson: updateChannelFromJson) this.updateChannel = UpdateChannel.stable, @JsonKey(readValue: _readSidebarExpanded) this.sidebarExpanded = true, this.acceptedDisclaimerVersion = 0, this.minimizeOnExit = true, this.hidden = false, this.developerMode = false, this.restoreStrategy = RestoreStrategy.compatible, this.showTrayTitle = true, this.monochromeTrayIcon = true, this.checkCertificate = true, @JsonKey(readValue: _readUserAgents)  List<String> userAgents = defaultUserAgents,  List<Filter> filters = defaultFilters, this.hideIp = false, this.editorLineWrap = false, this.editorFontSize = EditorFontSize.standard,  List<String> serviceOrder = const [],  List<String> disabledServices = const [],  Map<String, Map<String, double>> tableColumnWidths = const {}, this.usagePeriod = UsagePeriod.day, this.requestsView = const RequestsViewProps(), this.faceIdLock = false, this.hapticFeedback = true}): _dashboardWidgets = dashboardWidgets,_dashboardSlots = dashboardSlots,_userAgents = userAgents,_filters = filters,_serviceOrder = serviceOrder,_disabledServices = disabledServices,_tableColumnWidths = tableColumnWidths;
   factory _AppSettingProps.fromJson(Map<String, dynamic> json) => _$AppSettingPropsFromJson(json);
 
 @override final  String? locale;
@@ -571,7 +571,7 @@ class _AppSettingProps implements AppSettingProps {
 @override@JsonKey(readValue: _readTabAnimation) final  TabAnimation tabAnimation;
 @override@JsonKey() final  bool floatingNavigationBar;
 @override@JsonKey() final  bool autoCheckUpdate;
-@override@JsonKey() final  UpdateChannel updateChannel;
+@override@JsonKey(fromJson: updateChannelFromJson) final  UpdateChannel updateChannel;
 @override@JsonKey(readValue: _readSidebarExpanded) final  bool sidebarExpanded;
 @override@JsonKey() final  int acceptedDisclaimerVersion;
 @override@JsonKey() final  bool minimizeOnExit;
@@ -659,7 +659,7 @@ abstract mixin class _$AppSettingPropsCopyWith<$Res> implements $AppSettingProps
   factory _$AppSettingPropsCopyWith(_AppSettingProps value, $Res Function(_AppSettingProps) _then) = __$AppSettingPropsCopyWithImpl;
 @override @useResult
 $Res call({
- String? locale,@JsonKey(fromJson: dashboardWidgetsFromJson) List<DashboardWidget> dashboardWidgets,@JsonKey(fromJson: dashboardSlotsFromJson) List<DashboardWidget> dashboardSlots, StatusCardStyle statusCardStyle, bool statusCardExitAddress, bool memoryTrend, bool onlyStatisticsProxy, bool trafficStatistics, bool showNotificationStopAction, bool iosTunnelDisconnectNotification, bool autoLaunch, bool silentLaunch, bool autoRun, bool openLogs, bool closeConnections, int delayTestTimeout,@JsonKey(readValue: _readTabAnimation) TabAnimation tabAnimation, bool floatingNavigationBar, bool autoCheckUpdate, UpdateChannel updateChannel,@JsonKey(readValue: _readSidebarExpanded) bool sidebarExpanded, int acceptedDisclaimerVersion, bool minimizeOnExit, bool hidden, bool developerMode, RestoreStrategy restoreStrategy, bool showTrayTitle, bool monochromeTrayIcon, bool checkCertificate,@JsonKey(readValue: _readUserAgents) List<String> userAgents, List<Filter> filters, bool hideIp, bool editorLineWrap, EditorFontSize editorFontSize, List<String> serviceOrder, List<String> disabledServices, Map<String, Map<String, double>> tableColumnWidths, UsagePeriod usagePeriod, RequestsViewProps requestsView, bool faceIdLock, bool hapticFeedback
+ String? locale,@JsonKey(fromJson: dashboardWidgetsFromJson) List<DashboardWidget> dashboardWidgets,@JsonKey(fromJson: dashboardSlotsFromJson) List<DashboardWidget> dashboardSlots, StatusCardStyle statusCardStyle, bool statusCardExitAddress, bool memoryTrend, bool onlyStatisticsProxy, bool trafficStatistics, bool showNotificationStopAction, bool iosTunnelDisconnectNotification, bool autoLaunch, bool silentLaunch, bool autoRun, bool openLogs, bool closeConnections, int delayTestTimeout,@JsonKey(readValue: _readTabAnimation) TabAnimation tabAnimation, bool floatingNavigationBar, bool autoCheckUpdate,@JsonKey(fromJson: updateChannelFromJson) UpdateChannel updateChannel,@JsonKey(readValue: _readSidebarExpanded) bool sidebarExpanded, int acceptedDisclaimerVersion, bool minimizeOnExit, bool hidden, bool developerMode, RestoreStrategy restoreStrategy, bool showTrayTitle, bool monochromeTrayIcon, bool checkCertificate,@JsonKey(readValue: _readUserAgents) List<String> userAgents, List<Filter> filters, bool hideIp, bool editorLineWrap, EditorFontSize editorFontSize, List<String> serviceOrder, List<String> disabledServices, Map<String, Map<String, double>> tableColumnWidths, UsagePeriod usagePeriod, RequestsViewProps requestsView, bool faceIdLock, bool hapticFeedback
 });
 
 
@@ -2591,7 +2591,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String domain,  @JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect) OnDemandDomainAction action)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String domain, @JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect)  OnDemandDomainAction action)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _OnDemandDomainRule() when $default != null:
 return $default(_that.domain,_that.action);case _:
@@ -2612,7 +2612,7 @@ return $default(_that.domain,_that.action);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String domain,  @JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect) OnDemandDomainAction action)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String domain, @JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect)  OnDemandDomainAction action)  $default,) {final _that = this;
 switch (_that) {
 case _OnDemandDomainRule():
 return $default(_that.domain,_that.action);case _:
@@ -2632,7 +2632,7 @@ return $default(_that.domain,_that.action);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String domain,  @JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect) OnDemandDomainAction action)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String domain, @JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect)  OnDemandDomainAction action)?  $default,) {final _that = this;
 switch (_that) {
 case _OnDemandDomainRule() when $default != null:
 return $default(_that.domain,_that.action);case _:
@@ -2647,7 +2647,7 @@ return $default(_that.domain,_that.action);case _:
 @JsonSerializable()
 
 class _OnDemandDomainRule implements OnDemandDomainRule {
-  const _OnDemandDomainRule({required this.domain, this.action = OnDemandDomainAction.connectIfNeeded});
+  const _OnDemandDomainRule({required this.domain, @JsonKey(unknownEnumValue: OnDemandDomainAction.neverConnect) this.action = OnDemandDomainAction.connectIfNeeded});
   factory _OnDemandDomainRule.fromJson(Map<String, dynamic> json) => _$OnDemandDomainRuleFromJson(json);
 
 @override final  String domain;
@@ -2720,7 +2720,7 @@ as OnDemandDomainAction,
 /// @nodoc
 mixin _$VpnProps {
 
- bool get enable; bool get systemProxy; bool get ipv6; bool get allowBypass; bool get dnsHijacking; String get inet4Address; String get inet6Address; bool get iosIncludeAllNetworks; bool get iosExcludeLocalNetworks; bool get iosExcludeCellularServices; bool get iosExcludeApns; bool get iosEnforceRoutes;@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction get iosOnDemandWifiAction;@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction get iosOnDemandCellularAction;List<OnDemandDomainRule> get iosOnDemandDomainRules;List<String> get iosDnsMatchDomains;AccessControlProps get accessControlProps;
+ bool get enable; bool get systemProxy; bool get ipv6; bool get allowBypass; bool get dnsHijacking; String get inet4Address; String get inet6Address; bool get iosIncludeAllNetworks; bool get iosExcludeLocalNetworks; bool get iosExcludeCellularServices; bool get iosExcludeApns; bool get iosEnforceRoutes;@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction get iosOnDemandWifiAction;@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction get iosOnDemandCellularAction; List<OnDemandDomainRule> get iosOnDemandDomainRules; List<String> get iosDnsMatchDomains; AccessControlProps get accessControlProps;
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2758,7 +2758,7 @@ abstract mixin class $VpnPropsCopyWith<$Res>  {
   factory $VpnPropsCopyWith(VpnProps value, $Res Function(VpnProps) _then) = _$VpnPropsCopyWithImpl;
 @useResult
 $Res call({
- bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules, List<String> iosDnsMatchDomains, AccessControlProps accessControlProps
+ bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes,@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction,@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules, List<String> iosDnsMatchDomains, AccessControlProps accessControlProps
 });
 
 
@@ -2888,7 +2888,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules,  List<String> iosDnsMatchDomains,  AccessControlProps accessControlProps)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off)  OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off)  OnDemandInterfaceAction iosOnDemandCellularAction,  List<OnDemandDomainRule> iosOnDemandDomainRules,  List<String> iosDnsMatchDomains,  AccessControlProps accessControlProps)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
 return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.iosOnDemandWifiAction,_that.iosOnDemandCellularAction,_that.iosOnDemandDomainRules,_that.iosDnsMatchDomains,_that.accessControlProps);case _:
@@ -2909,7 +2909,7 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules,  List<String> iosDnsMatchDomains,  AccessControlProps accessControlProps)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off)  OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off)  OnDemandInterfaceAction iosOnDemandCellularAction,  List<OnDemandDomainRule> iosOnDemandDomainRules,  List<String> iosDnsMatchDomains,  AccessControlProps accessControlProps)  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps():
 return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.iosOnDemandWifiAction,_that.iosOnDemandCellularAction,_that.iosOnDemandDomainRules,_that.iosDnsMatchDomains,_that.accessControlProps);case _:
@@ -2929,7 +2929,7 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules,  List<String> iosDnsMatchDomains,  AccessControlProps accessControlProps)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  bool systemProxy,  bool ipv6,  bool allowBypass,  bool dnsHijacking,  String inet4Address,  String inet6Address,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off)  OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off)  OnDemandInterfaceAction iosOnDemandCellularAction,  List<OnDemandDomainRule> iosOnDemandDomainRules,  List<String> iosDnsMatchDomains,  AccessControlProps accessControlProps)?  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
 return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_that.dnsHijacking,_that.inet4Address,_that.inet6Address,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.iosOnDemandWifiAction,_that.iosOnDemandCellularAction,_that.iosOnDemandDomainRules,_that.iosDnsMatchDomains,_that.accessControlProps);case _:
@@ -2944,7 +2944,7 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.allowBypass,_tha
 @JsonSerializable()
 
 class _VpnProps implements VpnProps {
-  const _VpnProps({this.enable = true, this.systemProxy = true, this.ipv6 = false, this.allowBypass = true, this.dnsHijacking = false, this.inet4Address = '', this.inet6Address = '', this.iosIncludeAllNetworks = false, this.iosExcludeLocalNetworks = false, this.iosExcludeCellularServices = false, this.iosExcludeApns = false, this.iosEnforceRoutes = false, this.iosOnDemandWifiAction = OnDemandInterfaceAction.off, this.iosOnDemandCellularAction = OnDemandInterfaceAction.off,  List<OnDemandDomainRule> iosOnDemandDomainRules = const [],  List<String> iosDnsMatchDomains = const [], this.accessControlProps = defaultAccessControlProps}): _iosOnDemandDomainRules = iosOnDemandDomainRules, _iosDnsMatchDomains = iosDnsMatchDomains;
+  const _VpnProps({this.enable = true, this.systemProxy = true, this.ipv6 = false, this.allowBypass = true, this.dnsHijacking = false, this.inet4Address = '', this.inet6Address = '', this.iosIncludeAllNetworks = false, this.iosExcludeLocalNetworks = false, this.iosExcludeCellularServices = false, this.iosExcludeApns = false, this.iosEnforceRoutes = false, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) this.iosOnDemandWifiAction = OnDemandInterfaceAction.off, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) this.iosOnDemandCellularAction = OnDemandInterfaceAction.off,  List<OnDemandDomainRule> iosOnDemandDomainRules = const [],  List<String> iosDnsMatchDomains = const [], this.accessControlProps = defaultAccessControlProps}): _iosOnDemandDomainRules = iosOnDemandDomainRules,_iosDnsMatchDomains = iosDnsMatchDomains;
   factory _VpnProps.fromJson(Map<String, dynamic> json) => _$VpnPropsFromJson(json);
 
 @override@JsonKey() final  bool enable;
@@ -2967,6 +2967,7 @@ class _VpnProps implements VpnProps {
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_iosOnDemandDomainRules);
 }
+
  final  List<String> _iosDnsMatchDomains;
 @override@JsonKey() List<String> get iosDnsMatchDomains {
   if (_iosDnsMatchDomains is EqualUnmodifiableListView) return _iosDnsMatchDomains;
@@ -3011,7 +3012,7 @@ abstract mixin class _$VpnPropsCopyWith<$Res> implements $VpnPropsCopyWith<$Res>
   factory _$VpnPropsCopyWith(_VpnProps value, $Res Function(_VpnProps) _then) = __$VpnPropsCopyWithImpl;
 @override @useResult
 $Res call({
- bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction, @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules, List<String> iosDnsMatchDomains, AccessControlProps accessControlProps
+ bool enable, bool systemProxy, bool ipv6, bool allowBypass, bool dnsHijacking, String inet4Address, String inet6Address, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes,@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandWifiAction,@JsonKey(unknownEnumValue: OnDemandInterfaceAction.off) OnDemandInterfaceAction iosOnDemandCellularAction, List<OnDemandDomainRule> iosOnDemandDomainRules, List<String> iosDnsMatchDomains, AccessControlProps accessControlProps
 });
 
 
@@ -3044,7 +3045,7 @@ as bool,iosExcludeApns: null == iosExcludeApns ? _self.iosExcludeApns : iosExclu
 as bool,iosEnforceRoutes: null == iosEnforceRoutes ? _self.iosEnforceRoutes : iosEnforceRoutes // ignore: cast_nullable_to_non_nullable
 as bool,iosOnDemandWifiAction: null == iosOnDemandWifiAction ? _self.iosOnDemandWifiAction : iosOnDemandWifiAction // ignore: cast_nullable_to_non_nullable
 as OnDemandInterfaceAction,iosOnDemandCellularAction: null == iosOnDemandCellularAction ? _self.iosOnDemandCellularAction : iosOnDemandCellularAction // ignore: cast_nullable_to_non_nullable
-as OnDemandInterfaceAction,iosOnDemandDomainRules: null == iosOnDemandDomainRules ? _self.iosOnDemandDomainRules : iosOnDemandDomainRules // ignore: cast_nullable_to_non_nullable
+as OnDemandInterfaceAction,iosOnDemandDomainRules: null == iosOnDemandDomainRules ? _self._iosOnDemandDomainRules : iosOnDemandDomainRules // ignore: cast_nullable_to_non_nullable
 as List<OnDemandDomainRule>,iosDnsMatchDomains: null == iosDnsMatchDomains ? _self._iosDnsMatchDomains : iosDnsMatchDomains // ignore: cast_nullable_to_non_nullable
 as List<String>,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
 as AccessControlProps,
@@ -4213,7 +4214,7 @@ as double,
 /// @nodoc
 mixin _$ThemeProps {
 
- int? get primaryColor; List<int> get primaryColors; ThemeMode get themeMode;@JsonKey(readValue: _readColorStyle) ColorStyle get colorStyle; bool get pureBlack; bool get sidebarBlur; bool get filledPrefixIcons;@JsonKey(readValue: _readLiquidGlass) LiquidGlassMode get liquidGlass; TextScale get textScale;@JsonKey(name: 'systemFontFamily') String? get fontFamily; bool get envWatermark; bool get envWatermarkFollowTheme; int? get envWatermarkColor; bool get appIconPinkDefaultApplied;
+ int? get primaryColor; List<int> get primaryColors; ThemeMode get themeMode;@JsonKey(readValue: _readColorStyle) ColorStyle get colorStyle; bool get pureBlack; bool get sidebarBlur; bool get filledPrefixIcons;@JsonKey(readValue: _readLiquidGlass) LiquidGlassMode get liquidGlass; TextScale get textScale;@JsonKey(name: 'systemFontFamily') String? get fontFamily; bool get envWatermark; bool get envWatermarkFollowTheme; int? get envWatermarkColor; bool get appIconFollowAppearance;
 /// Create a copy of ThemeProps
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4227,20 +4228,20 @@ $ThemePropsCopyWith<ThemeProps> get copyWith => _$ThemePropsCopyWithImpl<ThemePr
 @override
 bool operator ==(Object other) {
   final _this = this as ThemeProps;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ThemeProps&&(identical(other.primaryColor, _this.primaryColor) || other.primaryColor == _this.primaryColor)&&const DeepCollectionEquality().equals(other.primaryColors, _this.primaryColors)&&(identical(other.themeMode, _this.themeMode) || other.themeMode == _this.themeMode)&&(identical(other.colorStyle, _this.colorStyle) || other.colorStyle == _this.colorStyle)&&(identical(other.pureBlack, _this.pureBlack) || other.pureBlack == _this.pureBlack)&&(identical(other.sidebarBlur, _this.sidebarBlur) || other.sidebarBlur == _this.sidebarBlur)&&(identical(other.filledPrefixIcons, _this.filledPrefixIcons) || other.filledPrefixIcons == _this.filledPrefixIcons)&&(identical(other.liquidGlass, _this.liquidGlass) || other.liquidGlass == _this.liquidGlass)&&(identical(other.textScale, _this.textScale) || other.textScale == _this.textScale)&&(identical(other.fontFamily, _this.fontFamily) || other.fontFamily == _this.fontFamily)&&(identical(other.envWatermark, _this.envWatermark) || other.envWatermark == _this.envWatermark)&&(identical(other.envWatermarkFollowTheme, _this.envWatermarkFollowTheme) || other.envWatermarkFollowTheme == _this.envWatermarkFollowTheme)&&(identical(other.envWatermarkColor, _this.envWatermarkColor) || other.envWatermarkColor == _this.envWatermarkColor)&&(identical(other.appIconPinkDefaultApplied, _this.appIconPinkDefaultApplied) || other.appIconPinkDefaultApplied == _this.appIconPinkDefaultApplied));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ThemeProps&&(identical(other.primaryColor, _this.primaryColor) || other.primaryColor == _this.primaryColor)&&const DeepCollectionEquality().equals(other.primaryColors, _this.primaryColors)&&(identical(other.themeMode, _this.themeMode) || other.themeMode == _this.themeMode)&&(identical(other.colorStyle, _this.colorStyle) || other.colorStyle == _this.colorStyle)&&(identical(other.pureBlack, _this.pureBlack) || other.pureBlack == _this.pureBlack)&&(identical(other.sidebarBlur, _this.sidebarBlur) || other.sidebarBlur == _this.sidebarBlur)&&(identical(other.filledPrefixIcons, _this.filledPrefixIcons) || other.filledPrefixIcons == _this.filledPrefixIcons)&&(identical(other.liquidGlass, _this.liquidGlass) || other.liquidGlass == _this.liquidGlass)&&(identical(other.textScale, _this.textScale) || other.textScale == _this.textScale)&&(identical(other.fontFamily, _this.fontFamily) || other.fontFamily == _this.fontFamily)&&(identical(other.envWatermark, _this.envWatermark) || other.envWatermark == _this.envWatermark)&&(identical(other.envWatermarkFollowTheme, _this.envWatermarkFollowTheme) || other.envWatermarkFollowTheme == _this.envWatermarkFollowTheme)&&(identical(other.envWatermarkColor, _this.envWatermarkColor) || other.envWatermarkColor == _this.envWatermarkColor)&&(identical(other.appIconFollowAppearance, _this.appIconFollowAppearance) || other.appIconFollowAppearance == _this.appIconFollowAppearance));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ThemeProps;
-  return Object.hash(runtimeType,_this.primaryColor,const DeepCollectionEquality().hash(_this.primaryColors),_this.themeMode,_this.colorStyle,_this.pureBlack,_this.sidebarBlur,_this.filledPrefixIcons,_this.liquidGlass,_this.textScale,_this.fontFamily,_this.envWatermark,_this.envWatermarkFollowTheme,_this.envWatermarkColor,_this.appIconPinkDefaultApplied);
+  return Object.hash(runtimeType,_this.primaryColor,const DeepCollectionEquality().hash(_this.primaryColors),_this.themeMode,_this.colorStyle,_this.pureBlack,_this.sidebarBlur,_this.filledPrefixIcons,_this.liquidGlass,_this.textScale,_this.fontFamily,_this.envWatermark,_this.envWatermarkFollowTheme,_this.envWatermarkColor,_this.appIconFollowAppearance);
 }
 
 @override
 String toString() {
   final _this = this as ThemeProps;
-  return 'ThemeProps(primaryColor: ${_this.primaryColor}, primaryColors: ${_this.primaryColors}, themeMode: ${_this.themeMode}, colorStyle: ${_this.colorStyle}, pureBlack: ${_this.pureBlack}, sidebarBlur: ${_this.sidebarBlur}, filledPrefixIcons: ${_this.filledPrefixIcons}, liquidGlass: ${_this.liquidGlass}, textScale: ${_this.textScale}, fontFamily: ${_this.fontFamily}, envWatermark: ${_this.envWatermark}, envWatermarkFollowTheme: ${_this.envWatermarkFollowTheme}, envWatermarkColor: ${_this.envWatermarkColor}, appIconPinkDefaultApplied: ${_this.appIconPinkDefaultApplied})';
+  return 'ThemeProps(primaryColor: ${_this.primaryColor}, primaryColors: ${_this.primaryColors}, themeMode: ${_this.themeMode}, colorStyle: ${_this.colorStyle}, pureBlack: ${_this.pureBlack}, sidebarBlur: ${_this.sidebarBlur}, filledPrefixIcons: ${_this.filledPrefixIcons}, liquidGlass: ${_this.liquidGlass}, textScale: ${_this.textScale}, fontFamily: ${_this.fontFamily}, envWatermark: ${_this.envWatermark}, envWatermarkFollowTheme: ${_this.envWatermarkFollowTheme}, envWatermarkColor: ${_this.envWatermarkColor}, appIconFollowAppearance: ${_this.appIconFollowAppearance})';
 }
 
 
@@ -4251,7 +4252,7 @@ abstract mixin class $ThemePropsCopyWith<$Res>  {
   factory $ThemePropsCopyWith(ThemeProps value, $Res Function(ThemeProps) _then) = _$ThemePropsCopyWithImpl;
 @useResult
 $Res call({
- int? primaryColor, List<int> primaryColors, ThemeMode themeMode,@JsonKey(readValue: _readColorStyle) ColorStyle colorStyle, bool pureBlack, bool sidebarBlur, bool filledPrefixIcons,@JsonKey(readValue: _readLiquidGlass) LiquidGlassMode liquidGlass, TextScale textScale,@JsonKey(name: 'systemFontFamily') String? fontFamily, bool envWatermark, bool envWatermarkFollowTheme, int? envWatermarkColor, bool appIconPinkDefaultApplied
+ int? primaryColor, List<int> primaryColors, ThemeMode themeMode,@JsonKey(readValue: _readColorStyle) ColorStyle colorStyle, bool pureBlack, bool sidebarBlur, bool filledPrefixIcons,@JsonKey(readValue: _readLiquidGlass) LiquidGlassMode liquidGlass, TextScale textScale,@JsonKey(name: 'systemFontFamily') String? fontFamily, bool envWatermark, bool envWatermarkFollowTheme, int? envWatermarkColor, bool appIconFollowAppearance
 });
 
 
@@ -4268,7 +4269,7 @@ class _$ThemePropsCopyWithImpl<$Res>
 
 /// Create a copy of ThemeProps
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? primaryColor = freezed,Object? primaryColors = null,Object? themeMode = null,Object? colorStyle = null,Object? pureBlack = null,Object? sidebarBlur = null,Object? filledPrefixIcons = null,Object? liquidGlass = null,Object? textScale = null,Object? fontFamily = freezed,Object? envWatermark = null,Object? envWatermarkFollowTheme = null,Object? envWatermarkColor = freezed,Object? appIconPinkDefaultApplied = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? primaryColor = freezed,Object? primaryColors = null,Object? themeMode = null,Object? colorStyle = null,Object? pureBlack = null,Object? sidebarBlur = null,Object? filledPrefixIcons = null,Object? liquidGlass = null,Object? textScale = null,Object? fontFamily = freezed,Object? envWatermark = null,Object? envWatermarkFollowTheme = null,Object? envWatermarkColor = freezed,Object? appIconFollowAppearance = null,}) {
   return _then(ThemeProps(
 primaryColor: freezed == primaryColor ? _self.primaryColor : primaryColor // ignore: cast_nullable_to_non_nullable
 as int?,primaryColors: null == primaryColors ? _self.primaryColors : primaryColors // ignore: cast_nullable_to_non_nullable
@@ -4283,7 +4284,7 @@ as TextScale,fontFamily: freezed == fontFamily ? _self.fontFamily : fontFamily /
 as String?,envWatermark: null == envWatermark ? _self.envWatermark : envWatermark // ignore: cast_nullable_to_non_nullable
 as bool,envWatermarkFollowTheme: null == envWatermarkFollowTheme ? _self.envWatermarkFollowTheme : envWatermarkFollowTheme // ignore: cast_nullable_to_non_nullable
 as bool,envWatermarkColor: freezed == envWatermarkColor ? _self.envWatermarkColor : envWatermarkColor // ignore: cast_nullable_to_non_nullable
-as int?,appIconPinkDefaultApplied: null == appIconPinkDefaultApplied ? _self.appIconPinkDefaultApplied : appIconPinkDefaultApplied // ignore: cast_nullable_to_non_nullable
+as int?,appIconFollowAppearance: null == appIconFollowAppearance ? _self.appIconFollowAppearance : appIconFollowAppearance // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -4378,10 +4379,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? primaryColor,  List<int> primaryColors,  ThemeMode themeMode, @JsonKey(readValue: _readColorStyle)  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons, @JsonKey(readValue: _readLiquidGlass)  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  bool appIconPinkDefaultApplied)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? primaryColor,  List<int> primaryColors,  ThemeMode themeMode, @JsonKey(readValue: _readColorStyle)  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons, @JsonKey(readValue: _readLiquidGlass)  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  bool appIconFollowAppearance)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ThemeProps() when $default != null:
-return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.appIconPinkDefaultApplied);case _:
+return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.appIconFollowAppearance);case _:
   return orElse();
 
 }
@@ -4399,10 +4400,10 @@ return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.col
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? primaryColor,  List<int> primaryColors,  ThemeMode themeMode, @JsonKey(readValue: _readColorStyle)  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons, @JsonKey(readValue: _readLiquidGlass)  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  bool appIconPinkDefaultApplied)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? primaryColor,  List<int> primaryColors,  ThemeMode themeMode, @JsonKey(readValue: _readColorStyle)  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons, @JsonKey(readValue: _readLiquidGlass)  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  bool appIconFollowAppearance)  $default,) {final _that = this;
 switch (_that) {
 case _ThemeProps():
-return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.appIconPinkDefaultApplied);case _:
+return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.appIconFollowAppearance);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4419,10 +4420,10 @@ return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.col
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? primaryColor,  List<int> primaryColors,  ThemeMode themeMode, @JsonKey(readValue: _readColorStyle)  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons, @JsonKey(readValue: _readLiquidGlass)  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  bool appIconPinkDefaultApplied)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? primaryColor,  List<int> primaryColors,  ThemeMode themeMode, @JsonKey(readValue: _readColorStyle)  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons, @JsonKey(readValue: _readLiquidGlass)  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  bool appIconFollowAppearance)?  $default,) {final _that = this;
 switch (_that) {
 case _ThemeProps() when $default != null:
-return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.appIconPinkDefaultApplied);case _:
+return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.appIconFollowAppearance);case _:
   return null;
 
 }
@@ -4434,7 +4435,7 @@ return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.col
 @JsonSerializable()
 
 class _ThemeProps implements ThemeProps {
-  const _ThemeProps({this.primaryColor,  List<int> primaryColors = defaultPrimaryColors, this.themeMode = ThemeMode.system, @JsonKey(readValue: _readColorStyle) this.colorStyle = ColorStyle.vivid, this.pureBlack = false, this.sidebarBlur = false, this.filledPrefixIcons = false, @JsonKey(readValue: _readLiquidGlass) this.liquidGlass = LiquidGlassMode.none, this.textScale = const TextScale(), @JsonKey(name: 'systemFontFamily') this.fontFamily, this.envWatermark = true, this.envWatermarkFollowTheme = true, this.envWatermarkColor, this.appIconPinkDefaultApplied = false}): _primaryColors = primaryColors;
+  const _ThemeProps({this.primaryColor,  List<int> primaryColors = defaultPrimaryColors, this.themeMode = ThemeMode.system, @JsonKey(readValue: _readColorStyle) this.colorStyle = ColorStyle.vivid, this.pureBlack = false, this.sidebarBlur = false, this.filledPrefixIcons = false, @JsonKey(readValue: _readLiquidGlass) this.liquidGlass = LiquidGlassMode.none, this.textScale = const TextScale(), @JsonKey(name: 'systemFontFamily') this.fontFamily, this.envWatermark = true, this.envWatermarkFollowTheme = true, this.envWatermarkColor, this.appIconFollowAppearance = true}): _primaryColors = primaryColors;
   factory _ThemeProps.fromJson(Map<String, dynamic> json) => _$ThemePropsFromJson(json);
 
 @override final  int? primaryColor;
@@ -4455,8 +4456,8 @@ class _ThemeProps implements ThemeProps {
 @override@JsonKey(name: 'systemFontFamily') final  String? fontFamily;
 @override@JsonKey() final  bool envWatermark;
 @override@JsonKey() final  bool envWatermarkFollowTheme;
-@override@JsonKey() final  int? envWatermarkColor;
-@override@JsonKey() final  bool appIconPinkDefaultApplied;
+@override final  int? envWatermarkColor;
+@override@JsonKey() final  bool appIconFollowAppearance;
 
 /// Create a copy of ThemeProps
 /// with the given fields replaced by the non-null parameter values.
@@ -4471,18 +4472,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ThemeProps&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&const DeepCollectionEquality().equals(other.primaryColors, _primaryColors)&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.colorStyle, colorStyle) || other.colorStyle == colorStyle)&&(identical(other.pureBlack, pureBlack) || other.pureBlack == pureBlack)&&(identical(other.sidebarBlur, sidebarBlur) || other.sidebarBlur == sidebarBlur)&&(identical(other.filledPrefixIcons, filledPrefixIcons) || other.filledPrefixIcons == filledPrefixIcons)&&(identical(other.liquidGlass, liquidGlass) || other.liquidGlass == liquidGlass)&&(identical(other.textScale, textScale) || other.textScale == textScale)&&(identical(other.fontFamily, fontFamily) || other.fontFamily == fontFamily)&&(identical(other.envWatermark, envWatermark) || other.envWatermark == envWatermark)&&(identical(other.envWatermarkFollowTheme, envWatermarkFollowTheme) || other.envWatermarkFollowTheme == envWatermarkFollowTheme)&&(identical(other.envWatermarkColor, envWatermarkColor) || other.envWatermarkColor == envWatermarkColor)&&(identical(other.appIconPinkDefaultApplied, appIconPinkDefaultApplied) || other.appIconPinkDefaultApplied == appIconPinkDefaultApplied));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ThemeProps&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&const DeepCollectionEquality().equals(other.primaryColors, _primaryColors)&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.colorStyle, colorStyle) || other.colorStyle == colorStyle)&&(identical(other.pureBlack, pureBlack) || other.pureBlack == pureBlack)&&(identical(other.sidebarBlur, sidebarBlur) || other.sidebarBlur == sidebarBlur)&&(identical(other.filledPrefixIcons, filledPrefixIcons) || other.filledPrefixIcons == filledPrefixIcons)&&(identical(other.liquidGlass, liquidGlass) || other.liquidGlass == liquidGlass)&&(identical(other.textScale, textScale) || other.textScale == textScale)&&(identical(other.fontFamily, fontFamily) || other.fontFamily == fontFamily)&&(identical(other.envWatermark, envWatermark) || other.envWatermark == envWatermark)&&(identical(other.envWatermarkFollowTheme, envWatermarkFollowTheme) || other.envWatermarkFollowTheme == envWatermarkFollowTheme)&&(identical(other.envWatermarkColor, envWatermarkColor) || other.envWatermarkColor == envWatermarkColor)&&(identical(other.appIconFollowAppearance, appIconFollowAppearance) || other.appIconFollowAppearance == appIconFollowAppearance));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,primaryColor,const DeepCollectionEquality().hash(_primaryColors),themeMode,colorStyle,pureBlack,sidebarBlur,filledPrefixIcons,liquidGlass,textScale,fontFamily,envWatermark,envWatermarkFollowTheme,envWatermarkColor,appIconPinkDefaultApplied);
+    return Object.hash(runtimeType,primaryColor,const DeepCollectionEquality().hash(_primaryColors),themeMode,colorStyle,pureBlack,sidebarBlur,filledPrefixIcons,liquidGlass,textScale,fontFamily,envWatermark,envWatermarkFollowTheme,envWatermarkColor,appIconFollowAppearance);
 }
 
 @override
 String toString() {
-    return 'ThemeProps(primaryColor: $primaryColor, primaryColors: $primaryColors, themeMode: $themeMode, colorStyle: $colorStyle, pureBlack: $pureBlack, sidebarBlur: $sidebarBlur, filledPrefixIcons: $filledPrefixIcons, liquidGlass: $liquidGlass, textScale: $textScale, fontFamily: $fontFamily, envWatermark: $envWatermark, envWatermarkFollowTheme: $envWatermarkFollowTheme, envWatermarkColor: $envWatermarkColor, appIconPinkDefaultApplied: $appIconPinkDefaultApplied)';
+    return 'ThemeProps(primaryColor: $primaryColor, primaryColors: $primaryColors, themeMode: $themeMode, colorStyle: $colorStyle, pureBlack: $pureBlack, sidebarBlur: $sidebarBlur, filledPrefixIcons: $filledPrefixIcons, liquidGlass: $liquidGlass, textScale: $textScale, fontFamily: $fontFamily, envWatermark: $envWatermark, envWatermarkFollowTheme: $envWatermarkFollowTheme, envWatermarkColor: $envWatermarkColor, appIconFollowAppearance: $appIconFollowAppearance)';
 }
 
 
@@ -4493,7 +4494,7 @@ abstract mixin class _$ThemePropsCopyWith<$Res> implements $ThemePropsCopyWith<$
   factory _$ThemePropsCopyWith(_ThemeProps value, $Res Function(_ThemeProps) _then) = __$ThemePropsCopyWithImpl;
 @override @useResult
 $Res call({
- int? primaryColor, List<int> primaryColors, ThemeMode themeMode,@JsonKey(readValue: _readColorStyle) ColorStyle colorStyle, bool pureBlack, bool sidebarBlur, bool filledPrefixIcons,@JsonKey(readValue: _readLiquidGlass) LiquidGlassMode liquidGlass, TextScale textScale,@JsonKey(name: 'systemFontFamily') String? fontFamily, bool envWatermark, bool envWatermarkFollowTheme, int? envWatermarkColor, bool appIconPinkDefaultApplied
+ int? primaryColor, List<int> primaryColors, ThemeMode themeMode,@JsonKey(readValue: _readColorStyle) ColorStyle colorStyle, bool pureBlack, bool sidebarBlur, bool filledPrefixIcons,@JsonKey(readValue: _readLiquidGlass) LiquidGlassMode liquidGlass, TextScale textScale,@JsonKey(name: 'systemFontFamily') String? fontFamily, bool envWatermark, bool envWatermarkFollowTheme, int? envWatermarkColor, bool appIconFollowAppearance
 });
 
 
@@ -4510,7 +4511,7 @@ class __$ThemePropsCopyWithImpl<$Res>
 
 /// Create a copy of ThemeProps
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? primaryColor = freezed,Object? primaryColors = null,Object? themeMode = null,Object? colorStyle = null,Object? pureBlack = null,Object? sidebarBlur = null,Object? filledPrefixIcons = null,Object? liquidGlass = null,Object? textScale = null,Object? fontFamily = freezed,Object? envWatermark = null,Object? envWatermarkFollowTheme = null,Object? envWatermarkColor = freezed,Object? appIconPinkDefaultApplied = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? primaryColor = freezed,Object? primaryColors = null,Object? themeMode = null,Object? colorStyle = null,Object? pureBlack = null,Object? sidebarBlur = null,Object? filledPrefixIcons = null,Object? liquidGlass = null,Object? textScale = null,Object? fontFamily = freezed,Object? envWatermark = null,Object? envWatermarkFollowTheme = null,Object? envWatermarkColor = freezed,Object? appIconFollowAppearance = null,}) {
   return _then(_ThemeProps(
 primaryColor: freezed == primaryColor ? _self.primaryColor : primaryColor // ignore: cast_nullable_to_non_nullable
 as int?,primaryColors: null == primaryColors ? _self._primaryColors : primaryColors // ignore: cast_nullable_to_non_nullable
@@ -4525,7 +4526,7 @@ as TextScale,fontFamily: freezed == fontFamily ? _self.fontFamily : fontFamily /
 as String?,envWatermark: null == envWatermark ? _self.envWatermark : envWatermark // ignore: cast_nullable_to_non_nullable
 as bool,envWatermarkFollowTheme: null == envWatermarkFollowTheme ? _self.envWatermarkFollowTheme : envWatermarkFollowTheme // ignore: cast_nullable_to_non_nullable
 as bool,envWatermarkColor: freezed == envWatermarkColor ? _self.envWatermarkColor : envWatermarkColor // ignore: cast_nullable_to_non_nullable
-as int?,appIconPinkDefaultApplied: null == appIconPinkDefaultApplied ? _self.appIconPinkDefaultApplied : appIconPinkDefaultApplied // ignore: cast_nullable_to_non_nullable
+as int?,appIconFollowAppearance: null == appIconFollowAppearance ? _self.appIconFollowAppearance : appIconFollowAppearance // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

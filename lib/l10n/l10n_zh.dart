@@ -1064,10 +1064,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get filledIcons => '填充图标';
 
   @override
-  String get envWatermark => '环境水印';
+  String get envWatermarkFollowTheme => '跟随主题色';
 
   @override
-  String get envWatermarkFollowTheme => '跟随主题色';
+  String get envWatermark => '环境水印';
 
   @override
   String get liquidGlass => '液态玻璃';
@@ -4162,7 +4162,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get mitmCertificateIosTip => '点“安装证书”会跳到 Safari 下载描述文件，点“允许”后到“设置 › 通用 › VPN与设备管理”安装描述文件，再到“设置 › 通用 › 关于本机 › 证书信任设置”对该 CA 开启完全信任。若弹出的是分享面板，存到“文件”后点该描述文件安装。';
+  String get mitmCertificateIosTip =>
+      '点“安装证书”会跳到 Safari 下载描述文件，点“允许”后到“设置 › 通用 › VPN与设备管理”安装描述文件，再到“设置 › 通用 › 关于本机 › 证书信任设置”对该 CA 开启完全信任。若弹出的是分享面板，存到“文件”后点该描述文件安装。';
 
   @override
   String get mitmCertificateInstallFailed => '无法打开证书安装，请改用导出证书后手动安装。';
@@ -5166,10 +5167,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tunnelOffRuntimeConfigTip => 'VPN 未开启，运行时配置需要内核生成，请先开启 VPN 后再查看';
 
   @override
-  String get tunnelOffMitmCertificateTip => 'VPN 未开启，生成解密证书需要内核运行，请先开启 VPN 后再开启解密';
+  String get tunnelOffMitmCertificateTip =>
+      'VPN 未开启，生成解密证书需要内核运行，请先开启 VPN 后再开启解密';
 
   @override
-  String get onDemandIosDesc => '连接到被排除的 Wi-Fi 时，系统会自动断开 VPN；在其他网络下会自动连接。手动关闭 VPN 后按需规则会暂停，下次手动开启时恢复。';
+  String get onDemandIosDesc =>
+      '连接到被排除的 Wi-Fi 时，系统会自动断开 VPN；在其他网络下会自动连接。手动关闭 VPN 后按需规则会暂停，下次手动开启时恢复。';
 
   @override
   String get includeAllNetworks => '包含所有网络';
@@ -5187,37 +5190,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enforceRoutes => '强制路由';
 
   @override
-  String get iosTunnelOptionsDesc => '系统隧道开关。排除项在「包含所有网络」开启时生效（排除本地网络在「强制路由」开启时也生效）；「包含所有网络」开启时系统忽略「强制路由」。改动后重启 VPN 生效。排除蜂窝服务和 APNs 需要 iOS 16.4 或更高版本。';
+  String get iosTunnelOptionsDesc =>
+      '系统隧道开关。排除项在「包含所有网络」开启时生效（排除本地网络在「强制路由」开启时也生效）；「包含所有网络」开启时系统忽略「强制路由」。改动后重启 VPN 生效。排除蜂窝服务和 APNs 需要 iOS 16.4 或更高版本。';
 
   @override
-  String get dnsMatchDomains => 'DNS 匹配域';
-
-  @override
-  String get dnsMatchDomainsAll => '全部域名';
-
-  @override
-  String get iosDnsMatchDomainsDesc => '仅 iOS。留空时全部域名都走隧道 DNS。填了具体域名后，只有这些域名及其子域走隧道 DNS，其余域名改走系统 DNS，可能泄漏真实 DNS 查询或绕过分流规则。改动后重启 VPN 生效，运行中改动会提示重启。';
-
-  @override
-  String get notifications => '通知';
-
-  @override
-  String get tunnelDisconnectNotification => '隧道意外断开通知';
-
-  @override
-  String get tunnelDisconnectNotificationDesc => '隧道被系统停止或意外断开时发送本地通知；你主动关闭时不提醒。App 被系统杀掉、或扩展被系统回收且 App 不在运行时，可能收不到通知。';
-
-  @override
-  String get notificationPermissionDenied => '通知权限未开启，无法发送断开提醒。请在系统设置中允许 FlClash 发送通知。';
-
-  @override
-  String get tunnelDisconnectedTitle => '隧道已断开';
-
-  @override
-  String get tunnelDisconnectedBody => 'VPN 隧道意外断开，流量可能不再经过代理。';
-
-  @override
-  String get mitmRemoveIosTip => 'iOS 不允许应用移除证书。请到“设置 › 通用 › VPN与设备管理”删除该描述文件，并到“设置 › 通用 › 关于本机 › 证书信任设置”关闭该 CA 的完全信任。';
+  String get mitmRemoveIosTip =>
+      'iOS 不允许应用移除证书。请到“设置 › 通用 › VPN与设备管理”删除该描述文件，并到“设置 › 通用 › 关于本机 › 证书信任设置”关闭该 CA 的完全信任。';
 
   @override
   String get onDemandInterfaceRules => '接口规则';
@@ -5238,7 +5216,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onDemandActionDisconnect => '自动断开';
 
   @override
-  String get onDemandInterfaceRulesDesc => '被排除的 Wi-Fi 优先于接口规则，接口规则优先于域名规则。手动关闭 VPN 后这些规则同样暂停，下次手动开启或编辑规则时恢复。';
+  String get onDemandInterfaceRulesDesc =>
+      '被排除的 Wi-Fi 优先于接口规则，接口规则优先于域名规则。手动关闭 VPN 后这些规则同样暂停，下次手动开启或编辑规则时恢复。';
 
   @override
   String get onDemandDomainRules => '域名规则';
@@ -5259,7 +5238,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onDemandNeverConnect => '永不连接';
 
   @override
-  String get onDemandDomainRulesDesc => 'App 访问这些域名时，系统会评估是否拉起 VPN。这不是分流规则，不改变已连接时的流量走向。需要时连接：域名在当前网络无法解析时才尝试连接；永不连接：该域名不会触发连接。设置域名规则后，未被接口规则命中的网络改为按域名评估，不再无条件自动连接。';
+  String get onDemandDomainRulesDesc =>
+      'App 访问这些域名时，系统会评估是否拉起 VPN。这不是分流规则，不改变已连接时的流量走向。需要时连接：域名在当前网络无法解析时才尝试连接；永不连接：该域名不会触发连接。设置域名规则后，未被接口规则命中的网络改为按域名评估，不再无条件自动连接。';
+
+  @override
+  String get dnsMatchDomains => 'DNS 匹配域';
+
+  @override
+  String get dnsMatchDomainsAll => '全部域名';
+
+  @override
+  String get iosDnsMatchDomainsDesc =>
+      '仅 iOS。留空时全部域名都走隧道 DNS。填了具体域名后，只有这些域名及其子域走隧道 DNS，其余域名改走系统 DNS，可能泄漏真实 DNS 查询或绕过分流规则。改动后重启 VPN 生效，运行中改动会提示重启。';
+
+  @override
+  String get notifications => '通知';
+
+  @override
+  String get tunnelDisconnectNotification => '隧道意外断开通知';
+
+  @override
+  String get tunnelDisconnectNotificationDesc =>
+      '隧道被系统停止或意外断开时发送本地通知；你主动关闭时不提醒。App 被系统杀掉、或扩展被系统回收且 App 不在运行时，可能收不到通知。';
+
+  @override
+  String get notificationPermissionDenied =>
+      '通知权限未开启，无法发送断开提醒。请在系统设置中允许 FlClash 发送通知。';
+
+  @override
+  String get tunnelDisconnectedTitle => '隧道已断开';
+
+  @override
+  String get tunnelDisconnectedBody => 'VPN 隧道意外断开，流量可能不再经过代理。';
 
   @override
   String get security => '安全';
@@ -5271,7 +5281,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get faceIdLock => '面容 ID 锁';
 
   @override
-  String get faceIdLockDesc => '回到 FlClash 时需要面容 ID 或设备密码解锁。离开不足 30 秒返回不锁，系统弹窗和短暂跳 Safari 不受影响。锁定时隧道照常运行。';
+  String get faceIdLockDesc =>
+      '回到 FlClash 时需要面容 ID 或设备密码解锁。离开不足 30 秒返回不锁，系统弹窗和短暂跳 Safari 不受影响。锁定时隧道照常运行。';
 
   @override
   String get faceIdEnableReason => '验证以开启面容 ID 锁';
@@ -5304,20 +5315,46 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appIconBlue => '蓝色';
 
   @override
+  String get appIconLightPink => '粉色';
+
+  @override
+  String get appIconRed => '红色';
+
+  @override
+  String get appIconPink => '粉红';
+
+  @override
+  String get appIconOrange => '橙色';
+
+  @override
+  String get appIconYellow => '黄色';
+
+  @override
+  String get appIconGreen => '绿色';
+
+  @override
+  String get appIconMagenta => '品红';
+
+  @override
+  String get appIconGray => '灰色';
+
+  @override
   String get appIconMono => '黑白';
 
   @override
   String get appIconDesc => '更换后主屏幕图标立即更新。重签或重装后若备用图标丢失，回到这里重新选择即可。';
 
   @override
-  String get appIconChangeFailed => '更换图标失败，请重试。';
-
-  @override
   String get appIconThemeColor => '主题色';
 
   @override
-  String get appIconCustomDesc => 'iOS 要求备用图标预先打包在 App 内，自定义颜色会取最接近的预置图标。';
+  String get appIconFollowAppearance => '自动深浅色跟随主题';
 
+  @override
+  String get appIconFollowAppearanceDesc => '外观切换时图标自动换到对应深浅套装。系统会弹一次图标已更改提示。';
+
+  @override
+  String get appIconChangeFailed => '更换图标失败，请重试。';
 
   @override
   String get faceIdAuthFailed => '验证失败，设置未更改。';

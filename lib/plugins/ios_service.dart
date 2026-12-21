@@ -149,6 +149,24 @@ class IOSServiceChannel {
   /// Switches to the alternate icon [name], or back to the primary icon
   /// when [name] is null. Returns null on success, otherwise the failure
   /// message to show the user.
+  /// Moves a theme-color alternate icon to the set matching [brightness]
+  /// (light plate, or the Dark-suffixed black plate). The primary icon
+  /// needs nothing: its asset catalog carries a dark variant the system
+  /// swaps itself. Named icons have no pair and stay put.
+  Future<void> syncAlternateIconAppearance(Brightness brightness) async {
+    final (ok, current) = await alternateIconName();
+    if (!ok || current == null || !current.startsWith('AppIconTheme')) {
+      return;
+    }
+    final base = current.endsWith('Dark')
+        ? current.substring(0, current.length - 4)
+        : current;
+    final target = brightness == Brightness.dark ? '${base}Dark' : base;
+    if (target != current) {
+      await setAlternateIcon(target);
+    }
+  }
+
   Future<String?> setAlternateIcon(String? name) async {
     if (!system.isIOS) {
       return 'not iOS';
