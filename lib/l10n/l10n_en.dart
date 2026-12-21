@@ -4462,7 +4462,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmCertificateIosTip =>
-      'Install Certificate opens Safari to download the profile. Tap Allow, then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings. If a share sheet appears instead, save the profile to Files and tap it there to install.';
+      'Install Certificate opens Safari to download the profile. Tap Allow, then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings. If a share sheet appears instead, save the profile to Files and tap it there to install. If an old “Concord CA” profile is still in Settings, delete it and keep only “FlClash CA”.';
 
   @override
   String get mitmCertificateInstallFailed =>

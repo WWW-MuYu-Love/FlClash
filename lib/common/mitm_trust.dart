@@ -130,7 +130,7 @@ class IOSMitmTrustStore implements MitmTrustStore {
     try {
       final presented = await _channel.invokeMethod<bool>(
         'mitmInstallCertificate',
-        {'pem': ca.pem, 'name': ca.subject},
+        {'pem': ca.pem, 'name': 'FlClash CA'},
       );
       if (presented != true) {
         throw MessageException(

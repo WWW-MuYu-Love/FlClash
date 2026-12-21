@@ -1,0 +1,51 @@
+diff --git a/crates/mitm/src/ca.rs b/crates/mitm/src/ca.rs
+index 66c09df8..4eb0c057 100644
+--- a/crates/mitm/src/ca.rs
++++ b/crates/mitm/src/ca.rs
+@@ -486,10 +486,17 @@ pub fn load_ca(home: &HomeDir) -> Result<Ca, CaError> {
+     let key = home
+         .read(authority_path(KEY_FILE_NAME))
+         .map_err(read_error)?;
+-    parse_ca(
++    let ca = parse_ca(
+         &String::from_utf8_lossy(&cert),
+         &String::from_utf8_lossy(&key),
+-    )
++    )?;
++    // iOS: one persistent CA named FlClash CA. A CA left by the old
++    // Concord naming (or mirrored from the formal release) is replaced
++    // once, so the profile the user installs is the CA in use.
++    if ca.subject != "FlClash CA" {
++        return generate_ca(home);
++    }
++    Ok(ca)
+ }
+ 
+ /// Replaces any CA in the directory, so clients that trusted the old one have
+@@ -498,13 +505,6 @@ pub fn generate_ca(home: &HomeDir) -> Result<Ca, CaError> {
+     let key = KeyPair::generate_rsa_for(&PKCS_RSA_SHA256, RsaKeySize::_2048)
+         .map_err(|err| CaError::invalid(err.to_string()))?;
+     let serial = random_serial();
+-    let tail = serial.to_bytes();
+-    let low = tail
+-        .iter()
+-        .rev()
+-        .take(4)
+-        .rev()
+-        .fold(0u32, |acc, byte| acc << 8 | u32::from(*byte));
+     let now = OffsetDateTime::now_utc();
+     let mut params = CertificateParams::default();
+     params.serial_number = Some(serial);
+@@ -519,10 +519,10 @@ pub fn generate_ca(home: &HomeDir) -> Result<Ca, CaError> {
+     params.distinguished_name = DistinguishedName::new();
+     params
+         .distinguished_name
+-        .push(DnType::CommonName, format!("{PRODUCT_NAME} CA {low:08X}"));
++        .push(DnType::CommonName, "FlClash CA");
+     params
+         .distinguished_name
+-        .push(DnType::OrganizationName, PRODUCT_NAME);
++        .push(DnType::OrganizationName, "FlClash");
+     let certificate = params
+         .self_signed(&key)
+         .map_err(|err| CaError::invalid(err.to_string()))?;

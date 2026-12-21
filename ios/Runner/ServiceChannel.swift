@@ -951,7 +951,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       fail("invalid CA certificate")
       return
     }
-    let displayName = name?.isEmpty == false ? name! : "FlClash CA"
+    let displayName = "FlClash CA"
     // Fixed identifiers: reinstalling replaces the same profile.
     let profile: [String: Any] = [
       "PayloadContent": [

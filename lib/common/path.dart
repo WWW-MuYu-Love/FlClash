@@ -75,6 +75,11 @@ Future<void> _syncTree(
   await for (final entity in source.list()) {
     final name = basename(entity.path);
     names.add(name);
+    if (keepNames.contains(name)) {
+      // Core-owned (the MITM CA): a stale private copy must never
+      // overwrite the CA the Core generated and the user installed.
+      continue;
+    }
     if (entity is File) {
       await _syncFile(entity, File(join(target.path, name)));
     } else if (entity is Directory) {

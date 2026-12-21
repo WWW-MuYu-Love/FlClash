@@ -4233,7 +4233,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmCertificateIosTip =>
-      '点“安装证书”会跳到 Safari 下载描述文件，点“允许”后到“设置 › 通用 › VPN与设备管理”安装描述文件，再到“设置 › 通用 › 关于本机 › 证书信任设置”对该 CA 开启完全信任。若弹出的是分享面板，存到“文件”后点该描述文件安装。';
+      '点“安装证书”会跳到 Safari 下载描述文件，点“允许”后到“设置 › 通用 › VPN与设备管理”安装描述文件，再到“设置 › 通用 › 关于本机 › 证书信任设置”对该 CA 开启完全信任。若系统里还有旧的“Concord CA”描述文件，请先删除，只保留“FlClash CA”。若弹出的是分享面板，存到“文件”后点该描述文件安装。';
 
   @override
   String get mitmCertificateInstallFailed => '无法打开证书安装，请改用导出证书后手动安装。';

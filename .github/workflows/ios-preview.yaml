@@ -65,6 +65,8 @@ jobs:
           git -C concord apply ../ios/patches/concord-ios-process-owner.patch
           # Reflect 10.7.0.1 to this device for local installers.
           git -C concord apply ../ios/patches/concord-ios-loopback.patch
+          # One persistent MITM CA named FlClash CA.
+          git -C concord apply ../ios/patches/concord-ios-mitm-ca.patch
 
       - name: Select Xcode 26
         run: |

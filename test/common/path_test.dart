@@ -159,6 +159,19 @@ void main() {
       );
       expect(cache.existsSync(), isTrue);
     });
+
+    test('private MITM CA never overwrites the core CA', () async {
+      final privateCa = File(join(home.path, mitmDirectoryName, 'ca.crt'));
+      await privateCa.parent.create(recursive: true);
+      await privateCa.writeAsString('stale');
+      final coreCa = File(join(coreHome.path, mitmDirectoryName, 'ca.crt'));
+      await coreCa.parent.create(recursive: true);
+      await coreCa.writeAsString('core');
+
+      await syncIOSCoreFiles(home: home, coreHome: coreHome);
+
+      expect(coreCa.readAsStringSync(), 'core');
+    });
   });
 
   test('ensureProviderDirs creates both provider directories', () async {
