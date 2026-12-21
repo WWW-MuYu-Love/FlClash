@@ -70,7 +70,7 @@ class Database extends _$Database {
   static Future<String> _appDatabasePath() => appPath.databasePath;
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   static QueryExecutor _openFile(File file) {
     return NativeDatabase.createInBackground(
@@ -246,6 +246,20 @@ class Database extends _$Database {
           await _recordMitmConsent();
         }
         if (from < 27) {
+          await _addColumnIfMissing(m, profiles, profiles.trustInbounds);
+        }
+        if (from < 28) {
+          // The formal iOS line also reached 27, with traffic tables instead
+          // of these columns, so its databases arrive here missing all three.
+          final mitmColumns = await _columnsOf(mitmModules.actualTableName);
+          final missesConsent =
+              !mitmColumns.contains(mitmModules.asksConsent.name) ||
+              !mitmColumns.contains(mitmModules.accepted.name);
+          await _addColumnIfMissing(m, mitmModules, mitmModules.asksConsent);
+          await _addColumnIfMissing(m, mitmModules, mitmModules.accepted);
+          if (missesConsent) {
+            await _recordMitmConsent();
+          }
           await _addColumnIfMissing(m, profiles, profiles.trustInbounds);
         }
       }),
