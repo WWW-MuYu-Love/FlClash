@@ -57,6 +57,12 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   private var previewItemURL: URL?
   // Nil until Dart asks; starts then leave saved rules alone.
   private var desiredOnDemand: (enabled: Bool, excludedSsids: [String])?
+  // A manual stop pauses on-demand until the next manual start or
+  // list edit; persisted so a relaunch does not re-arm the rules.
+  private var onDemandSuspended: Bool {
+    get { UserDefaults.standard.bool(forKey: "onDemandSuspended") }
+    set { UserDefaults.standard.set(newValue, forKey: "onDemandSuspended") }
+  }
   // `disconnecting` clears the run before `disconnected` sees it ran.
   private var droppedEstablishedRun = false
   private var sessionId: Int?
@@ -324,7 +330,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
           startIssued = false
           if manager?.connection.status == .connecting {
             stopRequested = true
-            manager?.connection.stopVPNTunnel()
+            disableOnDemandThenStop()
           }
         }
       }
@@ -447,7 +453,10 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         .compactMap { $0 as? String }
         .filter { !$0.isEmpty } ?? []
       setOnDemand(
-        enabled: enabled, excludedSsids: excludedSsids, result: result
+        enabled: enabled,
+        excludedSsids: excludedSsids,
+        userEdited: arguments?["userEdited"] as? Bool ?? false,
+        result: result
       )
     case "openAppSettings":
       guard let url = URL(string: UIApplication.openSettingsURLString) else {
@@ -503,9 +512,13 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   private func setOnDemand(
     enabled: Bool,
     excludedSsids: [String],
+    userEdited: Bool,
     staleRetry: Int = 0,
     result: @escaping FlutterResult
   ) {
+    if userEdited {
+      onDemandSuspended = false
+    }
     desiredOnDemand = (enabled, excludedSsids)
     withManagerLoaded { [weak self] in
       guard let self else {
@@ -522,6 +535,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
           self?.setOnDemand(
             enabled: enabled,
             excludedSsids: excludedSsids,
+            userEdited: userEdited,
             staleRetry: next,
             result: result
           )
@@ -541,7 +555,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     guard let desiredOnDemand else {
       return
     }
-    if desiredOnDemand.enabled, !desiredOnDemand.excludedSsids.isEmpty {
+    if desiredOnDemand.enabled, !desiredOnDemand.excludedSsids.isEmpty,
+      !onDemandSuspended
+    {
       let disconnect = NEOnDemandRuleDisconnect()
       disconnect.interfaceTypeMatch = .wiFi
       disconnect.ssidMatch = desiredOnDemand.excludedSsids
@@ -957,6 +973,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     settled = runGeneration != nil
     startPending = true
     stopRequested = false
+    onDemandSuspended = false
     clearFailure()
     publish()
     if startInFlight {
@@ -1042,8 +1059,67 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     clearRun()
     let status = manager?.connection.status
     settled = status == nil || status == .disconnected || status == .invalid
-    manager?.connection.stopVPNTunnel()
     publish()
+    disableOnDemandThenStop()
+  }
+
+  /// A manual stop wins over on-demand: the connect rule would
+  /// otherwise restart the tunnel the moment it drops, so the rules
+  /// are disarmed and saved before stopping. The next manual start
+  /// re-arms them in `ensureManager`.
+  private func disableOnDemandThenStop(staleRetry: Int = 0) {
+    onDemandSuspended = true
+    guard let manager else {
+      return
+    }
+    guard manager.isOnDemandEnabled || manager.onDemandRules != nil else {
+      manager.connection.stopVPNTunnel()
+      return
+    }
+    manager.isOnDemandEnabled = false
+    manager.onDemandRules = nil
+    manager.saveToPreferences { [weak self] error in
+      DispatchQueue.main.async {
+        guard let self else {
+          return
+        }
+        if let error {
+          if Self.isRetryablePreferenceError(error), staleRetry < 3 {
+            self.manager = nil
+            self.managerLoaded = false
+            self.loadManager { _ in
+              if self.stopRequested {
+                self.disableOnDemandThenStop(staleRetry: staleRetry + 1)
+              }
+            }
+            return
+          }
+          self.logger.error(
+            "disarming on-demand failed: \(error.localizedDescription, privacy: .public)"
+          )
+        }
+        guard self.stopRequested else {
+          // Started again while saving: put the rules back.
+          self.rearmOnDemand()
+          return
+        }
+        self.manager?.connection.stopVPNTunnel()
+      }
+    }
+  }
+
+  private func rearmOnDemand() {
+    guard let manager else {
+      return
+    }
+    applyDesiredOnDemand(to: manager)
+    manager.saveToPreferences { [weak self] error in
+      if let error {
+        self?.logger.error(
+          "re-arming on-demand failed: \(error.localizedDescription, privacy: .public)"
+        )
+      }
+    }
   }
 
   private func failStart(revision: Int?, error: Error) {
@@ -1089,6 +1165,12 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
     switch manager.connection.status {
     case .connected:
+      if stopRequested {
+        // Still up only because the stop is in flight.
+        wanted = false
+        settled = false
+        break
+      }
       startPending = false
       startIssued = false
       stopRequested = false
@@ -1106,7 +1188,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
           pendingVpnOptions ?? readSyncedVpnOptions() ?? Self.defaultVpnOptions
       }
     case .connecting, .reasserting:
-      wanted = true
+      wanted = !stopRequested
       settled = false
     case .disconnecting:
       settled = false
@@ -1147,6 +1229,8 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         startPending = false
         startIssued = false
       }
+      // The stop landed; a later system start is a new intent.
+      stopRequested = false
     @unknown default:
       break
     }

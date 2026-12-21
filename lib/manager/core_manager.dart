@@ -527,7 +527,11 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
     ref.read(coreStopReasonProvider.notifier).value = message;
     ref.read(setupActionProvider.notifier).onCoreLost();
-    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+    // A manual stop closes the session socket too; that is not a crash.
+    final observation = ref.read(androidServiceViewProvider).last;
+    final intentionalStop = observation != null && !observation.wanted;
+    if (!intentionalStop &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
       dialogs.showBanner(message, level: BannerLevel.error);
     }
   }

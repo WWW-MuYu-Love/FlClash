@@ -17,11 +17,16 @@ part 'generated/on_demand.g.dart';
 /// iOS leaves the excluded networks to the system on-demand rules, which
 /// disconnect on them and reconnect elsewhere, so the list is handed over
 /// whole whenever it changes and once at startup.
-void syncOnDemandToSystem(List<String> excludeSSIDs) {
+void syncOnDemandToSystem(
+  List<String> excludeSSIDs, {
+  bool userEdited = false,
+}) {
   if (!system.isIOS) {
     return;
   }
-  unawaited(iosServiceChannel.setOnDemand(excludeSSIDs));
+  unawaited(
+    iosServiceChannel.setOnDemand(excludeSSIDs, userEdited: userEdited),
+  );
 }
 
 @Riverpod(keepAlive: true)

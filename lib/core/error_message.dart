@@ -74,6 +74,8 @@ String coreSessionLostMessage(
 }) {
   final reason = switch (cause) {
     null => '',
+    // The extension Core going away with the tunnel needs no raw cause.
+    StateError(message: 'The Core closed the session socket') => '',
     _ when code != null => userFacingErrorMessage(cause, appLocalizations),
     CoreMethodException(
       details: final StateError original,

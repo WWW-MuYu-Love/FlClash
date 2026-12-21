@@ -30,11 +30,16 @@ class IOSServiceChannel {
     }
   }
 
-  /// An empty list turns the system on-demand rules off.
-  Future<bool> setOnDemand(List<String> excludedSsids) {
+  /// An empty list turns the system on-demand rules off. Only a list
+  /// edit counts as intent to re-arm after a manual stop paused them.
+  Future<bool> setOnDemand(
+    List<String> excludedSsids, {
+    bool userEdited = false,
+  }) {
     return _invokeBool('setOnDemand', {
       'enabled': excludedSsids.isNotEmpty,
       'excludedSsids': excludedSsids,
+      'userEdited': userEdited,
     });
   }
 

@@ -5456,7 +5456,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tunnelOffMitmCertificateTip => 'VPN is off. Generating the decryption certificate needs the core running, so turn on the VPN before enabling decryption.';
 
   @override
-  String get onDemandIosDesc => 'On an excluded Wi-Fi network the system disconnects the VPN automatically and reconnects on other networks. After a manual stop, the system may start the VPN again by this rule.';
+  String get onDemandIosDesc => 'On an excluded Wi-Fi network the system disconnects the VPN automatically and reconnects on other networks. A manual stop pauses the on-demand rules until the next manual start.';
 
   @override
   String get mitmRemoveIosTip => 'iOS does not let the app remove the certificate. Delete the profile in Settings › General › VPN & Device Management, and turn off full trust for this CA in Settings › General › About › Certificate Trust Settings.';

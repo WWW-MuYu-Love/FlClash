@@ -9576,7 +9576,7 @@ abstract class AppLocalizations {
   /// No description provided for @onDemandIosDesc.
   ///
   /// In en, this message translates to:
-  /// **'On an excluded Wi-Fi network the system disconnects the VPN automatically and reconnects on other networks. After a manual stop, the system may start the VPN again by this rule.'**
+  /// **'On an excluded Wi-Fi network the system disconnects the VPN automatically and reconnects on other networks. A manual stop pauses the on-demand rules until the next manual start.'**
   String get onDemandIosDesc;
 
   /// No description provided for @mitmRemoveIosTip.

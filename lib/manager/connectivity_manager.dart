@@ -50,7 +50,7 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
       syncOnDemandToSystem(ref.read(excludeSSIDsProvider));
       ref.listenManual(excludeSSIDsProvider, (previous, next) {
         if (previous != next) {
-          syncOnDemandToSystem(next);
+          syncOnDemandToSystem(next, userEdited: true);
         }
       });
     }

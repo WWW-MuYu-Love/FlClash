@@ -5163,7 +5163,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tunnelOffMitmCertificateTip => 'VPN 未开启，生成解密证书需要内核运行，请先开启 VPN 后再开启解密';
 
   @override
-  String get onDemandIosDesc => '连接到被排除的 Wi-Fi 时，系统会自动断开 VPN；在其他网络下会自动连接。手动关闭后，系统也可能按此规则重新拉起 VPN。';
+  String get onDemandIosDesc => '连接到被排除的 Wi-Fi 时，系统会自动断开 VPN；在其他网络下会自动连接。手动关闭 VPN 后按需规则会暂停，下次手动开启时恢复。';
 
   @override
   String get mitmRemoveIosTip => 'iOS 不允许应用移除证书。请到“设置 › 通用 › VPN与设备管理”删除该描述文件，并到“设置 › 通用 › 关于本机 › 证书信任设置”关闭该 CA 的完全信任。';
