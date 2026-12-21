@@ -5185,4 +5185,60 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmRemoveIosTip => 'iOS 不允许应用移除证书。请到“设置 › 通用 › VPN与设备管理”删除该描述文件，并到“设置 › 通用 › 关于本机 › 证书信任设置”关闭该 CA 的完全信任。';
+
+  @override
+  String get security => '安全';
+
+  @override
+  String get interaction => '交互';
+
+  @override
+  String get faceIdLock => '面容 ID 锁';
+
+  @override
+  String get faceIdLockDesc => '回到 FlClash 时需要面容 ID 或设备密码解锁。离开不足 30 秒返回不锁，系统弹窗和短暂跳 Safari 不受影响。锁定时隧道照常运行。';
+
+  @override
+  String get faceIdEnableReason => '验证以开启面容 ID 锁';
+
+  @override
+  String get faceIdDisableReason => '验证以关闭面容 ID 锁';
+
+  @override
+  String get faceIdUnlockReason => '解锁 FlClash';
+
+  @override
+  String get appLocked => 'FlClash 已锁定';
+
+  @override
+  String get unlock => '解锁';
+
+  @override
+  String get hapticFeedback => '触觉反馈';
+
+  @override
+  String get hapticFeedbackDesc => '电源按钮、开关和下拉刷新时的振动反馈。';
+
+  @override
+  String get appIcon => 'App 图标';
+
+  @override
+  String get appIconPurple => '紫色';
+
+  @override
+  String get appIconBlue => '蓝色';
+
+  @override
+  String get appIconMono => '黑白';
+
+  @override
+  String get appIconDesc => '更换后主屏幕图标立即更新。重签或重装后若备用图标丢失，回到这里重新选择即可。';
+
+  @override
+  String get appIconChangeFailed => '更换图标失败，请重试。';
+
+
+  @override
+  String get faceIdAuthFailed => '验证失败，设置未更改。';
+
 }

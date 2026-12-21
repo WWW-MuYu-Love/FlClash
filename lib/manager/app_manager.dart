@@ -38,6 +38,11 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         unawaited(ref.read(systemActionProvider.notifier).updateLocalIp());
       }
     });
+    ref.listenManual(
+      appSettingProvider.select((state) => state.hapticFeedback),
+      (_, next) => Haptics.enabled = next,
+      fireImmediately: true,
+    );
     ref.listenManual(configProvider, (prev, next) {
       if (prev != next) {
         ref.read(storeActionProvider.notifier).savePreferencesDebounce();

@@ -72,7 +72,10 @@ class _StartPressState extends ConsumerState<_StartPress> {
         enabled: true,
         label: tooltip,
         child: PressRegion(
-          onTap: () => ref.read(commonActionProvider.notifier).toggleRunning(),
+          onTap: () {
+            Haptics.impact();
+            ref.read(commonActionProvider.notifier).toggleRunning();
+          },
           onHover: (value) => setState(() => _hovered = value),
           onFocusChange: (value) => setState(() => _focused = value),
           child: ElasticPress(

@@ -5536,4 +5536,60 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get mitmRemoveIosTip => 'iOS does not let the app remove the certificate. Delete the profile in Settings › General › VPN & Device Management, and turn off full trust for this CA in Settings › General › About › Certificate Trust Settings.';
+
+  @override
+  String get security => 'Security';
+
+  @override
+  String get interaction => 'Interaction';
+
+  @override
+  String get faceIdLock => 'Face ID lock';
+
+  @override
+  String get faceIdLockDesc => 'Require Face ID or your device passcode when returning to FlClash. Returning within 30 seconds does not lock, so system prompts and quick trips to Safari stay smooth. The tunnel keeps running while locked.';
+
+  @override
+  String get faceIdEnableReason => 'Authenticate to turn on the Face ID lock';
+
+  @override
+  String get faceIdDisableReason => 'Authenticate to turn off the Face ID lock';
+
+  @override
+  String get faceIdUnlockReason => 'Unlock FlClash';
+
+  @override
+  String get appLocked => 'FlClash is locked';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String get hapticFeedback => 'Haptic feedback';
+
+  @override
+  String get hapticFeedbackDesc => 'Vibration for the power button, switches and pull-to-refresh.';
+
+  @override
+  String get appIcon => 'App icon';
+
+  @override
+  String get appIconPurple => 'Purple';
+
+  @override
+  String get appIconBlue => 'Blue';
+
+  @override
+  String get appIconMono => 'Mono';
+
+  @override
+  String get appIconDesc => 'The home screen icon updates right away. If an alternate icon is lost after re-signing or reinstalling, pick it here again.';
+
+  @override
+  String get appIconChangeFailed => 'Failed to change the icon. Please try again.';
+
+
+  @override
+  String get faceIdAuthFailed => 'Authentication failed. The setting was not changed.';
+
 }

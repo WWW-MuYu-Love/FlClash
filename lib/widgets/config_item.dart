@@ -141,7 +141,12 @@ class ConfigToggleItem extends _ConfigItem<bool> {
       minTileHeight: minHeight,
       title: Text(title(appLocalizations)),
       value: value,
-      onChanged: enabled ? (value) => onChanged(ref, value) : null,
+      onChanged: enabled
+          ? (value) {
+              onChanged(ref, value);
+              Haptics.toggle();
+            }
+          : null,
     );
   }
 }
