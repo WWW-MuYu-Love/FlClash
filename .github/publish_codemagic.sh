@@ -38,8 +38,9 @@ BUILD_LINK="https://codemagic.io"
 SHA=${CM_COMMIT:-${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || true)}}
 GIT_MSG=$(git log -1 --pretty=%s 2>/dev/null || true)
 if [ -n "$GIT_MSG" ]; then MSG="$GIT_MSG"; fi
-VER=$(grep -m1 '^version:' pubspec.yaml 2>/dev/null | sed 's/^version: *//; s/+.*//' || true)
-if [ -z "$VER" ]; then VER="0.9.3"; fi
+FULL_VER=$(grep -m1 '^version:' pubspec.yaml 2>/dev/null | sed 's/^version: *//' || true)
+VER=${FULL_VER%%+*}
+if [ -z "$VER" ]; then VER="0.9.3"; FULL_VER="$VER"; fi
 TAG="v${VER}-ios"
 # Preview builds (release-preview branch) go to a separate preview
 # release so test builds never touch the official one.
@@ -57,7 +58,7 @@ if [ -n "${CM_BUILD_URL:-}" ]; then
 elif [ -n "${GITHUB_RUN_ID:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
   BUILD_LINK="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 fi
-export SHA MSG VER TAG BUILD_LINK RELEASE_LABEL IS_PREVIEW
+export SHA MSG VER FULL_VER TAG BUILD_LINK RELEASE_LABEL IS_PREVIEW
 echo "发版：版本 $VER（$RELEASE_LABEL，tag $TAG）提交 ${SHA:0:7}（${MSG:-（无提交信息）}）"
 
 release_id() {
@@ -139,7 +140,7 @@ if [ -z "$REL" ]; then
 fi
 BODY_JSON=$(python3 -c "import json,os
 sha = os.environ['SHA']; msg = os.environ['MSG']
-body = f\"**Commit:** [{sha}](https://github.com/{os.environ['REPO']}/commit/{sha})\\n**Version:** {os.environ['VER']}\\n**Message:** {msg}\\n**Build:** {os.environ['BUILD_LINK']}\\n\\n由 CI 自动构建发布。\"
+body = f\"**Commit:** [{sha}](https://github.com/{os.environ['REPO']}/commit/{sha})\\n**Version:** {os.environ['FULL_VER']}\\n**Message:** {msg}\\n**Build:** {os.environ['BUILD_LINK']}\\n\\n由 CI 自动构建发布。\"
 print(json.dumps({'body': body}))")
 PATCH_OUT=$(curl -s -w $'\n%{http_code}' -X PATCH "${AUTH[@]}" "$API/releases/$REL" -d "$BODY_JSON")
 PATCH_CODE=$(printf '%s' "$PATCH_OUT" | tail -n 1)

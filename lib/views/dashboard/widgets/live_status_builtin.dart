@@ -27,7 +27,9 @@ String _progressText(UpdateDownloading download) {
   return '$received / ${download.total.traffic.show}';
 }
 
-String _readyTip(AppLocalizations appLocalizations) => system.isDesktop
+String _readyTip(AppLocalizations appLocalizations) => system.isIOS
+    ? appLocalizations.updateReadyShareTip
+    : system.isDesktop
     ? '${appLocalizations.updateReadyTip}\n${appLocalizations.updateRestartTip}'
     : appLocalizations.updateReadyTip;
 
@@ -224,7 +226,9 @@ final class UpdateStatus extends LiveStatus {
         title: appLocalizations.updateReady,
         body: _readyTip(appLocalizations),
         action: (
-          label: appLocalizations.installUpdate,
+          label: system.isIOS
+              ? appLocalizations.shareUpdatePackage
+              : appLocalizations.installUpdate,
           onPressed: scope.effect(() {
             Navigator.of(context).pop();
             unawaited(action.install());

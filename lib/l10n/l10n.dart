@@ -8511,6 +8511,30 @@ abstract class AppLocalizations {
   /// **'The update has downloaded. Tap to install it.'**
   String get updateReadyTip;
 
+  /// No description provided for @downloadUpdatePackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Download update package'**
+  String get downloadUpdatePackage;
+
+  /// No description provided for @shareUpdatePackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share update package'**
+  String get shareUpdatePackage;
+
+  /// No description provided for @updateReadyShareTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The update package has downloaded. Share it to SideKite or Files to install it.'**
+  String get updateReadyShareTip;
+
+  /// No description provided for @updateShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the share sheet. The package is kept; share it again from About.'**
+  String get updateShareFailed;
+
   /// No description provided for @stopUpdateDownloadTip.
   ///
   /// In en, this message translates to:

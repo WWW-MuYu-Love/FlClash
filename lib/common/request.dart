@@ -13,6 +13,7 @@ import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/release_version.dart';
 import 'package:fl_clash/common/string.dart';
+import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -111,11 +112,91 @@ class Request {
   Future<Map<String, dynamic>?> checkForUpdate(
     UpdateChannel channel, {
     required String installedVersion,
+    int installedBuild = 0,
   }) async {
+    if (system.isIOS) {
+      return _checkForIosUpdate(
+        channel,
+        installedVersion: installedVersion,
+        installedBuild: installedBuild,
+      );
+    }
     final release = await newestRelease(channel);
     final remote = ReleaseVersion.tryParse(release['tag_name'] as String);
     final installed = installedReleaseVersion(installedVersion);
     return remote != null && remote > installed ? release : null;
+  }
+
+  /// iOS updates come from the fork's own releases: the stable channel is
+  /// the formal `v<version>-ios` tag, the prerelease channel the
+  /// `v<version>-ios.preview` tag whose assets each preview build
+  /// replaces. Same-version builds are told apart by the build number in
+  /// the release body.
+  Future<Map<String, dynamic>?> _checkForIosUpdate(
+    UpdateChannel channel, {
+    required String installedVersion,
+    required int installedBuild,
+  }) async {
+    final release = await newestIosRelease(channel);
+    final remote = ReleaseVersion.tryParse(
+      'v${release['_ios_version'] as String}',
+    );
+    final installed = ReleaseVersion.tryParse(installedVersion);
+    if (remote == null || installed == null) return null;
+    final remoteBuild = release['_ios_build'] as int? ?? 0;
+    final newer =
+        remote.comparePrecedence(installed) > 0 ||
+        (remote.comparePrecedence(installed) == 0 &&
+            remoteBuild > installedBuild);
+    return newer ? release : null;
+  }
+
+  /// The newest iOS release on [channel] that carries the IPA and its
+  /// checksums, annotated with `_ios_version` and `_ios_build`.
+  Future<Map<String, dynamic>> newestIosRelease(UpdateChannel channel) async {
+    final preview = channel == UpdateChannel.pre;
+    final response = await dio.get<List<dynamic>>(
+      'https://api.github.com/repos/$iosUpdateRepository/releases',
+      queryParameters: {'per_page': _releasesPerPage},
+      options: Options(responseType: ResponseType.json),
+    );
+    final candidates = <Map<String, dynamic>>[];
+    for (final entry in response.data!) {
+      if (entry case {
+        'draft': false,
+        'tag_name': final String tag,
+        'assets': final List<dynamic> assets,
+      }) {
+        final version = iosReleaseVersionOfTag(tag, preview: preview);
+        if (version == null) continue;
+        final names = {
+          for (final asset in assets)
+            if (asset is Map) asset['name'],
+        };
+        if (!names.contains(iosUpdateAssetName) ||
+            !names.contains(updateChecksumsName(tag))) {
+          continue;
+        }
+        candidates.add({
+          ...(entry as Map<String, dynamic>),
+          '_ios_version': version,
+          '_ios_build': iosReleaseBuildOfBody(entry['body'] as String?),
+        });
+      }
+    }
+    if (candidates.isEmpty) {
+      throw const FormatException('No iOS release in the list');
+    }
+    candidates.sort((a, b) {
+      final byVersion = ReleaseVersion.tryParse(
+        'v${b['_ios_version']}',
+      )!.comparePrecedence(ReleaseVersion.tryParse('v${a['_ios_version']}')!);
+      if (byVersion != 0) return byVersion;
+      final byBuild = (b['_ios_build'] as int).compareTo(a['_ios_build'] as int);
+      if (byBuild != 0) return byBuild;
+      return '${b['published_at']}'.compareTo('${a['published_at']}');
+    });
+    return candidates.first;
   }
 
   Future<Map<String, dynamic>> newestRelease(UpdateChannel channel) {
@@ -229,6 +310,7 @@ class Request {
     required String tag,
     required String name,
     required String directory,
+    String repo = repository,
     ProgressCallback? onReceiveProgress,
     CancelToken? cancelToken,
   }) async {
@@ -236,7 +318,7 @@ class Request {
     final sums = await _releaseFile(
       checksums,
       () => releaseDio.getUri<String>(
-        releaseAssetUri(tag, checksums),
+        releaseAssetUri(tag, checksums, repo: repo),
         options: Options(responseType: ResponseType.plain),
         cancelToken: cancelToken,
       ),
@@ -246,7 +328,7 @@ class Request {
       throw ReleaseFileMissingException(name);
     }
     final path = join(directory, name);
-    final uri = releaseAssetUri(tag, name);
+    final uri = releaseAssetUri(tag, name, repo: repo);
     await _releaseFile(name, () async {
       if (app case final android?) {
         await android.downloadFile(

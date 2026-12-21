@@ -59,7 +59,7 @@ class DeveloperView extends ConsumerWidget {
               unawaited(coreAction.crash());
             },
           ),
-        if (selfUpdateAsset != null)
+        if (selfUpdateAsset != null || system.isIOS)
           ListItem(
             title: Text(appLocalizations.updateDownloadTest),
             onTap: () => unawaited(

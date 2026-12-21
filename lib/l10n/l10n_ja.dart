@@ -4595,6 +4595,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get updateReadyTip => 'アップデートをダウンロードしました。タップしてインストールします。';
 
   @override
+  String get downloadUpdatePackage => 'Download update package';
+
+  @override
+  String get shareUpdatePackage => 'Share update package';
+
+  @override
+  String get updateReadyShareTip => 'The update package has downloaded. Share it to SideKite or Files to install it.';
+
+  @override
+  String get updateShareFailed => 'Could not open the share sheet. The package is kept; share it again from About.';
+
+  @override
   String get stopUpdateDownloadTip => 'アップデートのダウンロードを中止しますか？';
 
   @override

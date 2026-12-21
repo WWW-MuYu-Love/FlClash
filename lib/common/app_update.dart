@@ -14,7 +14,7 @@ import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:path/path.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -64,9 +64,51 @@ final class UpdateReady extends UpdateDownload {
   final String path;
 }
 
-/// iOS installs come from outside the release assets and cannot replace
-/// themselves, so no update check runs there at all.
-bool get selfUpdateEnabled => !system.isIOS;
+/// Every platform checks for updates. iOS cannot replace itself, so its
+/// update is downloaded as an IPA and handed to the system share sheet
+/// for SideKite or Files to install.
+bool get selfUpdateEnabled => true;
+
+/// The iOS port publishes to the fork, not the upstream repository the
+/// other platforms update from.
+const iosUpdateRepository = 'WWW-MuYu-Love/FlClash';
+const iosUpdateAssetName = 'FlClash-unsigned.ipa';
+
+final _iosReleaseTag = RegExp(r'^v(\d+\.\d+\.\d+)-ios(\.preview)?$');
+final _iosReleaseBuild = RegExp(r'Version:\*\*\s*\d+\.\d+\.\d+\+(\d+)');
+
+/// The version an iOS release tag names, or null for any other tag.
+/// [preview] selects the prerelease channel (`-ios.preview`) over the
+/// formal one (`-ios`).
+String? iosReleaseVersionOfTag(String tag, {required bool preview}) {
+  final match = _iosReleaseTag.firstMatch(tag);
+  if (match == null || (match[2] != null) != preview) return null;
+  return match[1];
+}
+
+/// The build number the publish script writes into the release body
+/// (`**Version:** 0.9.7+2026122123`), which is what tells same-version
+/// preview builds apart. Zero for releases published before it did.
+int iosReleaseBuildOfBody(String? body) =>
+    int.tryParse(_iosReleaseBuild.firstMatch(body ?? '')?[1] ?? '') ?? 0;
+
+const _iosServiceChannel = MethodChannel('$packageName/service');
+
+/// Presents the iOS share sheet for a downloaded update package.
+Future<bool> shareUpdatePackage(String path) async {
+  try {
+    return await _iosServiceChannel.invokeMethod<bool>('shareFile', {
+          'path': path,
+        }) ==
+        true;
+  } on PlatformException catch (error) {
+    commonPrint.log(
+      'Sharing the update package failed: ${compactError(error)}',
+      logLevel: LogLevel.warning,
+    );
+    return false;
+  }
+}
 
 @visibleForTesting
 SelfUpdateAsset? Function() resolveSelfUpdateAsset = () => system.isIOS
@@ -128,14 +170,14 @@ String installedVersionName(
   builtTag: builtTag,
 ).replaceFirst(RegExp('^v'), '');
 
-Future<bool> openReleasePage(String tag) {
+Future<bool> openReleasePage(String tag, {String repo = repository}) {
   return launchReleasePage(
-    Uri.https('github.com', '/$repository/releases/tag/$tag'),
+    Uri.https('github.com', '/$repo/releases/tag/$tag'),
   );
 }
 
-Uri releaseAssetUri(String tag, String name) {
-  return Uri.https('github.com', '/$repository/releases/download/$tag/$name');
+Uri releaseAssetUri(String tag, String name, {String repo = repository}) {
+  return Uri.https('github.com', '/$repo/releases/download/$tag/$name');
 }
 
 Future<String> fileSha256(String path) {

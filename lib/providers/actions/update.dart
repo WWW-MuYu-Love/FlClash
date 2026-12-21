@@ -46,6 +46,8 @@ class UpdateAction extends _$UpdateAction {
       release = await request.checkForUpdate(
         ref.read(appSettingProvider).updateChannel,
         installedVersion: globalState.packageInfo.version,
+        installedBuild:
+            int.tryParse(globalState.packageInfo.buildNumber) ?? 0,
       );
     } catch (error) {
       commonPrint.log(
@@ -89,10 +91,12 @@ class UpdateAction extends _$UpdateAction {
         title: currentAppLocalizations.discoverNewVersion,
         message: _releaseSpan(
           globalState.navigatorKey.currentContext!,
-          tag,
+          _releaseLabel(release, tag),
           release['body'] as String?,
         ),
-        confirmText: asset == null
+        confirmText: system.isIOS
+            ? currentAppLocalizations.downloadUpdatePackage
+            : asset == null
             ? currentAppLocalizations.goDownload
             : currentAppLocalizations.update,
         cancelText: user ? null : currentAppLocalizations.noLongerRemind,
@@ -101,7 +105,9 @@ class UpdateAction extends _$UpdateAction {
       _state = const UpdateIdle();
     }
     if (accepted == true) {
-      if (asset == null) {
+      if (system.isIOS) {
+        unawaited(_download(tag, iosUpdateAssetName));
+      } else if (asset == null) {
         _openReleasePage(tag);
       } else {
         unawaited(_download(tag, updateAssetName(tag, asset)));
@@ -112,6 +118,15 @@ class UpdateAction extends _$UpdateAction {
           .update((state) => state.copyWith(autoCheckUpdate: false));
     }
     return UpdateCheckOutcome.settled;
+  }
+
+  /// iOS preview builds share one tag, so the prompt names the build the
+  /// release body carries (`0.9.7+2026122123`) beside the tag.
+  String _releaseLabel(Map<String, dynamic> release, String tag) {
+    final build = release['_ios_build'] as int? ?? 0;
+    final version = release['_ios_version'] as String?;
+    if (!system.isIOS || build == 0 || version == null) return tag;
+    return '$tag ($version+$build)';
   }
 
   void _report(String title, Object error) {
@@ -128,13 +143,14 @@ class UpdateAction extends _$UpdateAction {
   /// Downloads the latest release for this build even when it is not newer.
   Future<void> testDownload() async {
     final asset = selfUpdateAsset;
-    if (asset == null || _state is! UpdateIdle) return;
+    if ((asset == null && !system.isIOS) || _state is! UpdateIdle) return;
     _state = const UpdateChecking(user: true);
     final String tag;
     try {
-      final release = await request.newestRelease(
-        ref.read(appSettingProvider).updateChannel,
-      );
+      final channel = ref.read(appSettingProvider).updateChannel;
+      final release = system.isIOS
+          ? await request.newestIosRelease(channel)
+          : await request.newestRelease(channel);
       tag = release['tag_name'] as String;
     } catch (error) {
       commonPrint.log(
@@ -145,7 +161,12 @@ class UpdateAction extends _$UpdateAction {
       _state = const UpdateIdle();
       return;
     }
-    unawaited(_download(tag, updateAssetName(tag, asset)));
+    unawaited(
+      _download(
+        tag,
+        system.isIOS ? iosUpdateAssetName : updateAssetName(tag, asset!),
+      ),
+    );
   }
 
   TextSpan _releaseSpan(BuildContext context, String tagName, String? body) {
@@ -193,7 +214,12 @@ class UpdateAction extends _$UpdateAction {
   }
 
   void _openReleasePage(String tag) {
-    unawaited(openReleasePage(tag));
+    unawaited(
+      openReleasePage(
+        tag,
+        repo: system.isIOS ? iosUpdateRepository : repository,
+      ),
+    );
   }
 
   /// Called only from `Idle`, or from the test fetch that holds `Checking`.
@@ -211,6 +237,7 @@ class UpdateAction extends _$UpdateAction {
         tag: tag,
         name: name,
         directory: directory,
+        repo: system.isIOS ? iosUpdateRepository : repository,
         cancelToken: cancelToken,
         onReceiveProgress: (received, total) {
           // Every chunk would otherwise rebuild the status on its own frame.
@@ -226,11 +253,25 @@ class UpdateAction extends _$UpdateAction {
       };
       if (cancelToken.cancelError case final cancelled?) throw cancelled;
       _state = UpdateReady(tag, ready);
+      if (system.isIOS) {
+        // Keep the package across relaunches so it can be shared again
+        // without downloading it twice; settle() restores this state.
+        await File(join(directory, _updateMarkerName)).writeAsString(
+          jsonEncode({'tag': tag, 'path': ready}),
+        );
+      }
       dialogs.showBanner(
-        currentAppLocalizations.updateReadyTip,
+        system.isIOS
+            ? currentAppLocalizations.updateReadyShareTip
+            : currentAppLocalizations.updateReadyTip,
         level: BannerLevel.success,
         onTap: () => unawaited(install()),
       );
+      if (system.isIOS) {
+        // Straight to the share sheet: SideKite or Files takes it from
+        // there. The banner and the About page can share it again.
+        unawaited(install());
+      }
     } catch (error) {
       _state = const UpdateIdle();
       await clearUpdateDownloads();
@@ -270,6 +311,15 @@ class UpdateAction extends _$UpdateAction {
   Future<void> install() async {
     final download = _state;
     if (download is! UpdateReady) return;
+    if (system.isIOS) {
+      if (!await shareUpdatePackage(download.path)) {
+        dialogs.showBanner(
+          currentAppLocalizations.updateShareFailed,
+          level: BannerLevel.error,
+        );
+      }
+      return;
+    }
     if (apkInstaller case final android?) {
       await _installApk(android, download);
       return;
@@ -378,6 +428,9 @@ class UpdateAction extends _$UpdateAction {
   /// Clears what an earlier update left behind and reports a macOS install
   /// that could not finish after the app quit.
   Future<void> settle() async {
+    if (system.isIOS && await _restoreDownloadedUpdate()) {
+      return;
+    }
     final failure = system.isMacOS
         ? await takeMacosInstallFailure(await macosInstallFailurePath)
         : null;
@@ -393,14 +446,43 @@ class UpdateAction extends _$UpdateAction {
     );
   }
 
+  static const _updateMarkerName = 'update.json';
+
+  /// A package downloaded before the app last quit is still shareable.
+  Future<bool> _restoreDownloadedUpdate() async {
+    try {
+      final directory = await appPath.updateDirPath;
+      final marker = File(join(directory, _updateMarkerName));
+      if (!await marker.exists()) return false;
+      final decoded = jsonDecode(await marker.readAsString());
+      if (decoded case {'tag': final String tag, 'path': final String path}
+          when await File(path).exists()) {
+        _state = UpdateReady(tag, path);
+        return true;
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Restoring the downloaded update failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    return false;
+  }
+
   Future<void> _showUpdateFailure(String tag, String message) async {
     final res = await _ask(
       title: currentAppLocalizations.updateFailed,
       message: TextSpan(text: message),
-      confirmText: currentAppLocalizations.goDownload,
+      confirmText: system.isIOS
+          ? currentAppLocalizations.downloadUpdatePackage
+          : currentAppLocalizations.goDownload,
     );
     if (res == true) {
-      _openReleasePage(tag);
+      if (system.isIOS) {
+        unawaited(_download(tag, iosUpdateAssetName));
+      } else {
+        _openReleasePage(tag);
+      }
     }
   }
 

@@ -457,6 +457,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       UIApplication.shared.open(url, options: [:]) { opened in
         result(opened)
       }
+    case "shareFile":
+      let args = call.arguments as? [String: Any]
+      shareFile(path: args?["path"] as? String, result: result)
     case "listFontFamilies":
       result(UIFont.familyNames.sorted())
     case "clearAppGroupData":
@@ -682,6 +685,38 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     let preview = QLPreviewController()
     preview.dataSource = self
     presenter.present(preview, animated: true) {
+      result(true)
+    }
+  }
+
+  /// System share sheet for a downloaded update package: SideKite,
+  /// Files or AirDrop installs it from there, the app cannot itself.
+  private func shareFile(path: String?, result: @escaping FlutterResult) {
+    guard let path, FileManager.default.fileExists(atPath: path) else {
+      result(FlutterError(
+        code: "share_failed", message: "file not found", details: nil
+      ))
+      return
+    }
+    guard let presenter = Self.topViewController() else {
+      result(FlutterError(
+        code: "share_failed", message: "no view controller", details: nil
+      ))
+      return
+    }
+    let sheet = UIActivityViewController(
+      activityItems: [URL(fileURLWithPath: path)],
+      applicationActivities: nil
+    )
+    // iPad presents the sheet as a popover and needs an anchor.
+    sheet.popoverPresentationController?.sourceView = presenter.view
+    sheet.popoverPresentationController?.sourceRect = CGRect(
+      x: presenter.view.bounds.midX,
+      y: presenter.view.bounds.midY,
+      width: 0,
+      height: 0
+    )
+    presenter.present(sheet, animated: true) {
       result(true)
     }
   }

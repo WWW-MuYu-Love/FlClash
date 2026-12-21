@@ -4678,6 +4678,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get updateReadyTip => '업데이트를 다운로드했습니다. 눌러서 설치하세요.';
 
   @override
+  String get downloadUpdatePackage => 'Download update package';
+
+  @override
+  String get shareUpdatePackage => 'Share update package';
+
+  @override
+  String get updateReadyShareTip => 'The update package has downloaded. Share it to SideKite or Files to install it.';
+
+  @override
+  String get updateShareFailed => 'Could not open the share sheet. The package is kept; share it again from About.';
+
+  @override
   String get stopUpdateDownloadTip => '업데이트 다운로드를 중지할까요?';
 
   @override

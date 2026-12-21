@@ -159,8 +159,13 @@ class Bootstrap {
 
   Future<void> _initApp() async {
     unawaited(_container.read(systemActionProvider.notifier).updateTray());
-    unawaited(_container.read(updateActionProvider.notifier).settle());
-    unawaited(_container.read(updateActionProvider.notifier).checkUpdate());
+    // Settle first: on iOS it restores a downloaded update package, and
+    // the check that follows must not prompt over it.
+    unawaited(() async {
+      final update = _container.read(updateActionProvider.notifier);
+      await update.settle();
+      await update.checkUpdate();
+    }());
     unawaited(
       autoLaunch?.updateStatus(_container.read(appSettingProvider).autoLaunch),
     );

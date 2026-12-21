@@ -4553,6 +4553,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateReadyTip => '更新已下载，点击安装';
 
   @override
+  String get downloadUpdatePackage => '下载更新包';
+
+  @override
+  String get shareUpdatePackage => '分享更新包';
+
+  @override
+  String get updateReadyShareTip => '更新包已下载，分享到 SideKite 或「文件」安装';
+
+  @override
+  String get updateShareFailed => '无法打开分享面板，更新包仍保留，可在关于页再次分享';
+
+  @override
   String get stopUpdateDownloadTip => '要停止下载更新吗？';
 
   @override
