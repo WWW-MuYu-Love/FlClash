@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/search.dart';
 import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -279,6 +280,8 @@ AsyncValue<UsageAll> usageAll(
 typedef UsageRecent = ({DateTime today, List<UsageSum> days});
 
 /// Today is taken at each read, so a write after midnight starts a new day.
+/// A failed read shows zeroes on the dashboard card and logs the cause; the
+/// next stored batch reads again.
 @riverpod
 Stream<UsageRecent> usageRecent(Ref ref) {
   return _watched(() async {
@@ -287,16 +290,27 @@ Stream<UsageRecent> usageRecent(Ref ref) {
       for (var back = 6; back >= 0; back--)
         DateTime(now.year, now.month, now.day - back),
     ];
-    final days = await usageDatabase.days(
-      usageDay(dates.first),
-      usageDay(dates.last),
-    );
-    return (
-      today: dates.last,
-      days: [
-        for (final date in dates) days[usageDay(date)] ?? const UsageSum(),
-      ],
-    );
+    try {
+      final days = await usageDatabase.days(
+        usageDay(dates.first),
+        usageDay(dates.last),
+      );
+      return (
+        today: dates.last,
+        days: [
+          for (final date in dates) days[usageDay(date)] ?? const UsageSum(),
+        ],
+      );
+    } catch (error) {
+      commonPrint.log(
+        'usage recent read failed: ${compactError(error)}',
+        logLevel: LogLevel.error,
+      );
+      return (
+        today: dates.last,
+        days: [for (final _ in dates) const UsageSum()],
+      );
+    }
   });
 }
 

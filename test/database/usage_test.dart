@@ -375,4 +375,56 @@ void main() {
       ]);
     },
   );
+
+  test('a schema v1 database migrates and keeps its records', () async {
+    final dir = await Directory.systemTemp.createTemp('usage_migration');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/usage.sqlite');
+    final v1 = _UsageDatabaseV1(NativeDatabase(file));
+    await v1.customStatement('''
+      CREATE TABLE usage_hours (
+        day INTEGER NOT NULL, hour INTEGER NOT NULL,
+        direct INTEGER NOT NULL CHECK (direct IN (0, 1)),
+        up INTEGER NOT NULL, down INTEGER NOT NULL,
+        PRIMARY KEY (day, hour, direct))''');
+    await v1.customStatement('''
+      CREATE TABLE usage_records (
+        day INTEGER NOT NULL, app TEXT NOT NULL, domain TEXT NOT NULL,
+        host TEXT NOT NULL, node TEXT NOT NULL,
+        direct INTEGER NOT NULL CHECK (direct IN (0, 1)),
+        up INTEGER NOT NULL, down INTEGER NOT NULL,
+        PRIMARY KEY (day, app, domain, host, node, direct))''');
+    await v1.customStatement('''
+      CREATE TABLE usage_marks (
+        name TEXT NOT NULL, value INTEGER NOT NULL, PRIMARY KEY (name))''');
+    await v1.customStatement(
+      'INSERT INTO usage_hours VALUES (20260301, 23, 0, 100, 200)',
+    );
+    await v1.customStatement(
+      "INSERT INTO usage_records VALUES (20260301, 'browser',"
+      " 'example.com', 'a.example.com', 'HK', 0, 100, 200)",
+    );
+    await v1.customStatement('PRAGMA user_version = 1');
+    await v1.close();
+
+    final migrated = UsageDatabase(NativeDatabase(file));
+    addTearDown(migrated.close);
+    expect((await migrated.days(20260301, 20260301))[20260301]?.total, 300);
+    expect(await migrated.ranking(UsageDimension.policy, 20260301, 20260301), [
+      (name: '', up: 100, down: 200),
+    ]);
+  });
+}
+
+/// Opens a file without creating the current schema, so a test can lay
+/// down an older one by hand.
+class _UsageDatabaseV1 extends UsageDatabase {
+  _UsageDatabaseV1(super.executor);
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration =>
+      MigrationStrategy(onCreate: (_) async {});
 }

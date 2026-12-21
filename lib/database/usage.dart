@@ -185,7 +185,18 @@ class UsageDatabase extends _$UsageDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) {
-        await m.alterTable(TableMigration(usageRecords));
+        await m.alterTable(
+          TableMigration(
+            usageRecords,
+            newColumns: [
+              usageRecords.policy,
+              usageRecords.rule,
+              usageRecords.rulePayload,
+              usageRecords.profile,
+              usageRecords.hits,
+            ],
+          ),
+        );
       }
     },
   );
