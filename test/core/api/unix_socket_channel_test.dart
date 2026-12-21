@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_clash/core/api/channels/unix_socket_channel.dart';
@@ -11,11 +12,13 @@ void main() {
   const channel = MethodChannel('test/service');
   var running = false;
   var wanted = false;
+  var starting = false;
   var dials = 0;
 
   setUp(() {
     running = false;
     wanted = false;
+    starting = false;
     dials = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -24,6 +27,7 @@ void main() {
             'token': '0123456789abcdef0123456789abcdef',
             'running': running,
             'wanted': wanted,
+            'starting': starting,
           };
         });
   });
@@ -60,6 +64,21 @@ void main() {
       throwsA(isA<SocketException>()),
     );
     expect(dials, greaterThan(1));
+    await frames.close();
+  });
+
+  test('platform starting extends dial and wait deadlines', () async {
+    wanted = true;
+    starting = true;
+    final frames = makeChannel();
+    final watch = Stopwatch()..start();
+    final waiting = frames.waitUntilConnected(
+      const Duration(milliseconds: 300),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    starting = false;
+    await expectLater(waiting, throwsA(isA<TimeoutException>()));
+    expect(watch.elapsed, greaterThan(const Duration(milliseconds: 900)));
     await frames.close();
   });
 }

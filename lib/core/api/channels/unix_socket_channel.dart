@@ -43,6 +43,8 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
   int? _connectedGeneration;
   bool _connecting = false;
   bool _closed = false;
+  // Authorization prompt pending: deadlines wait for the user.
+  bool _starting = false;
 
   UnixSocketFrameChannel({
     MethodChannel? channel,
@@ -84,7 +86,8 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
 
   Future<void> _connect(int attempt, int generation) async {
     try {
-      final deadline = DateTime.now().add(_dialTimeout);
+      final startedAt = DateTime.now();
+      var deadline = startedAt.add(_dialTimeout);
       while (true) {
         final reply = await _channel.invokeMapMethod<String, Object?>(
           'coreSocket',
@@ -105,6 +108,12 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
         // as the formal release stays quiet with the tunnel off.
         if (reply?['running'] != true && reply?['wanted'] != true) {
           throw const CoreNotRunningException();
+        }
+        _starting = reply?['starting'] == true;
+        if (_starting &&
+            DateTime.now().difference(startedAt) <
+                const Duration(minutes: 5)) {
+          deadline = DateTime.now().add(_dialTimeout);
         }
         final Socket socket;
         try {
@@ -179,6 +188,7 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
         _handshakeTimer?.cancel();
         _handshakeTimer = null;
         _connecting = false;
+        _starting = false;
         _connectedGeneration = generation;
         _events.add(ChannelConnected(generation));
         final waiters = List.of(_waiters);
@@ -213,6 +223,7 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
   void _teardown() {
     _attempt++;
     _connecting = false;
+    _starting = false;
     _activeGeneration = null;
     _connectedGeneration = null;
     _handshakeTimer?.cancel();
@@ -247,23 +258,36 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
   }
 
   @override
-  Future<int> waitUntilConnected(Duration timeout) {
+  Future<int> waitUntilConnected(Duration timeout) async {
     final connected = _connectedGeneration;
     if (connected != null) {
-      return Future.value(connected);
+      return connected;
     }
     final waiter = Completer<int>();
     _waiters.add(waiter);
     if (!_connecting && !_closed) {
       connect();
     }
-    return waiter.future.timeout(
-      timeout,
-      onTimeout: () {
+    final startedAt = DateTime.now();
+    var deadline = startedAt.add(timeout);
+    while (true) {
+      final remaining = deadline.difference(DateTime.now());
+      try {
+        return await waiter.future.timeout(
+          remaining.isNegative ? Duration.zero : remaining,
+        );
+      } on TimeoutException {
+        if (_starting &&
+            _connecting &&
+            DateTime.now().difference(startedAt) <
+                const Duration(minutes: 5)) {
+          deadline = DateTime.now().add(timeout);
+          continue;
+        }
         _waiters.remove(waiter);
         throw TimeoutException('No Core connected in time', timeout);
-      },
-    );
+      }
+    }
   }
 
   @override

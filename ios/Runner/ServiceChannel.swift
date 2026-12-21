@@ -435,6 +435,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         "running": manager?.connection.status == .connected
           || manager?.connection.status == .connecting,
         "wanted": wanted,
+        // First save waits on the authorization prompt; Dart
+        // must not time the dial out on the user reading it.
+        "starting": startInFlight || (startPending && !startIssued),
       ])
     case "mitmTrustCheck":
       let args = call.arguments as? [String: Any]
@@ -924,6 +927,19 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
                 ) { error in
                   abandon(error)
                   completion(nil)
+                }
+                return
+              }
+              if manager.connection.status == .invalid {
+                // A just-created configuration can reload invalid
+                // on its saving instance; load a fresh one.
+                self.manager = nil
+                self.managerLoaded = false
+                self.loadManager { [weak self] loaded in
+                  if loaded == nil {
+                    self?.adopt(manager: manager)
+                  }
+                  completion(loaded ?? manager)
                 }
                 return
               }
