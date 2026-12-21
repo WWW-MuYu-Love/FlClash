@@ -210,9 +210,7 @@ class _EnvWatermarkItem extends ConsumerWidget {
             ListItem(
               title: Text(appLocalizations.customColor),
               subtitle: Text(
-                customColor == null
-                    ? appLocalizations.defaultText
-                    : '#${(customColor & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+                '#${((customColor ?? defaultThemeColor) & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
               ),
               trailing: Container(
                 width: 28,
@@ -220,7 +218,7 @@ class _EnvWatermarkItem extends ConsumerWidget {
                 decoration: ShapeDecoration(
                   color: customColor != null
                       ? Color(customColor)
-                      : const Color(0xFFB71C1C),
+                      : const Color(defaultThemeColor),
                   shape: AppShape.full,
                 ),
               ),
@@ -229,7 +227,7 @@ class _EnvWatermarkItem extends ConsumerWidget {
                       context,
                       customColor != null
                           ? Color(customColor)
-                          : const Color(0xFFB71C1C),
+                          : const Color(defaultThemeColor),
                       (color) => ref
                           .read(themeSettingProvider.notifier)
                           .update(

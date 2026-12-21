@@ -170,7 +170,7 @@ class AppEnvManager extends ConsumerWidget {
         ? Color(theme.primaryColor ?? defaultThemeColor)
         : theme.envWatermarkColor != null
         ? Color(theme.envWatermarkColor!)
-        : const Color(0xFFB71C1C);
+        : const Color(defaultThemeColor);
     return Banner(
       message: message,
       location: BannerLocation.topEnd,
