@@ -8,9 +8,5 @@ import UIKit
   ) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     ServiceChannel.register(with: engineBridge.applicationRegistrar.messenger())
-    engineBridge.applicationRegistrar.register(
-      NativeLiquidGlassFactory(),
-      withId: "flclash/native-liquid-glass"
-    )
   }
 }
