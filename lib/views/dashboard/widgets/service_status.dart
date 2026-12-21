@@ -74,7 +74,7 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
     final density = DashboardDensityScope.of(context);
     final mobile = !density.isDesktop;
     final appLocalizations = context.appLocalizations;
-    final style =
+    final ServiceStatusStyle style =
         widget.style ??
         ref.watch(
           appSettingProvider.select((state) => state.serviceStatusStyle),
