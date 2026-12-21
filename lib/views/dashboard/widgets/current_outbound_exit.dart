@@ -787,9 +787,14 @@ class _FormalCountryBadgeState extends State<_FormalCountryBadge>
       _ => null,
     };
     final tooltip = context.appLocalizations.retry;
+    // Theme-tinted like the new styles; only the clover badge shape and
+    // country code come from the formal release.
     final color = Color.alphaBlend(
       foreground.withValues(alpha: enabled && _hovered ? 0.08 : 0),
-      DashboardColors.of(context).tone2,
+      Color.alphaBlend(
+        colorScheme.primary.withValues(alpha: 0.14),
+        DashboardColors.of(context).card,
+      ),
     );
     return Tooltip(
       message: tooltip,

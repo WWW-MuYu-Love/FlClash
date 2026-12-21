@@ -150,29 +150,6 @@ class StatusCard extends ConsumerWidget {
         ),
       ],
     );
-    if (formal) {
-      // The formal release's card: plain card color, a primary border
-      // while root access is granted.
-      final rootAccess = ref.watch(rootAccessProvider).value ?? false;
-      return TweenAnimationBuilder<double>(
-        tween: Tween(end: rootAccess ? 1 : 0),
-        duration: context.motionDuration(commonDuration),
-        builder: (context, root, child) => DashboardCard(
-          padding: EdgeInsets.zero,
-          semanticLabel: rootAccess
-              ? '${context.appLocalizations.status} ${context.appLocalizations.root}'
-              : context.appLocalizations.status,
-          side: root == 0
-              ? BorderSide.none
-              : BorderSide(
-                  color: context.colorScheme.primary.withValues(alpha: root),
-                  width: 1.5,
-                ),
-          child: child!,
-        ),
-        child: content,
-      );
-    }
     if (!suAccessGlowShown) {
       return DashboardCard(
         color: Color.alphaBlend(

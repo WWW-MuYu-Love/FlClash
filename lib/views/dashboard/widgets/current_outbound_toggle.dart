@@ -117,8 +117,8 @@ class OutboundStartToggle extends StatefulWidget {
   final bool running;
   final bool suspended;
 
-  /// The formal release's toggle: greyed with no profile, liquid glass
-  /// while the glass theme is on.
+  /// The formal style's toggle: press-disabled with no profile; colors
+  /// stay the new theme colors.
   final bool formal;
   final bool enabled;
 
@@ -159,11 +159,11 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
     final colorScheme = context.colorScheme;
     final size = widget.size;
     final enabled = !widget.formal || widget.enabled;
-    final fill = enabled
-        ? colorScheme.primary
-        : DashboardColors.of(context).tone2;
-    final ink = enabled ? colorScheme.onPrimary : colorScheme.onSurfaceVariant;
-    final glass = widget.formal && LiquidGlassScope.of(context);
+    // Colors stay the new theme colors in every style; the formal style
+    // only changes the flag badge and layout, never the palette.
+    final fill = colorScheme.primary;
+    final ink = colorScheme.onPrimary;
+    const glass = false;
     final glyph = SizedBox.square(
       dimension: size,
       child: Center(
@@ -199,9 +199,7 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
             painter: _MorphPainter(
               progress: _progress.value,
               color: glass ? null : color,
-              shadow: enabled
-                  ? colorScheme.primary.withValues(alpha: 0.3)
-                  : Colors.transparent,
+              shadow: colorScheme.primary.withValues(alpha: 0.3),
               ring: ring,
             ),
             child: glass
