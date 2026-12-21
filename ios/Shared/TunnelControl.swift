@@ -572,7 +572,19 @@ enum TunnelControl {
   private static func performDirectOnce(_ action: Action) async throws
     -> Bool
   {
-    let manager = try await loadManager()
+    // The widget extension may not even load the NE configuration.
+    // That must not swallow a stop whole: the suspension flag is
+    // set below before the load error is rethrown, so the app
+    // disarms the saved on-demand rules on its next load and its
+    // auto-restore does not revive what the user turned off.
+    var loadError: Error?
+    let manager: NETunnelProviderManager?
+    do {
+      manager = try await loadManager()
+    } catch {
+      manager = nil
+      loadError = error
+    }
     let status = manager?.connection.status
     let target: Bool
     switch action {
@@ -589,9 +601,18 @@ enum TunnelControl {
       target = value
     }
     if target {
+      if let loadError {
+        throw loadError
+      }
       try await startDirect(manager: manager, status: status)
     } else {
-      try await stopDirect(manager: manager)
+      do {
+        try await stopDirect(manager: manager)
+      } catch {
+        // stopDirect sets the suspension flag before it can throw;
+        // surface the load failure that kept it from stopping.
+        throw loadError ?? error
+      }
     }
     return target
   }

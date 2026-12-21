@@ -1357,13 +1357,33 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     default:
       return
     }
+    let armedRules = manager.onDemandRules
+    let wasEnabled = manager.isOnDemandEnabled
     manager.isOnDemandEnabled = false
     manager.onDemandRules = nil
     manager.saveToPreferences { [weak self] error in
-      if let error {
-        self?.logger.error(
-          "disarming suspended on-demand failed: \(error.localizedDescription, privacy: .public)"
-        )
+      DispatchQueue.main.async {
+        guard let self else {
+          return
+        }
+        if let error {
+          self.logger.error(
+            "disarming suspended on-demand failed: \(error.localizedDescription, privacy: .public)"
+          )
+          // The saved configuration is still armed; put the rules
+          // back on this instance so the next status refresh
+          // retries the disarm instead of believing it landed.
+          if self.manager === manager {
+            manager.isOnDemandEnabled = wasEnabled
+            manager.onDemandRules = armedRules
+          }
+          return
+        }
+        if !self.onDemandSuspended, self.desiredOnDemand != nil {
+          // Started again while the disarm was saving; put the
+          // rules back instead of leaving the run unarmed.
+          self.rearmOnDemand()
+        }
       }
     }
   }
@@ -1770,6 +1790,12 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       publish()
       return
     }
+    // An external stop while this process was already alive never
+    // passes through loadManager again; the status change that
+    // reports it is where its leftover armed rules get disarmed.
+    // A no-op unless a manual stop suspended on-demand, and the
+    // in-app stop has already cleared the rules on this instance.
+    disarmSuspendedOnDemandIfNeeded()
     if manager.connection.status != lastStatusForControls {
       lastStatusForControls = manager.connection.status
       TunnelControl.cachedIsOn = TunnelControl.isOn(
