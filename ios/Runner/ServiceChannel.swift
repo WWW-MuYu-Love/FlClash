@@ -52,6 +52,11 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   private var startPending = false
   private var startIssued = false
   private var startInFlight = false
+  // A start only fails once this window ends without `connected`:
+  // NE reports intermediate `disconnected`, on-demand can retry.
+  private var startGraceDeadline: Date?
+  private var startGraceSerial = 0
+  private var pendingStartFailure: (revision: Int?, message: String)?
   private var stopRequested = false
   private var pendingVpnOptions: [String: Any]?
   private var previewItemURL: URL?
@@ -328,6 +333,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
           owner = nil
           startPending = false
           startIssued = false
+          clearStartGrace()
           if manager?.connection.status == .connecting {
             stopRequested = true
             disableOnDemandThenStop()
@@ -988,6 +994,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       // Already up (or on its way): the extension is listening with
       // the existing token, so do not rotate it under the core.
       startIssued = true
+      if status == .connecting {
+        armStartGrace()
+      }
       _ = ensureToken()
       refreshFromManager()
       return
@@ -1032,6 +1041,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         ])
         self.startInFlight = false
         self.startIssued = true
+        self.armStartGrace()
         self.refreshFromManager()
       } catch {
         self.startInFlight = false
@@ -1053,6 +1063,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     startPending = false
     startIssued = false
     startInFlight = false
+    clearStartGrace()
     wanted = false
     paused = false
     owner = nil
@@ -1122,12 +1133,101 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
   }
 
+  private func armStartGrace() {
+    if let startGraceDeadline, startGraceDeadline > Date() {
+      return
+    }
+    startGraceSerial += 1
+    let serial = startGraceSerial
+    startGraceDeadline = Date().addingTimeInterval(15)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
+      self?.expireStartGrace(serial: serial)
+    }
+  }
+
+  private func clearStartGrace() {
+    startGraceSerial += 1
+    startGraceDeadline = nil
+    pendingStartFailure = nil
+  }
+
+  private var startGraceActive: Bool {
+    guard let startGraceDeadline else {
+      return false
+    }
+    return startGraceDeadline > Date()
+  }
+
+  private func expireStartGrace(serial: Int) {
+    guard serial == startGraceSerial, wanted, !stopRequested, !paused,
+      runGeneration == nil
+    else {
+      return
+    }
+    if startInFlight {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+        self?.expireStartGrace(serial: serial)
+      }
+      return
+    }
+    switch manager?.connection.status {
+    case .connected:
+      refreshFromManager()
+    case .connecting, .reasserting:
+      DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+        self?.expireStartGrace(serial: serial)
+      }
+    default:
+      let pending = pendingStartFailure
+      clearStartGrace()
+      failure = "service"
+      failureMessage = pending?.message ?? "VPN tunnel disconnected"
+      failedOperation = pending?.revision ?? owner
+      wanted = false
+      paused = false
+      settled = true
+      startPending = false
+      startIssued = false
+      startInFlight = false
+      owner = nil
+      clearRun()
+      publish()
+    }
+  }
+
   private func failStart(revision: Int?, error: Error) {
     failStart(revision: revision, message: error.localizedDescription)
   }
 
   private func failStart(revision: Int?, message: String) {
+    if manager?.connection.status == .connected {
+      clearStartGrace()
+      clearFailure()
+      refreshFromManager()
+      return
+    }
+    let status = manager?.connection.status
+    let onDemandArmed =
+      desiredOnDemand?.enabled == true
+      && !(desiredOnDemand?.excludedSsids.isEmpty ?? true)
+      && !onDemandSuspended
+    if status == .connecting || status == .reasserting || onDemandArmed {
+      logger.error(
+        "start attempt failed, waiting out grace: \(message, privacy: .public)"
+      )
+      pendingStartFailure = (revision, message)
+      wanted = true
+      paused = false
+      settled = false
+      startPending = true
+      startIssued = true
+      startInFlight = false
+      armStartGrace()
+      publish()
+      return
+    }
     logger.error("start failed: \(message, privacy: .public)")
+    clearStartGrace()
     failure = "service"
     failureMessage = message
     failedOperation = revision ?? owner
@@ -1177,6 +1277,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       droppedEstablishedRun = false
       wanted = true
       settled = true
+      clearStartGrace()
       clearFailure()
       if runGeneration == nil {
         runCounter += 1
@@ -1190,6 +1291,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     case .connecting, .reasserting:
       wanted = !stopRequested
       settled = false
+      if wanted, startPending {
+        armStartGrace()
+      }
     case .disconnecting:
       settled = false
       if runGeneration != nil {
@@ -1209,6 +1313,17 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         settled = true
         startPending = false
         startIssued = false
+        clearStartGrace()
+        publish()
+        return
+      }
+      if wanted, !stopRequested, !paused, !wasRunning, startIssued,
+        startGraceActive
+      {
+        // Intermediate `disconnected`; expiry reports a real failure.
+        wanted = true
+        settled = false
+        startPending = true
         publish()
         return
       }
@@ -1228,6 +1343,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         owner = nil
         startPending = false
         startIssued = false
+        clearStartGrace()
       }
       // The stop landed; a later system start is a new intent.
       stopRequested = false
