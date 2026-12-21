@@ -18,6 +18,10 @@ workflows:
         script: |
           git config --global url."https://github.com/".insteadOf "git@github.com:"
           git submodule update --init --recursive
+          # iOS-only glass perf fix; prism_ui is an upstream submodule,
+          # so the change rides as a patch applied at build time.
+          git -C plugins/prism_ui apply ../../ios/patches/prism_ui-liquid-glass-perf.patch
+          git -C plugins/prism_ui diff --stat
       - name: Toolchain versions
         script: |
           flutter --version
