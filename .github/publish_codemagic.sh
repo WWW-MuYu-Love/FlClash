@@ -7,9 +7,10 @@
 # v<version>-ios.preview，prerelease，不设为 Latest），不碰正式版。
 # 预览 tag 用点不用横杠：`namesReleaseFiles` 只认
 # `X.Y.Z(-[0-9A-Za-z.]+)?`，`ios-preview` 带横杠会被更新检查过滤掉。
-# 需要环境变量 GH_TOKEN（在 Codemagic 里配的加密变量；细粒度
-# PAT，只有本仓库 Contents 写权限）。未设置时跳过并以成功退出，
-# 不让发版配置缺失拖垮构建产物本身。
+# 需要环境变量 GH_TOKEN：GitHub Actions 里是自带的
+# github.token（workflow 给 contents: write），Codemagic 里是
+# 配的加密变量（细粒度 PAT，只有本仓库 Contents 写权限）。
+# 未设置时跳过并以成功退出，不让发版配置缺失拖垮构建产物本身。
 # 关键 API 调用失败一律报错退出，末尾回读正文与附件自检；查询/
 # 新建 release 与改正文都打印 HTTP 状态码，失败时把 GitHub 的
 # 错误正文一并打进日志（照搬 LiveContainer 发布脚本 2026-11-07
@@ -19,7 +20,7 @@ set -o pipefail
 # 「unbound variable」，runner 上原因始终未能实证；关键变量
 # 在展开处加 ${VAR:-} 兜底）。
 
-if [ -z "$GH_TOKEN" ]; then  echo "GH_TOKEN 未设置，跳过自动发版（IPA 仍在 Codemagic artifacts 里）"
+if [ -z "$GH_TOKEN" ]; then  echo "GH_TOKEN 未设置，跳过自动发版（IPA 仍在构建 artifacts 里）"
   exit 0
 fi
 
@@ -28,13 +29,13 @@ API="https://api.github.com/repos/$REPO"
 UPLOADS="https://uploads.github.com/repos/$REPO"
 AUTH=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28")
 
-# 变量先全部给默认值再逐个赋值；提交号优先用 Codemagic
-# 自带的 CM_COMMIT，git 只作兜底。
+# 变量先全部给默认值再逐个赋值；提交号优先用 CI 自带的
+# （Codemagic 的 CM_COMMIT / Actions 的 GITHUB_SHA），git 只作兜底。
 SHA=""
 MSG="（无提交信息）"
 VER=""
 BUILD_LINK="https://codemagic.io"
-SHA=${CM_COMMIT:-$(git rev-parse HEAD 2>/dev/null || true)}
+SHA=${CM_COMMIT:-${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || true)}}
 GIT_MSG=$(git log -1 --pretty=%s 2>/dev/null || true)
 if [ -n "$GIT_MSG" ]; then MSG="$GIT_MSG"; fi
 VER=$(grep -m1 '^version:' pubspec.yaml 2>/dev/null | sed 's/^version: *//; s/+.*//' || true)
@@ -44,12 +45,18 @@ TAG="v${VER}-ios"
 # release so test builds never touch the official one.
 RELEASE_LABEL="正式版"
 IS_PREVIEW=false
-if [ "${CM_BRANCH:-}" = "release-preview" ]; then
+# 分支名：Codemagic 的 CM_BRANCH / Actions 的 GITHUB_REF_NAME。
+BRANCH="${CM_BRANCH:-${GITHUB_REF_NAME:-}}"
+if [ "$BRANCH" = "release-preview" ]; then
   TAG="v${VER}-ios.preview"
   RELEASE_LABEL="预览版"
   IS_PREVIEW=true
 fi
-BUILD_LINK="${CM_BUILD_URL:-https://codemagic.io}"
+if [ -n "${CM_BUILD_URL:-}" ]; then
+  BUILD_LINK="$CM_BUILD_URL"
+elif [ -n "${GITHUB_RUN_ID:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
+  BUILD_LINK="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+fi
 export SHA MSG VER TAG BUILD_LINK RELEASE_LABEL IS_PREVIEW
 echo "发版：版本 $VER（$RELEASE_LABEL，tag $TAG）提交 ${SHA:0:7}（${MSG:-（无提交信息）}）"
 
@@ -112,7 +119,7 @@ if [ -z "$REL" ]; then
 sha = os.environ['SHA']
 is_preview = os.environ.get('IS_PREVIEW', 'false') == 'true'
 print(json.dumps({'tag_name': os.environ['TAG'], 'name': os.environ['TAG'],
-  'body': f'**Commit:** [{sha}](https://github.com/{os.environ[\"REPO\"]}/commit/{sha})\\n**Build:** {os.environ[\"BUILD_LINK\"]}\\n\\n由 Codemagic 自动构建发布。',
+  'body': f'**Commit:** [{sha}](https://github.com/{os.environ[\"REPO\"]}/commit/{sha})\\n**Build:** {os.environ[\"BUILD_LINK\"]}\\n\\n由 CI 自动构建发布。',
   'draft': False, 'prerelease': is_preview, 'make_latest': 'false' if is_preview else 'true'}))")
   CREATE_OUT=$(curl -s -w $'\n%{http_code}' -X POST "${AUTH[@]}" "$API/releases" -d "$CREATE_JSON")
   CREATE_CODE=$(printf '%s' "$CREATE_OUT" | tail -n 1)
@@ -132,7 +139,7 @@ if [ -z "$REL" ]; then
 fi
 BODY_JSON=$(python3 -c "import json,os
 sha = os.environ['SHA']; msg = os.environ['MSG']
-body = f\"**Commit:** [{sha}](https://github.com/{os.environ['REPO']}/commit/{sha})\\n**Version:** {os.environ['VER']}\\n**Message:** {msg}\\n**Build:** {os.environ['BUILD_LINK']}\\n\\n由 Codemagic 自动构建发布。\"
+body = f\"**Commit:** [{sha}](https://github.com/{os.environ['REPO']}/commit/{sha})\\n**Version:** {os.environ['VER']}\\n**Message:** {msg}\\n**Build:** {os.environ['BUILD_LINK']}\\n\\n由 CI 自动构建发布。\"
 print(json.dumps({'body': body}))")
 PATCH_OUT=$(curl -s -w $'\n%{http_code}' -X PATCH "${AUTH[@]}" "$API/releases/$REL" -d "$BODY_JSON")
 PATCH_CODE=$(printf '%s' "$PATCH_OUT" | tail -n 1)
