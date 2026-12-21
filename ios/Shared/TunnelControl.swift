@@ -581,7 +581,10 @@ enum TunnelControl {
     case .stop:
       target = false
     case .toggle:
-      target = !(status.map(isOn) ?? false)
+      // A process that cannot read the NE configuration (the widget
+      // extension has no packet-tunnel entitlement) toggles from the
+      // cached state instead of always asking for on.
+      target = !(status.map(isOn) ?? cachedIsOn)
     case .set(let value):
       target = value
     }
@@ -650,12 +653,25 @@ enum TunnelControl {
     // moment it drops. The next manual start re-arms them.
     onDemandSuspended = true
     guard let manager else {
-      return
+      throw TunnelControlError.message(localized(
+        zh: "找不到 VPN 配置，无法关闭隧道",
+        en: "VPN configuration not found; cannot stop the tunnel"
+      ))
     }
     if manager.isOnDemandEnabled || manager.onDemandRules != nil {
       manager.isOnDemandEnabled = false
       manager.onDemandRules = nil
-      try await save(manager)
+      do {
+        try await save(manager)
+      } catch {
+        // The widget extension may not save NE preferences at all;
+        // the stop must still go out, and the app disarms the saved
+        // rules on its next load (the suspension flag above is what
+        // tells it to). Failing here used to swallow the stop whole.
+        logger.error(
+          "disarming on-demand failed, stopping anyway: \(error.localizedDescription, privacy: .public)"
+        )
+      }
     }
     manager.connection.stopVPNTunnel()
   }

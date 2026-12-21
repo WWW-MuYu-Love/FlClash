@@ -291,7 +291,13 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         if let runStartedAtMs {
           owner = revision ?? owner
           result(runStartedAtMs)
-        } else if autoRun {
+        } else if autoRun, !onDemandSuspended {
+          // A suspended on-demand means the last switch was a manual
+          // stop (in-app or external). An external stop cold-launches
+          // this process to run its intent, and Dart's persisted
+          // power state still says on; auto-restoring here would
+          // clear the suspension and revive the tunnel the user just
+          // turned off from Control Center.
           owner = revision
           wanted = true
           paused = false
@@ -1307,6 +1313,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         }
         if let found {
           self.adopt(manager: found)
+          self.disarmSuspendedOnDemandIfNeeded()
         }
         self.managerLoaded = true
         self.refreshFromManager()
@@ -1329,6 +1336,35 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       queue: .main
     ) { [weak self] _ in
       self?.refreshFromManager()
+    }
+  }
+
+  /// An external stop from a process that may not save NE
+  /// preferences leaves the armed rules in the saved configuration
+  /// with only the suspension flag set; the connect rule would
+  /// revive the tunnel on the next network change. This process can
+  /// save, so clear them here — adoption must never re-arm what a
+  /// manual stop suspended.
+  private func disarmSuspendedOnDemandIfNeeded() {
+    guard onDemandSuspended, let manager,
+      manager.isOnDemandEnabled || manager.onDemandRules != nil
+    else {
+      return
+    }
+    switch manager.connection.status {
+    case .disconnected, .invalid, .disconnecting:
+      break
+    default:
+      return
+    }
+    manager.isOnDemandEnabled = false
+    manager.onDemandRules = nil
+    manager.saveToPreferences { [weak self] error in
+      if let error {
+        self?.logger.error(
+          "disarming suspended on-demand failed: \(error.localizedDescription, privacy: .public)"
+        )
+      }
     }
   }
 
