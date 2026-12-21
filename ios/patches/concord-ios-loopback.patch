@@ -1,0 +1,200 @@
+diff --git a/crates/api/src/control/tun.rs b/crates/api/src/control/tun.rs
+index a2f951e9..a5bba8a1 100644
+--- a/crates/api/src/control/tun.rs
++++ b/crates/api/src/control/tun.rs
+@@ -46,6 +46,7 @@ impl Control {
+                                 address: params.address,
+                                 dns: params.dns,
+                                 congestion_controller: params.congestion_controller,
++                                loopback_address: params.loopback_address,
+                             },
+                         )
+                         .await
+diff --git a/crates/engine/src/engine/tun.rs b/crates/engine/src/engine/tun.rs
+index cbec3f05..de496309 100644
+--- a/crates/engine/src/engine/tun.rs
++++ b/crates/engine/src/engine/tun.rs
+@@ -141,6 +141,7 @@ impl Engine {
+         congestion: Congestion,
+         exclusion: Option<Arc<dyn SelfExclusion>>,
+         sets: RouteSets,
++        loopback: Option<std::net::IpAddr>,
+     ) -> Starting {
+         let tasks = self.shared.proxy_tasks.tasks();
+         start_runner(
+@@ -152,6 +153,7 @@ impl Engine {
+             Hooks {
+                 exclusion,
+                 address_sets: sets.watch(&self.shared.rule_providers, &self.route, &tasks),
++                loopback,
+             },
+             tasks,
+         )
+@@ -217,6 +219,7 @@ impl Engine {
+             congestion,
+             Some(exclusion),
+             sets,
++            None,
+         );
+         if let Err(err) = slot.admit(starting).await {
+             self.tun_failed(applied, err.kind, &err);
+@@ -249,6 +252,9 @@ impl Engine {
+             congestion,
+             None,
+             RouteSets::default(),
++            tun.loopback_address
++                .as_deref()
++                .and_then(|address| address.trim().parse().ok()),
+         );
+         slot.admit(starting).await?;
+         Ok(())
+diff --git a/crates/engine/src/engine/tun_tests.rs b/crates/engine/src/engine/tun_tests.rs
+index feabca26..55b36548 100644
+--- a/crates/engine/src/engine/tun_tests.rs
++++ b/crates/engine/src/engine/tun_tests.rs
+@@ -189,6 +189,7 @@ fn inherited() -> InheritedTun {
+         address: vec!["172.19.0.1/30".into()],
+         dns: Vec::new(),
+         congestion_controller: None,
++        loopback_address: None,
+     }
+ }
+ 
+diff --git a/crates/engine/src/tun.rs b/crates/engine/src/tun.rs
+index c3aa7cf7..2b54f1f1 100644
+--- a/crates/engine/src/tun.rs
++++ b/crates/engine/src/tun.rs
+@@ -4,8 +4,8 @@ use std::time::Duration;
+ 
+ use concord_common::cidr::IpCidrSet;
+ use concord_common::{
+-    BoxStream, FlowHandler, FlowMeta, IcmpAnswer, Origin, SockOpts, Tasks, UdpFlow, UdpPayload,
+-    UdpReply,
++    Address, BoxStream, FlowHandler, FlowMeta, IcmpAnswer, Origin, SockOpts, SocketFactory, Tasks,
++    UdpFlow, UdpPayload, UdpReply,
+ };
+ use concord_config::net::IpCidr;
+ use concord_config::tun::TunConfig;
+@@ -81,6 +81,7 @@ struct TunFlows {
+     tasks: Tasks,
+     sockets: Arc<Sockets>,
+     device: IpCidrSet,
++    loopback: Option<IpAddr>,
+ }
+ 
+ fn device_set(prefixes: impl IntoIterator<Item = Prefix>) -> IpCidrSet {
+@@ -92,10 +93,43 @@ fn device_set(prefixes: impl IntoIterator<Item = Prefix>) -> IpCidrSet {
+ 
+ impl FlowHandler for TunFlows {
+     fn handle_tcp(&self, meta: FlowMeta, stream: BoxStream) {
++        // The loopback address is this device: dial its own loopback at
++        // the same port, past rules and proxies, as sing-tun's
++        // loopback-address reflects it.
++        if let (Some(loopback), Address::Socket(dst)) = (self.loopback, &meta.dst)
++            && dst.ip() == loopback
++        {
++            let target = std::net::SocketAddr::new(
++                if loopback.is_ipv6() {
++                    IpAddr::V6(std::net::Ipv6Addr::LOCALHOST)
++                } else {
++                    IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
++                },
++                dst.port(),
++            );
++            let sockets = Arc::clone(&self.sockets);
++            self.tasks.spawn(async move {
++                let mut stream = stream;
++                match sockets.connect_tcp(target, &SockOpts::default()).await {
++                    Ok(mut remote) => {
++                        let _ = tokio::io::copy_bidirectional(&mut stream, &mut remote).await;
++                    }
++                    Err(err) => tracing::debug!("[TUN] loopback {target} did not answer: {err}"),
++                }
++            });
++            return;
++        }
+         self.tunnel.handle_tcp(meta, stream);
+     }
+ 
+     fn handle_udp(&self, flow: UdpFlow<'_>, payload: UdpPayload<'_>, reply: &Arc<dyn UdpReply>) {
++        // Installers only open TCP to the loopback address; a datagram
++        // there is dropped rather than proxied out of the device.
++        if let (Some(loopback), Address::Socket(dst)) = (self.loopback, &flow.dst)
++            && dst.ip() == loopback
++        {
++            return;
++        }
+         self.tunnel.handle_udp(flow, payload, reply);
+     }
+ 
+@@ -253,6 +287,7 @@ pub(crate) fn congestion_of(name: &str) -> Congestion {
+ pub(crate) struct Hooks {
+     pub exclusion: Option<Arc<dyn SelfExclusion>>,
+     pub address_sets: Option<watch::Receiver<AddressSets>>,
++    pub loopback: Option<IpAddr>,
+ }
+ 
+ /// `listener.ReCreateTun` and the Android start share everything but the descriptor.
+@@ -276,6 +311,7 @@ pub(crate) fn start_runner(
+                 .chain(&options.inet6_address)
+                 .copied(),
+         ),
++        loopback: hooks.loopback,
+     });
+     TunRunner::start(
+         options,
+@@ -334,6 +370,7 @@ pub struct InheritedTun {
+     pub address: Vec<String>,
+     pub dns: Vec<String>,
+     pub congestion_controller: Option<String>,
++    pub loopback_address: Option<String>,
+ }
+ 
+ impl Engine {
+@@ -472,6 +509,7 @@ mod tests {
+             address: vec!["172.19.0.1/30".into(), " fdfe:dcba:9876::1/126".into()],
+             dns: vec!["172.19.0.2".into()],
+             congestion_controller: Some("bbr".into()),
++            loopback_address: None,
+         };
+         let (options, _) = vpn_options(&tun, &ResourceProfile::default()).unwrap();
+         assert_eq!(options.mtu, 1480);
+@@ -514,6 +552,7 @@ mod tests {
+                 address: Vec::new(),
+                 dns: Vec::new(),
+                 congestion_controller: None,
++                loopback_address: None,
+             };
+             let (handed, _) = vpn_options(&tun, &resources).unwrap();
+             assert_eq!(handed.limits, limits);
+@@ -529,6 +568,7 @@ mod tests {
+                 address: vec![address.into()],
+                 dns: vec![dns.into()],
+                 congestion_controller: None,
++                loopback_address: None,
+             };
+             vpn_options(&tun, &ResourceProfile::default()).is_err()
+         };
+@@ -546,6 +586,7 @@ mod tests {
+                 address: Vec::new(),
+                 dns: Vec::new(),
+                 congestion_controller: None,
++                loopback_address: None,
+             };
+             assert_eq!(
+                 vpn_options(&tun, &ResourceProfile::default())
+diff --git a/crates/proto/src/types/live.rs b/crates/proto/src/types/live.rs
+index 604be552..d4f70e1d 100644
+--- a/crates/proto/src/types/live.rs
++++ b/crates/proto/src/types/live.rs
+@@ -393,6 +393,10 @@ dto! {
+         pub dns: Vec<String>,
+         #[serde(default, skip_serializing_if = "Option::is_none")]
+         pub congestion_controller: Option<String>,
++        /// An address reflected to this device's own loopback (iOS local
++        /// installers reach the device at 10.7.0.1).
++        #[serde(default, skip_serializing_if = "Option::is_none")]
++        pub loopback_address: Option<String>,
+     }
+ 
+     pub struct NetworkUpdateParams {

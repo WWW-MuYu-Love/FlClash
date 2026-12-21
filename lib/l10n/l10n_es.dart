@@ -5630,6 +5630,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'On an excluded Wi-Fi network the system disconnects the VPN automatically and reconnects on other networks. A manual stop pauses the on-demand rules until the next manual start.';
 
   @override
+  String get loopbackDevice => 'Local install loopback 10.7.0.1';
+
+  @override
+  String get loopbackDeviceDesc =>
+      'Local install loopback lets SideKite, SideInstaller and similar tools reach this device at 10.7.0.1 while the VPN is on, without their own loopback VPN.';
+
+  @override
   String get includeAllNetworks => 'Include all networks';
 
   @override

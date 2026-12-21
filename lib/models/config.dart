@@ -518,6 +518,8 @@ abstract class VpnProps with _$VpnProps {
     @Default(false) bool iosExcludeCellularServices,
     @Default(false) bool iosExcludeApns,
     @Default(false) bool iosEnforceRoutes,
+    // iOS only: reflect 10.7.0.1 to this device for local installers.
+    @Default(true) bool iosLoopbackDevice,
     // iOS on-demand interface and domain rules; unused elsewhere.
     @JsonKey(unknownEnumValue: OnDemandInterfaceAction.off)
     @Default(OnDemandInterfaceAction.off)

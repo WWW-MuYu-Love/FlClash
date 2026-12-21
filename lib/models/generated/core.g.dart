@@ -512,6 +512,7 @@ _VpnOptions _$VpnOptionsFromJson(Map<String, dynamic> json) => _VpnOptions(
       const [],
   mtu: (json['mtu'] as num?)?.toInt() ?? 0,
   congestionController: json['congestionController'] as String? ?? '',
+  loopbackDevice: json['loopbackDevice'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$VpnOptionsToJson(_VpnOptions instance) =>
@@ -530,6 +531,7 @@ Map<String, dynamic> _$VpnOptionsToJson(_VpnOptions instance) =>
       'routes': instance.routeAddress,
       'mtu': instance.mtu,
       'congestionController': instance.congestionController,
+      'loopbackDevice': instance.loopbackDevice,
     };
 
 _Delay _$DelayFromJson(Map<String, dynamic> json) => _Delay(

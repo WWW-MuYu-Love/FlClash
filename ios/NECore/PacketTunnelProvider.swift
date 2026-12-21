@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Network
 import NetworkExtension
 import UserNotifications
 import os
@@ -10,6 +11,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     category: "PacketTunnelProvider"
   )
   private var memoryPressureSource: DispatchSourceMemoryPressure?
+  private var pathMonitor: NWPathMonitor?
+  private var lastSettingsSync: Date?
+  private var activeSynced: SyncedVpnOptions?
 
   // The extension's own Core session, the one `tun.start`/`tun.stop` go
   // over; the app reaches the core through the listened socket instead.
@@ -100,6 +104,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     startMemoryPressureSource()
 
     let synced = syncedVpnOptions(appGroup: appGroup)
+    activeSynced = synced
     setTunnelNetworkSettings(makeSettings(synced: synced)) { [weak self] error in
       guard let self else {
         completionHandler(PacketTunnelError.providerReleased)
@@ -174,6 +179,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         Self.exitProcess()
       }
       self.logger.info("startTunnel completed handle=\(handle, privacy: .public)")
+      self.startPathMonitor()
       completionHandler(nil)
     }
   }
@@ -184,6 +190,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
   ) {
     logger.info("stopTunnel reason=\(reason.rawValue, privacy: .public)")
     notifyUnexpectedStop(reason: reason)
+    pathMonitor?.cancel()
+    pathMonitor = nil
     memoryPressureSource?.cancel()
     memoryPressureSource = nil
     // `tun.stop` first, while the session that started it is still up;
@@ -326,6 +334,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     var excludedRoutes: [String] = []
     var bypassPrivateRoute = false
     var dnsMatchDomains: [String] = []
+    var loopbackDevice = true
 
     /// What the settings and `tun.start` both use, so they cannot drift.
     var effectiveMtu: Int {
@@ -358,6 +367,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       + Self.stringList(vpnOptions["excludedRoutes"])
     synced.bypassPrivateRoute =
       vpnOptions["bypassPrivateRoute"] as? Bool ?? false
+    synced.loopbackDevice = vpnOptions["loopbackDevice"] as? Bool ?? true
     synced.dnsMatchDomains = Self.matchDomains(
       Self.stringList(vpnOptions["dnsMatchDomains"])
     )
@@ -441,6 +451,79 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     )
   }
 
+  /// The CIDR with 10.7.0.1/32 removed, as the ranges around it.
+  private static func excludingLoopbackPeer(_ cidr: String) -> [String] {
+    let parts = cidr.split(separator: "/")
+    guard parts.count == 2, let prefix = Int(parts[1]),
+      (0...32).contains(prefix)
+    else {
+      return [cidr]
+    }
+    var address = in_addr()
+    guard inet_pton(AF_INET, String(parts[0]), &address) == 1 else {
+      return [cidr]
+    }
+    let network = UInt32(bigEndian: address.s_addr)
+      & (prefix == 0 ? 0 : UInt32.max << (32 - prefix))
+    let peer: UInt32 = 0x0a07_0001
+    let mask: UInt32 = prefix == 0 ? 0 : UInt32.max << (32 - prefix)
+    guard peer & mask == network, prefix < 32 else {
+      return prefix == 32 && network == peer ? [] : [cidr]
+    }
+    func dotted(_ value: UInt32) -> String {
+      "\(value >> 24).\((value >> 16) & 0xff)."
+        + "\((value >> 8) & 0xff).\(value & 0xff)"
+    }
+    var result: [String] = []
+    var current = network
+    var currentPrefix = prefix
+    while currentPrefix < 32 {
+      currentPrefix += 1
+      let half = UInt32(1) << (32 - currentPrefix)
+      if peer & (UInt32.max << (32 - currentPrefix)) == current {
+        result.append("\(dotted(current + half))/\(currentPrefix)")
+      } else {
+        result.append("\(dotted(current))/\(currentPrefix)")
+        current += half
+      }
+    }
+    return result
+  }
+
+  /// A network change can drop the loopback address and route the
+  /// system installed at start (the formal release lost the installer
+  /// after a while under include-all-networks); re-assert the same
+  /// settings so they come back without a tunnel restart.
+  private func startPathMonitor() {
+    guard activeSynced?.loopbackDevice == true else {
+      return
+    }
+    lastSettingsSync = Date()
+    let monitor = NWPathMonitor()
+    monitor.pathUpdateHandler = { [weak self] _ in
+      guard let self, let synced = self.activeSynced else {
+        return
+      }
+      let now = Date()
+      if let last = self.lastSettingsSync,
+        now.timeIntervalSince(last) < 5
+      {
+        return
+      }
+      self.lastSettingsSync = now
+      self.setTunnelNetworkSettings(self.makeSettings(synced: synced)) {
+        [weak self] error in
+        if let error {
+          self?.logger.error(
+            "re-asserting tunnel settings failed: \(error.localizedDescription, privacy: .public)"
+          )
+        }
+      }
+    }
+    monitor.start(queue: DispatchQueue(label: "flclash.path-monitor"))
+    pathMonitor = monitor
+  }
+
   private func makeSettings(synced: SyncedVpnOptions)
     -> NEPacketTunnelNetworkSettings
   {
@@ -449,13 +532,22 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     )
     settings.mtu = NSNumber(value: synced.effectiveMtu)
 
+    // The loopback peer gets its own tunnel address and host route, as
+    // in the formal release, so installers see a loopback interface
+    // instead of a full-tunnel VPN.
     let ipv4Settings = NEIPv4Settings(
-      addresses: ["198.18.0.1"],
-      subnetMasks: ["255.255.255.252"]
+      addresses: synced.loopbackDevice
+        ? ["198.18.0.1", "10.7.0.2"] : ["198.18.0.1"],
+      subnetMasks: synced.loopbackDevice
+        ? ["255.255.255.252", "255.255.255.0"] : ["255.255.255.252"]
     )
     // The DNS host route survives a narrower included list.
     if synced.routes.isEmpty {
-      ipv4Settings.includedRoutes = [.default()]
+      ipv4Settings.includedRoutes = synced.loopbackDevice
+        ? [.default(), NEIPv4Route(
+            destinationAddress: "10.7.0.1", subnetMask: "255.255.255.255"
+          )]
+        : [.default()]
     } else {
       var included = synced.routes
         .filter { !$0.contains(":") }
@@ -463,11 +555,24 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       if let dnsRoute = ipv4Route("198.18.0.2/32") {
         included.append(dnsRoute)
       }
+      if synced.loopbackDevice,
+        let loopbackRoute = ipv4Route("10.7.0.1/32")
+      {
+        included.append(loopbackRoute)
+      }
       ipv4Settings.includedRoutes = included
     }
     var excludedV4 = synced.excludedRoutes.filter { !$0.contains(":") }
     if synced.bypassPrivateRoute {
       excludedV4 += Self.privateRoutesV4
+    }
+    if synced.loopbackDevice {
+      // An excluded range covering 10.7.0.1 (the private bypass takes
+      // 10.0.0.0/8) would hand the peer back to the physical network
+      // and the installer would stop seeing it; carve the host out.
+      excludedV4 = excludedV4.flatMap {
+        Self.excludingLoopbackPeer($0)
+      }
     }
     if !excludedV4.isEmpty {
       ipv4Settings.excludedRoutes = excludedV4.compactMap(ipv4Route)
@@ -604,6 +709,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     ]
     if !synced.congestionController.isEmpty {
       params["congestionController"] = synced.congestionController
+    }
+    if synced.loopbackDevice {
+      params["loopbackAddress"] = "10.7.0.1"
+      address.append("10.7.0.2/24")
+      params["address"] = address
     }
     try coreCall("tun.start", params: params, timeout: 15)
   }

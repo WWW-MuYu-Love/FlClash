@@ -629,13 +629,20 @@ class IosVpnSections extends ConsumerWidget {
           enabled: includeAll,
         ),
         _vpnToggle(
+          title: (l) => l.loopbackDevice,
+          select: (state) => state.iosLoopbackDevice,
+          update: (state, value) =>
+              state.copyWith(iosLoopbackDevice: value),
+        ),
+        _vpnToggle(
           title: (l) => l.enforceRoutes,
           select: (state) => state.iosEnforceRoutes,
           update: (state, value) => state.copyWith(iosEnforceRoutes: value),
           enabled: !includeAll,
         ),
       ],
-      footer: context.appLocalizations.iosTunnelOptionsDesc,
+      footer:
+          '${context.appLocalizations.iosTunnelOptionsDesc}\n${context.appLocalizations.loopbackDeviceDesc}',
     );
   }
 }

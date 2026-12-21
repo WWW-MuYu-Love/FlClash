@@ -1615,6 +1615,8 @@
   "tunnelOffRuntimeConfigTip": "VPN 未开启，运行时配置需要内核生成，请先开启 VPN 后再查看",
   "tunnelOffMitmCertificateTip": "VPN 未开启，生成解密证书需要内核运行，请先开启 VPN 后再开启解密",
   "onDemandIosDesc": "连接到被排除的 Wi-Fi 时，系统会自动断开 VPN；在其他网络下会自动连接。手动关闭 VPN 后按需规则会暂停，下次手动开启时恢复。",
+  "loopbackDevice": "本地安装回环 10.7.0.1",
+  "loopbackDeviceDesc": "「本地安装回环」让 SideKite、SideInstaller 等本地安装工具在 VPN 开启时也能连到本机（10.7.0.1），不用开它们自己的回环 VPN。",
   "includeAllNetworks": "包含所有网络",
   "excludeLocalNetworks": "排除本地网络",
   "excludeCellularServices": "排除蜂窝服务",

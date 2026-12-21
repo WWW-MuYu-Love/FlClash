@@ -28,6 +28,8 @@ workflows:
           # iOS process-owner lookup (jailbreak/TrollStore app attribution;
           # sandboxed installs probe once a minute and fall back silently).
           git -C concord apply ../ios/patches/concord-ios-process-owner.patch
+          # Reflect 10.7.0.1 to this device for local installers.
+          git -C concord apply ../ios/patches/concord-ios-loopback.patch
       - name: Toolchain versions
         script: |
           flutter --version

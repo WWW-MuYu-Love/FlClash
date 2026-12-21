@@ -9762,6 +9762,18 @@ abstract class AppLocalizations {
   /// **'On an excluded Wi-Fi network the system disconnects the VPN automatically and reconnects on other networks. A manual stop pauses the on-demand rules until the next manual start.'**
   String get onDemandIosDesc;
 
+  /// No description provided for @loopbackDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Local install loopback 10.7.0.1'**
+  String get loopbackDevice;
+
+  /// No description provided for @loopbackDeviceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Local install loopback lets SideKite, SideInstaller and similar tools reach this device at 10.7.0.1 while the VPN is on, without their own loopback VPN.'**
+  String get loopbackDeviceDesc;
+
   /// No description provided for @includeAllNetworks.
   ///
   /// In en, this message translates to:

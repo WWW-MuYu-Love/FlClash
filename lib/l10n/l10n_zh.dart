@@ -5274,6 +5274,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '连接到被排除的 Wi-Fi 时，系统会自动断开 VPN；在其他网络下会自动连接。手动关闭 VPN 后按需规则会暂停，下次手动开启时恢复。';
 
   @override
+  String get loopbackDevice => '本地安装回环 10.7.0.1';
+
+  @override
+  String get loopbackDeviceDesc =>
+      '「本地安装回环」让 SideKite、SideInstaller 等本地安装工具在 VPN 开启时也能连到本机（10.7.0.1），不用开它们自己的回环 VPN。';
+
+  @override
   String get includeAllNetworks => '包含所有网络';
 
   @override
