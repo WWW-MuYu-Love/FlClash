@@ -19,8 +19,20 @@ final class NativeLiquidGlassFactory: NSObject, FlutterPlatformViewFactory {
   }
 }
 
+/// Flutter creates platform views at a provisional frame and resizes
+/// them later without asking again, so the corner shape has to follow
+/// every layout, not the frame at creation.
+private final class NativeLiquidGlassContainer: UIView {
+  var onLayout: (() -> Void)?
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    onLayout?()
+  }
+}
+
 final class NativeLiquidGlassView: NSObject, FlutterPlatformView {
-  private let container: UIView
+  private let container: NativeLiquidGlassContainer
   private let effectView: UIVisualEffectView
   private let capsule: Bool
   private let radii: [CGFloat]
@@ -58,7 +70,7 @@ final class NativeLiquidGlassView: NSObject, FlutterPlatformView {
       effectView.contentView.backgroundColor = tint
     }
 
-    container = UIView(frame: frame)
+    container = NativeLiquidGlassContainer(frame: frame)
     container.isUserInteractionEnabled = false
     container.backgroundColor = .clear
     container.overrideUserInterfaceStyle = dark ? .dark : .light
@@ -66,13 +78,12 @@ final class NativeLiquidGlassView: NSObject, FlutterPlatformView {
     effectView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     container.addSubview(effectView)
     super.init()
+    container.onLayout = { [weak self] in self?.applyCorners() }
     applyCorners()
   }
 
   func view() -> UIView {
-    // Flutter resizes the container; keep the corner shape in sync.
-    applyCorners()
-    return container
+    container
   }
 
   private func applyCorners() {
@@ -96,8 +107,11 @@ final class NativeLiquidGlassView: NSObject, FlutterPlatformView {
         if radii[3] > 0 { masked.insert(.layerMaxXMaxYCorner) }
       }
     }
-    effectView.layer.cornerRadius = radius
-    effectView.layer.maskedCorners = masked
-    effectView.layer.cornerCurve = .continuous
+    for layer in [container.layer, effectView.layer] {
+      layer.cornerRadius = radius
+      layer.maskedCorners = masked
+      layer.cornerCurve = .continuous
+    }
+    container.clipsToBounds = true
   }
 }
