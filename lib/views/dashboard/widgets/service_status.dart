@@ -111,21 +111,22 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
         : null;
     Future<void> openSheet() => showServiceStatusSheet(context);
     final scale = DashboardDensityScope.scaleOf(context);
-    final grid = style != ServiceStatusStyle.classic
-        ? _ServiceCards(services: services, scale: scale)
-        : _ServiceGrid(
-            services: services,
-            columns: widget.columns,
-            fill: !mobile,
-            cellHeight:
-                (mobile
-                    ? 44
-                    : density.isCompact
-                    ? 40
-                    : 46) *
-                scale,
-            gap: density.isCompact ? 6 : 8,
-          );
+    final grid = _ServiceGrid(
+      services: services,
+      columns: style == ServiceStatusStyle.classic
+          ? widget.columns
+          : shownCount,
+      fill: !mobile && style == ServiceStatusStyle.classic,
+      centerSingle: style == ServiceStatusStyle.cardOne,
+      cellHeight:
+          (mobile
+              ? 44
+              : density.isCompact
+              ? 40
+              : 46) *
+          scale,
+      gap: density.isCompact ? 6 : 8,
+    );
     return DashboardCard(
       semanticLabel: appLocalizations.serviceStatus,
       onTap: mobile ? openSheet : null,
@@ -169,100 +170,12 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
   }
 }
 
-/// The card tiers: one mini card per pinned service, at the classic
-/// grid's row height so the card keeps its original height in every style.
-class _ServiceCards extends StatelessWidget {
-  const _ServiceCards({required this.services, required this.scale});
-
-  final List<ServiceStatusEntry> services;
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 44 * scale,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (services.length == 1) {
-            return Center(
-              child: SizedBox(
-                width: (constraints.maxWidth - 8) / 2,
-                child: _ServiceMiniCard(service: services.single),
-              ),
-            );
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
-            children: [
-              for (final service in services)
-                Expanded(child: _ServiceMiniCard(service: service)),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _ServiceMiniCard extends StatelessWidget {
-  const _ServiceMiniCard({required this.service});
-
-  final ServiceStatusEntry service;
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, color) = service.statusOf(context);
-    final status = AppTextStyle.caption2
-        .of(context, emphasized: true)
-        .toTabular
-        .copyWith(color: color);
-    return Semantics(
-      label: service.target.label,
-      value: label,
-      liveRegion: true,
-      child: Tooltip(
-        message: '${service.target.label}\n$label',
-        excludeFromSemantics: true,
-        child: DashboardBlock(
-          radius: DashboardCorner.tab,
-          padding: const EdgeInsetsDirectional.fromSTEB(7, 7, 10, 7),
-          child: Row(
-            spacing: 8,
-            children: [
-              ServiceBadge(
-                target: service.target,
-                size: 30,
-                radius: DashboardCorner.tab - 10,
-                color: DashboardColors.of(context).card,
-                ink: context.colorScheme.onSurfaceVariant,
-                dot: service.dotOf(context),
-              ),
-              Expanded(
-                child: ExcludeSemantics(
-                  child: service.loading
-                      ? SkeletonText(width: 44, style: status)
-                      : Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: status,
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ServiceGrid extends StatelessWidget {
   const _ServiceGrid({
     required this.services,
     required this.columns,
     required this.fill,
+    this.centerSingle = false,
     required this.cellHeight,
     required this.gap,
   });
@@ -272,6 +185,7 @@ class _ServiceGrid extends StatelessWidget {
 
   /// Holds two rows on a fixed-height card, a single row growing into tiles.
   final bool fill;
+  final bool centerSingle;
   final double cellHeight;
   final double gap;
 
@@ -293,6 +207,16 @@ class _ServiceGrid extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      );
+    }
+    if (centerSingle && services.length == 1) {
+      return LayoutBuilder(
+        builder: (context, constraints) => Center(
+          child: SizedBox(
+            width: (constraints.maxWidth - gap) / 2,
+            child: _ServiceCell(service: services.single, height: cellHeight),
+          ),
         ),
       );
     }
