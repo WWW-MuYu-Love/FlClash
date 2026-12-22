@@ -353,7 +353,8 @@ class _SelectedProxy extends ConsumerWidget {
   }
 }
 
-/// The selected node's delay as a pill; tapping it tests the group.
+/// The selected node's delay as a pill; tapping it tests the group, the
+/// same test the list header's bolt button runs.
 class _SelectedDelay extends ConsumerWidget {
   const _SelectedDelay({required this.group, required this.onDelayTest});
 
@@ -391,16 +392,23 @@ class _SelectedDelay extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: isDelayTesting
               ? const ActivityIndicator(size: 14)
-              : Text(
-                  delay == null
-                      ? context.appLocalizations.delayTest
-                      : delay > 0
-                      ? '$delay ms'
-                      : delayFailureText(delay, context.appLocalizations),
-                  maxLines: 1,
-                  style: AppTextStyle.caption2
-                      .of(context, emphasized: true)
-                      .copyWith(color: color),
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GlyphIcon(AppGlyphs.bolt, size: 12, color: color),
+                    const SizedBox(width: 3),
+                    Text(
+                      delay == null
+                          ? context.appLocalizations.delayTest
+                          : delay > 0
+                          ? '$delay ms'
+                          : delayFailureText(delay, context.appLocalizations),
+                      maxLines: 1,
+                      style: AppTextStyle.caption2
+                          .of(context, emphasized: true)
+                          .copyWith(color: color),
+                    ),
+                  ],
                 ),
         ),
       ),
