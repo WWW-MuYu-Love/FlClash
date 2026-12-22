@@ -1619,7 +1619,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get memoryCardSettings => '메모리 카드 설정';
   String get serviceStatusCardSettings => '서비스 상태 카드 설정';
   String get serviceStyleCardOne => '카드 · 1개';
-  String get serviceStyleCardTwo => '카드 · 2개';
   String get serviceStyleCardThree => '카드 · 3개';
 
   @override

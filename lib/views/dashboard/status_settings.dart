@@ -88,7 +88,6 @@ class _ServiceStatusSettingsSheet extends ConsumerWidget {
                 label: switch (style) {
                   ServiceStatusStyle.classic => l.statusStyleClassic,
                   ServiceStatusStyle.cardOne => l.serviceStyleCardOne,
-                  ServiceStatusStyle.cardTwo => l.serviceStyleCardTwo,
                   ServiceStatusStyle.cardThree => l.serviceStyleCardThree,
                 },
                 onPressed: () => ref

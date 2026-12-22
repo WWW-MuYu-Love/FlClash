@@ -84,7 +84,6 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
     final shownCount = switch (style) {
       ServiceStatusStyle.classic => (mobile ? 1 : 2) * widget.columns,
       ServiceStatusStyle.cardOne => 1,
-      ServiceStatusStyle.cardTwo => 2,
       ServiceStatusStyle.cardThree => 3,
     };
     final stacked = widget.columns == 1;

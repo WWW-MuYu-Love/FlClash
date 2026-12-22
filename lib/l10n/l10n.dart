@@ -3216,12 +3216,6 @@ abstract class AppLocalizations {
   /// **'Cards · One'**
   String get serviceStyleCardOne;
 
-  /// No description provided for @serviceStyleCardTwo.
-  ///
-  /// In en, this message translates to:
-  /// **'Cards · Two'**
-  String get serviceStyleCardTwo;
-
   /// No description provided for @serviceStyleCardThree.
   ///
   /// In en, this message translates to:

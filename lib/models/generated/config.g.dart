@@ -29,12 +29,9 @@ _AppSettingProps _$AppSettingPropsFromJson(
       StatusCardStyle.formal,
   statusCardExitAddress: json['statusCardExitAddress'] as bool? ?? true,
   memoryTrend: json['memoryTrend'] as bool? ?? false,
-  serviceStatusStyle:
-      $enumDecodeNullable(
-        _$ServiceStatusStyleEnumMap,
-        json['serviceStatusStyle'],
-      ) ??
-      ServiceStatusStyle.classic,
+  serviceStatusStyle: serviceStatusStyleFromJson(
+    json['serviceStatusStyle'] as String?,
+  ),
   onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? false,
   trafficStatistics: json['trafficStatistics'] as bool? ?? true,
   showNotificationStopAction:
@@ -179,7 +176,6 @@ const _$StatusCardStyleEnumMap = {
 const _$ServiceStatusStyleEnumMap = {
   ServiceStatusStyle.classic: 'classic',
   ServiceStatusStyle.cardOne: 'cardOne',
-  ServiceStatusStyle.cardTwo: 'cardTwo',
   ServiceStatusStyle.cardThree: 'cardThree',
 };
 

@@ -261,6 +261,11 @@ final UpdateChannel platformDefaultUpdateChannel = system.isIOS
     ? UpdateChannel.pre
     : UpdateChannel.stable;
 
+ServiceStatusStyle serviceStatusStyleFromJson(String? style) {
+  return ServiceStatusStyle.values.asNameMap()[style] ??
+      ServiceStatusStyle.classic;
+}
+
 UpdateChannel updateChannelFromJson(String? channel) {
   return UpdateChannel.values.asNameMap()[channel] ??
       platformDefaultUpdateChannel;
@@ -318,6 +323,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(true) bool statusCardExitAddress,
     @Default(false) bool memoryTrend,
     @Default(ServiceStatusStyle.classic)
+    @JsonKey(fromJson: serviceStatusStyleFromJson)
     ServiceStatusStyle serviceStatusStyle,
     @Default(false) bool onlyStatisticsProxy,
     @Default(true) bool trafficStatistics,

@@ -1620,7 +1620,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get memoryCardSettings => 'メモリカードの設定';
   String get serviceStatusCardSettings => 'サービス状態カードの設定';
   String get serviceStyleCardOne => 'カード · 1つ';
-  String get serviceStyleCardTwo => 'カード · 2つ';
   String get serviceStyleCardThree => 'カード · 3つ';
 
   @override
