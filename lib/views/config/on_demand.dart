@@ -46,7 +46,8 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
 
   final _domainSelectionKey = uniqueId;
 
-  bool get _needsLocationPermission => _isAndroid || _isMacOS || _isWindows;
+  bool get _needsLocationPermission =>
+      _isAndroid || _isMacOS || _isWindows || _isIOS;
 
   void _handlePermanentlyDeniedLocationPermission() {
     if (_isMacOS) {
@@ -58,7 +59,7 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
           text: appLocalizations.locationPermissionGuide(appName),
         ),
       );
-    } else if (_isAndroid) {
+    } else if (_isAndroid || _isIOS) {
       unawaited(ref.read(systemActionProvider.notifier).openAppSettings());
     } else if (_isWindows) {
       unawaited(_promptLocationSettings());
@@ -363,7 +364,7 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
         if (_isAndroid) _buildBatteryOptimizationItem(),
         if (_needsLocationPermission) _buildLocationPermissionItem(),
       ],
-      footer: _needsLocationPermission
+      footer: _needsLocationPermission && !_isIOS
           ? appLocalizations.locationPermissionDesc
           : null,
     );

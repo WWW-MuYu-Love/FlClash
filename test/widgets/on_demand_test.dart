@@ -400,6 +400,8 @@ void main() {
       ),
     );
 
+    expect(find.text('Location permission'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tap to authorize'), findsOneWidget);
     expect(find.text('Interface rules'), findsOneWidget);
     expect(find.text('On Wi-Fi'), findsOneWidget);
     expect(find.text('On cellular'), findsOneWidget);
