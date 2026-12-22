@@ -20,6 +20,7 @@ final class ServiceObservation {
     : seq = data['seq'] as int,
       intent = data['intent'] as int,
       wanted = data['wanted'] as bool,
+      manualStop = data['manualStop'] as bool? ?? false,
       paused = data['paused'] as bool,
       settled = data['settled'] as bool,
       owner = data['owner'] as int?,
@@ -44,7 +45,7 @@ final class ServiceObservation {
   }
 
   final int seq, seen, intent;
-  final bool wanted, paused, settled;
+  final bool wanted, paused, settled, manualStop;
   final int? owner, failedOperation, failedControl;
   final ServiceFailure? failure;
   final String? failureMessage;

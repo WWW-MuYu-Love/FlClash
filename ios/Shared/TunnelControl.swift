@@ -581,7 +581,7 @@ enum TunnelControl {
     case .stop:
       target = false
     case .toggle:
-      target = !(status.map(isOn) ?? false)
+      target = !(status.map(isOn) ?? cachedIsOn)
     case .set(let value):
       target = value
     }
@@ -649,13 +649,23 @@ enum TunnelControl {
     // before stopping, or the connect rule restarts the tunnel the
     // moment it drops. The next manual start re-arms them.
     onDemandSuspended = true
+    cachedIsOn = false
     guard let manager else {
-      return
+      throw TunnelControlError.message(localized(
+        zh: "找不到 VPN 配置，无法关闭隧道",
+        en: "VPN configuration not found; cannot stop the tunnel"
+      ))
     }
     if manager.isOnDemandEnabled || manager.onDemandRules != nil {
       manager.isOnDemandEnabled = false
       manager.onDemandRules = nil
-      try await save(manager)
+      do {
+        try await save(manager)
+      } catch {
+        logger.error(
+          "disarming on-demand failed, stopping anyway: \(error.localizedDescription, privacy: .public)"
+        )
+      }
     }
     manager.connection.stopVPNTunnel()
   }

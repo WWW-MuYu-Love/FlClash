@@ -291,7 +291,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         if let runStartedAtMs {
           owner = revision ?? owner
           result(runStartedAtMs)
-        } else if autoRun {
+        } else if autoRun, !onDemandSuspended {
           owner = revision
           wanted = true
           paused = false
@@ -454,6 +454,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         "running": manager?.connection.status == .connected
           || manager?.connection.status == .connecting,
         "wanted": wanted,
+      "manualStop": onDemandSuspended,
         // First save waits on the authorization prompt; Dart
         // must not time the dial out on the user reading it.
         "starting": startInFlight || (startPending && !startIssued),
@@ -1307,6 +1308,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         }
         if let found {
           self.adopt(manager: found)
+          self.disarmSuspendedOnDemandIfNeeded()
         }
         self.managerLoaded = true
         self.refreshFromManager()
@@ -1332,6 +1334,38 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
   }
 
+
+  private func disarmSuspendedOnDemandIfNeeded() {
+    guard onDemandSuspended, let manager,
+      manager.isOnDemandEnabled || manager.onDemandRules != nil
+    else {
+      return
+    }
+    switch manager.connection.status {
+    case .disconnected, .invalid, .disconnecting:
+      break
+    default:
+      return
+    }
+    manager.isOnDemandEnabled = false
+    manager.onDemandRules = nil
+    manager.saveToPreferences { [weak self] error in
+      DispatchQueue.main.async {
+        guard let self else {
+          return
+        }
+        if let error {
+          self.logger.error(
+            "disarming suspended on-demand failed: \(error.localizedDescription, privacy: .public)"
+          )
+          return
+        }
+        if !self.onDemandSuspended, self.desiredOnDemand != nil {
+          self.rearmOnDemand()
+        }
+      }
+    }
+  }
 
   private static func isRetryablePreferenceError(_ error: Error) -> Bool {
     TunnelControl.isRetryablePreferenceError(error)
@@ -1735,6 +1769,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       publish()
       return
     }
+    disarmSuspendedOnDemandIfNeeded()
     if manager.connection.status != lastStatusForControls {
       lastStatusForControls = manager.connection.status
       TunnelControl.cachedIsOn = TunnelControl.isOn(
@@ -1786,6 +1821,19 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       let wasRunning = runGeneration != nil || droppedEstablishedRun
       droppedEstablishedRun = false
       clearRun()
+      if onDemandSuspended {
+        wanted = false
+        paused = false
+        settled = true
+        startPending = false
+        startIssued = false
+        stopRequested = false
+        owner = nil
+        clearStartGrace()
+        clearFailure()
+        publish()
+        return
+      }
       if wanted, !stopRequested, wasRunning, onDemandHasRules,
         !onDemandSuspended
       {
