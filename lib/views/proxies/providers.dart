@@ -10,7 +10,6 @@ import 'package:fl_clash/models/profile.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
-import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -177,7 +176,7 @@ class _ProviderItemState extends ConsumerState<ProviderItem> {
   void _handlePreviewProvider(BuildContext context) {
     final path = provider.path;
     if (path == null || path.isEmpty) return;
-    final core = ref.read(coreHandlerProvider);
+    final proxiesAction = ref.read(proxiesActionProvider.notifier);
     final isRuleSet = _file == _ProviderFile.ruleSet;
     unawaited(
       BaseNavigator.push<void>(
@@ -185,8 +184,9 @@ class _ProviderItemState extends ConsumerState<ProviderItem> {
         EditorPage(
           title: provider.name,
           load: isRuleSet
-              ? () async =>
-                    CodeForgeDocument.fromText(await core.api.dumpRules(path))
+              ? () async => CodeForgeDocument.fromText(
+                  await proxiesAction.dumpProviderRules(path),
+                )
               : () => _openProviderText(path),
           schema: EditorSchema.provider,
         ),

@@ -47,9 +47,16 @@ class ProxiesAction extends _$ProxiesAction {
         cancelDelayTests();
       }
       syncGroupsFeed();
+      unawaited(syncExternalProviders());
     });
-    ref.listen(appCoreRunningProvider, (_, _) => syncGroupsFeed());
-    ref.listen(suspendProvider, (_, _) => syncGroupsFeed());
+    ref.listen(appCoreRunningProvider, (_, _) {
+      syncGroupsFeed();
+      unawaited(syncExternalProviders());
+    });
+    ref.listen(suspendProvider, (_, _) {
+      syncGroupsFeed();
+      unawaited(syncExternalProviders());
+    });
   }
 
   void cancelDelayTests() {
@@ -381,6 +388,36 @@ class ProxiesAction extends _$ProxiesAction {
     ref.read(routeTrackerProvider.notifier).markPicked();
   }
 
+  /// External providers follow the resident Core: the tunnel Core
+  /// while connected, else the in-app Core while it runs, else none.
+  Future<void> syncExternalProviders() async {
+    if (!system.isIOS) {
+      return;
+    }
+    try {
+      if (_useAppCore) {
+        ref.read(providersProvider.notifier).value = await (await _core
+                .appCoreApi)
+            .getExternalProviders();
+      } else if (ref.read(coreStatusProvider) == CoreStatus.connected) {
+        await ref.read(providersProvider.notifier).syncProviders();
+      } else if (!ref.read(appCoreRunningProvider) ||
+          ref.read(suspendProvider)) {
+        ref.read(providersProvider.notifier).value = const [];
+      }
+    } catch (error) {
+      commonPrint.log(
+        'sync external providers failed: ${compactError(error)}',
+        logLevel: coreFailureLogLevel(error),
+      );
+    }
+  }
+
+  Future<String> dumpProviderRules(String path) async {
+    final api = _useAppCore ? await _core.appCoreApi : _core.api;
+    return api.dumpRules(path);
+  }
+
   Future<void> updateProvider(
     ExternalProvider provider, {
     bool showLoading = false,
@@ -398,10 +435,11 @@ class ProxiesAction extends _$ProxiesAction {
       if (ruleSet != null) {
         await clashProvidersAction.syncRemote(ruleSet);
       }
-      await _core.api.updateProvider(provider.name);
+      final api = _useAppCore ? await _core.appCoreApi : _core.api;
+      await api.updateProvider(provider.name);
       ref
           .read(providersProvider.notifier)
-          .setProvider(await _core.api.getExternalProvider(provider.name));
+          .setProvider(await api.getExternalProvider(provider.name));
     } finally {
       if (operation != null) {
         ref
@@ -422,10 +460,11 @@ class ProxiesAction extends _$ProxiesAction {
               .start(provider.updatingKey, scope: UpdatingScope.core)
         : null;
     try {
-      await _core.api.sideLoadProvider(provider.name, data);
+      final api = _useAppCore ? await _core.appCoreApi : _core.api;
+      await api.sideLoadProvider(provider.name, data);
       ref
           .read(providersProvider.notifier)
-          .setProvider(await _core.api.getExternalProvider(provider.name));
+          .setProvider(await api.getExternalProvider(provider.name));
     } finally {
       if (operation != null) {
         ref
