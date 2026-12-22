@@ -176,7 +176,7 @@ class UsageFigures extends StatelessWidget {
             ],
           ),
         ),
-        _UsageRing(sum: sum, size: ringSize),
+        UsageRing(sum: sum, size: ringSize),
       ],
     );
   }
@@ -754,17 +754,17 @@ class _AxisLabel extends StatelessWidget {
   }
 }
 
-class _UsageRing extends StatefulWidget {
-  const _UsageRing({required this.sum, required this.size});
+class UsageRing extends StatefulWidget {
+  const UsageRing({required this.sum, required this.size});
 
   final UsageSum sum;
   final double size;
 
   @override
-  State<_UsageRing> createState() => _UsageRingState();
+  State<UsageRing> createState() => _UsageRingState();
 }
 
-class _UsageRingState extends State<_UsageRing>
+class _UsageRingState extends State<UsageRing>
     with SingleTickerProviderStateMixin {
   static final _blendSpring = SpringDescription.withDampingRatio(
     mass: 1,
@@ -822,7 +822,7 @@ class _UsageRingState extends State<_UsageRing>
   }
 
   @override
-  void didUpdateWidget(_UsageRing oldWidget) {
+  void didUpdateWidget(UsageRing oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.sum == widget.sum) return;
     if (context.disableAnimations) {

@@ -1619,6 +1619,12 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get memoryCardSettings => 'メモリカードの設定';
   String get serviceStatusCardSettings => 'サービス状態カードの設定';
+  @override
+  String get usageCardSettings => 'トラフィックカードの設定';
+  @override
+  String get usageStyleBars => '棒グラフ';
+  @override
+  String get usageStyleRing => 'リング';
   String get serviceStyleCardOne => 'カード · 1つ';
   String get serviceStyleCardThree => 'カード · 3つ';
 

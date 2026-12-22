@@ -1611,6 +1611,12 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get memoryCardSettings => '内存卡设置';
   String get serviceStatusCardSettings => '服务状态卡设置';
+  @override
+  String get usageCardSettings => '流量统计卡设置';
+  @override
+  String get usageStyleBars => '柱状';
+  @override
+  String get usageStyleRing => '圆环';
   String get serviceStyleCardOne => '卡片 · 一个';
   String get serviceStyleCardThree => '卡片 · 三个';
 

@@ -21,7 +21,10 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'card.dart';
 
 class UsageTodayCard extends ConsumerWidget {
-  const UsageTodayCard({super.key});
+  const UsageTodayCard({super.key, this.ring});
+
+  /// Overrides the saved style, for the settings preview.
+  final bool? ring;
 
   static const _bodyHeight = 122.0;
 
@@ -53,7 +56,7 @@ class UsageTodayCard extends ConsumerWidget {
                 ),
               ],
             ),
-            Expanded(child: recording ? const _Recent() : const _CellOff()),
+            Expanded(child: recording ? _Recent(ring: ring) : const _CellOff()),
           ],
         ),
       );
@@ -73,7 +76,7 @@ class UsageTodayCard extends ConsumerWidget {
           ),
           SizedBox(
             height: _bodyHeight * DashboardDensityScope.scaleOf(context),
-            child: recording ? const _Recent() : const _Off(),
+            child: recording ? _Recent(ring: ring) : const _Off(),
           ),
         ],
       ),
@@ -163,7 +166,9 @@ class _CellOff extends ConsumerWidget {
 }
 
 class _Recent extends ConsumerStatefulWidget {
-  const _Recent();
+  const _Recent({this.ring});
+
+  final bool? ring;
 
   @override
   ConsumerState<_Recent> createState() => _RecentState();
@@ -190,13 +195,20 @@ class _RecentState extends ConsumerState<_Recent> {
     }
     final today = recent.days.last;
     final density = DashboardDensityScope.of(context);
+    final ring =
+        widget.ring ??
+        ref.watch(appSettingProvider.select((state) => state.usageRing));
     if (density.isDesktop) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: density.isCompact ? 12 : 16,
         children: [
           _Total(sum: today),
-          Expanded(child: _CellBars(days: recent.days)),
+          Expanded(
+            child: ring
+                ? Center(child: UsageRing(sum: today, size: 96))
+                : _CellBars(days: recent.days),
+          ),
         ],
       );
     }
@@ -205,7 +217,10 @@ class _RecentState extends ConsumerState<_Recent> {
       spacing: 16,
       children: [
         Expanded(child: _MobileTotal(sum: today)),
-        _Bars(recent: recent),
+        if (ring)
+          Center(child: UsageRing(sum: today, size: 110))
+        else
+          _Bars(recent: recent),
       ],
     );
   }

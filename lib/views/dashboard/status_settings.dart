@@ -13,6 +13,7 @@ import 'widgets/card.dart';
 import 'widgets/memory_info.dart';
 import 'widgets/service_status.dart';
 import 'widgets/status_card.dart';
+import 'widgets/usage_today.dart';
 
 const _sheetInset = 16.0;
 const _badgeInset = 12.0;
@@ -57,6 +58,60 @@ class ServiceStatusSettingsBadge extends StatelessWidget {
     onPressed: () =>
         showDashboardEditorSheet(context, const _ServiceStatusSettingsSheet()),
   );
+}
+
+class UsageSettingsBadge extends StatelessWidget {
+  const UsageSettingsBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => DashboardEditBadge(
+    glyph: AppGlyphs.sliders,
+    tooltip: context.appLocalizations.usageCardSettings,
+    onPressed: () =>
+        showDashboardEditorSheet(context, const _UsageSettingsSheet()),
+  );
+}
+
+class _UsageSettingsSheet extends ConsumerWidget {
+  const _UsageSettingsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final selected = ref.watch(
+      appSettingProvider.select((setting) => setting.usageRing),
+    );
+    return Scaffold(
+      backgroundColor: DashboardColors.of(context).page,
+      title: l.usageCardSettings,
+      body: SingleChildScrollView(
+        padding: context.listInsets.page().copyWith(
+          top: context.contentTopPadding,
+          bottom: _sheetInset + context.bottomInset,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: _sheetInset,
+          children: [
+            for (final (ring, title) in [
+              (false, l.usageStyleBars),
+              (true, l.usageStyleRing),
+            ])
+              _StyleOption(
+                height: null,
+                selected: selected == ring,
+                label: title,
+                onPressed: () => ref
+                    .read(appSettingProvider.notifier)
+                    .update((setting) => setting.copyWith(usageRing: ring)),
+                child: UsageTodayCard(ring: ring),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _ServiceStatusSettingsSheet extends ConsumerWidget {

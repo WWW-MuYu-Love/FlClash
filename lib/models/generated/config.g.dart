@@ -29,6 +29,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
       StatusCardStyle.formal,
   statusCardExitAddress: json['statusCardExitAddress'] as bool? ?? true,
   memoryTrend: json['memoryTrend'] as bool? ?? false,
+      usageRing: json['usageRing'] as bool? ?? false,
   serviceStatusStyle: serviceStatusStyleFromJson(
     json['serviceStatusStyle'] as String?,
   ),
@@ -129,6 +130,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(
   'statusCardStyle': _$StatusCardStyleEnumMap[instance.statusCardStyle]!,
   'statusCardExitAddress': instance.statusCardExitAddress,
   'memoryTrend': instance.memoryTrend,
+      'usageRing': instance.usageRing,
   'serviceStatusStyle': _$ServiceStatusStyleEnumMap[instance.serviceStatusStyle]!,
   'onlyStatisticsProxy': instance.onlyStatisticsProxy,
   'trafficStatistics': instance.trafficStatistics,

@@ -3210,6 +3210,24 @@ abstract class AppLocalizations {
   /// **'Service status card settings'**
   String get serviceStatusCardSettings;
 
+  /// No description provided for @usageCardSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'流量统计卡设置'**
+  String get usageCardSettings;
+
+  /// No description provided for @usageStyleBars.
+  ///
+  /// In zh, this message translates to:
+  /// **'柱状'**
+  String get usageStyleBars;
+
+  /// No description provided for @usageStyleRing.
+  ///
+  /// In zh, this message translates to:
+  /// **'圆环'**
+  String get usageStyleRing;
+
   /// No description provided for @serviceStyleCardOne.
   ///
   /// In en, this message translates to:

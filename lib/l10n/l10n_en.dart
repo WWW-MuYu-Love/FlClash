@@ -1657,6 +1657,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get memoryCardSettings => 'Memory card settings';
   String get serviceStatusCardSettings => 'Service status card settings';
+  @override
+  String get usageCardSettings => 'Traffic card settings';
+  @override
+  String get usageStyleBars => 'Bars';
+  @override
+  String get usageStyleRing => 'Ring';
   String get serviceStyleCardOne => 'Cards · One';
   String get serviceStyleCardThree => 'Cards · Three';
 

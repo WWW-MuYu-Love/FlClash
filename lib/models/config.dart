@@ -322,6 +322,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(StatusCardStyle.formal) StatusCardStyle statusCardStyle,
     @Default(true) bool statusCardExitAddress,
     @Default(false) bool memoryTrend,
+    @Default(false) bool usageRing,
     @Default(ServiceStatusStyle.classic)
     @JsonKey(fromJson: serviceStatusStyleFromJson)
     ServiceStatusStyle serviceStatusStyle,

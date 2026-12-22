@@ -248,7 +248,8 @@ class _DesktopDashboard extends ConsumerWidget {
       final paired =
           (slot == DashboardWidget.memoryInfo &&
               platform != SupportPlatform.Android) ||
-          slot == DashboardWidget.serviceStatus;
+          slot == DashboardWidget.serviceStatus ||
+          slot == DashboardWidget.usageToday;
       final slotStart = badgeStart + (column + gap) * index + column;
       return PositionedDirectional(
         top: top - DashboardEditBadge.overhang,
@@ -260,6 +261,8 @@ class _DesktopDashboard extends ConsumerWidget {
               const MemorySettingsBadge(),
             if (slot == DashboardWidget.serviceStatus)
               const ServiceStatusSettingsBadge(),
+            if (slot == DashboardWidget.usageToday)
+              const UsageSettingsBadge(),
             DashboardEditBadge(
               paired: paired,
               glyph: AppGlyphs.swap,

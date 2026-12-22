@@ -1658,6 +1658,12 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get memoryCardSettings => 'Настройки карточки памяти';
   String get serviceStatusCardSettings => 'Настройки карточки состояния';
+  @override
+  String get usageCardSettings => 'Настройки карточки трафика';
+  @override
+  String get usageStyleBars => 'Столбцы';
+  @override
+  String get usageStyleRing => 'Кольцо';
   String get serviceStyleCardOne => 'Карточки · Один';
   String get serviceStyleCardThree => 'Карточки · Три';
 
