@@ -44,6 +44,25 @@ class CommonAction extends _$CommonAction {
     );
   }
 
+  /// iOS status-card play button: toggles the in-app Core alone.
+  /// The VPN switch keeps driving the tunnel via [toggleRunning].
+  void toggleAppCore() {
+    final running = !ref.read(appCoreRunningProvider);
+    ref.read(appCoreRunningProvider.notifier).value = running;
+    unawaited(
+      globalState.safeRun(() async {
+        try {
+          await ref
+              .read(setupActionProvider.notifier)
+              .setAppCoreRunning(running);
+        } catch (_) {
+          ref.read(appCoreRunningProvider.notifier).value = !running;
+          rethrow;
+        }
+      }),
+    );
+  }
+
   void updateSpeedStatistics() {
     ref
         .read(appSettingProvider.notifier)

@@ -251,6 +251,24 @@ class SetupAction extends _$SetupAction
     return true;
   });
 
+  /// iOS play button: the in-app Core only, never the tunnel.
+  Future<void> setAppCoreRunning(bool running) async {
+    if (!running) {
+      await _core.stopAppCore();
+      return;
+    }
+    final profile = ref.read(currentProfileProvider);
+    final recipe = await _profileBuilder.recipeOf(
+      setupState: await ref.read(setupStateProvider(profile?.id).future),
+      inputs: ref.read(configInputsProvider),
+    );
+    await _core.startAppCore(
+      recipe: recipe,
+      selection: ref.read(selectedMapProvider),
+      options: coreOptionsArgOf(ref.read(coreOptionsProvider)),
+    );
+  }
+
   Future<bool> setRunning(bool running, {bool initialize = false}) {
     if (running &&
         !initialize &&

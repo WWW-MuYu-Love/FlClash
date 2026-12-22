@@ -80,7 +80,10 @@ class _StartPressState extends ConsumerState<_StartPress> {
           onTap: widget.enabled
               ? () {
                   Haptics.impact();
-                  ref.read(commonActionProvider.notifier).toggleRunning();
+                  final action = ref.read(commonActionProvider.notifier);
+                  system.isIOS
+                      ? action.toggleAppCore()
+                      : action.toggleRunning();
                 }
               : null,
           onHover: (value) => setState(() => _hovered = value),

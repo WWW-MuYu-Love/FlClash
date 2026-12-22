@@ -285,6 +285,19 @@ String? selectedProxyName(Ref ref, String groupName) {
   return (isProxies: isProxies, sortNum: sortNum, sortType: sortType);
 }
 
+/// iOS in-app Core (tool Core) running, driven by the status card's
+/// play button alone; the tunnel keeps its own state in [isStart].
+final appCoreRunningProvider = NotifierProvider<AppCoreRunning, bool>(
+  AppCoreRunning.new,
+);
+
+class AppCoreRunning extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  set value(bool next) => state = next;
+}
+
 final servicePausedProvider = Provider<bool>(
   (ref) =>
       ref.watch(

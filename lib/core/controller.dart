@@ -183,6 +183,37 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     }
   }
 
+  /// The in-app Core the status card's play button drives on iOS:
+  /// applies the current profile to the tool Core and opens its
+  /// listeners, without touching the tunnel extension.
+  Future<void> startAppCore({
+    required Recipe recipe,
+    required Map<String, String> selection,
+    required CoreOptionsArg options,
+  }) async {
+    final tool = await _tool;
+    await tool.applyConfig(
+      profile: ComposeProfile(recipe),
+      selection: selection,
+      options: options,
+      host: const HostSettings(
+        externalController: '',
+        secret: '',
+        externalControllerCors: ControllerCorsArg(
+          allowOrigins: [],
+          allowPrivateNetwork: false,
+        ),
+        hostCredential: '',
+      ),
+      tailscaleInbound: const {},
+    );
+    await tool.startEngine();
+  }
+
+  Future<void> stopAppCore() async {
+    await (await _tool).stopEngine();
+  }
+
   Future<Map<int, String>> validateProxies(
     List<Map<String, dynamic>> proxies,
   ) async {

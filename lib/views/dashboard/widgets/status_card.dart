@@ -63,18 +63,26 @@ class StatusCard extends ConsumerWidget {
     final exitAddress = ref.watch(
       appSettingProvider.select((state) => state.statusCardExitAddress),
     );
-    final running = ref.watch(isStartProvider);
-    final suspended = running && ref.watch(servicePausedProvider);
+    final tunnelRunning = ref.watch(isStartProvider);
+    // On iOS the card shows the in-app Core the play button drives;
+    // the VPN card shows the tunnel.
+    final running = system.isIOS
+        ? ref.watch(appCoreRunningProvider)
+        : tunnelRunning;
+    final suspended = !system.isIOS &&
+        tunnelRunning &&
+        ref.watch(servicePausedProvider);
     final active =
         ref.watch(
           androidServiceViewProvider.select(
             (s) => s.last == null ? null : s.last!.run != null,
           ),
         ) ??
-        running;
-    final animate =
-        ref.watch(androidServiceViewProvider.select((s) => s.animation)) ??
-        running;
+        tunnelRunning;
+    final animate = system.isIOS
+        ? running
+        : ref.watch(androidServiceViewProvider.select((s) => s.animation)) ??
+              running;
     final metrics = statusMetricsOf(density);
     final button = _buttonOf(style, density);
     final shape = AppShape.all(dashboardCardRadius(density));

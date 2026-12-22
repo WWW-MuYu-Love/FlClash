@@ -188,8 +188,8 @@ class NetworkTakeoverTile extends StatelessWidget {
   }
 }
 
-/// On iOS the tunnel is the run itself, so the switch shows and drives the
-/// same state as the power button instead of the Android VPN setting.
+/// On iOS this switch drives the tunnel alone; the status card's play
+/// button drives the in-app Core, so the two no longer share state.
 bool _vpnEnabled(WidgetRef ref) => system.isIOS
     ? ref.watch(isStartProvider)
     : ref.watch(vpnSettingProvider.select((state) => state.enable));
