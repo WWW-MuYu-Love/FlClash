@@ -59,7 +59,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 12;
+  static const upgradeVersion = 13;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -74,6 +74,7 @@ class Migration {
     10: _reorderThemeColors,
     11: _adoptFormalStatusCard,
     12: _turnOffLoopbackDevice,
+    13: _adoptCardProxiesStyle,
   };
 
   Future<Config> run() async {
@@ -328,6 +329,14 @@ Config _adoptFormalStatusCard(Config config) =>
 Config _turnOffLoopbackDevice(Config config) => config.copyWith(
   vpnProps: config.vpnProps.copyWith(iosLoopbackDevice: false),
 );
+
+Config _adoptCardProxiesStyle(Config config) => system.isIOS
+    ? config.copyWith(
+        proxiesStyleProps: config.proxiesStyleProps.copyWith(
+          type: ProxiesType.icons,
+        ),
+      )
+    : config;
 
 // Releases stored sidebar blur on while its switch stayed hidden.
 Config _turnOffSidebarBlur(Config config) =>
