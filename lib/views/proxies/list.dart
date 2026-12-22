@@ -102,6 +102,12 @@ class _GroupListState extends ConsumerState<_GroupList> {
     );
   }
 
+  ScrollController get _activeController {
+    final iconMode =
+        ref.read(proxiesStyleSettingProvider).type == ProxiesType.icons;
+    return iconMode ? _folderController(_folder) : _controller;
+  }
+
   void _handleChange(String groupName) {
     _autoScrollToGroup(groupName);
     final unfolded = Set.of(ref.read(unfoldSetProvider))
@@ -110,7 +116,8 @@ class _GroupListState extends ConsumerState<_GroupList> {
   }
 
   double _getGroupOffset(String groupName) {
-    if (!_controller.hasClients || _controller.position.maxScrollExtent == 0) {
+    if (!_activeController.hasClients ||
+        _activeController.position.maxScrollExtent == 0) {
       return 0;
     }
     final state = ref.read(proxiesListStateProvider);
@@ -131,12 +138,15 @@ class _GroupListState extends ConsumerState<_GroupList> {
   }
 
   void _autoScrollToGroup(String groupName) {
-    final pixels = _controller.position.pixels;
+    if (!_activeController.hasClients) {
+      return;
+    }
+    final pixels = _activeController.position.pixels;
     final offset = _getGroupOffset(groupName);
     scrollToMakeVisible(
-      _controller,
+      _activeController,
       containerHeight: max(
-        _controller.position.viewportDimension - context.contentTopPadding,
+        _activeController.position.viewportDimension - context.contentTopPadding,
         0,
       ),
       pixels: pixels,
@@ -155,7 +165,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
     if (rowOffset == null) {
       return;
     }
-    animateScrollTo(_controller, _getGroupOffset(group.name) + rowOffset);
+    animateScrollTo(_activeController, _getGroupOffset(group.name) + rowOffset);
   }
 
   @override
