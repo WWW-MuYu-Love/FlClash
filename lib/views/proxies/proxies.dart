@@ -157,6 +157,8 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     );
     final isUnlisted = !isInit && groupsEmpty;
     final picker = widget.picker;
+    final tunnelOff =
+        system.isIOS && !picker && !ref.watch(isStartProvider);
     final mobile = ViewScope.isMobileOf(context);
     final locate = IconButtonData(
       glyph: AppGlyphs.locate,
@@ -167,16 +169,16 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     return Scaffold(
       isLoading: isLoading || !isInit,
       resizeToAvoidBottomInset: false,
-      searchActions: [if (_isTab) delay ?? locate],
-      iconActions: [?delay, if (_isTab && !picker) locate],
-      menuItems: picker ? const [] : _buildMenuItems(context, style),
+      searchActions: [if (_isTab && !tunnelOff) delay ?? locate],
+      iconActions: [if (!tunnelOff) ?delay, if (_isTab && !picker && !tunnelOff) locate],
+      menuItems: picker || tunnelOff ? const [] : _buildMenuItems(context, style),
       title: context.appLocalizations.proxies,
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: switch (style.type) {
         _ when isUnlisted => const SizedBox.shrink(),
         // Groups come from the Core; on iOS with the tunnel off there
         // are none until it starts, so say so instead of a blank page.
-        _ when groupsEmpty && system.isIOS => Center(
+        _ when tunnelOff || (groupsEmpty && system.isIOS) => Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Text(
