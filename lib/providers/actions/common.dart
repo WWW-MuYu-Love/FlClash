@@ -6,6 +6,11 @@ class CommonAction extends _$CommonAction {
   StreamSubscription<TrafficSample>? _trafficSubscription;
   var _trafficFeed = TrafficFeed.off;
 
+  // The in-app Core engine actually running; [appCoreRunningProvider]
+  // is the intent, which an excluded Wi-Fi suspends without clearing.
+  var _appCoreActual = false;
+  Future<void> _appCoreQueue = Future.value();
+
   @override
   void build() {
     ref.onDispose(() => _trafficSubscription?.cancel());
@@ -16,6 +21,13 @@ class CommonAction extends _$CommonAction {
     ref.listen(isStartProvider, (_, next) {
       if (system.isIOS && next && !ref.read(appCoreRunningProvider)) {
         _setAppCore(true);
+      }
+    });
+    // Like Android: joining an excluded Wi-Fi suspends the in-app
+    // Core, leaving it resumes; the intent stays either way.
+    ref.listen(suspendProvider, (_, _) {
+      if (system.isIOS) {
+        _syncAppCore();
       }
     });
     ref.listen(
@@ -65,18 +77,33 @@ class CommonAction extends _$CommonAction {
 
   void _setAppCore(bool running) {
     ref.read(appCoreRunningProvider.notifier).value = running;
-    unawaited(
-      globalState.safeRun(() async {
-        try {
-          await ref
-              .read(setupActionProvider.notifier)
-              .setAppCoreRunning(running);
-        } catch (_) {
-          ref.read(appCoreRunningProvider.notifier).value = !running;
-          rethrow;
+    _syncAppCore();
+  }
+
+  /// Drives the engine to the intent, held back while an excluded
+  /// Wi-Fi suspends it. Serialized so a fast join/leave cannot land
+  /// out of order; a failed start clears the intent, as before.
+  void _syncAppCore() {
+    final task = _appCoreQueue.then((_) async {
+      final target =
+          ref.read(appCoreRunningProvider) && !ref.read(suspendProvider);
+      if (target == _appCoreActual) {
+        return;
+      }
+      try {
+        await ref
+            .read(setupActionProvider.notifier)
+            .setAppCoreRunning(target);
+        _appCoreActual = target;
+      } catch (_) {
+        if (target) {
+          ref.read(appCoreRunningProvider.notifier).value = false;
         }
-      }),
-    );
+        rethrow;
+      }
+    });
+    _appCoreQueue = task.then((_) {}, onError: (_) {});
+    unawaited(globalState.safeRun(() => task));
   }
 
   void updateSpeedStatistics() {

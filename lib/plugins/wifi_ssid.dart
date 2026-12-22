@@ -47,6 +47,46 @@ class AndroidWifiSsidHost implements WifiSsidHost {
   }
 }
 
+/// iOS answers from `ServiceChannel` (`NEHotspotNetwork` plus the
+/// location permission that gates it), with Android's permission codes.
+class IosWifiSsidHost implements WifiSsidHost {
+  final MethodChannel _channel;
+
+  const IosWifiSsidHost([
+    this._channel = const MethodChannel('$packageName/service'),
+  ]);
+
+  @override
+  Future<String?> getSsid() => _channel.invokeMethod<String>('wifiSsid');
+
+  @override
+  Future<rust.WifiSsidPermission> checkPermission() async {
+    return _decode(
+      await _channel.invokeMethod<int>('wifiSsidPermission'),
+    );
+  }
+
+  @override
+  Future<rust.WifiSsidPermission> requestPermission() async {
+    return _decode(
+      await _channel.invokeMethod<int>('requestWifiSsidPermission'),
+    );
+  }
+
+  rust.WifiSsidPermission _decode(int? value) {
+    return switch (value) {
+      0 => rust.WifiSsidPermission.granted,
+      2 => rust.WifiSsidPermission.permanentlyDenied,
+      null || 1 => rust.WifiSsidPermission.denied,
+      _ => throw PlatformException(
+        code: 'INVALID_PERMISSION_STATE',
+        message: 'ServiceChannel returned an invalid permission state.',
+        details: value,
+      ),
+    };
+  }
+}
+
 class _RustWifiSsidHost implements WifiSsidHost {
   const _RustWifiSsidHost();
 
@@ -73,6 +113,8 @@ class WifiSsidManager {
 
   WifiSsidHost _host = system.isAndroid
       ? const AndroidWifiSsidHost()
+      : system.isIOS
+      ? const IosWifiSsidHost()
       : const _RustWifiSsidHost();
 
   @visibleForTesting

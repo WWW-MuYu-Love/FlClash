@@ -2,6 +2,22 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/services.dart';
+import 'package:native/native.dart' show NetworkState;
+
+/// iOS path changes from `ServiceChannel`'s `NWPathMonitor`; the Rust
+/// network watch has no iOS side, so this is what re-reads the SSID
+/// when the phone joins or leaves a Wi-Fi.
+Stream<NetworkState> iosNetworkChanges() {
+  return const EventChannel('$packageName/service/network')
+      .receiveBroadcastStream('network')
+      .map((event) {
+        final state = event as Map;
+        return NetworkState(
+          wifi: state['wifi'] as bool,
+          vpn: state['vpn'] as bool,
+        );
+      });
+}
 
 /// The iOS-only calls on the service channel; each answers false or empty
 /// instead of throwing when the native side does not have it.

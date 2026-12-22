@@ -1,3 +1,4 @@
+import CoreLocation
 import Flutter
 import Foundation
 import LocalAuthentication
@@ -18,7 +19,7 @@ import os
 /// All state is touched on the main queue only: platform channels call
 /// in there, and NetworkExtension completions are dispatched back.
 final class ServiceChannel: NSObject, FlutterStreamHandler,
-  UNUserNotificationCenterDelegate
+  UNUserNotificationCenterDelegate, CLLocationManagerDelegate
 {
   private static var instance: ServiceChannel?
 
@@ -28,7 +29,12 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   )
   private let methodChannel: FlutterMethodChannel
   private let eventChannel: FlutterEventChannel
+  private let networkEventChannel: FlutterEventChannel
   private let appChannel: FlutterMethodChannel
+  private var networkSink: FlutterEventSink?
+  private var pathMonitor: NWPathMonitor?
+  private let locationManager = CLLocationManager()
+  private var locationResult: FlutterResult?
 
   private var listeners: [Int: FlutterEventSink] = [:]
   private var manager: NETunnelProviderManager?
@@ -116,6 +122,10 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       name: "com.follow.clash/service/observation",
       binaryMessenger: messenger
     )
+    networkEventChannel = FlutterEventChannel(
+      name: "com.follow.clash/service/network",
+      binaryMessenger: messenger
+    )
     appChannel = FlutterMethodChannel(
       name: "com.follow.clash/app",
       binaryMessenger: messenger
@@ -131,6 +141,8 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     methodChannel.setMethodCallHandler(handler)
     appChannel.setMethodCallHandler(handler)
     eventChannel.setStreamHandler(self)
+    networkEventChannel.setStreamHandler(self)
+    locationManager.delegate = self
     UNUserNotificationCenter.current().delegate = self
     // Siri / Shortcuts / Control Center intents in this process run
     // through this state machine; a cold process with no channel yet
@@ -565,6 +577,21 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     case "shareFile":
       let args = call.arguments as? [String: Any]
       shareFile(path: args?["path"] as? String, result: result)
+    case "wifiSsid":
+      NEHotspotNetwork.fetchCurrent { network in
+        DispatchQueue.main.async {
+          result(network?.ssid)
+        }
+      }
+    case "wifiSsidPermission":
+      result(wifiSsidPermissionCode())
+    case "requestWifiSsidPermission":
+      if locationManager.authorizationStatus == .notDetermined {
+        locationResult = result
+        locationManager.requestWhenInUseAuthorization()
+      } else {
+        result(wifiSsidPermissionCode())
+      }
     case "listFontFamilies":
       result(UIFont.familyNames.sorted())
     case "clearAppGroupData":
@@ -2139,6 +2166,11 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     withArguments arguments: Any?,
     eventSink events: @escaping FlutterEventSink
   ) -> FlutterError? {
+    if arguments as? String == "network" {
+      networkSink = events
+      startPathMonitor()
+      return nil
+    }
     let id = (arguments as? NSNumber)?.intValue ?? 0
     listeners[id] = events
     publish()
@@ -2146,12 +2178,65 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   }
 
   func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    if arguments as? String == "network" {
+      networkSink = nil
+      pathMonitor?.cancel()
+      pathMonitor = nil
+      return nil
+    }
     if let id = (arguments as? NSNumber)?.intValue {
       listeners.removeValue(forKey: id)
     } else {
       listeners.removeAll()
     }
     return nil
+  }
+
+  // MARK: - Wi-Fi SSID and path changes
+
+  /// Android's permission codes: 0 granted, 1 denied but askable,
+  /// 2 permanently denied. Reading the SSID needs the location grant
+  /// plus the wifi-info entitlement the Runner already carries.
+  private func wifiSsidPermissionCode() -> Int {
+    switch locationManager.authorizationStatus {
+    case .authorizedWhenInUse, .authorizedAlways:
+      return 0
+    case .notDetermined:
+      return 1
+    default:
+      return 2
+    }
+  }
+
+  func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    guard manager.authorizationStatus != .notDetermined,
+      let result = locationResult
+    else {
+      return
+    }
+    locationResult = nil
+    result(wifiSsidPermissionCode())
+  }
+
+  private func startPathMonitor() {
+    guard pathMonitor == nil else {
+      return
+    }
+    let monitor = NWPathMonitor()
+    monitor.pathUpdateHandler = { [weak self] path in
+      DispatchQueue.main.async {
+        guard let self, let sink = networkSink else {
+          return
+        }
+        sink([
+          "wifi": path.status == .satisfied
+            && path.usesInterfaceType(.wifi),
+          "vpn": manager?.connection.status == .connected,
+        ])
+      }
+    }
+    monitor.start(queue: DispatchQueue.global(qos: .utility))
+    pathMonitor = monitor
   }
 
   private func snapshot() -> [String: Any] {

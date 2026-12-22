@@ -45,7 +45,11 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
     super.initState();
     final stream =
         widget.connectivityStream ??
-        (system.isAndroid ? app!.networkChanges : networkChanges());
+        (system.isAndroid
+            ? app!.networkChanges
+            : system.isIOS
+            ? iosNetworkChanges()
+            : networkChanges());
     subscription = stream.listen(_handleResults);
     if (system.isIOS) {
       syncTunnelOptionsToSystem(ref.read(vpnSettingProvider));
