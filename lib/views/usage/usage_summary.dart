@@ -311,7 +311,16 @@ class UsageSummary extends StatelessWidget {
     final sum = selected != null && selected < bars.length
         ? bars[selected]
         : usageSumOf(bars);
-    final overview = _OverviewCard(sum: sum, wide: wide);
+    final overview = _OverviewCard(
+      sum: sum,
+      wide: wide,
+      header: _Header(
+        range: range,
+        selected: selected,
+        onOlder: onOlder,
+        onNewer: onNewer,
+      ),
+    );
     final trend = _TrendCard(
       range: range,
       bars: bars,
@@ -324,19 +333,9 @@ class UsageSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: 56,
-          child: _Header(
-            range: range,
-            selected: selected,
-            onOlder: onOlder,
-            onNewer: onNewer,
-          ),
-        ),
-        const SizedBox(height: _blockSpacing),
         if (wide)
           SizedBox(
-            height: 340,
+            height: 408,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: _blockSpacing,
@@ -347,7 +346,7 @@ class UsageSummary extends StatelessWidget {
             ),
           )
         else ...[
-          SizedBox(height: 286, child: overview),
+          SizedBox(height: 354, child: overview),
           const SizedBox(height: _blockSpacing),
           SizedBox(height: 266, child: trend),
         ],
@@ -396,10 +395,15 @@ class _CardTitle extends StatelessWidget {
 }
 
 class _OverviewCard extends StatelessWidget {
-  const _OverviewCard({required this.sum, required this.wide});
+  const _OverviewCard({
+    required this.sum,
+    required this.wide,
+    required this.header,
+  });
 
   final UsageSum sum;
   final bool wide;
+  final Widget header;
 
   @override
   Widget build(BuildContext context) {
@@ -410,7 +414,7 @@ class _OverviewCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 14,
         children: [
-          _CardTitle(glyph: AppGlyphs.dataUsage, title: l.usageOverview),
+          SizedBox(height: 44, child: header),
           UsageFigures(sum: sum, caption: l.totalTraffic, ringSize: 96),
           const Spacer(),
           IntrinsicHeight(
