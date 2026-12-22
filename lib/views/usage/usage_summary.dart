@@ -412,13 +412,16 @@ class _OverviewCard extends StatelessWidget {
         children: [
           _CardTitle(glyph: AppGlyphs.dataUsage, title: l.usageOverview),
           UsageFigures(sum: sum, caption: l.totalTraffic, ringSize: 96),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
-            children: [
-              const Expanded(child: _UptimeBox()),
-              Expanded(child: _SplitBox(sum: sum)),
-            ],
+          const Spacer(),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                const Expanded(child: _UptimeBox()),
+                Expanded(child: _SplitBox(sum: sum)),
+              ],
+            ),
           ),
         ],
       ),
