@@ -10,6 +10,14 @@ class CommonAction extends _$CommonAction {
   void build() {
     ref.onDispose(() => _trafficSubscription?.cancel());
     ref.listen(coreStatusProvider, (_, _) => _syncTrafficFeed());
+    // iOS linkage: a tunnel coming up (VPN switch, external switch, or
+    // on-demand, seen on return to foreground) brings the in-app Core
+    // up with it; the tunnel going down leaves the Core alone.
+    ref.listen(isStartProvider, (_, next) {
+      if (system.isIOS && next && !ref.read(appCoreRunningProvider)) {
+        _setAppCore(true);
+      }
+    });
     ref.listen(
       appSettingProvider.select((state) => state.onlyStatisticsProxy),
       (_, _) => _syncTrafficFeed(),
@@ -44,10 +52,18 @@ class CommonAction extends _$CommonAction {
     );
   }
 
-  /// iOS status-card play button: toggles the in-app Core alone.
-  /// The VPN switch keeps driving the tunnel via [toggleRunning].
+  /// iOS status-card play button: toggles the in-app Core. Turning it
+  /// on never starts the tunnel; turning it off takes the tunnel down
+  /// with it, as the Core is the master switch.
   void toggleAppCore() {
     final running = !ref.read(appCoreRunningProvider);
+    if (!running && ref.read(isStartProvider)) {
+      toggleRunning();
+    }
+    _setAppCore(running);
+  }
+
+  void _setAppCore(bool running) {
     ref.read(appCoreRunningProvider.notifier).value = running;
     unawaited(
       globalState.safeRun(() async {
