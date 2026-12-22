@@ -564,7 +564,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
           || interface.name.hasPrefix("pdp_ip")
           || interface.name.hasPrefix("bridge")
       }
-      .map { "\($0.name):\($0.type.rawValue):\($0.index)" }
+      .map { "\($0.name):\($0.type):\($0.index)" }
       .sorted()
     var addresses: [String] = []
     var head: UnsafeMutablePointer<ifaddrs>?
