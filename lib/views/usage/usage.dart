@@ -225,14 +225,13 @@ class _UsageViewState extends ConsumerState<UsageView>
         onNewer: _offset == 0 ? null : () => _show(_period, _offset - 1),
       ),
       const SizedBox(height: 12),
-      if (ruleHits.isNotEmpty)
-        _RuleHits(
-          hits: ruleHits,
-          scope: scope,
-          range: range,
-          from: from,
-          to: to,
-        ),
+      _RuleHits(
+        hits: ruleHits,
+        scope: scope,
+        range: range,
+        from: from,
+        to: to,
+      ),
       _Rankings(
         dimension: _tab,
         top: tops[tabIndex],
@@ -352,9 +351,24 @@ class _RuleHits extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListHeader(title: context.appLocalizations.usageRuleHits),
-        SizedBox(
-          height: 116,
-          child: ListView.separated(
+        if (hits.isEmpty)
+          SizedBox(
+            height: 116,
+            child: Card(
+              child: Center(
+                child: Text(
+                  context.appLocalizations.noData,
+                  style: AppTextStyle.subheadline.of(context).copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          )
+        else
+          SizedBox(
+            height: 116,
+            child: ListView.separated(
             scrollDirection: Axis.horizontal,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemCount: hits.length,
