@@ -635,7 +635,7 @@ _ThemeProps _$ThemePropsFromJson(Map<String, dynamic> json) => _ThemeProps(
   envWatermark: json['envWatermark'] as bool? ?? true,
   envWatermarkFollowTheme: json['envWatermarkFollowTheme'] as bool? ?? true,
   envWatermarkColor: (json['envWatermarkColor'] as num?)?.toInt(),
-  appIconFollowAppearance: json['appIconFollowAppearance'] as bool? ?? true,
+  appIconFollowAppearance: json['appIconFollowAppearance'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$ThemePropsToJson(_ThemeProps instance) =>
