@@ -327,7 +327,7 @@ abstract class VpnOptions with _$VpnOptions {
     @Default(0) int mtu,
     @Default('') String congestionController,
     // iOS only: reflect 10.7.0.1 to this device for local installers.
-    @Default(true) bool loopbackDevice,
+    @Default(false) bool loopbackDevice,
   }) = _VpnOptions;
 
   factory VpnOptions.fromJson(Map<String, Object?> json) =>

@@ -59,7 +59,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 11;
+  static const upgradeVersion = 12;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -73,6 +73,7 @@ class Migration {
     9: _dropSystemRed,
     10: _reorderThemeColors,
     11: _adoptFormalStatusCard,
+    12: _turnOffLoopbackDevice,
   };
 
   Future<Config> run() async {
@@ -320,6 +321,13 @@ Config _adoptBloomStatusCard(Config config) =>
 // becomes everyone's default once; classic and bloom stay selectable.
 Config _adoptFormalStatusCard(Config config) =>
     config.copyWith.appSettingProps(statusCardStyle: StatusCardStyle.formal);
+
+// The local install loopback shipped on by default and stored configs
+// carry no mark of a manual pick, so it turns off once for everyone;
+// the switch stays available in the network settings.
+Config _turnOffLoopbackDevice(Config config) => config.copyWith(
+  vpnProps: config.vpnProps.copyWith(iosLoopbackDevice: false),
+);
 
 // Releases stored sidebar blur on while its switch stayed hidden.
 Config _turnOffSidebarBlur(Config config) =>

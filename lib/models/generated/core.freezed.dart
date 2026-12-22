@@ -5454,7 +5454,7 @@ return $default(_that.enable,_that.port,_that.ipv6,_that.dnsHijacking,_that.inet
 @JsonSerializable()
 
 class _VpnOptions implements VpnOptions {
-  const _VpnOptions({required this.enable, required this.port, required this.ipv6, required this.dnsHijacking, this.inet4Address = '', this.inet6Address = '', required this.accessControlProps, required this.allowBypass, required this.systemProxy, required  List<String> bypassDomain,  List<String> dnsMatchDomains = const [], @JsonKey(name: 'routes')  List<String> routeAddress = const [], this.mtu = 0, this.congestionController = '', this.loopbackDevice = true}): _bypassDomain = bypassDomain,_dnsMatchDomains = dnsMatchDomains,_routeAddress = routeAddress;
+  const _VpnOptions({required this.enable, required this.port, required this.ipv6, required this.dnsHijacking, this.inet4Address = '', this.inet6Address = '', required this.accessControlProps, required this.allowBypass, required this.systemProxy, required  List<String> bypassDomain,  List<String> dnsMatchDomains = const [], @JsonKey(name: 'routes')  List<String> routeAddress = const [], this.mtu = 0, this.congestionController = '', this.loopbackDevice = false}): _bypassDomain = bypassDomain,_dnsMatchDomains = dnsMatchDomains,_routeAddress = routeAddress;
   factory _VpnOptions.fromJson(Map<String, dynamic> json) => _$VpnOptionsFromJson(json);
 
 @override final  bool enable;

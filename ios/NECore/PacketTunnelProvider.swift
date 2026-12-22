@@ -386,7 +386,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     var excludedRoutes: [String] = []
     var bypassPrivateRoute = false
     var dnsMatchDomains: [String] = []
-    var loopbackDevice = true
+    var loopbackDevice = false
 
     /// What the settings and `tun.start` both use, so they cannot drift.
     var effectiveMtu: Int {
@@ -419,7 +419,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       + Self.stringList(vpnOptions["excludedRoutes"])
     synced.bypassPrivateRoute =
       vpnOptions["bypassPrivateRoute"] as? Bool ?? false
-    synced.loopbackDevice = vpnOptions["loopbackDevice"] as? Bool ?? true
+    synced.loopbackDevice = vpnOptions["loopbackDevice"] as? Bool ?? false
     synced.dnsMatchDomains = Self.matchDomains(
       Self.stringList(vpnOptions["dnsMatchDomains"])
     )

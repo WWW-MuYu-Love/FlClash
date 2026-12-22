@@ -429,7 +429,7 @@ _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
       json['iosExcludeCellularServices'] as bool? ?? false,
   iosExcludeApns: json['iosExcludeApns'] as bool? ?? false,
   iosEnforceRoutes: json['iosEnforceRoutes'] as bool? ?? false,
-  iosLoopbackDevice: json['iosLoopbackDevice'] as bool? ?? true,
+  iosLoopbackDevice: json['iosLoopbackDevice'] as bool? ?? false,
   iosOnDemandWifiAction:
       $enumDecodeNullable(
         _$OnDemandInterfaceActionEnumMap,
