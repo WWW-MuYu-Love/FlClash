@@ -116,6 +116,12 @@ const defaultWindowProps = WindowProps();
 const defaultAccessControlProps = AccessControlProps();
 const defaultThemeProps = ThemeProps(primaryColor: defaultThemeColor);
 
+final platformDefaultThemeProps = system.isIOS
+    ? defaultThemeProps.copyWith(
+        textScale: const TextScale(enable: true, scale: 0.8),
+      )
+    : defaultThemeProps;
+
 HotKeyAction _defaultHotKeyAction(HotAction action, PhysicalKeyboardKey key) {
   return HotKeyAction(
     action: action,
@@ -710,7 +716,7 @@ abstract class ThemeProps with _$ThemeProps {
 
   factory ThemeProps.safeFromJson(Map<String, Object?>? json) {
     if (json == null) {
-      return defaultThemeProps;
+      return platformDefaultThemeProps;
     }
     return decodeSalvaging('theme settings', json, ThemeProps.fromJson);
   }
@@ -823,7 +829,7 @@ abstract class Config with _$Config {
   factory Config.realFromJson(Map<String, Object?>? json) {
     if (json == null) {
       return Config(
-        themeProps: defaultThemeProps,
+        themeProps: platformDefaultThemeProps,
         hotKeyActions: defaultHotKeyActions,
         appSettingProps: AppSettingProps(
           dashboardWidgets: platformDefaultDashboardWidgets,
