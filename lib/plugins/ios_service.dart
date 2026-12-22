@@ -189,6 +189,12 @@ class IOSServiceChannel {
         }
       }
     }
+    // The primary icon already is the default pink (light and dark), so
+    // a fresh install needs no switch to the identical alternate; that
+    // switch only earned the system's icon-changed alert on first launch.
+    if (current == null && index == 0) {
+      return;
+    }
     final base = _themeIconNames[index];
     final target = brightness == Brightness.dark ? '${base}Dark' : base;
     if (target != current) {
