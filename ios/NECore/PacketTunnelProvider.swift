@@ -12,6 +12,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
   )
   private var memoryPressureSource: DispatchSourceMemoryPressure?
   private var pathMonitor: NWPathMonitor?
+  private var pathSignature: String?
+  private var pendingPathSignature: String?
+  private var pendingSettingsSync: DispatchWorkItem?
   private var lastSettingsSync: Date?
   private var activeSynced: SyncedVpnOptions?
 
@@ -190,6 +193,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
   ) {
     logger.info("stopTunnel reason=\(reason.rawValue, privacy: .public)")
     notifyUnexpectedStop(reason: reason)
+    pendingSettingsSync?.cancel()
+    pendingSettingsSync = nil
     pathMonitor?.cancel()
     pathMonitor = nil
     memoryPressureSource?.cancel()
@@ -490,38 +495,115 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     return result
   }
 
-  /// A network change can drop the loopback address and route the
-  /// system installed at start (the formal release lost the installer
-  /// after a while under include-all-networks); re-assert the same
-  /// settings so they come back without a tunnel restart.
+  /// Re-assert only after the physical network actually changes.
+  /// Reapplying settings itself produces path updates; treating those
+  /// as network changes reset the tunnel in a loop and dropped flows.
   private func startPathMonitor() {
     guard activeSynced?.loopbackDevice == true else {
       return
     }
     lastSettingsSync = Date()
+    let queue = DispatchQueue(label: "flclash.path-monitor")
     let monitor = NWPathMonitor()
-    monitor.pathUpdateHandler = { [weak self] _ in
+    monitor.pathUpdateHandler = { [weak self] path in
       guard let self, let synced = self.activeSynced else {
         return
       }
-      let now = Date()
-      if let last = self.lastSettingsSync,
-        now.timeIntervalSince(last) < 5
-      {
+      let signature = Self.physicalPathSignature(path)
+      guard let previous = self.pathSignature else {
+        self.pathSignature = signature
         return
       }
-      self.lastSettingsSync = now
-      self.setTunnelNetworkSettings(self.makeSettings(synced: synced)) {
-        [weak self] error in
-        if let error {
-          self?.logger.error(
-            "re-asserting tunnel settings failed: \(error.localizedDescription, privacy: .public)"
-          )
+      if signature == previous {
+        pendingSettingsSync?.cancel()
+        pendingSettingsSync = nil
+        pendingPathSignature = nil
+        return
+      }
+      guard path.status == .satisfied,
+        signature != self.pendingPathSignature
+      else {
+        return
+      }
+      self.pendingPathSignature = signature
+      self.pendingSettingsSync?.cancel()
+      let work = DispatchWorkItem { [weak self] in
+        guard let self else {
+          return
+        }
+        self.pendingSettingsSync = nil
+        self.pendingPathSignature = nil
+        self.lastSettingsSync = Date()
+        self.setTunnelNetworkSettings(self.makeSettings(synced: synced)) {
+          [weak self] error in
+          queue.async {
+            if let error {
+              self?.logger.error(
+                "re-asserting tunnel settings failed: \(error.localizedDescription, privacy: .public)"
+              )
+            } else {
+              self?.pathSignature = signature
+            }
+          }
+        }
+      }
+      self.pendingSettingsSync = work
+      let cooldown = lastSettingsSync.map {
+        max(2, 30 - Date().timeIntervalSince($0))
+      } ?? 2
+      queue.asyncAfter(deadline: .now() + cooldown, execute: work)
+    }
+    monitor.start(queue: queue)
+    pathMonitor = monitor
+  }
+
+  private static func physicalPathSignature(_ path: NWPath) -> String {
+    let interfaces = path.availableInterfaces
+      .filter { interface in
+        interface.name.hasPrefix("en")
+          || interface.name.hasPrefix("pdp_ip")
+          || interface.name.hasPrefix("bridge")
+      }
+      .map { "\($0.name):\($0.type.rawValue):\($0.index)" }
+      .sorted()
+    var addresses: [String] = []
+    var head: UnsafeMutablePointer<ifaddrs>?
+    if getifaddrs(&head) == 0, let head {
+      defer { freeifaddrs(head) }
+      var cursor: UnsafeMutablePointer<ifaddrs>? = head
+      while let current = cursor {
+        let entry = current.pointee
+        cursor = entry.ifa_next
+        guard let rawAddress = entry.ifa_addr else {
+          continue
+        }
+        let name = String(cString: entry.ifa_name)
+        guard name.hasPrefix("en") || name.hasPrefix("pdp_ip")
+          || name.hasPrefix("bridge")
+        else {
+          continue
+        }
+        let family = rawAddress.pointee.sa_family
+        guard family == sa_family_t(AF_INET)
+          || family == sa_family_t(AF_INET6)
+        else {
+          continue
+        }
+        var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+        let length = socklen_t(
+          family == sa_family_t(AF_INET)
+            ? MemoryLayout<sockaddr_in>.size
+            : MemoryLayout<sockaddr_in6>.size
+        )
+        if getnameinfo(
+          rawAddress, length, &host, socklen_t(host.count), nil, 0,
+          NI_NUMERICHOST
+        ) == 0 {
+          addresses.append("\(name)=\(String(cString: host))")
         }
       }
     }
-    monitor.start(queue: DispatchQueue(label: "flclash.path-monitor"))
-    pathMonitor = monitor
+    return (interfaces + addresses.sorted()).joined(separator: "|")
   }
 
   private func makeSettings(synced: SyncedVpnOptions)

@@ -66,7 +66,15 @@ Future<void> _syncTree(
 }) async {
   if (!await source.exists()) {
     if (prune && await target.exists()) {
-      await target.delete(recursive: true);
+      if (keepNames.isEmpty) {
+        await target.delete(recursive: true);
+      } else {
+        await for (final entity in target.list()) {
+          if (!keepNames.contains(basename(entity.path))) {
+            await entity.delete(recursive: entity is Directory);
+          }
+        }
+      }
     }
     return;
   }
@@ -76,8 +84,15 @@ Future<void> _syncTree(
     final name = basename(entity.path);
     names.add(name);
     if (keepNames.contains(name)) {
-      // Core-owned (the MITM CA): a stale private copy must never
-      // overwrite the CA the Core generated and the user installed.
+      // Core-owned (the MITM CA): seed it only when absent; a stale
+      // private copy must never overwrite the installed Core CA.
+      final keptTarget = File(join(target.path, name));
+      if (entity is File && !await keptTarget.exists()) {
+        await entity.copy(keptTarget.path);
+      } else if (entity is Directory &&
+          !await Directory(keptTarget.path).exists()) {
+        await _syncTree(entity, Directory(keptTarget.path), prune: false);
+      }
       continue;
     }
     if (entity is File) {

@@ -172,6 +172,19 @@ void main() {
 
       expect(coreCa.readAsStringSync(), 'core');
     });
+
+    test('missing private MITM tree keeps the core CA', () async {
+      final coreCa = File(join(coreHome.path, mitmDirectoryName, 'ca.crt'));
+      await coreCa.parent.create(recursive: true);
+      await coreCa.writeAsString('core');
+      final stale = File(join(coreHome.path, mitmDirectoryName, 'stale.txt'));
+      await stale.writeAsString('stale');
+
+      await syncIOSCoreFiles(home: home, coreHome: coreHome);
+
+      expect(coreCa.readAsStringSync(), 'core');
+      expect(stale.existsSync(), isFalse);
+    });
   });
 
   test('ensureProviderDirs creates both provider directories', () async {
