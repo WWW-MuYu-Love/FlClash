@@ -92,6 +92,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   // `disconnecting` clears the run before `disconnected` sees it ran.
   private var droppedEstablishedRun = false
   private var suspendedFreshCheckAt: Date??
+  private var disconnectedFreshChecked = false
   private var unexpectedRestarts = 0
   private var lastStatusForControls: NEVPNStatus?
   private var sessionId: Int?
@@ -1717,6 +1718,22 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         self?.expireStartGrace(serial: serial)
       }
     default:
+      if onDemandHasRules, !onDemandSuspended,
+        manager?.isOnDemandEnabled == false
+      {
+        onDemandSuspended = true
+        clearStartGrace()
+        clearFailure()
+        wanted = false
+        paused = false
+        settled = true
+        startPending = false
+        startIssued = false
+        startInFlight = false
+        owner = nil
+        publish()
+        return
+      }
       if onDemandHasRules, !onDemandSuspended {
         // On-demand rules keep the tunnel down here (e.g. excluded
         // Wi-Fi): paused, not a start failure.
@@ -1760,7 +1777,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       return
     }
     let status = manager?.connection.status
-    let onDemandArmed = onDemandHasRules && !onDemandSuspended
+    let onDemandArmed =
+      onDemandHasRules && !onDemandSuspended
+      && manager?.isOnDemandEnabled != false
     if status == .connecting || status == .reasserting || onDemandArmed {
       logger.error(
         "start attempt failed, waiting out grace: \(message, privacy: .public)"
@@ -1864,6 +1883,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       startIssued = false
       stopRequested = false
       paused = false
+      disconnectedFreshChecked = false
       droppedEstablishedRun = false
       unexpectedRestarts = 0
       wanted = true
@@ -1885,6 +1905,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     case .connecting, .reasserting:
       wanted = !stopRequested
       paused = false
+      disconnectedFreshChecked = false
       settled = false
       if wanted, startPending {
         armStartGrace()
@@ -1935,6 +1956,30 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
           }
           self.startTunnel(revision: self.owner)
         }
+        return
+      }
+      if wanted, !stopRequested, onDemandHasRules, !onDemandSuspended,
+        !manager.isOnDemandEnabled
+      {
+        // An external stop disarmed on-demand in the extension
+        // without the manual-stop marker: closed, not paused.
+        onDemandSuspended = true
+        wanted = false
+        paused = false
+        settled = true
+        startPending = false
+        startIssued = false
+        owner = nil
+        clearStartGrace()
+        clearFailure()
+        publish()
+        return
+      }
+      if wanted, !stopRequested, onDemandHasRules, !onDemandSuspended,
+        !disconnectedFreshChecked
+      {
+        disconnectedFreshChecked = true
+        loadManager()
         return
       }
       if wanted, !stopRequested, onDemandHasRules, !onDemandSuspended {
