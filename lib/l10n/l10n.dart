@@ -9732,6 +9732,14 @@ abstract class AppLocalizations {
   /// **'VPN is off. Validating a profile needs the core running, so turn on the VPN before adding or updating a subscription.'**
   String get tunnelOffProfileTip;
 
+  String get proxyFolderAll;
+
+  String get proxyFolderStrategy;
+
+  String get proxyFolderNodes;
+
+  String get proxyFolderLeafNodes;
+
   /// No description provided for @tunnelOffProxiesTip.
   ///
   /// In en, this message translates to:

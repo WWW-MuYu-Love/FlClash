@@ -17,6 +17,11 @@ import 'unfold.dart';
 const _headerInset = 10.0;
 const _headerButtonInset = 4.0;
 const _liftDistance = 16.0;
+const _folderBarHeight = 40.0;
+const _folderPillIconGap = 2.0;
+const _folderPillCountGap = 1.0;
+const _folderPillIconSize = 14.0;
+const _flatNodeColumns = 2;
 const _lastRowGrowth = _headerInset - proxyGridSpacing;
 
 class ProxiesListView extends ConsumerWidget {
@@ -60,6 +65,8 @@ class _GroupListState extends ConsumerState<_GroupList> {
   int _groupColumns = 1;
   double _gap = 0;
   double _headerHeight = 0;
+  ProxyFolder _folder = ProxyFolder.all;
+  List<Group> _shownGroups = const [];
 
   @override
   void initState() {
@@ -88,7 +95,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
     final rowExtent = getRowExtent(state.proxyCardType);
     final headerExtent = _headerHeight + _gap;
     return groupOffset(
-      groups: widget.groups,
+      groups: _shownGroups.isEmpty ? widget.groups : _shownGroups,
       groupName: groupName,
       groupColumns: _groupColumns,
       extentOf: (group) {
@@ -149,6 +156,22 @@ class _GroupListState extends ConsumerState<_GroupList> {
       proxiesStyleSettingProvider.select((state) => state.iconStyle),
     );
     final unfoldSet = ref.watch(unfoldSetProvider);
+    final allGroups = ref.watch(groupsProvider);
+    final groupNames = {for (final group in allGroups) group.name};
+    final folder = iconMode ? _folder : ProxyFolder.all;
+    final shownGroups = filterGroupsByFolder(groups, folder, groupNames);
+    final flatNodes = folder == ProxyFolder.leafNodes
+        ? flatLeafNodes(groups: groups, groupNames: groupNames)
+        : const <({Proxy proxy, Group group})>[];
+    _shownGroups = shownGroups;
+    final folderCounts = (
+      all: groups.length,
+      strategy: groups
+          .where((group) => !groupIsNodeOnly(group, groupNames))
+          .length,
+      nodes: groups.where((group) => groupIsNodeOnly(group, groupNames)).length,
+      leafNodes: countLeafNodes(groups: groups, groupNames: groupNames),
+    );
     return WidthBuilder(
       builder: (_, maxWidth) {
         final gap = cardSpacingOf(context, viewMode);
@@ -240,7 +263,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
             );
           }
 
-          for (final group in groups) {
+          for (final group in shownGroups) {
             if (unfoldSet.contains(group.name)) {
               flushFolded();
               slivers.add(buildGroup(group, fullWidth: true));
@@ -254,6 +277,29 @@ class _GroupListState extends ConsumerState<_GroupList> {
           flushFolded();
           return slivers;
         }
+        Widget buildFlatNodes() => SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: margin),
+          sliver: SliverGrid.builder(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: _flatNodeColumns,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: proxyGridSpacing,
+              mainAxisExtent: getItemHeight(cardType),
+            ),
+            itemCount: flatNodes.length,
+            itemBuilder: (_, index) {
+              final entry = flatNodes[index];
+              return ProxyCard(
+                testUrl: entry.group.testUrl,
+                type: cardType,
+                groupType: entry.group.type,
+                key: ValueKey('flat.${entry.proxy.name}'),
+                proxy: entry.proxy,
+                groupName: entry.group.name,
+              );
+            },
+          ),
+        );
         Widget buildList({required List<Widget> slivers}) =>
             ArrivalCacheExtentBuilder(
               builder: (cacheExtent) => CustomScrollView(
@@ -269,15 +315,36 @@ class _GroupListState extends ConsumerState<_GroupList> {
           child: buildList(
             slivers: [
               PinnedHeaderSliver(
-                child: SizedBox(height: context.contentTopPadding),
+                child: iconMode
+                    ? ColoredBox(
+                        color: context.surfaceLevel.colorOf(
+                          context.colorScheme,
+                        ),
+                        child: SizedBox(height: context.contentTopPadding),
+                      )
+                    : SizedBox(height: context.contentTopPadding),
               ),
-              SliverPadding(
+              if (iconMode)
+                PinnedHeaderSliver(
+                  child: SizedBox(
+                    height: _folderBarHeight + gap,
+                    child: _FolderBar(
+                      folder: _folder,
+                      counts: folderCounts,
+                      onChange: (folder) => setState(() => _folder = folder),
+                    ),
+                  ),
+                ),
+              if (folder == ProxyFolder.leafNodes)
+                buildFlatNodes()
+              else
+                SliverPadding(
                 padding: EdgeInsets.symmetric(horizontal: margin),
                 sliver: iconMode
                     ? SliverMainAxisGroup(slivers: buildIconSegments())
                     : groupColumns == 1
                     ? SliverMainAxisGroup(
-                        slivers: groups
+                        slivers: shownGroups
                             .map((group) => buildGroup(group))
                             .toList(),
                       )
@@ -299,10 +366,10 @@ class _GroupListState extends ConsumerState<_GroupList> {
                                 slivers: [
                                   for (
                                     var index = column;
-                                    index < groups.length;
+                                    index < shownGroups.length;
                                     index += groupColumns
                                   )
-                                    buildGroup(groups[index]),
+                                    buildGroup(shownGroups[index]),
                                 ],
                               ),
                             ),
@@ -916,6 +983,151 @@ class _GroupActions extends StatelessWidget {
                 child: const GlyphIcon(Glyphs.caretDown, fill: 1),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FolderBar extends StatelessWidget {
+  const _FolderBar({
+    required this.folder,
+    required this.counts,
+    required this.onChange,
+  });
+
+  final ProxyFolder folder;
+  final ({int all, int strategy, int nodes, int leafNodes}) counts;
+  final ValueChanged<ProxyFolder> onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return ColoredBox(
+      color: context.surfaceLevel.colorOf(context.colorScheme),
+      child: Column(
+        children: [
+          SizedBox(
+            width: double.infinity,
+            height: _folderBarHeight,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: constraints.maxWidth,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _FolderPill(
+                              label: appLocalizations.proxyFolderAll,
+                              count: counts.all,
+                              glyph: AppGlyphs.dashboard,
+                              selected: folder == ProxyFolder.all,
+                              onTap: () => onChange(ProxyFolder.all),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _FolderPill(
+                              label: appLocalizations.proxyFolderStrategy,
+                              count: counts.strategy,
+                              glyph: AppGlyphs.folder,
+                              selected: folder == ProxyFolder.strategy,
+                              onTap: () => onChange(ProxyFolder.strategy),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _FolderPill(
+                              label: appLocalizations.proxyFolderNodes,
+                              count: counts.nodes,
+                              glyph: AppGlyphs.folder,
+                              selected: folder == ProxyFolder.nodes,
+                              onTap: () => onChange(ProxyFolder.nodes),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _FolderPill(
+                              label: appLocalizations.proxyFolderLeafNodes,
+                              count: counts.leafNodes,
+                              glyph: AppGlyphs.devices,
+                              selected: folder == ProxyFolder.leafNodes,
+                              onTap: () => onChange(ProxyFolder.leafNodes),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          const Spacer(),
+        ],
+      ),
+    );
+  }
+}
+
+class _FolderPill extends StatelessWidget {
+  const _FolderPill({
+    required this.label,
+    required this.count,
+    required this.glyph,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final Glyph glyph;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Card(
+      isSelected: selected,
+      fillsSelection: true,
+      shape: AppShape.full,
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      onPressed: onTap,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          GlyphIcon(glyph, size: _folderPillIconSize),
+          const SizedBox(width: _folderPillIconGap),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyle.caption1
+                  .of(context, emphasized: true)
+                  .copyWith(
+                    color: selected
+                        ? colorScheme.onPrimary
+                        : colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ),
+          const SizedBox(width: _folderPillCountGap),
+          Text(
+            '$count',
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(
+                  color: selected
+                      ? colorScheme.onPrimary
+                      : colorScheme.onSurfaceVariant,
+                ),
           ),
         ],
       ),

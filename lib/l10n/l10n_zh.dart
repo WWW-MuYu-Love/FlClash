@@ -5248,6 +5248,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tunnelOffProfileTip => 'VPN 未开启，配置校验需要内核运行，请先开启 VPN 后再添加或更新订阅';
 
   @override
+  String get proxyFolderAll => '全部';
+
+  @override
+  String get proxyFolderStrategy => '策略组';
+
+  @override
+  String get proxyFolderNodes => '节点组';
+
+  @override
+  String get proxyFolderLeafNodes => '节点';
+
+  @override
   String get tunnelOffProxiesTip => '暂无代理组。VPN 未开启时请先开启 VPN；若 VPN 已开启，请检查当前配置。';
 
   @override

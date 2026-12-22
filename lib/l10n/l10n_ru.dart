@@ -5550,6 +5550,18 @@ class AppLocalizationsRu extends AppLocalizations {
       'VPN is off. Validating a profile needs the core running, so turn on the VPN before adding or updating a subscription.';
 
   @override
+  String get proxyFolderAll => 'All';
+
+  @override
+  String get proxyFolderStrategy => 'Strategy';
+
+  @override
+  String get proxyFolderNodes => 'Nodes';
+
+  @override
+  String get proxyFolderLeafNodes => 'Leaf Nodes';
+
+  @override
   String get tunnelOffProxiesTip =>
       'No proxy groups yet. If the VPN is off, turn it on first; if it is already on, check the current profile.';
 

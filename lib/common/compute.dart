@@ -176,3 +176,50 @@ DelayState computeProxyDelayState({
   final delay = currentDelayMap[state.proxyName];
   return DelayState(delay: delay ?? 0, group: state.group);
 }
+
+const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
+
+Map<String, ({Proxy proxy, Group group})> _leafNodeEntries({
+  required List<Group> groups,
+  required Set<String> groupNames,
+}) {
+  final entries = <String, ({Proxy proxy, Group group})>{};
+  for (final group in groups) {
+    for (final proxy in group.all) {
+      if (groupNames.contains(proxy.name)) continue;
+      if (_builtinOutbounds.contains(proxy.name)) continue;
+      entries.putIfAbsent(proxy.name, () => (proxy: proxy, group: group));
+    }
+  }
+  return entries;
+}
+
+int countLeafNodes({
+  required List<Group> groups,
+  required Set<String> groupNames,
+}) => _leafNodeEntries(groups: groups, groupNames: groupNames).length;
+
+List<({Proxy proxy, Group group})> flatLeafNodes({
+  required List<Group> groups,
+  required Set<String> groupNames,
+}) => _leafNodeEntries(groups: groups, groupNames: groupNames).values.toList();
+
+bool groupIsNodeOnly(Group group, Set<String> groupNames) {
+  if (group.all.isEmpty) return false;
+  return group.all.every((proxy) => !groupNames.contains(proxy.name));
+}
+
+List<Group> filterGroupsByFolder(
+  List<Group> groups,
+  ProxyFolder folder,
+  Set<String> groupNames,
+) {
+  return switch (folder) {
+    ProxyFolder.all => groups,
+    ProxyFolder.strategy =>
+      groups.where((group) => !groupIsNodeOnly(group, groupNames)).toList(),
+    ProxyFolder.nodes =>
+      groups.where((group) => groupIsNodeOnly(group, groupNames)).toList(),
+    ProxyFolder.leafNodes => const [],
+  };
+}

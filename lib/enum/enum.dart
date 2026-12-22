@@ -224,6 +224,8 @@ enum RestoreOption { all, onlyProfiles }
 
 enum ProxiesType { tab, list, icons }
 
+enum ProxyFolder { all, strategy, nodes, leafNodes }
+
 enum ProxiesLayout { loose, standard, tight }
 
 enum ProxyCardType { loose, standard, compact }
