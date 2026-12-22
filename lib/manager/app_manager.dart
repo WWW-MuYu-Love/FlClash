@@ -195,7 +195,12 @@ class AppEnvManager extends ConsumerWidget {
     if (developerBuild) {
       return 'DEVELOPER';
     }
-    return kDebugMode ? 'DEBUG' : globalState.appEnv.toUpperCase();
+    if (kDebugMode) {
+      return 'DEBUG';
+    }
+    return globalState.appEnv == 'stable'
+        ? 'PRO'
+        : globalState.appEnv.toUpperCase();
   }
 
   @override
