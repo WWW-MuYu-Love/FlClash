@@ -389,10 +389,15 @@ class _SelectedDelay extends ConsumerWidget {
           shape: AppShape.full,
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: isDelayTesting
               ? const ActivityIndicator(size: 14)
-              : Text(
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GlyphIcon(AppGlyphs.bolt, size: 12, color: color),
+                    const SizedBox(width: 3),
+                    Text(
                   delay == null
                       ? context.appLocalizations.delayTest
                       : delay > 0
@@ -402,6 +407,8 @@ class _SelectedDelay extends ConsumerWidget {
                   style: AppTextStyle.caption2
                       .of(context, emphasized: true)
                       .copyWith(color: color),
+                    ),
+                  ],
                 ),
         ),
       ),
