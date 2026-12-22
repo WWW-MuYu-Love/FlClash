@@ -530,7 +530,8 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
     // and must not auto-resume the tunnel the user just turned off.
     final observation = ref.read(androidServiceViewProvider).last;
     final intentionalStop =
-        observation != null && (!observation.wanted || observation.manualStop);
+        observation != null &&
+        (!observation.wanted || observation.manualStop || observation.paused);
     if (!intentionalStop) {
       ref.read(setupActionProvider.notifier).onCoreLost();
     }

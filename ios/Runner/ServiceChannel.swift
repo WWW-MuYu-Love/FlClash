@@ -1687,6 +1687,20 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         self?.expireStartGrace(serial: serial)
       }
     default:
+      if onDemandHasRules, !onDemandSuspended {
+        // On-demand rules keep the tunnel down here (e.g. excluded
+        // Wi-Fi): paused, not a start failure.
+        clearStartGrace()
+        clearFailure()
+        wanted = true
+        paused = true
+        settled = true
+        startPending = false
+        startIssued = false
+        startInFlight = false
+        publish()
+        return
+      }
       let pending = pendingStartFailure
       clearStartGrace()
       failure = "service"
@@ -1834,9 +1848,8 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         publish()
         return
       }
-      if wanted, !stopRequested, wasRunning, onDemandHasRules,
-        !onDemandSuspended
-      {
+      if wanted, !stopRequested, onDemandHasRules, !onDemandSuspended {
+        // Also when the tunnel never came up on this network.
         // An on-demand rule disconnected the tunnel: paused until a
         // network the rules connect on, or a manual start.
         paused = true
