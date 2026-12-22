@@ -418,6 +418,29 @@ class ProxiesAction extends _$ProxiesAction {
     return api.dumpRules(path);
   }
 
+  /// A provider the in-app Core just refreshed lives under tool-home;
+  /// mirror it back so the tunnel Core reads the same file on start.
+  Future<void> _mirrorProviderToExtension(ExternalProvider? provider) async {
+    final path = provider?.path;
+    if (path == null || !path.contains('/tool-home/')) {
+      return;
+    }
+    try {
+      final source = File(path);
+      if (!await source.exists()) {
+        return;
+      }
+      final destination = File(path.replaceFirst('/tool-home/', '/'));
+      await destination.parent.create(recursive: true);
+      await source.copy(destination.path);
+    } catch (error) {
+      commonPrint.log(
+        'mirror provider ${provider?.name} failed: ${compactError(error)}',
+        logLevel: coreFailureLogLevel(error),
+      );
+    }
+  }
+
   Future<void> updateProvider(
     ExternalProvider provider, {
     bool showLoading = false,
@@ -435,11 +458,14 @@ class ProxiesAction extends _$ProxiesAction {
       if (ruleSet != null) {
         await clashProvidersAction.syncRemote(ruleSet);
       }
-      final api = _useAppCore ? await _core.appCoreApi : _core.api;
+      final useAppCore = _useAppCore;
+      final api = useAppCore ? await _core.appCoreApi : _core.api;
       await api.updateProvider(provider.name);
-      ref
-          .read(providersProvider.notifier)
-          .setProvider(await api.getExternalProvider(provider.name));
+      final updated = await api.getExternalProvider(provider.name);
+      if (useAppCore) {
+        await _mirrorProviderToExtension(updated ?? provider);
+      }
+      ref.read(providersProvider.notifier).setProvider(updated);
     } finally {
       if (operation != null) {
         ref
@@ -460,11 +486,14 @@ class ProxiesAction extends _$ProxiesAction {
               .start(provider.updatingKey, scope: UpdatingScope.core)
         : null;
     try {
-      final api = _useAppCore ? await _core.appCoreApi : _core.api;
+      final useAppCore = _useAppCore;
+      final api = useAppCore ? await _core.appCoreApi : _core.api;
       await api.sideLoadProvider(provider.name, data);
-      ref
-          .read(providersProvider.notifier)
-          .setProvider(await api.getExternalProvider(provider.name));
+      final updated = await api.getExternalProvider(provider.name);
+      if (useAppCore) {
+        await _mirrorProviderToExtension(updated ?? provider);
+      }
+      ref.read(providersProvider.notifier).setProvider(updated);
     } finally {
       if (operation != null) {
         ref
