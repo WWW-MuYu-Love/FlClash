@@ -197,7 +197,8 @@ class _RecentState extends ConsumerState<_Recent> {
     final density = DashboardDensityScope.of(context);
     final ring =
         widget.ring ??
-        ref.watch(appSettingProvider.select((state) => state.usageRing));
+        ref.watch(appSettingProvider.select((state) => state.usageRing)) ??
+        false;
     if (density.isDesktop) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
