@@ -557,7 +557,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     pathMonitor = monitor
   }
 
-  private static func physicalPathSignature(_ path: NWPath) -> String {
+  private static func physicalPathSignature(_ path: Network.NWPath) -> String {
     let interfaces = path.availableInterfaces
       .filter { interface in
         interface.name.hasPrefix("en")
