@@ -224,6 +224,7 @@ class _UsageViewState extends ConsumerState<UsageView>
         onOlder: () => _show(_period, _offset + 1),
         onNewer: _offset == 0 ? null : () => _show(_period, _offset - 1),
       ),
+      const SizedBox(height: 12),
       if (ruleHits.isNotEmpty)
         _RuleHits(
           hits: ruleHits,

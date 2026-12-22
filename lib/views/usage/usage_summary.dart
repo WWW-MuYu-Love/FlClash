@@ -81,6 +81,7 @@ class UsageCard extends StatelessWidget {
     return Card(
       shape: AppShape.all(AppCorner.listGroup),
       padding: padding,
+      inert: true,
       child: child,
     );
   }
@@ -319,31 +320,54 @@ class UsageSummary extends StatelessWidget {
       onSelect: onSelect,
       wide: wide,
     );
+    // Height floors keep the blocks stacked if the list measures them short.
+    final header = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: _Header(
+        range: range,
+        selected: selected,
+        onOlder: onOlder,
+        onNewer: onNewer,
+      ),
+    );
+    if (wide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          header,
+          const SizedBox(height: _blockSpacing),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 328),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: _blockSpacing,
+                children: [
+                  Expanded(child: overview),
+                  Expanded(child: trend),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: _blockSpacing,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        _Header(
-          range: range,
-          selected: selected,
-          onOlder: onOlder,
-          onNewer: onNewer,
+        header,
+        const SizedBox(height: _blockSpacing),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 270),
+          child: overview,
         ),
-        if (wide)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: _blockSpacing,
-              children: [
-                Expanded(child: overview),
-                Expanded(child: trend),
-              ],
-            ),
-          )
-        else ...[
-          overview,
-          trend,
-        ],
+        const SizedBox(height: _blockSpacing),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 254),
+          child: trend,
+        ),
       ],
     );
   }
@@ -401,10 +425,12 @@ class _OverviewCard extends StatelessWidget {
       padding: wide ? LargeCardInsets.wide : LargeCardInsets.narrow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
+        mainAxisSize: MainAxisSize.min,
         children: [
           _CardTitle(glyph: AppGlyphs.dataUsage, title: l.usageOverview),
+          const SizedBox(height: 14),
           UsageFigures(sum: sum, caption: l.totalTraffic, ringSize: 96),
+          const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 10,
@@ -449,6 +475,7 @@ class _SplitBox extends StatelessWidget {
     final colors = DashboardColors.of(context);
     return Card(
       shape: AppShape.all(AppCorner.lg),
+      inert: true,
       child: Padding(
         padding: figureCardPadding,
         child: Column(
@@ -516,7 +543,7 @@ class _TrendCard extends StatelessWidget {
       padding: wide ? LargeCardInsets.wide : LargeCardInsets.narrow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
+        mainAxisSize: MainAxisSize.min,
         children: [
           _CardTitle(
             glyph: AppGlyphs.speed,
@@ -533,6 +560,7 @@ class _TrendCard extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 14),
           _Chart(
             range: range,
             bars: bars,

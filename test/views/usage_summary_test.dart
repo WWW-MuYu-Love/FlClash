@@ -194,23 +194,42 @@ void main() {
     });
   }
 
-  testWidgets('the wide card keeps its title against its figures as a phone '
-      'does and leaves the spare height under them', (tester) async {
-    await _show(tester, UsagePeriod.day, 0);
-    final phoneGap =
-        tester.getTopLeft(find.byType(UsageFigures)).dy -
-        tester.getTopLeft(find.text('Today')).dy;
+  for (final period in UsagePeriod.values) {
+    testWidgets('the ${period.name} header, overview and trend stack '
+        'without overlapping', (tester) async {
+      await _show(tester, period, 0);
+
+      final cards = find.byType(UsageCard);
+      expect(cards, findsNWidgets(2));
+      final overview = tester.getRect(cards.first);
+      final trend = tester.getRect(cards.last);
+      expect(overview.top, greaterThan(0));
+      expect(overview.height, greaterThanOrEqualTo(270));
+      expect(trend.top, greaterThanOrEqualTo(overview.bottom + 12));
+      expect(trend.height, greaterThanOrEqualTo(254));
+      expect(
+        tester.getRect(find.byType(UsageFigures)).top,
+        greaterThan(overview.top),
+      );
+      expect(
+        tester.getRect(find.byType(UsageBars)).top,
+        greaterThan(trend.top),
+      );
+    });
+  }
+
+  testWidgets('the wide overview and trend sit side by side under the '
+      'header', (tester) async {
     await _show(tester, UsagePeriod.day, 0, wide: true);
 
-    final figures = tester.getRect(find.byType(UsageFigures));
-    final split = tester.getRect(find.byType(UsageSplit));
-    final bars = tester.getRect(find.byType(UsageBars));
-    expect(figures.top - tester.getTopLeft(find.text('Today')).dy, phoneGap);
-    expect(split.top - figures.bottom, greaterThan(14));
-    final card = tester.getRect(find.byType(UsageCard));
-    expect(split.bottom, card.bottom - LargeCardInsets.wide.bottom);
-    expect(bars.bottom + 6 + 14, split.bottom);
-    expect(card.height, 278);
+    final cards = find.byType(UsageCard);
+    expect(cards, findsNWidgets(2));
+    final overview = tester.getRect(cards.first);
+    final trend = tester.getRect(cards.last);
+    expect(overview.top, trend.top);
+    expect(trend.left, greaterThanOrEqualTo(overview.right + 12));
+    expect(overview.height, greaterThanOrEqualTo(328));
+    expect(trend.height, overview.height);
   });
 
   testWidgets('a picked bar is named above its period', (tester) async {

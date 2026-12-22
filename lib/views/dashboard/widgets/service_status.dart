@@ -169,8 +169,8 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
   }
 }
 
-/// The card tiers: one mini card per pinned service, name over its status
-/// or delay.
+/// The card tiers: one mini card per pinned service, at the classic
+/// grid's row height so the card keeps its original height in every style.
 class _ServiceCards extends StatelessWidget {
   const _ServiceCards({required this.services, required this.scale});
 
@@ -180,7 +180,7 @@ class _ServiceCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 92 * scale,
+      height: 44 * scale,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
@@ -201,7 +201,7 @@ class _ServiceMiniCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = service.statusOf(context);
-    final status = AppTextStyle.caption1
+    final status = AppTextStyle.caption2
         .of(context, emphasized: true)
         .toTabular
         .copyWith(color: color);
@@ -214,9 +214,9 @@ class _ServiceMiniCard extends StatelessWidget {
         excludeFromSemantics: true,
         child: DashboardBlock(
           radius: DashboardCorner.tab,
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsetsDirectional.fromSTEB(7, 7, 10, 7),
+          child: Row(
+            spacing: 8,
             children: [
               ServiceBadge(
                 target: service.target,
@@ -226,23 +226,32 @@ class _ServiceMiniCard extends StatelessWidget {
                 ink: context.colorScheme.onSurfaceVariant,
                 dot: service.dotOf(context),
               ),
-              const Spacer(),
-              Text(
-                service.target.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.footnote.of(context, emphasized: true),
-              ),
-              const SizedBox(height: 2),
-              ExcludeSemantics(
-                child: service.loading
-                    ? SkeletonText(width: 44, style: status)
-                    : Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: status,
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      service.target.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.caption1.of(
+                        context,
+                        emphasized: true,
                       ),
+                    ),
+                    ExcludeSemantics(
+                      child: service.loading
+                          ? SkeletonText(width: 44, style: status)
+                          : Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: status,
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

@@ -78,11 +78,12 @@ class _ServiceStatusSettingsSheet extends ConsumerWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           spacing: _sheetInset,
           children: [
             for (final style in ServiceStatusStyle.values)
               _StyleOption(
-                height: null,
+                height: 118,
                 selected: selected == style,
                 label: switch (style) {
                   ServiceStatusStyle.classic => l.statusStyleClassic,
@@ -235,6 +236,7 @@ class _StyleOption extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     height: height,
     child: Stack(
+      fit: height == null ? StackFit.loose : StackFit.expand,
       children: [
         ExcludeSemantics(
           child: AbsorbPointer(child: RepaintBoundary(child: child)),
