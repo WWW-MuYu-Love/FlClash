@@ -1617,7 +1617,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageStyleBars => '柱状';
   @override
   String get usageStyleRing => '圆环';
-  String get serviceStyleCardOne => '卡片 · 一个';
   String get serviceStyleCardThree => '卡片 · 三个';
 
   @override

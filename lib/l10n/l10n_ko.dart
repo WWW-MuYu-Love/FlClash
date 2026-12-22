@@ -1624,7 +1624,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageStyleBars => '막대';
   @override
   String get usageStyleRing => '링';
-  String get serviceStyleCardOne => '카드 · 1개';
   String get serviceStyleCardThree => '카드 · 3개';
 
   @override

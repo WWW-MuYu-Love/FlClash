@@ -1663,7 +1663,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageStyleBars => 'Bars';
   @override
   String get usageStyleRing => 'Ring';
-  String get serviceStyleCardOne => 'Cards · One';
   String get serviceStyleCardThree => 'Cards · Three';
 
   @override

@@ -1625,7 +1625,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get usageStyleBars => '棒グラフ';
   @override
   String get usageStyleRing => 'リング';
-  String get serviceStyleCardOne => 'カード · 1つ';
   String get serviceStyleCardThree => 'カード · 3つ';
 
   @override

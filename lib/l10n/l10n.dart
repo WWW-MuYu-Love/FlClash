@@ -3228,12 +3228,6 @@ abstract class AppLocalizations {
   /// **'圆环'**
   String get usageStyleRing;
 
-  /// No description provided for @serviceStyleCardOne.
-  ///
-  /// In en, this message translates to:
-  /// **'Cards · One'**
-  String get serviceStyleCardOne;
-
   /// No description provided for @serviceStyleCardThree.
   ///
   /// In en, this message translates to:

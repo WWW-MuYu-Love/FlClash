@@ -83,7 +83,6 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
     // at most four, what the Core checks at once (serviceCheckConcurrency).
     final shownCount = switch (style) {
       ServiceStatusStyle.classic => (mobile ? 1 : 2) * widget.columns,
-      ServiceStatusStyle.cardOne => 1,
       ServiceStatusStyle.cardThree => 3,
     };
     final stacked = widget.columns == 1;
@@ -117,7 +116,6 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
           ? widget.columns
           : shownCount,
       fill: !mobile && style == ServiceStatusStyle.classic,
-      centerSingle: style == ServiceStatusStyle.cardOne,
       cellHeight:
           (mobile
               ? 44
@@ -175,7 +173,6 @@ class _ServiceGrid extends StatelessWidget {
     required this.services,
     required this.columns,
     required this.fill,
-    this.centerSingle = false,
     required this.cellHeight,
     required this.gap,
   });
@@ -185,7 +182,6 @@ class _ServiceGrid extends StatelessWidget {
 
   /// Holds two rows on a fixed-height card, a single row growing into tiles.
   final bool fill;
-  final bool centerSingle;
   final double cellHeight;
   final double gap;
 
@@ -207,16 +203,6 @@ class _ServiceGrid extends StatelessWidget {
                 ),
               ),
           ],
-        ),
-      );
-    }
-    if (centerSingle && services.length == 1) {
-      return LayoutBuilder(
-        builder: (context, constraints) => Center(
-          child: SizedBox(
-            width: (constraints.maxWidth - gap) / 2,
-            child: _ServiceCell(service: services.single, height: cellHeight),
-          ),
         ),
       );
     }

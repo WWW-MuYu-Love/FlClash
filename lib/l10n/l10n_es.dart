@@ -1680,7 +1680,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get usageStyleBars => 'Barras';
   @override
   String get usageStyleRing => 'Anillo';
-  String get serviceStyleCardOne => 'Tarjetas · Uno';
   String get serviceStyleCardThree => 'Tarjetas · Tres';
 
   @override

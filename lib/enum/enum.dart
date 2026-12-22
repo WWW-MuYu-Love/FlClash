@@ -489,8 +489,8 @@ enum DashboardWidget {
 enum StatusCardStyle { formal, classic, bloom }
 
 /// How the service status card lays its services out: the classic rows, or
-/// mini cards showing one or three services.
-enum ServiceStatusStyle { cardOne, classic, cardThree }
+/// mini cards showing three services.
+enum ServiceStatusStyle { classic, cardThree }
 
 enum UsagePeriod { day, week, month }
 

@@ -1681,7 +1681,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get usageStyleBars => 'Barres';
   @override
   String get usageStyleRing => 'Anneau';
-  String get serviceStyleCardOne => 'Cartes · Un';
   String get serviceStyleCardThree => 'Cartes · Trois';
 
   @override

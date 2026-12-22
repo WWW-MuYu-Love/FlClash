@@ -1664,7 +1664,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usageStyleBars => 'Столбцы';
   @override
   String get usageStyleRing => 'Кольцо';
-  String get serviceStyleCardOne => 'Карточки · Один';
   String get serviceStyleCardThree => 'Карточки · Три';
 
   @override

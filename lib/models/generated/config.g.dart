@@ -177,7 +177,6 @@ const _$StatusCardStyleEnumMap = {
 
 const _$ServiceStatusStyleEnumMap = {
   ServiceStatusStyle.classic: 'classic',
-  ServiceStatusStyle.cardOne: 'cardOne',
   ServiceStatusStyle.cardThree: 'cardThree',
 };
 
