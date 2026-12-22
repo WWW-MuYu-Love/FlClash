@@ -5769,7 +5769,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appIconFollowAppearanceDesc =>
-      'The icon switches to the matching light or dark set when the appearance changes. iOS shows its icon-changed alert.';
+      'The icon follows the theme color and light or dark appearance. iOS shows its icon-changed alert.';
 
   @override
   String get appIconChangeFailed =>

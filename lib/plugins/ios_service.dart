@@ -149,18 +149,47 @@ class IOSServiceChannel {
   /// Switches to the alternate icon [name], or back to the primary icon
   /// when [name] is null. Returns null on success, otherwise the failure
   /// message to show the user.
-  /// Moves a theme-color alternate icon to the set matching [brightness]
-  /// (light plate, or the Dark-suffixed black plate). The primary icon
-  /// needs nothing: its asset catalog carries a dark variant the system
-  /// swaps itself. Named icons have no pair and stay put.
-  Future<void> syncAlternateIconAppearance(Brightness brightness) async {
+  static const _themeIconNames = [
+    'AppIconThemeLightPink',
+    'AppIconThemeBlue',
+    'AppIconThemeRed',
+    'AppIconThemePink',
+    'AppIconThemeOrange',
+    'AppIconThemeYellow',
+    'AppIconThemeGreen',
+    'AppIconThemeMagenta',
+    'AppIconThemeGray',
+  ];
+
+  /// Points the home-screen icon at the theme color and plate matching
+  /// [primaryColor] and [brightness]. A custom color takes the nearest
+  /// pre-rendered icon; the primary icon is not left to its catalog dark
+  /// variant, which never follows a theme-color change.
+  Future<void> syncAlternateIconTheme({
+    int? primaryColor,
+    required Brightness brightness,
+  }) async {
     final (ok, current) = await alternateIconName();
-    if (!ok || current == null || !current.startsWith('AppIconTheme')) {
+    if (!ok) {
       return;
     }
-    final base = current.endsWith('Dark')
-        ? current.substring(0, current.length - 4)
-        : current;
+    final color = primaryColor ?? defaultThemeColor;
+    var index = defaultPrimaryColors.indexOf(color);
+    if (index < 0) {
+      var best = 1 << 62;
+      for (var i = 0; i < defaultPrimaryColors.length; i++) {
+        final candidate = defaultPrimaryColors[i];
+        final dr = ((color >> 16) & 0xFF) - ((candidate >> 16) & 0xFF);
+        final dg = ((color >> 8) & 0xFF) - ((candidate >> 8) & 0xFF);
+        final db = (color & 0xFF) - (candidate & 0xFF);
+        final distance = dr * dr + dg * dg + db * db;
+        if (distance < best) {
+          best = distance;
+          index = i;
+        }
+      }
+    }
+    final base = _themeIconNames[index];
     final target = brightness == Brightness.dark ? '${base}Dark' : base;
     if (target != current) {
       await setAlternateIcon(target);

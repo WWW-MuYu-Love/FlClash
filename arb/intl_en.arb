@@ -1913,7 +1913,7 @@
   "appIconDesc": "The home screen icon updates right away. If an alternate icon is lost after re-signing or reinstalling, pick it here again.",
   "appIconThemeColor": "Theme colors",
   "appIconFollowAppearance": "Follow light/dark appearance",
-  "appIconFollowAppearanceDesc": "The icon switches to the matching light or dark set when the appearance changes. iOS shows its icon-changed alert.",
+  "appIconFollowAppearanceDesc": "The icon follows the theme color and light or dark appearance. iOS shows its icon-changed alert.",
   "appIconChangeFailed": "Failed to change the icon. Please try again.",
   "faceIdAuthFailed": "Authentication failed. The setting was not changed."
 }

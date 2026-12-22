@@ -77,28 +77,29 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       }
     });
     if (system.isIOS) {
-      // Follow light/dark with the home-screen icon. iOS confirms every
-      // alternate-icon switch with its own alert, so this only fires on a
-      // real appearance change while the app is in front.
+      // Follow theme color and light/dark with the home-screen icon. iOS
+      // confirms every alternate-icon switch with its own alert, so this
+      // only fires on a real change while the app is in front; a change
+      // made in the background is caught up on resume below.
       ref.listenManual(currentBrightnessProvider, (prev, next) {
         if (prev == null || prev == next) {
           return;
         }
-        if (!ref.read(themeSettingProvider).appIconFollowAppearance ||
-            !ref.read(appVisibleProvider)) {
-          return;
-        }
-        unawaited(iosServiceChannel.syncAlternateIconAppearance(next));
+        _syncAppIcon();
       });
+      ref.listenManual(
+        themeSettingProvider.select((state) => state.primaryColor),
+        (prev, next) {
+          if (prev != next) {
+            _syncAppIcon();
+          }
+        },
+      );
       ref.listenManual(
         themeSettingProvider.select((state) => state.appIconFollowAppearance),
         (prev, next) {
           if (next && prev == false) {
-            unawaited(
-              iosServiceChannel.syncAlternateIconAppearance(
-                ref.read(currentBrightnessProvider),
-              ),
-            );
+            _syncAppIcon();
           }
         },
       );
@@ -106,6 +107,20 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     if (system.isMacOS && !developerBuild) {
       unawaited(restoreLegacySystemDns());
     }
+  }
+
+  void _syncAppIcon() {
+    if (!system.isIOS ||
+        !ref.read(themeSettingProvider).appIconFollowAppearance ||
+        !ref.read(appVisibleProvider)) {
+      return;
+    }
+    unawaited(
+      iosServiceChannel.syncAlternateIconTheme(
+        primaryColor: ref.read(themeSettingProvider).primaryColor,
+        brightness: ref.read(currentBrightnessProvider),
+      ),
+    );
   }
 
   @override
@@ -144,6 +159,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
     _updateVisible(state);
     if (state == AppLifecycleState.resumed) {
+      _syncAppIcon();
       unawaited(ref.read(systemActionProvider.notifier).updateLocalIp());
       unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
       // A certificate removed meanwhile stops decryption before the next start.

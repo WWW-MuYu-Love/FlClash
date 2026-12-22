@@ -5464,7 +5464,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appIconFollowAppearance => '自动深浅色跟随主题';
 
   @override
-  String get appIconFollowAppearanceDesc => '外观切换时图标自动换到对应深浅套装。系统会弹一次图标已更改提示。';
+  String get appIconFollowAppearanceDesc => '主题色或深浅外观切换时图标自动跟随。系统会弹一次图标已更改提示。';
 
   @override
   String get appIconChangeFailed => '更换图标失败，请重试。';
