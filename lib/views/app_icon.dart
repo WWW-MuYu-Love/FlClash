@@ -97,8 +97,8 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
   var _loaded = false;
   var _switching = false;
 
-  // Which theme color the light/dark previews show; follows the applied
-  // icon, and moves ahead of it while a swatch tap is being applied.
+  // Which theme color the light/dark previews show. A swatch tap only
+  // moves the preview; tapping a preview applies that icon.
   var _previewIndex = 0;
 
   int? get _themeIndex {
@@ -135,23 +135,10 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
     });
   }
 
-  Future<void> _selectTheme(int index) async {
-    final previous = _previewIndex;
+  void _selectTheme(int index) {
     setState(() {
       _previewIndex = index;
     });
-    final follow = ref.read(themeSettingProvider).appIconFollowAppearance;
-    final dark = follow
-        ? context.colorScheme.brightness == Brightness.dark
-        : (_current?.endsWith('Dark') ?? false);
-    final name = dark
-        ? appIconThemeDarkOptions[index].name
-        : appIconThemeOptions[index].name;
-    if (!await _selectName(name) && mounted) {
-      setState(() {
-        _previewIndex = previous;
-      });
-    }
   }
 
   Future<void> _selectPreview(bool dark) async {
@@ -300,8 +287,8 @@ extension on _AppIconViewState {
                       _ThemeSwatch(
                         color: Color(defaultPrimaryColors[i]),
                         size: cell,
-                        selected: _loaded && _themeIndex == i,
-                        onTap: () => unawaited(_selectTheme(i)),
+                        selected: _previewIndex == i,
+                        onTap: () => _selectTheme(i),
                       ),
                   ],
                 );
