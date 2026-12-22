@@ -50,6 +50,8 @@ String _message(Object error, AppLocalizations appLocalizations) {
           appLocalizations.ruleSetInvalidTip,
         CoreMethodException(isCoreUnavailable: true) =>
           appLocalizations.coreUnavailableTip,
+        CoreMethodException(isCoreNotReady: true) =>
+          appLocalizations.coreUnavailableTip,
         CoreMethodException(:final message) => message,
         TimeoutException() => appLocalizations.coreUnavailableTip,
         _ => error.toString(),

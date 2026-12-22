@@ -209,6 +209,21 @@ void main() {
     );
   });
 
+  test('says the Core is not ready before core.init has run', () {
+    for (final message in const [
+      'the engine is not initialized',
+      'core.init has not run',
+    ]) {
+      final error = CoreMethodException(code: 'core', message: message);
+      expect(error.isCoreNotReady, isTrue, reason: message);
+      expect(
+        userFacingErrorMessage(error, appLocalizations),
+        appLocalizations.coreUnavailableTip,
+        reason: message,
+      );
+    }
+  });
+
   group('a Core start that fails', () {
     DesktopCoreFailure wrapped(Object cause) => DesktopCoreFailure(
       code: 'start_failed',

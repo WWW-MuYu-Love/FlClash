@@ -42,7 +42,8 @@ class CoreAction extends _$CoreAction {
       await _applyLifecycleResult(result);
     } catch (error) {
       _markStopped(error);
-      if (error is! CoreNotRunningException) {
+      if (error is! CoreNotRunningException &&
+          !(error is CoreMethodException && error.isCoreNotReady)) {
         dialogs.showBanner(
           ref.read(coreStopReasonProvider) ?? '',
           level: BannerLevel.error,

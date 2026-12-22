@@ -34,6 +34,11 @@ class CoreMethodException implements Exception {
     'session_superseded',
   }.contains(code);
 
+  /// Answered before `core.init` ran; retry, never a banner.
+  bool get isCoreNotReady =>
+      message.contains('engine is not initialized') ||
+      message.contains('core.init has not run');
+
   String get kind => switch (details) {
     {'kind': final String kind} => kind,
     _ => code,
@@ -71,7 +76,9 @@ LogLevel coreFailureLogLevel(Object? error) {
   if (error is! CoreMethodException) {
     return LogLevel.warning;
   }
-  return error.isCoreUnavailable || error.code == 'cancelled'
+  return error.isCoreUnavailable ||
+          error.isCoreNotReady ||
+          error.code == 'cancelled'
       ? LogLevel.debug
       : LogLevel.warning;
 }

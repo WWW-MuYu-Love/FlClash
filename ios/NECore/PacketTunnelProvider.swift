@@ -78,6 +78,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     try? FileManager.default.removeItem(
       at: appGroup.appendingPathComponent("tun_handle.txt")
     )
+    try? FileManager.default.removeItem(
+      at: appGroup.appendingPathComponent(socketName)
+    )
     // A fresh run may drop again; do not suppress its alert.
     try? FileManager.default.removeItem(
       at: appGroup.appendingPathComponent("last_disconnect_notification.txt")
@@ -94,16 +97,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       completionHandler(PacketTunnelError.coreStartFailed(startResult))
       Self.exitProcess()
     }
-    let listenResult = socketPath.withCString { path in
-      token.withCString { token in
-        concord_listen(path, token)
-      }
-    }
-    guard listenResult == 0 else {
-      logger.error("concord_listen failed: \(listenResult, privacy: .public)")
-      completionHandler(PacketTunnelError.coreListenFailed(listenResult))
-      Self.exitProcess()
-    }
     startMemoryPressureSource()
 
     let synced = syncedVpnOptions(appGroup: appGroup)
@@ -117,13 +110,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         self.logger.error(
           "setTunnelNetworkSettings failed: \(error.localizedDescription, privacy: .public)"
         )
-        concord_listen_stop()
         completionHandler(error)
         Self.exitProcess()
       }
       guard let fileDescriptor = self.tunnelFileDescriptor() else {
         self.logger.error("startTunnel failed: tunnel file descriptor missing")
-        concord_listen_stop()
         completionHandler(PacketTunnelError.missingFileDescriptor)
         Self.exitProcess()
       }
@@ -132,14 +123,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       let duplicated = dup(fileDescriptor)
       guard duplicated >= 0 else {
         self.logger.error("startTunnel failed: dup of tunnel descriptor failed")
-        concord_listen_stop()
         completionHandler(PacketTunnelError.missingFileDescriptor)
         Self.exitProcess()
       }
       let handle = concord_adopt_fd(duplicated)
       guard handle != 0 else {
         self.logger.error("concord_adopt_fd failed")
-        concord_listen_stop()
         completionHandler(PacketTunnelError.adoptFailed)
         Self.exitProcess()
       }
@@ -161,6 +150,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         )
         try self.startCoreTun(handle: handle, synced: synced)
         tunStarted = true
+        let listenResult = socketPath.withCString { path in
+          token.withCString { token in
+            concord_listen(path, token)
+          }
+        }
+        guard listenResult == 0 else {
+          throw PacketTunnelError.coreListenFailed(listenResult)
+        }
         try "\(handle)".write(
           to: appGroup.appendingPathComponent("tun_handle.txt"),
           atomically: true,
@@ -229,9 +226,42 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       try? FileManager.default.removeItem(
         at: appGroup.appendingPathComponent("tun_handle.txt")
       )
+      try? FileManager.default.removeItem(
+        at: appGroup.appendingPathComponent("core.sock")
+      )
     }
-    completionHandler()
-    Self.exitProcess()
+    // Disarm here or the connect rule restarts a user stop.
+    guard reason == .userInitiated else {
+      completionHandler()
+      Self.exitProcess()
+    }
+    NETunnelProviderManager.loadAllFromPreferences { managers, error in
+      if let error {
+        self.logger.error(
+          "stopTunnel loadAllFromPreferences failed: \(error.localizedDescription, privacy: .public)"
+        )
+        completionHandler()
+        Self.exitProcess()
+      }
+      let manager = (managers ?? []).first { manager in
+        (manager.protocolConfiguration as? NETunnelProviderProtocol)?
+          .providerBundleIdentifier == self.bundleIdentifier
+      }
+      guard let manager, manager.isOnDemandEnabled else {
+        completionHandler()
+        Self.exitProcess()
+      }
+      manager.isOnDemandEnabled = false
+      manager.saveToPreferences { error in
+        if let error {
+          self.logger.error(
+            "stopTunnel disarming on-demand failed: \(error.localizedDescription, privacy: .public)"
+          )
+        }
+        completionHandler()
+        Self.exitProcess()
+      }
+    }
   }
 
   /// Alerts on a stop the user did not ask for, when the synced

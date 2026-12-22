@@ -6,6 +6,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/plugins/service.dart' as plugin;
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -532,13 +533,19 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
     final intentionalStop =
         observation != null &&
         (!observation.wanted || observation.manualStop || observation.paused);
-    if (!intentionalStop) {
+    if (intentionalStop) return;
+    // The last observation can predate an external stop, so ask the
+    // platform fresh before deciding this was a crash.
+    unawaited(() async {
+      if (await plugin.service?.manualStop() ?? false) return;
+      if (!mounted || ref.read(coreStatusProvider) == CoreStatus.connected) {
+        return;
+      }
       ref.read(setupActionProvider.notifier).onCoreLost();
-    }
-    if (!intentionalStop &&
-        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-      dialogs.showBanner(message, level: BannerLevel.error);
-    }
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        dialogs.showBanner(message, level: BannerLevel.error);
+      }
+    }());
   }
 
   @override

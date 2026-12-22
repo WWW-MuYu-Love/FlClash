@@ -132,10 +132,15 @@ final class AndroidRun {
   }
 
   void _maybeAdopt() {
+    final observed = _ref.read(androidServiceViewProvider).last;
     if (!system.isIOS ||
         !_ref.mounted ||
         _adopting ||
-        _ref.read(androidServiceViewProvider).last?.run == null ||
+        observed?.run == null ||
+        // Never adopt a manual stop back into a start.
+        observed!.manualStop ||
+        observed.paused ||
+        !observed.wanted ||
         _ref.read(coreStatusProvider) != CoreStatus.disconnected) {
       return;
     }
@@ -206,6 +211,11 @@ final class AndroidRun {
     bool preload = false,
   }) async {
     if (!_runs.isCurrent(run)) return;
+    // A dispatched run's apply must not resurrect an external stop.
+    if ((run.phase == DispatchPhase.sent || run.phase is VpnRestart) &&
+        (_ref.read(androidServiceViewProvider).last?.manualStop ?? false)) {
+      return;
+    }
     if (!run.running) {
       if (!policy && !preload && run.revision == null) await _service.stop().$2;
       return;

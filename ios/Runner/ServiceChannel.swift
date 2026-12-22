@@ -91,6 +91,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   }
   // `disconnecting` clears the run before `disconnected` sees it ran.
   private var droppedEstablishedRun = false
+  private var suspendedFreshCheckAt: Date??
   private var unexpectedRestarts = 0
   private var lastStatusForControls: NEVPNStatus?
   private var sessionId: Int?
@@ -146,6 +147,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       queue: .main
     ) { [weak self] _ in
       TunnelControl.reloadControls()
+      self?.loadManager()
     }
     // An external stop (Control Center / Siri in another process)
     // flips the suspended flag before stopping; publish it at once so
@@ -155,7 +157,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       nil,
       { _, _, _, _, _ in
         DispatchQueue.main.async {
-          ServiceChannel.instance?.refreshFromManager()
+          ServiceChannel.instance?.loadManager()
         }
       },
       TunnelControl.suspendedChangedNotification as CFString,
@@ -1334,9 +1336,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   }
 
   private func adopt(manager: NETunnelProviderManager) {
-    if self.manager === manager {
-      return
-    }
+    // loadFromPreferences can swap the connection object.
     if let statusObserver {
       NotificationCenter.default.removeObserver(statusObserver)
     }
@@ -1821,18 +1821,16 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       ) && !stopRequested
       TunnelControl.reloadControls()
     }
-    if onDemandSuspended, !stopRequested, !startPending, !startIssued {
+    if onDemandSuspended, !stopRequested {
       switch manager.connection.status {
       case .connected, .connecting, .reasserting:
-        let recentStop =
-          TunnelControl.onDemandSuspendedAt.map {
-            Date().timeIntervalSince($0) < 30
-          } ?? false
-        if recentStop || manager.isOnDemandEnabled
-          || manager.onDemandRules != nil
-        {
-          // The system restarted what the user turned off; stop it
-          // again instead of adopting it as wanted.
+        let stopAt = TunnelControl.onDemandSuspendedAt
+        if suspendedFreshCheckAt != stopAt {
+          suspendedFreshCheckAt = stopAt
+          loadManager()
+          return
+        }
+        if manager.isOnDemandEnabled {
           wanted = false
           paused = false
           settled = false
@@ -1846,6 +1844,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
           return
         }
         onDemandSuspended = false
+        suspendedFreshCheckAt = nil
         if desiredOnDemand != nil {
           rearmOnDemand()
         }
@@ -1864,6 +1863,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       startPending = false
       startIssued = false
       stopRequested = false
+      paused = false
       droppedEstablishedRun = false
       unexpectedRestarts = 0
       wanted = true
@@ -1884,6 +1884,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       }
     case .connecting, .reasserting:
       wanted = !stopRequested
+      paused = false
       settled = false
       if wanted, startPending {
         armStartGrace()
@@ -2078,7 +2079,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   private func snapshot() -> [String: Any] {
     var settled = settled
     var paused = paused
-    if paused, !wanted {
+    if paused, !wanted || runGeneration != nil {
       paused = false
     }
     if settled, wanted, !paused, runGeneration == nil {
