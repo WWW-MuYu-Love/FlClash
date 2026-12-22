@@ -9,6 +9,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
@@ -570,6 +571,15 @@ class GeneralView extends ConsumerWidget {
                 appLocalizations.externalControllerCorsDesc,
             ].join('\n'),
           ),
+          if (system.isDesktop || system.isIOS || system.isLinux)
+            generateSection(
+              title: appLocalizations.outbound,
+              items: outboundItems(
+                isDesktop: system.isDesktop,
+                isLinux: system.isLinux,
+                isIOS: system.isIOS,
+              ),
+            ),
           generateSection(
             title: appLocalizations.connection,
             items: _connectionItems(),
