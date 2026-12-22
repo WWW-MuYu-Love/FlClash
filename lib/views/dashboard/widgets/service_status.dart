@@ -137,7 +137,7 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
           DashboardCardHeader(
             glyph: AppGlyphs.radar,
             title: appLocalizations.serviceStatus,
-            chevron: mobile,
+            chevron: mobile && widget.style == null,
             trailing: [
               if (!stacked) ?verdict,
               if (!mobile)
@@ -159,6 +159,7 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
                     ],
                   ),
                 ),
+              if (widget.style != null) const SizedBox(width: 32),
             ],
           ),
           if (mobile) const SizedBox(height: 12) else const Spacer(),
