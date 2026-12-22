@@ -165,10 +165,12 @@ class MitmModulesAction extends _$MitmModulesAction {
       });
 
   Future<void> fetchResources(MitmModule module) async {
-    await ref
-        .read(coreHandlerProvider)
-        .api
-        .fetchMitmModule(name: '${module.id}');
+    await (await mitmManagementApi(ref)).fetchMitmModule(
+      name: '${module.id}',
+    );
+    if (mitmUsesAppCore(ref)) {
+      await ref.read(coreHandlerProvider).syncAppCoreMitmHome();
+    }
     if (ref.mounted) {
       ref.invalidate(mitmModuleStatusProvider);
     }

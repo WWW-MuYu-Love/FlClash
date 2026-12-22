@@ -280,6 +280,10 @@ class SetupAction extends _$SetupAction
             .getExternalProviders();
       } catch (_) {}
     }
+    ref.invalidate(mitmModuleStatusProvider);
+    unawaited(
+      ref.read(resourcesActionProvider.notifier).fetchMissingModuleResources(),
+    );
   }
 
   bool get _iosTunnelOff =>
@@ -712,6 +716,14 @@ class SetupAction extends _$SetupAction
     if (_iosTunnelOff) {
       await _dualApplyAppCore();
       await _saveCurrentPayload();
+      if (_appCoreActive) {
+        ref.invalidate(mitmModuleStatusProvider);
+        unawaited(
+          ref
+              .read(resourcesActionProvider.notifier)
+              .fetchMissingModuleResources(),
+        );
+      }
       if (!_appCoreActive) {
         globalState.appCoreCounts = null;
         ref.read(providersProvider.notifier).value = const [];

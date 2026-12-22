@@ -10,6 +10,8 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
+import 'package:fl_clash/providers/mitm.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -70,13 +72,20 @@ class MitmTaskRunning extends ConsumerWidget {
 
 Future<void> _runScript(WidgetRef ref, String name) async {
   final updatingKeys = ref.read(updatingKeysProvider.notifier);
-  final core = ref.read(coreHandlerProvider);
   final key = _runKey(name);
   final operation = updatingKeys.start(key, scope: UpdatingScope.core);
   final MitmScriptOutput? output;
   try {
+    final core = ref.read(coreHandlerProvider);
+    final api = mitmUsesAppCoreValues(
+      tunnelConnected: ref.read(coreStatusProvider) == CoreStatus.connected,
+      appCoreRunning: ref.read(appCoreRunningProvider),
+      suspended: ref.read(suspendProvider),
+    )
+        ? await core.appCoreApi
+        : core.api;
     output = await globalState.safeRun(
-      () => core.api.runMitmModule(name),
+      () => api.runMitmModule(name),
       title: name,
       silence: false,
     );

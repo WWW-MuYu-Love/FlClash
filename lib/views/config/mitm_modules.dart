@@ -11,6 +11,7 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -199,10 +200,17 @@ class _MitmModuleRow extends ConsumerWidget {
   }
 
   String? _unreadReason(WidgetRef ref, AppLocalizations appLocalizations) {
-    final connected = ref.watch(
+    final tunnelConnected = ref.watch(
       coreStatusProvider.select((status) => status == CoreStatus.connected),
     );
-    if (!connected) return null;
+    final ready =
+        tunnelConnected ||
+        mitmUsesAppCoreValues(
+          tunnelConnected: tunnelConnected,
+          appCoreRunning: ref.watch(appCoreRunningProvider),
+          suspended: ref.watch(suspendProvider),
+        );
+    if (!ready) return null;
     return switch (ref.watch(mitmModuleContentProvider(module.id))) {
       AsyncValue(:final error?) => appLocalizations.mitmModuleReadFailed(
         userFacingErrorMessage(error, appLocalizations),

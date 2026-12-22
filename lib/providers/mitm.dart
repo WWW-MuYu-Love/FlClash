@@ -29,16 +29,47 @@ part 'generated/mitm.g.dart';
 
 const _exchangesRefreshInterval = Duration(seconds: 2);
 
+/// Management only; capture still needs the tunnel Core.
+bool mitmUsesAppCoreValues({
+  required bool tunnelConnected,
+  required bool appCoreRunning,
+  required bool suspended,
+}) =>
+    system.isIOS && !tunnelConnected && appCoreRunning && !suspended;
+
+bool mitmUsesAppCore(Ref ref) => mitmUsesAppCoreValues(
+  tunnelConnected: ref.read(coreStatusProvider) == CoreStatus.connected,
+  appCoreRunning: ref.read(appCoreRunningProvider),
+  suspended: ref.read(suspendProvider),
+);
+
+bool _watchMitmManagement(Ref ref) {
+  final tunnelConnected = ref.watch(
+    coreStatusProvider.select((status) => status == CoreStatus.connected),
+  );
+  final appCoreRunning = ref.watch(appCoreRunningProvider);
+  final suspended = ref.watch(suspendProvider);
+  return tunnelConnected ||
+      mitmUsesAppCoreValues(
+        tunnelConnected: tunnelConnected,
+        appCoreRunning: appCoreRunning,
+        suspended: suspended,
+      );
+}
+
+Future<CoreApi> mitmManagementApi(Ref ref) async {
+  final core = ref.read(coreHandlerProvider);
+  return mitmUsesAppCore(ref) ? await core.appCoreApi : core.api;
+}
+
 @Riverpod(keepAlive: true, retry: _noRetry)
 class MitmCa extends _$MitmCa {
-  CoreApi get _api => ref.read(coreHandlerProvider).api;
+  Future<CoreApi> get _api => mitmManagementApi(ref);
 
   @override
-  Future<MitmCertificate?> build() {
-    ref.watch(
-      coreStatusProvider.select((status) => status == CoreStatus.connected),
-    );
-    return _api.getMitmCertificate();
+  Future<MitmCertificate?> build() async {
+    _watchMitmManagement(ref);
+    return (await _api).getMitmCertificate();
   }
 
   /// A failed read waits for the next caller to read again.
@@ -59,7 +90,10 @@ class MitmCa extends _$MitmCa {
     }
     state = const AsyncLoading();
     try {
-      final certificate = await _api.createMitmCertificate();
+      final certificate = await (await _api).createMitmCertificate();
+      if (mitmUsesAppCore(ref)) {
+        await ref.read(coreHandlerProvider).syncAppCoreMitmHome();
+      }
       if (ref.mounted) {
         state = AsyncData(certificate);
       }
@@ -73,7 +107,10 @@ class MitmCa extends _$MitmCa {
   }
 
   Future<void> regenerate() async {
-    final certificate = await _api.createMitmCertificate();
+    final certificate = await (await _api).createMitmCertificate();
+    if (mitmUsesAppCore(ref)) {
+      await ref.read(coreHandlerProvider).syncAppCoreMitmHome();
+    }
     if (!ref.mounted) {
       return;
     }
@@ -101,10 +138,10 @@ class MitmTrustState extends _$MitmTrustState {
     } else if (store == null) {
       check = const MitmTrustCheck(MitmTrust.notInstalled);
     } else {
-      final core = ref.read(coreHandlerProvider);
       check = await store.check(
         ca,
-        () => core.api.issueMitmCertificate(mitmCheckHost),
+        () async =>
+            (await mitmManagementApi(ref)).issueMitmCertificate(mitmCheckHost),
       );
     }
     if (ref.mounted) {
@@ -312,6 +349,7 @@ List<MitmModule> mitmModulesToAgree(Ref ref) => [
 /// Why the Core skips each of the user's hostnames, by the line.
 @riverpod
 Future<Map<String, String>> mitmHostnameIssues(Ref ref) async {
+  _watchMitmManagement(ref);
   final hostname = ref.watch(
     patchClashConfigProvider.select((state) => state.mitm.hostname),
   );
@@ -328,7 +366,7 @@ typedef _MitmLineCheck = ({
 });
 
 Future<_MitmLineCheck> _checkOf(Ref ref, MitmRules mitm) async {
-  final check = await ref.read(coreHandlerProvider).api.checkMitmRules(mitm);
+  final check = await (await mitmManagementApi(ref)).checkMitmRules(mitm);
   Map<MitmList, Map<String, T>> byLine<T>(Map<MitmList, Map<int, T>> lists) => {
     for (final MapEntry(key: list, value: lines) in lists.entries)
       list: {
@@ -437,10 +475,7 @@ Future<MitmModuleDetails> readMitmModule(
   Ref ref,
   MitmModule module,
   String source,
-) => ref
-    .read(coreHandlerProvider)
-    .api
-    .getMitmModuleRead(
+) async => (await mitmManagementApi(ref)).getMitmModuleRead(
       source,
       arguments: module.arguments,
       attachments: mitmAttachments(module),
@@ -650,10 +685,8 @@ Future<MitmNetwork> mitmModuleNetwork(Ref ref) async => MitmNetwork.merge(
 /// The modules in force by the names the profile gives them.
 @riverpod
 Future<Map<String, MitmModuleStatus>> mitmModuleStatus(Ref ref) async {
-  ref.watch(
-    coreStatusProvider.select((status) => status == CoreStatus.connected),
-  );
-  final modules = await ref.read(coreHandlerProvider).api.getMitmModuleStatus();
+  _watchMitmManagement(ref);
+  final modules = await (await mitmManagementApi(ref)).getMitmModuleStatus();
   return {for (final module in modules) module.name: module};
 }
 
@@ -675,14 +708,12 @@ class MitmModuleContent extends _$MitmModuleContent {
     if (module == null) {
       return null;
     }
-    final connected = ref.watch(
-      coreStatusProvider.select((status) => status == CoreStatus.connected),
-    );
+    final ready = _watchMitmManagement(ref);
     MitmModuleDetails? details;
     try {
       return details = await _read(ref, module);
     } finally {
-      if (details == null && connected && module.enabled && ref.mounted) {
+      if (details == null && ready && module.enabled && ref.mounted) {
         _readAgainLater(ref, module, 0);
       }
     }

@@ -130,6 +130,11 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
         Directory(join(coreHome, providersDirectoryName)),
         Directory(join(toolHome.path, providersDirectoryName)),
       );
+      if (await File(join(coreHome, mitmDirectoryName, 'ca.crt')).exists()) {
+        await _copyMitmHome(coreHome, toolHome.path);
+      } else {
+        await _copyMitmHome(toolHome.path, coreHome);
+      }
     } catch (error) {
       debugPrint('failed to sync tool core files: $error');
     }
@@ -383,6 +388,34 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
 
   Future<void> stopAppCore() async {
     await (await _tool).stopEngine();
+  }
+
+  /// The tunnel Core must capture with the same CA and resources.
+  Future<void> syncAppCoreMitmHome() async {
+    if (!system.isIOS) {
+      return;
+    }
+    final coreHome = await appPath.coreHomeDirPath;
+    await _copyMitmHome(join(coreHome, 'tool-home'), coreHome);
+  }
+
+  Future<void> _copyMitmHome(String from, String to) async {
+    final source = Directory(join(from, mitmDirectoryName));
+    if (!await source.exists()) {
+      return;
+    }
+    final target = Directory(join(to, mitmDirectoryName));
+    await target.create(recursive: true);
+    for (final name in const ['ca.crt', 'ca.key']) {
+      final file = File(join(source.path, name));
+      if (await file.exists()) {
+        await file.copy(join(target.path, name));
+      }
+    }
+    await _syncToolProviders(
+      Directory(join(source.path, mitmResourcesDirectoryName)),
+      Directory(join(target.path, mitmResourcesDirectoryName)),
+    );
   }
 
   Future<void> patchAppCoreMode(String mode) async {

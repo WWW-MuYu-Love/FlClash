@@ -119,12 +119,13 @@ class ResourcesAction extends _$ResourcesAction {
   /// cannot loop; the due check alone left scripts undownloaded.
   Future<void> fetchMissingModuleResources() async {
     if (!ref.read(patchClashConfigProvider).mitm.enable ||
-        ref.read(coreStatusProvider) != CoreStatus.connected) {
+        (ref.read(coreStatusProvider) != CoreStatus.connected &&
+            !mitmUsesAppCore(ref))) {
       return;
     }
     final List<MitmModuleStatus> statuses;
     try {
-      statuses = await ref.read(coreHandlerProvider).api.getMitmModuleStatus();
+      statuses = await (await mitmManagementApi(ref)).getMitmModuleStatus();
     } catch (e) {
       commonPrint.log(
         'MITM module status: ${compactError(e)}',
