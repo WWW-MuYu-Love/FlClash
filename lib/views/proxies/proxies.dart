@@ -113,11 +113,24 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     ];
   }
 
-  IconButtonData _delayAction() {
-    final isDelayTesting = ref.watch(currentGroupDelayTestingProvider);
+  IconButtonData _delayAction({bool all = false}) {
+    final isDelayTesting = all
+        ? ref.watch(
+                pendingDelayTestsProvider.select((state) => state.isNotEmpty),
+              ) ||
+              ref.watch(
+                delayTestingGroupsProvider.select((state) => state.isNotEmpty),
+              )
+        : ref.watch(currentGroupDelayTestingProvider);
     return IconButtonData(
       glyph: AppGlyphs.bolt,
       onPressed: () {
+        if (all) {
+          ref
+              .read(proxiesActionProvider.notifier)
+              .delayTestGroups(ref.read(currentGroupsStateProvider).value);
+          return;
+        }
         _proxiesTabKey.currentState?.delayTestCurrentGroup();
       },
       tooltip: context.appLocalizations.delayTest,
@@ -165,7 +178,11 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       onPressed: () => _proxiesTabKey.currentState?.scrollToGroupSelected(),
       tooltip: context.appLocalizations.scrollToSelected,
     );
-    final delay = _isTab && (picker || !mobile) ? _delayAction() : null;
+    final delay = picker
+        ? _delayAction(all: true)
+        : _isTab && !mobile
+        ? _delayAction()
+        : null;
     return Scaffold(
       isLoading: isLoading || !isInit,
       resizeToAvoidBottomInset: false,

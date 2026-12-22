@@ -365,7 +365,18 @@ void main() {
   });
 
   for (final (type, desktop, searching, mobile) in [
-    (ProxiesType.list, ['Close', 'Search'], ['Cancel'], ['Close']),
+    (
+      ProxiesType.list,
+      ['Close', 'Search', 'Delay test'],
+      ['Cancel'],
+      ['Close', 'Delay test'],
+    ),
+    (
+      ProxiesType.icons,
+      ['Close', 'Search', 'Delay test'],
+      ['Cancel'],
+      ['Close', 'Delay test'],
+    ),
     (
       ProxiesType.tab,
       ['Search', 'Delay test', 'Close'],
@@ -407,7 +418,7 @@ void main() {
       await tester.tap(find.byType(ProxyGroupsSummaryCard));
       await tester.pumpAndSettle();
       expect(barButtons(), mobile);
-      if (type == ProxiesType.tab) {
+      {
         final actions = inSheet(find.byType(AppBarActionButton).hitTestable());
         final bolt = find.descendant(
           of: actions,
