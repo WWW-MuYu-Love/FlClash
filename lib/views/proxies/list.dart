@@ -1035,7 +1035,7 @@ class _FolderBar extends StatelessWidget {
                             child: _FolderPill(
                               label: appLocalizations.proxyFolderStrategy,
                               count: counts.strategy,
-                              glyph: AppGlyphs.folder,
+                              glyph: AppGlyphs.layers,
                               selected: folder == ProxyFolder.strategy,
                               onTap: () => onChange(ProxyFolder.strategy),
                             ),
@@ -1045,7 +1045,7 @@ class _FolderBar extends StatelessWidget {
                             child: _FolderPill(
                               label: appLocalizations.proxyFolderNodes,
                               count: counts.nodes,
-                              glyph: AppGlyphs.folder,
+                              glyph: AppGlyphs.nodeGroup,
                               selected: folder == ProxyFolder.nodes,
                               onTap: () => onChange(ProxyFolder.nodes),
                             ),
