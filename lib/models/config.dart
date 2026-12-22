@@ -122,6 +122,13 @@ final platformDefaultThemeProps = system.isIOS
       )
     : defaultThemeProps;
 
+final platformDefaultProxiesStyleProps = system.isIOS
+    ? defaultProxiesStyleProps.copyWith(
+        iconStyle: ProxiesIconStyle.plain,
+        cardType: ProxyCardType.compact,
+      )
+    : defaultProxiesStyleProps;
+
 HotKeyAction _defaultHotKeyAction(HotAction action, PhysicalKeyboardKey key) {
   return HotKeyAction(
     action: action,
@@ -650,7 +657,7 @@ abstract class ProxiesStyleProps with _$ProxiesStyleProps {
   }) = _ProxiesStyleProps;
 
   factory ProxiesStyleProps.fromJson(Map<String, Object?>? json) => json == null
-      ? defaultProxiesStyleProps
+      ? platformDefaultProxiesStyleProps
       : _$ProxiesStylePropsFromJson(json);
 }
 
@@ -835,6 +842,7 @@ abstract class Config with _$Config {
           dashboardWidgets: platformDefaultDashboardWidgets,
         ),
         networkProps: NetworkProps(bypassDomain: platformDefaultBypassDomain),
+        proxiesStyleProps: platformDefaultProxiesStyleProps,
       );
     }
     return Config.fromJson(json);
