@@ -59,7 +59,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 14;
+  static const upgradeVersion = 15;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -76,6 +76,7 @@ class Migration {
     12: _turnOffLoopbackDevice,
     13: _adoptCardProxiesStyle,
     14: _adoptPlainCompactProxiesStyle,
+    15: _adoptCardThreeServiceStatus,
   };
 
   Future<Config> run() async {
@@ -348,6 +349,14 @@ Config _adoptPlainCompactProxiesStyle(Config config) => system.isIOS
           iconStyle: ProxiesIconStyle.plain,
           cardType: ProxyCardType.compact,
         ),
+      )
+    : config;
+
+// Stored styles carry no mark of a manual pick, so card-three becomes
+// the iOS default once; classic stays selectable in the card settings.
+Config _adoptCardThreeServiceStatus(Config config) => system.isIOS
+    ? config.copyWith.appSettingProps(
+        serviceStatusStyle: ServiceStatusStyle.cardThree,
       )
     : config;
 

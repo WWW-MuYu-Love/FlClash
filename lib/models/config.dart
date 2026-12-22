@@ -300,9 +300,13 @@ final UpdateChannel platformDefaultUpdateChannel =
     ? UpdateChannel.pre
     : UpdateChannel.stable;
 
+final platformDefaultServiceStatusStyle = system.isIOS
+    ? ServiceStatusStyle.cardThree
+    : ServiceStatusStyle.classic;
+
 ServiceStatusStyle serviceStatusStyleFromJson(String? style) {
   return ServiceStatusStyle.values.asNameMap()[style] ??
-      ServiceStatusStyle.classic;
+      platformDefaultServiceStatusStyle;
 }
 
 UpdateChannel updateChannelFromJson(String? channel) {
@@ -840,6 +844,7 @@ abstract class Config with _$Config {
         hotKeyActions: defaultHotKeyActions,
         appSettingProps: AppSettingProps(
           dashboardWidgets: platformDefaultDashboardWidgets,
+          serviceStatusStyle: platformDefaultServiceStatusStyle,
         ),
         networkProps: NetworkProps(bypassDomain: platformDefaultBypassDomain),
         proxiesStyleProps: platformDefaultProxiesStyleProps,
