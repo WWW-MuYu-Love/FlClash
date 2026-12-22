@@ -150,6 +150,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
           params: ["home": appGroup.path],
           timeout: 15
         )
+        self.replayAcceptedConfig(appGroup: appGroup)
         try self.startCoreTun(handle: handle, synced: synced)
         tunStarted = true
         let listenResult = socketPath.withCString { path in
@@ -891,6 +892,37 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     // callback once it drops the session, which may be after this.
     for call in pending {
       call.answered.signal()
+    }
+  }
+
+  /// Replay the saved apply; an on-demand start has no app to apply it.
+  private func replayAcceptedConfig(appGroup: URL) {
+    var platform: [String: Any] = [:]
+    if let data = try? Data(
+      contentsOf: appGroup.appendingPathComponent("shared_state.json")
+    ),
+      let object = try? JSONSerialization.jsonObject(with: data)
+        as? [String: Any]
+    {
+      platform["externalController"] =
+        object["externalController"] as? String ?? ""
+      let cors = object["externalControllerCors"] as? Bool ?? false
+      platform["externalControllerCors"] = [
+        "allowOrigins": cors ? ["*"] : [],
+        "allowPrivateNetwork": cors,
+      ]
+    }
+    do {
+      try coreCall(
+        "config.apply",
+        params: ["source": ["replay": ["platform": platform]]],
+        timeout: 20
+      )
+      logger.info("replayed the saved config")
+    } catch {
+      logger.error(
+        "config replay failed: \(error.localizedDescription, privacy: .public)"
+      )
     }
   }
 
