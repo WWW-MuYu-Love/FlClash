@@ -66,6 +66,8 @@ class _GroupListState extends ConsumerState<_GroupList> {
   double _gap = 0;
   double _headerHeight = 0;
   ProxyFolder _folder = ProxyFolder.all;
+  int _folderDirection = 1;
+  final Map<ProxyFolder, ScrollController> _folderControllers = {};
   List<Group> _shownGroups = const [];
 
   @override
@@ -77,7 +79,27 @@ class _GroupListState extends ConsumerState<_GroupList> {
   @override
   void dispose() {
     _controller.dispose();
+    for (final controller in _folderControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
+  }
+
+  void _changeFolder(ProxyFolder folder) {
+    if (folder == _folder) {
+      return;
+    }
+    setState(() {
+      _folderDirection = folder.index > _folder.index ? 1 : -1;
+      _folder = folder;
+    });
+  }
+
+  ScrollController _folderController(ProxyFolder folder) {
+    return _folderControllers.putIfAbsent(
+      folder,
+      () => sheetScrollController(context),
+    );
   }
 
   void _handleChange(String groupName) {
@@ -300,15 +322,86 @@ class _GroupListState extends ConsumerState<_GroupList> {
             },
           ),
         );
-        Widget buildList({required List<Widget> slivers}) =>
-            ArrivalCacheExtentBuilder(
+        Widget buildList({
+          required List<Widget> slivers,
+          ScrollController? controller,
+          Key? key,
+        }) => ArrivalCacheExtentBuilder(
               builder: (cacheExtent) => CustomScrollView(
-                key: proxiesListStoreKey,
-                controller: _controller,
+                key: key ?? proxiesListStoreKey,
+                controller: controller ?? _controller,
                 scrollCacheExtent: cacheExtent,
                 slivers: slivers,
               ),
             );
+        if (iconMode) {
+          final folderController = _folderController(folder);
+          return Column(
+            children: [
+              ColoredBox(
+                color: context.surfaceLevel.colorOf(context.colorScheme),
+                child: SizedBox(height: context.contentTopPadding),
+              ),
+              SizedBox(
+                height: _folderBarHeight + gap,
+                child: _FolderBar(
+                  folder: _folder,
+                  counts: folderCounts,
+                  onChange: _changeFolder,
+                ),
+              ),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: context.motionDuration(commonDuration),
+                  switchInCurve: Curves.ease,
+                  switchOutCurve: Curves.ease,
+                  layoutBuilder: (currentChild, previousChildren) => Stack(
+                    alignment: Alignment.topCenter,
+                    children: [...previousChildren, ?currentChild],
+                  ),
+                  transitionBuilder: (child, animation) {
+                    final isCurrent = child.key == ValueKey(folder);
+                    final begin = Offset(
+                      (isCurrent ? _folderDirection : -_folderDirection)
+                          .toDouble(),
+                      0,
+                    );
+                    return SlideTransition(
+                      position: Tween<Offset>(
+                        begin: begin,
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    );
+                  },
+                  child: Scrollbar(
+                    key: ValueKey(folder),
+                    controller: folderController,
+                    thumbVisibility: true,
+                    child: buildList(
+                      key: ValueKey('folder.${folder.name}'),
+                      controller: folderController,
+                      slivers: [
+                        if (folder == ProxyFolder.leafNodes)
+                          buildFlatNodes()
+                        else
+                          SliverPadding(
+                            padding: EdgeInsets.symmetric(horizontal: margin),
+                            sliver: SliverMainAxisGroup(
+                              slivers: buildIconSegments(),
+                            ),
+                          ),
+                        SliverToBoxAdapter(
+                          child: SizedBox(height: 16 + context.bottomInset),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
         return Scrollbar(
           controller: _controller,
           thumbVisibility: true,
@@ -1105,10 +1198,8 @@ class _FolderPill extends StatelessWidget {
           GlyphIcon(glyph, size: _folderPillIconSize),
           const SizedBox(width: _folderPillIconGap),
           Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: AnimatedDefaultTextStyle(
+              duration: midDuration,
               style: AppTextStyle.caption1
                   .of(context, emphasized: true)
                   .copyWith(
@@ -1116,11 +1207,16 @@ class _FolderPill extends StatelessWidget {
                         ? colorScheme.onPrimary
                         : colorScheme.onSurfaceVariant,
                   ),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
           const SizedBox(width: _folderPillCountGap),
-          Text(
-            '$count',
+          AnimatedDefaultTextStyle(
+            duration: midDuration,
             style: AppTextStyle.caption1
                 .of(context)
                 .copyWith(
@@ -1128,6 +1224,7 @@ class _FolderPill extends StatelessWidget {
                       ? colorScheme.onPrimary
                       : colorScheme.onSurfaceVariant,
                 ),
+            child: Text('$count'),
           ),
         ],
       ),
