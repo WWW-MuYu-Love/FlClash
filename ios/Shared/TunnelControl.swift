@@ -703,7 +703,7 @@ enum TunnelControl {
           )
         }
       }
-      guard let loaded = try? await loadManager(), let fresh = loaded
+      guard let fresh = try? await loadManager()
       else {
         break
       }
