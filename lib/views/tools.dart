@@ -14,9 +14,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/dns.dart';
+import 'config/filters.dart';
+import 'config/icon_sets.dart';
+import 'config/providers.dart';
+import 'config/rules.dart';
+import 'config/scripts.dart';
 import 'config/mitm.dart';
 import 'config/network.dart';
 import 'config/tailscale.dart';
+import 'profiles/custom/custom_proxies.dart';
 import 'developer.dart';
 import 'disclaimer.dart';
 import 'theme.dart';
@@ -69,6 +75,36 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       items: [
         const _NetworkItem(),
         const _DnsItem(),
+        ListItem.open(
+          title: Text(context.appLocalizations.addedRules),
+          leading: const GlyphIcon(AppGlyphs.rules),
+          widget: const AddedRulesView(),
+        ),
+        ListItem.open(
+          title: Text(context.appLocalizations.script),
+          leading: const GlyphIcon(AppGlyphs.code),
+          widget: const ScriptsView(),
+        ),
+        ListItem.open(
+          title: Text(context.appLocalizations.proxies),
+          leading: const GlyphIcon(AppGlyphs.proxies),
+          widget: const CustomProxiesView(),
+        ),
+        ListItem.open(
+          title: Text(context.appLocalizations.ruleProviders),
+          leading: const GlyphIcon(AppGlyphs.resources),
+          widget: const ClashProvidersView(),
+        ),
+        ListItem.open(
+          title: Text(context.appLocalizations.filters),
+          leading: const GlyphIcon(AppGlyphs.filter),
+          widget: const FiltersView(),
+        ),
+        ListItem.open(
+          title: Text(context.appLocalizations.iconSets),
+          leading: const GlyphIcon(AppGlyphs.photos),
+          widget: const IconSetsView(),
+        ),
         if (system.isAndroid) const _AccessItem(),
         const TailscaleEntry(),
       ],

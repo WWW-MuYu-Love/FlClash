@@ -449,6 +449,29 @@ List<Widget> tunItems({String? module}) {
     ),
     const BypassPrivateRouteItem(),
     const RouteAddressItem(),
+    ConfigToggleItem(
+      title: (l) => l.disableIcmpForwarding,
+      selector: patchClashConfigProvider.select(
+        (state) => state.tunOverride.disableIcmpForwarding,
+      ),
+      onChanged: _tunWriter(
+        (state, value) => state.copyWith(
+          tunOverride: state.tunOverride.copyWith(
+            disableIcmpForwarding: value,
+          ),
+          tunOverrideKeys: {...state.tunOverrideKeys, TunOverrideKey.disableIcmpForwarding},
+        ),
+      ),
+    ),
+    _NumberItem(
+      title: (l) => l.udpTimeout,
+      isSeconds: true,
+      select: (state) => state.tunOverride.udpTimeout,
+      update: (state, value) => state.copyWith(
+        tunOverride: state.tunOverride.copyWith(udpTimeout: value),
+        tunOverrideKeys: {...state.tunOverrideKeys, TunOverrideKey.udpTimeout},
+      ),
+    ),
     ConfigListEditItem(
       title: (l) => l.routeExcludeAddress,
       subtitle: module == null ? null : (l) => l.mitmChangeReplacedBy(module),
@@ -459,6 +482,19 @@ List<Widget> tunItems({String? module}) {
       ),
       onChanged: _tunWriter(
         (state, value) => state.copyWith.tun(routeExcludeAddress: value),
+      ),
+    ),
+    ConfigListEditItem(
+      title: (l) => l.dnsHijacking,
+      itemMaxLength: TextInputLimits.cidr,
+      selector: patchClashConfigProvider.select(
+        (state) => state.tunOverride.dnsHijack,
+      ),
+      onChanged: _tunWriter(
+        (state, value) => state.copyWith(
+          tunOverride: state.tunOverride.copyWith(dnsHijack: value),
+          tunOverrideKeys: {...state.tunOverrideKeys, TunOverrideKey.dnsHijack},
+        ),
       ),
     ),
   ];
@@ -500,9 +536,13 @@ class TunSection extends ConsumerWidget {
 
 // mihomo keeps TCP keep-alive off on Android whatever the config says
 // (component/keepalive), and only Linux honours a routing mark.
-List<Widget> outboundItems({required bool isDesktop, required bool isLinux}) {
+List<Widget> outboundItems({
+  required bool isDesktop,
+  required bool isLinux,
+  bool isIOS = false,
+}) {
   return [
-    if (isDesktop) ...[
+    if (isDesktop || isIOS) ...[
       ConfigToggleItem(
         title: (l) => l.disableKeepAlive,
         selector: patchClashConfigProvider.select(
@@ -602,6 +642,7 @@ class IosVpnSections extends ConsumerWidget {
     return generateSection(
       title: 'VPN',
       items: [
+        const Ipv6Item(),
         _vpnToggle(
           title: (l) => l.includeAllNetworks,
           select: (state) => state.iosIncludeAllNetworks,
@@ -711,6 +752,7 @@ class NetworkListView extends StatelessWidget {
           items: outboundItems(
             isDesktop: system.isDesktop,
             isLinux: system.isLinux,
+            isIOS: system.isIOS,
           ),
         ),
       ],
