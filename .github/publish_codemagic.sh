@@ -235,27 +235,33 @@ if [[ "$PATCH_CODE" != 2* ]]; then
   echo "错误：更新$RELEASE_LABEL release 正文失败（$REPO，HTTP $PATCH_CODE）：$(printf '%s' "$PATCH_OUT" | sed '$d')" >&2
   exit 1
 fi
-# 更新检查要求 release 带 SHA256SUMS 附件才认这个版本；没有它，
-# 预览渠道会报 "No dev release in the list"。
-VERSION="${TAG#v}"
-VERSION="${VERSION//+/.}"
-CHECKSUMS_NAME="FlClash-${VERSION}-SHA256SUMS"
-export CHECKSUMS_NAME
-if command -v sha256sum >/dev/null 2>&1; then
-  sha256sum FlClash-unsigned.ipa > "$CHECKSUMS_NAME"
-else
-  shasum -a 256 FlClash-unsigned.ipa > "$CHECKSUMS_NAME"
+# 只发 iOS 包，不带校验文件；顺带清掉各 release 旧的校验附件，
+# 发布页最终只剩 IPA。
+replace_assets "$REL" "FlClash-unsigned.ipa"
+if ! curl -s "${AUTH[@]}" "$API/releases?per_page=100" | python3 -c "
+import json, sys
+for rel in json.load(sys.stdin):
+    for asset in rel.get('assets', []):
+        if 'SHA256SUMS' in asset.get('name', ''):
+            print(asset['id'], asset['name'])
+" | while read -r aid aname; do
+  echo "删除校验附件 $aname（asset $aid）"
+  if ! curl -sf -X DELETE "${AUTH[@]}" "$API/releases/assets/$aid" >/dev/null; then
+    echo "错误：删除校验附件 $aname 失败（$REPO），终止发版" >&2
+    exit 1
+  fi
+done; then
+  echo "错误：清理校验附件失败（$REPO），终止发版" >&2
+  exit 1
 fi
-replace_assets "$REL" "FlClash-unsigned.ipa" "$CHECKSUMS_NAME"
 
 # ---- 发后自检：回读核对，缺一即报错退出
 CHECK=$(curl -s "${AUTH[@]}" "$API/releases/$REL")
-echo "$CHECK" | python3 -c "import json,os,sys
+echo "$CHECK" | python3 -c "import json,sys
 rel = json.load(sys.stdin)
 names = [a.get('name') for a in rel.get('assets', [])]
-missing = [n for n in ['FlClash-unsigned.ipa', os.environ['CHECKSUMS_NAME']] if n not in names]
-if missing:
-    print('自检失败：release 缺附件：' + ','.join(missing), file=sys.stderr)
+if names != ['FlClash-unsigned.ipa']:
+    print('自检失败：release 附件不是只有 IPA：' + ','.join(names), file=sys.stderr)
     sys.exit(1)
 print('自检通过：release ' + rel.get('tag_name', '') + ' 附件：' + ','.join(names))"
 echo "$RELEASE_LABEL $TAG 已发布：https://github.com/$REPO/releases/tag/$TAG"

@@ -151,8 +151,8 @@ class Request {
     return newer ? release : null;
   }
 
-  /// The newest iOS release on [channel] that carries the IPA and its
-  /// checksums, annotated with `_ios_version` and `_ios_build`.
+  /// The newest iOS release on [channel] that carries the IPA,
+  /// annotated with `_ios_version` and `_ios_build`.
   Future<Map<String, dynamic>> newestIosRelease(UpdateChannel channel) async {
     final preview = channel == UpdateChannel.pre;
     final response = await dio.get<List<dynamic>>(
@@ -173,8 +173,7 @@ class Request {
           for (final asset in assets)
             if (asset is Map) asset['name'],
         };
-        if (!names.contains(iosUpdateAssetName) ||
-            !names.contains(updateChecksumsName(tag))) {
+        if (!names.contains(iosUpdateAssetName)) {
           continue;
         }
         candidates.add({
@@ -315,17 +314,23 @@ class Request {
     CancelToken? cancelToken,
   }) async {
     final checksums = updateChecksumsName(tag);
-    final sums = await _releaseFile(
-      checksums,
-      () => releaseDio.getUri<String>(
-        releaseAssetUri(tag, checksums, repo: repo),
-        options: Options(responseType: ResponseType.plain),
-        cancelToken: cancelToken,
-      ),
-    );
-    final expected = releaseChecksum(sums.data ?? '', name);
-    if (expected == null) {
-      throw ReleaseFileMissingException(name);
+    String? expected;
+    try {
+      final sums = await _releaseFile(
+        checksums,
+        () => releaseDio.getUri<String>(
+          releaseAssetUri(tag, checksums, repo: repo),
+          options: Options(responseType: ResponseType.plain),
+          cancelToken: cancelToken,
+        ),
+      );
+      expected = releaseChecksum(sums.data ?? '', name);
+      if (expected == null) {
+        throw ReleaseFileMissingException(name);
+      }
+    } on ReleaseFileMissingException catch (error) {
+      // iOS 发布只带 IPA、没有校验文件时直接下载，不做哈希校验。
+      if (error.name != checksums) rethrow;
     }
     final path = join(directory, name);
     final uri = releaseAssetUri(tag, name, repo: repo);
@@ -347,7 +352,7 @@ class Request {
         );
       }
     });
-    if (await fileSha256(path) != expected) {
+    if (expected != null && await fileSha256(path) != expected) {
       throw ReleaseNotVerifiedException(name);
     }
     return path;
