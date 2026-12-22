@@ -6,8 +6,8 @@ import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 
+import 'api/core_api.dart';
 import 'api/model_api.dart';
-import 'controller.dart';
 
 const directOutbound = 'DIRECT';
 const routedOutbound = '';
@@ -150,12 +150,12 @@ class ServiceCheck {
 /// An empty [proxyName] lets the Core route by its rules; an empty [targets]
 /// checks every service.
 Future<Map<ServiceTarget, ServiceCheck>> checkServices(
-  CoreController core, {
+  CoreApi api, {
   String proxyName = '',
   List<ServiceTarget> targets = const [],
   Duration timeout = probeTimeoutDuration,
 }) async {
-  final items = await core.api.probeServices(
+  final items = await api.probeServices(
     ServiceCheckParams(
       proxyName: proxyName,
       names: targets.map((target) => target.id).toList(),
@@ -185,12 +185,12 @@ final Map<String, IpInfo Function(String)> ipInfoSources = {
 
 /// Raw so the route stamp survives; [parseOutboundIp] reads the address.
 Future<OutboundIpResult> lookupOutboundIp(
-  CoreController core,
+  CoreApi api,
   String proxyName, {
   String? reuse,
   Duration timeout = outboundIpTimeoutDuration,
 }) {
-  return core.api.probeOutboundIp(
+  return api.probeOutboundIp(
     OutboundIpParams(
       proxyName: proxyName,
       urls: ipInfoSources.keys.toList(),
@@ -215,8 +215,7 @@ IpInfo? parseOutboundIp(OutboundIpResult result) {
   }
 }
 
-/// Direct checks (no core): plain HTTP for when the iOS tunnel is off and
-/// the single extension core is not running.
+/// Direct checks (no core): plain HTTP for when neither iOS Core runs.
 const _directServiceUrls = <ServiceTarget, String>{
   ServiceTarget.google: 'https://www.google.com/generate_204',
   ServiceTarget.github: 'https://github.com/',

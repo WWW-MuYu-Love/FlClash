@@ -13,6 +13,13 @@ import 'state.dart';
 
 part 'generated/route_state.g.dart';
 
+/// Probes follow the tunnel Core, else the in-app Core on iOS.
+bool usesAppCore(Ref ref) =>
+    system.isIOS &&
+    ref.read(coreStatusProvider) != CoreStatus.connected &&
+    ref.read(appCoreRunningProvider) &&
+    !ref.read(suspendProvider);
+
 /// What a probe answer is judged against. Nothing is fresh until the Core's
 /// counters have been read, otherwise every answer would fail the epoch
 /// check and be asked again forever.
@@ -139,6 +146,7 @@ class RouteTracker extends _$RouteTracker {
   StreamSubscription<RouteStampDto>? _feed;
   Timer? _retry;
   int _failures = 0;
+  bool? _fromAppCore;
 
   @override
   RouteState build() {
@@ -160,12 +168,16 @@ class RouteTracker extends _$RouteTracker {
       }
     });
     ref.listen(coreStatusProvider, (_, status) {
-      if (status == CoreStatus.connected) {
+      if (status == CoreStatus.connected || usesAppCore(ref)) {
         _subscribe();
       } else {
         _dropSync();
       }
     });
+    if (system.isIOS) {
+      ref.listen(appCoreRunningProvider, (_, _) => _syncSource());
+      ref.listen(suspendProvider, (_, _) => _syncSource());
+    }
     return RouteState(proxied: developerBuild && _hostProxied);
   }
 
@@ -177,7 +189,16 @@ class RouteTracker extends _$RouteTracker {
       _watchers > 0 &&
       ref.read(appVisibleProvider) &&
       ref.read(initProvider) &&
-      ref.read(coreStatusProvider) == CoreStatus.connected;
+      (ref.read(coreStatusProvider) == CoreStatus.connected ||
+          usesAppCore(ref));
+
+  void _syncSource() {
+    if (usesAppCore(ref)) {
+      _subscribe();
+    } else if (ref.read(coreStatusProvider) != CoreStatus.connected) {
+      _dropSync();
+    }
+  }
 
   void attach() {
     if (++_watchers == 1) {
@@ -245,11 +266,24 @@ class RouteTracker extends _$RouteTracker {
     if (!_ready) {
       return;
     }
+    final fromAppCore = usesAppCore(ref);
+    if (_fromAppCore != null && _fromAppCore != fromAppCore) {
+      state = state.copyWith(synced: false, live: false);
+    }
+    _fromAppCore = fromAppCore;
     final generation = ++_generation;
     unawaited(_feed?.cancel());
-    _feed = ref
-        .read(coreHandlerProvider)
-        .api
+    _feed = null;
+    unawaited(_openFeed(generation, fromAppCore));
+  }
+
+  Future<void> _openFeed(int generation, bool fromAppCore) async {
+    final core = ref.read(coreHandlerProvider);
+    final api = fromAppCore ? await core.appCoreApi : core.api;
+    if (!ref.mounted || generation != _generation) {
+      return;
+    }
+    _feed = api
         .watchRoute()
         .listen(
           (stamp) {
@@ -305,6 +339,7 @@ class RouteTracker extends _$RouteTracker {
 
   void _dropSync() {
     _cancelRetry();
+    _fromAppCore = null;
     _generation++;
     unawaited(_feed?.cancel());
     _feed = null;

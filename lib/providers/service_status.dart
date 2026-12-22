@@ -31,9 +31,9 @@ class ServiceStatus extends _$ServiceStatus
     ServiceTarget target,
     RouteState route,
   ) async {
-    // The iOS core only runs inside the tunnel; with it off there is
-    // nobody to ask, so the check goes direct like the formal line.
-    if (system.isIOS && !route.live) {
+    final fromAppCore = usesAppCore(ref);
+    // Neither Core running on iOS: the check goes direct.
+    if (system.isIOS && !route.live && !fromAppCore) {
       final check = await checkServiceDirect(target);
       return {
         target: ProbeAnswer(
@@ -43,9 +43,10 @@ class ServiceStatus extends _$ServiceStatus
         ),
       };
     }
+    final core = ref.read(coreHandlerProvider);
     final checks = await checkServices(
-      ref.read(coreHandlerProvider),
-      proxyName: route.proxied ? '' : directOutbound,
+      fromAppCore ? await core.appCoreApi : core.api,
+      proxyName: route.proxied || fromAppCore ? '' : directOutbound,
       targets: [target],
     );
     final check = checks[target];

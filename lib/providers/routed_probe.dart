@@ -8,6 +8,7 @@ import 'package:riverpod/riverpod.dart';
 
 import 'app.dart';
 import 'route_state.dart';
+import 'state.dart';
 
 enum ProbePhase { empty, probing, fresh, failed }
 
@@ -139,17 +140,31 @@ mixin RoutedProbe<K, V>
     });
     _route = ref.read(routeTrackerProvider);
     ref.listen(routeTrackerProvider, _onRoute);
-    // The iOS core lives in the tunnel extension: it coming or going
-    // swaps every answer between the core's and the direct one, and
+    // Either iOS Core coming or going swaps the answers' source, and
     // nothing else re-asks the watched targets then.
-    ref.listen(coreStatusProvider, (previous, next) {
-      if (!system.isIOS || previous == next) {
-        return;
-      }
+    void refreshWatched() {
       for (final target in _watchers.keys.toList()) {
         _mark(target, _Ask.refresh);
       }
+    }
+
+    ref.listen(coreStatusProvider, (previous, next) {
+      if (system.isIOS && previous != next) {
+        refreshWatched();
+      }
     });
+    if (system.isIOS) {
+      ref.listen(appCoreRunningProvider, (previous, next) {
+        if (previous != next) {
+          refreshWatched();
+        }
+      });
+      ref.listen(suspendProvider, (previous, next) {
+        if (previous != next) {
+          refreshWatched();
+        }
+      });
+    }
     ref.listen(appVisibleProvider, (_, visible) {
       if (recheckFailures) {
         for (final MapEntry(key: target, value: failure) in _failures.entries) {
@@ -258,8 +273,8 @@ mixin RoutedProbe<K, V>
 
   void _launch() {
     _scheduled = false;
-    // A dead route still probes on iOS: with no live route there is no
-    // core to ask, so the probe answers directly in Dart.
+    // A dead route still probes on iOS: the in-app Core answers, or
+    // with neither Core running the probe answers directly in Dart.
     final canAnswerDirect = system.isIOS && !_route.live;
     if (!ref.mounted ||
         !ref.read(appVisibleProvider) ||

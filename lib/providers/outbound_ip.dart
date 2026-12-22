@@ -22,16 +22,19 @@ class OutboundIpProbe extends _$OutboundIpProbe
     String target,
     RouteState route,
   ) async {
-    final proxyName = target == routedOutbound && !route.proxied
+    final fromAppCore = usesAppCore(ref);
+    final proxyName =
+        target == routedOutbound && !route.proxied && !fromAppCore
         ? directOutbound
         : target;
     final kept = state.entryOf(target).kept;
-    // No live route on iOS means no core to ask; look it up directly.
-    final direct = system.isIOS && !route.live;
+    // Neither Core running on iOS: look it up directly.
+    final direct = system.isIOS && !route.live && !fromAppCore;
+    final core = ref.read(coreHandlerProvider);
     final result = direct
         ? await lookupOutboundIpDirect()
         : await lookupOutboundIp(
-            ref.read(coreHandlerProvider),
+            fromAppCore ? await core.appCoreApi : core.api,
             proxyName,
             reuse: kept?.route,
           );
