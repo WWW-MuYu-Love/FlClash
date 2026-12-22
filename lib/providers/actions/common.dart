@@ -38,6 +38,13 @@ class CommonAction extends _$CommonAction {
 
   void toggleRunning() {
     final running = !ref.read(isStartProvider);
+    if (running && system.isIOS && ref.read(currentProfileProvider) == null) {
+      dialogs.showBanner(
+        currentAppLocalizations.noProfileVpnTip,
+        level: BannerLevel.error,
+      );
+      return;
+    }
     if (!ref.read(isDeveloperBuildProvider) && _core.androidService != null) {
       final view = ref.read(androidServiceViewProvider);
       if (running && (!view.known || view.animation == true)) return;

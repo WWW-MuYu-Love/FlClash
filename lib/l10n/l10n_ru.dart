@@ -207,6 +207,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noProfileDirect => 'Без профиля, весь трафик напрямую';
 
   @override
+  String get noProfileVpnTip => 'Профиля пока нет. Добавьте профиль, прежде чем включать VPN';
+
+  @override
   String get serviceStatus => 'Состояние сервисов';
 
   @override

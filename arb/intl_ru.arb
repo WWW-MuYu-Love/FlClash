@@ -68,6 +68,7 @@
   "networkSpeed": "Скорость сети",
   "outboundMode": "Режим исходящего трафика",
   "noProfileDirect": "Без профиля, весь трафик напрямую",
+  "noProfileVpnTip": "Профиля пока нет. Добавьте профиль, прежде чем включать VPN",
   "serviceStatus": "Состояние сервисов",
   "serviceRestricted": "Доступ ограничен",
   "serviceAvailable": "Доступен",

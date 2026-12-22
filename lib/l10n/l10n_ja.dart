@@ -206,6 +206,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noProfileDirect => 'プロファイル未使用、すべて直接接続';
 
   @override
+  String get noProfileVpnTip => 'プロファイルがありません。VPNをオンにする前にプロファイルを追加してください';
+
+  @override
   String get serviceStatus => 'サービスの状態';
 
   @override

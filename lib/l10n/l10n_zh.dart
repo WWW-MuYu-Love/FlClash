@@ -205,6 +205,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noProfileDirect => '未使用配置，全部直连';
 
   @override
+  String get noProfileVpnTip => '没有配置，请先添加配置后再开启 VPN';
+
+  @override
   String get serviceStatus => '服务状态';
 
   @override

@@ -206,6 +206,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noProfileDirect => '프로필 없음, 모든 트래픽 직접 연결';
 
   @override
+  String get noProfileVpnTip => '프로필이 없습니다. VPN을 켜기 전에 프로필을 추가하세요';
+
+  @override
   String get serviceStatus => '서비스 상태';
 
   @override

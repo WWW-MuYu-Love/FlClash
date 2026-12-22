@@ -68,6 +68,7 @@
   "networkSpeed": "Débit réseau",
   "outboundMode": "Mode sortant",
   "noProfileDirect": "Sans profil, tout le trafic passe en direct",
+  "noProfileVpnTip": "Aucun profil pour le moment. Ajoutez un profil avant d'activer le VPN",
   "serviceStatus": "État des services",
   "serviceRestricted": "Accès restreint",
   "serviceAvailable": "Disponible",

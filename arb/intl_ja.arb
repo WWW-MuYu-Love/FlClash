@@ -68,6 +68,7 @@
   "networkSpeed": "ネットワーク速度",
   "outboundMode": "アウトバウンドモード",
   "noProfileDirect": "プロファイル未使用、すべて直接接続",
+  "noProfileVpnTip": "プロファイルがありません。VPNをオンにする前にプロファイルを追加してください",
   "serviceStatus": "サービスの状態",
   "serviceRestricted": "アクセス制限",
   "serviceAvailable": "利用可能",

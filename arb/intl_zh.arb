@@ -68,6 +68,7 @@
   "networkSpeed": "网络速度",
   "outboundMode": "出站模式",
   "noProfileDirect": "未使用配置，全部直连",
+  "noProfileVpnTip": "没有配置，请先添加配置后再开启 VPN",
   "serviceStatus": "服务状态",
   "serviceRestricted": "访问受限",
   "serviceAvailable": "可用",

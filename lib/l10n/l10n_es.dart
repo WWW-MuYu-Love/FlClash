@@ -207,6 +207,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noProfileDirect => 'Sin perfil, todo el tráfico va directo';
 
   @override
+  String get noProfileVpnTip => 'Aún no hay perfil. Añade un perfil antes de activar la VPN';
+
+  @override
   String get serviceStatus => 'Estado del servicio';
 
   @override

@@ -480,6 +480,12 @@ abstract class AppLocalizations {
   /// **'No profile, all traffic goes direct'**
   String get noProfileDirect;
 
+  /// No description provided for @noProfileVpnTip.
+  ///
+  /// In en, this message translates to:
+  /// **'No profile yet. Add a profile before turning on the VPN'**
+  String get noProfileVpnTip;
+
   /// No description provided for @serviceStatus.
   ///
   /// In en, this message translates to:
