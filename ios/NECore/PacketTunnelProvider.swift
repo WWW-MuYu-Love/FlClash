@@ -150,9 +150,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
           params: ["home": appGroup.path],
           timeout: 15
         )
-        self.replayAcceptedConfig(appGroup: appGroup)
         try self.startCoreTun(handle: handle, synced: synced)
         tunStarted = true
+        // Routes are already installed here; applying before
+        // `tun.start` left the core dialing into a tunnel nothing
+        // forwarded, and an external start stayed a black hole.
+        self.applySavedConfig(appGroup: appGroup)
         let listenResult = socketPath.withCString { path in
           token.withCString { token in
             concord_listen(path, token)
@@ -892,6 +895,45 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     // callback once it drops the session, which may be after this.
     for call in pending {
       call.answered.signal()
+    }
+  }
+
+  /// What the app last applied, saved beside the core home; the
+  /// accepted-state replay is the fallback for a home without it.
+  private func applySavedConfig(appGroup: URL) {
+    if let data = try? Data(
+      contentsOf: appGroup.appendingPathComponent("apply_payload.json")
+    ),
+      let payload = try? JSONSerialization.jsonObject(with: data)
+        as? [String: Any],
+      payload["source"] is [String: Any]
+    {
+      do {
+        try coreCall("config.apply", params: payload, timeout: 20)
+        logger.info("applied the saved payload")
+        notifyNetworkReset()
+        return
+      } catch {
+        logger.error(
+          "saved payload apply failed: \(error.localizedDescription, privacy: .public)"
+        )
+      }
+    }
+    replayAcceptedConfig(appGroup: appGroup)
+    notifyNetworkReset()
+  }
+
+  private func notifyNetworkReset() {
+    do {
+      try coreCall(
+        "network.update",
+        params: ["interfaceChanged": true],
+        timeout: 5
+      )
+    } catch {
+      logger.error(
+        "network.update failed: \(error.localizedDescription, privacy: .public)"
+      )
     }
   }
 

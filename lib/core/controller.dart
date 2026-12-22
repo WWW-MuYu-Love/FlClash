@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
@@ -202,11 +203,25 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
         apply,
         preloadInvoke?.call() ?? Future<void>.value(),
       ).wait;
+      await _saveApplyPayload(
+        profile: profile,
+        selection: selection,
+        options: options,
+        host: host,
+        tailscaleInbound: tailscaleInbound,
+      );
       return (result: result, preloadFailure: null);
     } on ParallelWaitError<Object?, (AsyncError?, AsyncError?)> catch (error) {
       final (applyError, preloadError) = error.errors;
       if (applyError == null) {
         final (result, _) = error.values as (ConfigApplyResult?, void);
+        await _saveApplyPayload(
+          profile: profile,
+          selection: selection,
+          options: options,
+          host: host,
+          tailscaleInbound: tailscaleInbound,
+        );
         return (
           result: result!,
           preloadFailure: (preloadError!.error, preloadError.stackTrace),
@@ -219,6 +234,47 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
         );
       }
       Error.throwWithStackTrace(applyError.error, applyError.stackTrace);
+    }
+  }
+
+  /// The extension applies this when the system starts the tunnel with
+  /// no app to apply it; credentials stay out, so the controller and
+  /// the loopback login wait for the app.
+  Future<void> _saveApplyPayload({
+    required ApplyProfile profile,
+    required Map<String, String> selection,
+    required CoreOptions options,
+    required HostSettings host,
+    required TailscaleInbound tailscaleInbound,
+  }) async {
+    if (!system.isIOS) {
+      return;
+    }
+    try {
+      final (kind, fields) = profile.source;
+      final payload = {
+        'source': {
+          kind: {
+            ...fields,
+            'selection': selection,
+            'options': coreOptionsArgOf(options).toJson(),
+            'host': {
+              'externalController': '',
+              'secret': '',
+              'externalControllerCors': host.externalControllerCors.toJson(),
+              'hostCredential': '',
+            },
+            'tailscaleInbound': tailscaleInbound.toJson(),
+          },
+        },
+      };
+      final home = await appPath.coreHomeDirPath;
+      final target = File(join(home, 'apply_payload.json'));
+      final partial = File(join(home, 'apply_payload.json.tmp'));
+      await partial.writeAsString(jsonEncode(payload), flush: true);
+      await partial.rename(target.path);
+    } catch (error) {
+      debugPrint('failed to save iOS apply payload: $error');
     }
   }
 

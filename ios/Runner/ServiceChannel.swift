@@ -841,7 +841,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       for name in [
         "profiles", "scripts", "mitm", "providers", "temp", "usage",
         "GEOIP.metadb", "ASN.mmdb", "GEOSITE.dat",
-        "shared_state.json", "usage_recording.txt",
+        "shared_state.json", "apply_payload.json", "usage_recording.txt",
         "disconnect_notification.json",
         "last_disconnect_notification.txt",
       ] {
@@ -1979,14 +1979,16 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         publish()
         return
       }
-      if wanted, !stopRequested, onDemandHasRules, !onDemandSuspended,
-        !disconnectedFreshChecked
+      if wanted, !stopRequested, !startPending, onDemandHasRules,
+        !onDemandSuspended, !disconnectedFreshChecked
       {
         disconnectedFreshChecked = true
         loadManager()
         return
       }
-      if wanted, !stopRequested, onDemandHasRules, !onDemandSuspended {
+      if wanted, !stopRequested, !startPending, onDemandHasRules,
+        !onDemandSuspended
+      {
         // Also when the tunnel never came up on this network.
         // An on-demand rule disconnected the tunnel: paused until a
         // network the rules connect on, or a manual start.
@@ -2128,7 +2130,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   private func snapshot() -> [String: Any] {
     var settled = settled
     var paused = paused
-    if paused, !wanted || runGeneration != nil {
+    if paused, !wanted || runGeneration != nil || startPending {
       paused = false
     }
     if settled, wanted, !paused, runGeneration == nil {
