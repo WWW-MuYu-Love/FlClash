@@ -39,6 +39,9 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
   var _shownSince = 0;
   bool _usageOn = false;
   Timer? _usageTimer;
+  bool _requestsFromApp = false;
+  var _requestsGeneration = 0;
+  CoreApi? _requestsApi;
 
   static const _usageInterval = Duration(minutes: 1);
 
@@ -153,7 +156,53 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
         ref.read(requestsProvider.notifier).closeAll();
       }
       _syncUsage();
+      _syncRequestsFeed();
     }, fireImmediately: true);
+    ref.listenManual(appCoreRunningProvider, (_, _) => _syncRequestsFeed());
+    ref.listenManual(suspendProvider, (_, _) => _syncRequestsFeed());
+  }
+
+  bool get _useAppCoreRequests =>
+      system.isIOS &&
+      ref.read(coreStatusProvider) != CoreStatus.connected &&
+      ref.read(appCoreRunningProvider) &&
+      !ref.read(suspendProvider);
+
+  /// Requests follow the tunnel Core, else the in-app Core; switching
+  /// source starts the lists over so the two never mix.
+  void _syncRequestsFeed() {
+    if (ref.read(coreStatusProvider) == CoreStatus.connected) {
+      return;
+    }
+    if (_useAppCoreRequests) {
+      if (_requestsFromApp) {
+        return;
+      }
+      _requestsFromApp = true;
+      final generation = ++_requestsGeneration;
+      unawaited(() async {
+        final api = await _core.appCoreApi;
+        if (!mounted ||
+            generation != _requestsGeneration ||
+            !_useAppCoreRequests) {
+          return;
+        }
+        _openRequestsFeeds(api);
+      }());
+    } else if (_requestsFromApp) {
+      _requestsFromApp = false;
+      _requestsGeneration++;
+      _closeRequestsFeeds();
+      ref.read(connectionBookProvider).clear();
+      ref.read(requestsProvider.notifier).closeAll();
+    }
+  }
+
+  void _closeRequestsFeeds() {
+    for (final name in ['dns', 'connections', 'counters']) {
+      unawaited(_feeds.remove(name)?.cancel());
+    }
+    _requestsApi = null;
   }
 
   /// The Android service takes by its own clock, so the app runs no timer
@@ -201,7 +250,23 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
 
   void _openFeeds() {
     _closeFeeds();
+    _requestsFromApp = false;
+    _requestsGeneration++;
     final api = _core.api;
+    _openRequestsFeeds(api);
+    _sync
+      ..reset()
+      ..onApplied = _resyncState;
+    _feed('events', api.watchEvents(delays: true, state: true), _onEvents);
+    unawaited(_resyncState());
+    _feed('engine', api.watchEngineStatus(), _onEngineStatus);
+    ref.read(proxiesActionProvider.notifier).openGroupsFeed();
+    _syncLogFeed();
+  }
+
+  void _openRequestsFeeds(CoreApi api) {
+    _closeRequestsFeeds();
+    _requestsApi = api;
     ref.read(connectionBookProvider).clear();
     ref.read(requestsProvider.notifier).startOver();
     ref.read(dnsQueriesProvider.notifier).startOver();
@@ -213,22 +278,18 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
           .read(dnsQueryCountProvider.notifier)
           .update((count) => count + batch.entries.length + batch.dropped);
     });
-    _sync
-      ..reset()
-      ..onApplied = _resyncState;
-    _feed('events', api.watchEvents(delays: true, state: true), _onEvents);
-    unawaited(_resyncState());
-    _feed('engine', api.watchEngineStatus(), _onEngineStatus);
     _openConnections();
-    ref.read(proxiesActionProvider.notifier).openGroupsFeed();
-    _syncLogFeed();
   }
 
   /// Kept for the session: a new watch's snapshot misses what closed meanwhile.
   void _openConnections() {
+    final api = _requestsApi;
+    if (api == null) {
+      return;
+    }
     _feed(
       'connections',
-      _core.api.watchConnections(maxBatchMs: 250, counters: false),
+      api.watchConnections(maxBatchMs: 250, counters: false),
       _onConnections,
     );
     _syncConnectionCounters();
@@ -243,9 +304,13 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
       unawaited(_feeds.remove('counters')?.cancel());
       return;
     }
+    final api = _requestsApi;
+    if (api == null) {
+      return;
+    }
     _feed(
       'counters',
-      _core.api.watchConnections(maxBatchMs: 250, counters: true),
+      api.watchConnections(maxBatchMs: 250, counters: true),
       _onCounters,
     );
   }
@@ -272,6 +337,7 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
       unawaited(feed.cancel());
     }
     _feeds.clear();
+    _requestsApi = null;
   }
 
   void _syncLogFeed() {

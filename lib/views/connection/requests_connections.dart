@@ -109,8 +109,16 @@ class ConnectionsSegmentController {
 
   void clearSelection() => selected.value = null;
 
+  Future<CoreApi> get _api async =>
+      system.isIOS &&
+          _ref.read(coreStatusProvider) != CoreStatus.connected &&
+          _ref.read(appCoreRunningProvider) &&
+          !_ref.read(suspendProvider)
+      ? await _core.appCoreApi
+      : _core.api;
+
   Future<void> closeConnection(TrackerInfo trackerInfo) =>
-      _close(() => _core.api.closeConnections(ids: [trackerInfo.id]));
+      _close(() async => (await _api).closeConnections(ids: [trackerInfo.id]));
 
   Future<void> closeActiveConnections(AppLocalizations appLocalizations) async {
     final count = _ref.read(requestsProvider).activeCount;
@@ -126,7 +134,7 @@ class ConnectionsSegmentController {
       destructive: true,
     );
     if (confirmed == true && _isMounted()) {
-      await _close(() => _core.api.closeConnections());
+      await _close(() async => (await _api).closeConnections());
     }
   }
 

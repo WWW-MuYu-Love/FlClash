@@ -307,11 +307,11 @@ class _RequestsViewState extends ConsumerState<RequestsView>
           PopupMenuItem(
             label: appLocalizations.clearDnsCache,
             section: section,
-            // The cache lives in the Core, which on iOS only runs
-            // inside the tunnel.
             onPressed:
                 !system.isIOS ||
-                    ref.watch(coreStatusProvider) == CoreStatus.connected
+                    ref.watch(coreStatusProvider) == CoreStatus.connected ||
+                    (ref.watch(appCoreRunningProvider) &&
+                        !ref.watch(suspendProvider))
                 ? () => _dns.clearCache(appLocalizations)
                 : null,
           ),

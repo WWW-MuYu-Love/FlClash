@@ -89,7 +89,14 @@ class DnsSegmentController {
     var cleared = false;
     var tunnelOff = false;
     try {
-      await _core.api.clearDnsCache();
+      final api =
+          system.isIOS &&
+              _ref.read(coreStatusProvider) != CoreStatus.connected &&
+              _ref.read(appCoreRunningProvider) &&
+              !_ref.read(suspendProvider)
+          ? await _core.appCoreApi
+          : _core.api;
+      await api.clearDnsCache();
       cleared = true;
     } on CoreNotRunningException {
       tunnelOff = true;

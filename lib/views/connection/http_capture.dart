@@ -71,6 +71,9 @@ class HttpSegmentController {
   final selected = ValueNotifier<int?>(null);
   ProviderSubscription<bool>? _capturingSubscription;
   ProviderSubscription<CoreStatus>? _coreStatusSubscription;
+  ProviderSubscription<bool>? _appCoreSubscription;
+  ProviderSubscription<bool>? _suspendSubscription;
+  bool? _fromApp;
 
   List<MitmExchangeSummary>? _offered;
   var _runs = 0;
@@ -94,15 +97,35 @@ class HttpSegmentController {
         }
       },
     );
-    _coreStatusSubscription = _ref.listenManual(coreStatusProvider, (
-      previous,
-      next,
-    ) {
-      if (previous == CoreStatus.connected && next != CoreStatus.connected) {
-        feed.reset();
-        selected.value = null;
-      }
-    });
+    _coreStatusSubscription = _ref.listenManual(
+      coreStatusProvider,
+      (_, _) => _syncSource(),
+    );
+    _appCoreSubscription = _ref.listenManual(
+      appCoreRunningProvider,
+      (_, _) => _syncSource(),
+    );
+    _suspendSubscription = _ref.listenManual(
+      suspendProvider,
+      (_, _) => _syncSource(),
+    );
+    _fromApp = _useAppCore;
+  }
+
+  bool get _useAppCore =>
+      system.isIOS &&
+      _ref.read(coreStatusProvider) != CoreStatus.connected &&
+      _ref.read(appCoreRunningProvider) &&
+      !_ref.read(suspendProvider);
+
+  void _syncSource() {
+    final fromApp = _useAppCore;
+    if (fromApp == _fromApp) {
+      return;
+    }
+    _fromApp = fromApp;
+    feed.reset();
+    selected.value = null;
   }
 
   CoreController get _core => _ref.read(coreHandlerProvider);
@@ -112,6 +135,8 @@ class HttpSegmentController {
         _httpQuery ??
         (_ref.read(coreStatusProvider) == CoreStatus.connected
             ? _core.api.queryMitmExchanges
+            : _useAppCore
+            ? (await _core.appCoreApi).queryMitmExchanges
             : null);
     if (query == null || !httpCapturing(_ref.read(patchClashConfigProvider))) {
       return;
@@ -154,6 +179,10 @@ class HttpSegmentController {
     _capturingSubscription = null;
     _coreStatusSubscription?.close();
     _coreStatusSubscription = null;
+    _appCoreSubscription?.close();
+    _appCoreSubscription = null;
+    _suspendSubscription?.close();
+    _suspendSubscription = null;
     feed
       ..removeListener(_offer)
       ..dispose();
