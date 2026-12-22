@@ -196,6 +196,19 @@ class _GroupListState extends ConsumerState<_GroupList> {
         ? flatLeafNodes(groups: groups, groupNames: groupNames)
         : const <({Proxy proxy, Group group})>[];
     _shownGroups = shownGroups;
+    final mobile = ViewScope.isMobileOf(context);
+    // Pulling tests what the folder shows, as the tab style tests its group;
+    // the flat node folder tests the groups its nodes belong to.
+    final refreshGroups = folder == ProxyFolder.leafNodes
+        ? {
+            for (final entry in flatNodes) entry.group.name: entry.group,
+          }.values.toList()
+        : shownGroups;
+    final refreshBusy = ref.watch(
+      delayTestingGroupsProvider.select(
+        (busy) => refreshGroups.any((group) => busy.contains(group.name)),
+      ),
+    );
     final folderCounts = (
       all: groups.length,
       strategy: groups
@@ -388,23 +401,49 @@ class _GroupListState extends ConsumerState<_GroupList> {
                     key: ValueKey(folder),
                     controller: folderController,
                     thumbVisibility: true,
-                    child: buildList(
-                      key: ValueKey('folder.${folder.name}'),
-                      controller: folderController,
-                      slivers: [
-                        if (folder == ProxyFolder.leafNodes)
-                          buildFlatNodes()
-                        else
-                          SliverPadding(
-                            padding: EdgeInsets.symmetric(horizontal: margin),
-                            sliver: SliverMainAxisGroup(
-                              slivers: buildIconSegments(),
+                    child: ArrivalCacheExtentBuilder(
+                      builder: (cacheExtent) => RefreshScrollView(
+                        glyph: AppGlyphs.bolt,
+                        label: context.appLocalizations.delayTest,
+                        refreshingLabel:
+                            context.appLocalizations.testingDelay,
+                        refreshing: mobile && refreshBusy,
+                        onRefresh: mobile
+                            ? () {
+                                Haptics.selectionClick();
+                                return ref
+                                    .read(proxiesActionProvider.notifier)
+                                    .delayTestGroups(refreshGroups);
+                              }
+                            : null,
+                        semanticChildCount: folder == ProxyFolder.leafNodes
+                            ? flatNodes.length
+                            : shownGroups.length,
+                        key: ValueKey('folder.${folder.name}'),
+                        controller: folderController,
+                        scrollCacheExtent: cacheExtent,
+                        padding: EdgeInsets.zero,
+                        sliver: SliverMainAxisGroup(
+                          slivers: [
+                            if (folder == ProxyFolder.leafNodes)
+                              buildFlatNodes()
+                            else
+                              SliverPadding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: margin,
+                                ),
+                                sliver: SliverMainAxisGroup(
+                                  slivers: buildIconSegments(),
+                                ),
+                              ),
+                            SliverToBoxAdapter(
+                              child: SizedBox(
+                                height: 16 + context.bottomInset,
+                              ),
                             ),
-                          ),
-                        SliverToBoxAdapter(
-                          child: SizedBox(height: 16 + context.bottomInset),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
