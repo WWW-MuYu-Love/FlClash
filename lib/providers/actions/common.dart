@@ -110,6 +110,21 @@ class CommonAction extends _$CommonAction {
     unawaited(globalState.safeRun(() => task));
   }
 
+  /// Re-applies the current profile to the in-app Core after a
+  /// profile switch, serialized with its start/stop queue.
+  Future<void> reapplyAppCore() {
+    final task = _appCoreQueue.then((_) async {
+      if (!_appCoreActual) {
+        return;
+      }
+      await ref.read(setupActionProvider.notifier).setAppCoreRunning(true);
+      ref.read(proxiesActionProvider.notifier).syncGroupsFeed();
+      await ref.read(proxiesActionProvider.notifier).reloadGroups();
+    });
+    _appCoreQueue = task.then((_) {}, onError: (_) {});
+    return task;
+  }
+
   void updateSpeedStatistics() {
     ref
         .read(appSettingProvider.notifier)

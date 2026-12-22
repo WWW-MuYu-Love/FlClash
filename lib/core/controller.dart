@@ -385,6 +385,10 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     await (await _tool).stopEngine();
   }
 
+  Future<void> patchAppCoreMode(String mode) async {
+    await (await _tool).patchConfig(ConfigPatch(mode: mode));
+  }
+
   /// Tool Core memory, or null while it has never started: reading
   /// it must not start the Core just to fill the memory card.
   Future<CoreMemoryStats?> appCoreMemoryStats() async {
@@ -476,7 +480,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
         apply,
         preloadInvoke?.call() ?? Future<void>.value(),
       ).wait;
-      await _saveApplyPayload(
+      await saveApplyPayload(
         profile: profile,
         selection: selection,
         options: options,
@@ -488,7 +492,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       final (applyError, preloadError) = error.errors;
       if (applyError == null) {
         final (result, _) = error.values as (ConfigApplyResult?, void);
-        await _saveApplyPayload(
+        await saveApplyPayload(
           profile: profile,
           selection: selection,
           options: options,
@@ -513,7 +517,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   /// The extension applies this when the system starts the tunnel with
   /// no app to apply it; credentials stay out, so the controller and
   /// the loopback login wait for the app.
-  Future<void> _saveApplyPayload({
+  Future<void> saveApplyPayload({
     required ApplyProfile profile,
     required Map<String, String> selection,
     required CoreOptions options,

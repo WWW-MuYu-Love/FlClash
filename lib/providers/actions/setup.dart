@@ -282,6 +282,49 @@ class SetupAction extends _$SetupAction
     }
   }
 
+  bool get _iosTunnelOff =>
+      system.isIOS &&
+      !ref.read(isStartProvider) &&
+      ref.read(coreStatusProvider) != CoreStatus.connected;
+
+  bool get _appCoreActive =>
+      system.isIOS &&
+      ref.read(appCoreRunningProvider) &&
+      !ref.read(suspendProvider);
+
+  /// The payload an external/on-demand start replays, rebuilt from
+  /// the current profile and settings while the tunnel is off.
+  Future<void> _saveCurrentPayload() async {
+    final profile = ref.read(currentProfileProvider);
+    final rawInputs = ref.read(configInputsProvider);
+    final inputs = rawInputs.copyWith(
+      patchConfig: _applier.effectivePatchConfig(rawInputs.patchConfig, null),
+    );
+    final recipe = await _profileBuilder.recipeOf(
+      setupState: await ref.read(setupStateProvider(profile?.id).future),
+      inputs: inputs,
+    );
+    await _core.saveApplyPayload(
+      profile: ComposeProfile(recipe),
+      selection: ref.read(selectedMapProvider),
+      options: ref.read(coreOptionsProvider),
+      host: hostSettingsOf(
+        ref.read(patchClashConfigProvider),
+        credential: ref.read(hostCredentialProvider),
+        developerBuild: ref.read(isDeveloperBuildProvider),
+      ),
+      tailscaleInbound: inputs.tailscale.openInbound(
+        developerBuild: ref.read(isDeveloperBuildProvider),
+      ),
+    );
+  }
+
+  Future<void> _dualApplyAppCore() async {
+    if (_appCoreActive) {
+      await ref.read(commonActionProvider.notifier).reapplyAppCore();
+    }
+  }
+
   Future<bool> setRunning(bool running, {bool initialize = false}) {
     if (running &&
         !initialize &&
@@ -565,22 +608,37 @@ class SetupAction extends _$SetupAction
     }
     final sync = ref.read(coreStateSyncProvider);
     final token = sync.patchStarted();
-    final seq = await _core.updateConfig(
-      configPatchOf(
-        _applier.effectivePatchConfig(
-          ref.read(patchClashConfigProvider),
-          session,
-        ),
-        authentication: ref
-            .read(networkSettingProvider)
-            .authentication
-            .credentials,
-        hostCredential: ref.read(hostCredentialProvider),
-        options: ref.read(coreOptionsProvider),
+    final patch = configPatchOf(
+      _applier.effectivePatchConfig(
+        ref.read(patchClashConfigProvider),
+        session,
       ),
+      authentication: ref
+          .read(networkSettingProvider)
+          .authentication
+          .credentials,
+      hostCredential: ref.read(hostCredentialProvider),
+      options: ref.read(coreOptionsProvider),
+    );
+    if (_iosTunnelOff) {
+      if (_appCoreActive && patch.mode != null) {
+        await _core.patchAppCoreMode(patch.mode!);
+      }
+      await _saveCurrentPayload();
+      sync.patched(token, -1);
+      return SetupResult.applied;
+    }
+    final seq = await _core.updateConfig(
+      patch,
       generation: session?.connectionGeneration,
     );
     sync.patched(token, seq);
+    if (system.isIOS) {
+      if (_appCoreActive && patch.mode != null) {
+        await _core.patchAppCoreMode(patch.mode!);
+      }
+      await _saveCurrentPayload();
+    }
     return SetupResult.applied;
   }
 
@@ -651,7 +709,22 @@ class SetupAction extends _$SetupAction
   // as the empty config so it never keeps serving the previous one.
   // authorizeCore failures still throw.
   Future<bool> applyProfile({bool silence = false, bool force = false}) async {
-    return _settleSetup(await runSetup(force: force, silence: silence));
+    if (_iosTunnelOff) {
+      await _dualApplyAppCore();
+      await _saveCurrentPayload();
+      if (!_appCoreActive) {
+        globalState.appCoreCounts = null;
+        ref.read(providersProvider.notifier).value = const [];
+      }
+      return true;
+    }
+    final applied = await _settleSetup(
+      await runSetup(force: force, silence: silence),
+    );
+    if (applied && system.isIOS) {
+      await _dualApplyAppCore();
+    }
+    return applied;
   }
 
   @protected
