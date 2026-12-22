@@ -23,6 +23,7 @@ final _tokenPattern = RegExp(r'^[0-9a-f]{32}$');
 /// that many bytes of JSON, as on the desktop IPC.
 final class UnixSocketFrameChannel implements SessionFrameChannel {
   final MethodChannel _channel;
+  final String _socketMethod;
   final Future<Socket> Function(String path) _dial;
   final Duration _handshakeTimeout;
   final Duration _dialTimeout;
@@ -48,10 +49,12 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
 
   UnixSocketFrameChannel({
     MethodChannel? channel,
+    String socketMethod = 'coreSocket',
     @visibleForTesting Future<Socket> Function(String path)? dial,
     Duration handshakeTimeout = const Duration(seconds: 5),
     Duration dialTimeout = const Duration(seconds: 30),
   }) : _channel = channel ?? const MethodChannel('$packageName/service'),
+       _socketMethod = socketMethod,
        _dial = dial ?? _dialUnixSocket,
        _handshakeTimeout = handshakeTimeout,
        _dialTimeout = dialTimeout;
@@ -90,7 +93,7 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
       var deadline = startedAt.add(_dialTimeout);
       while (true) {
         final reply = await _channel.invokeMapMethod<String, Object?>(
-          'coreSocket',
+          _socketMethod,
         );
         if (attempt != _attempt) {
           return;
@@ -103,9 +106,10 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
             !_tokenPattern.hasMatch(token)) {
           throw StateError('The platform gave no Core socket to dial');
         }
-        // The Core only exists while the tunnel runs. Nobody wants it
-        // running: fail at once instead of dialling a missing socket,
-        // as the formal release stays quiet with the tunnel off.
+        // The tunnel Core only exists while the tunnel runs. Nobody
+        // wants it running: fail at once instead of dialling a missing
+        // socket. The tool Core answers running instead, so profile
+        // validation works with the VPN off.
         if (reply?['running'] != true && reply?['wanted'] != true) {
           throw const CoreNotRunningException();
         }

@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/api/channels/unix_socket_channel.dart';
+import 'package:fl_clash/core/api/core_client.dart';
+import 'package:fl_clash/core/api/rpc_core_api.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -86,6 +89,49 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     await api.init(home: await appPath.coreHomeDirPath, sdkInt: version);
   }
 
+  static CoreApi? _toolApi;
+  static Future<void>? _toolInit;
+
+  /// iOS tool Core for validation/conversion with the VPN off;
+  /// elsewhere the main session. Never applies a config.
+  Future<CoreApi> get _tool async {
+    if (!system.isIOS) {
+      return api;
+    }
+    final tool = _toolApi ??= RpcCoreApi(
+      CoreClient(
+        UnixSocketFrameChannel(socketMethod: 'toolCoreSocket'),
+        connectTimeout: const Duration(seconds: 30),
+      ),
+    );
+    try {
+      await (_toolInit ??= _initTool(tool));
+    } catch (_) {
+      _toolInit = null;
+      rethrow;
+    }
+    return tool;
+  }
+
+  Future<void> _initTool(CoreApi tool) async {
+    await prepareHome();
+    final status = await tool.engineStatus();
+    if (status.state != EngineState.created) {
+      return;
+    }
+    // Own home: two Cores on one home fight over its stores.
+    final coreHome = await appPath.coreHomeDirPath;
+    final toolHome = Directory(join(coreHome, 'tool-home'));
+    await toolHome.create(recursive: true);
+    for (final name in [MMDB, GEOSITE, ASN]) {
+      final source = File(join(coreHome, name));
+      if (await source.exists()) {
+        await source.copy(join(toolHome.path, name));
+      }
+    }
+    await tool.init(home: toolHome.path);
+  }
+
   /// An age-encrypted config is rewritten in place into its plaintext, and a
   /// share-link list into a config of its proxies.
   Future<String?> validateProfile(
@@ -99,7 +145,10 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       if (ageSecretKey.isEmpty) {
         throw const AgeSecretKeyRequiredException();
       }
-      final plain = await api.decryptConfig(corePath, ageSecretKey);
+      final plain = await (await _tool).decryptConfig(
+        corePath,
+        ageSecretKey,
+      );
       await file.safeWriteAsString(plain.text ?? '');
     }
     final issue = await validateConfig(corePath);
@@ -108,7 +157,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     }
     final List<Map<String, dynamic>> proxies;
     try {
-      proxies = await api.convertSubscription(corePath);
+      proxies = await (await _tool).convertSubscription(corePath);
     } on Exception {
       return issue;
     }
@@ -123,7 +172,10 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   /// a saved profile before it applies, so whether it applies is the apply's.
   Future<String?> validateConfig(String path) async {
     try {
-      await api.previewProfile(Recipe(source: path), document: true);
+      await (await _tool).previewProfile(
+        Recipe(source: path),
+        document: true,
+      );
       return null;
     } on CoreMethodException catch (error) {
       if (error.kind != 'rejected') rethrow;
@@ -131,34 +183,38 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     }
   }
 
-  Future<Map<int, String>> validateProxies(List<Map<String, dynamic>> proxies) {
+  Future<Map<int, String>> validateProxies(
+    List<Map<String, dynamic>> proxies,
+  ) async {
     if (proxies.isEmpty) {
-      return Future.value(const {});
+      return const {};
     }
-    return api.validateProxies(proxies);
+    return (await _tool).validateProxies(proxies);
   }
 
-  Future<Map<int, String>> validateFilters(List<String> filters) {
+  Future<Map<int, String>> validateFilters(List<String> filters) async {
     if (filters.isEmpty) {
-      return Future.value(const {});
+      return const {};
     }
-    return api.validateFilters(filters);
+    return (await _tool).validateFilters(filters);
   }
 
-  Future<List<String>> encodeShareLinks(List<Map<String, dynamic>> proxies) {
+  Future<List<String>> encodeShareLinks(
+    List<Map<String, dynamic>> proxies,
+  ) async {
     if (proxies.isEmpty) {
-      return Future.value(const []);
+      return const [];
     }
-    return api.encodeLinks(proxies);
+    return (await _tool).encodeLinks(proxies);
   }
 
   Future<List<List<Map<String, dynamic>>>> decodeShareLinks(
     List<String> lines,
-  ) {
+  ) async {
     if (lines.isEmpty) {
-      return Future.value(const []);
+      return const [];
     }
-    return api.decodeLinks(lines);
+    return (await _tool).decodeLinks(lines);
   }
 
   Future<String?> validateConfigWithData(List<int> data) async {

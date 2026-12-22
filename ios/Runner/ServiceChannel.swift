@@ -478,6 +478,10 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         // must not time the dial out on the user reading it.
         "starting": startInFlight || (startPending && !startIssued),
       ])
+    case "toolCoreSocket":
+      ToolCore.shared.socket { reply in
+        result(reply)
+      }
     case "mitmTrustCheck":
       let args = call.arguments as? [String: Any]
       result(mitmTrustCheck(
@@ -839,7 +843,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       let fileManager = FileManager.default
       var cleared = true
       for name in [
-        "profiles", "scripts", "mitm", "providers", "temp", "usage",
+        "profiles", "scripts", "mitm", "providers", "temp", "usage", "tool-home",
         "GEOIP.metadb", "ASN.mmdb", "GEOSITE.dat",
         "shared_state.json", "apply_payload.json", "usage_recording.txt",
         "disconnect_notification.json",
