@@ -24,6 +24,7 @@ const _dimensions = [
   UsageDimension.node,
   UsageDimension.domain,
   UsageDimension.profile,
+  UsageDimension.app,
 ];
 
 typedef _Shown = ({
