@@ -239,30 +239,15 @@ class _ServiceMiniCard extends StatelessWidget {
                 dot: service.dotOf(context),
               ),
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      service.target.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.caption1.of(
-                        context,
-                        emphasized: true,
-                      ),
-                    ),
-                    ExcludeSemantics(
-                      child: service.loading
-                          ? SkeletonText(width: 44, style: status)
-                          : Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: status,
-                            ),
-                    ),
-                  ],
+                child: ExcludeSemantics(
+                  child: service.loading
+                      ? SkeletonText(width: 44, style: status)
+                      : Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: status,
+                        ),
                 ),
               ),
             ],
