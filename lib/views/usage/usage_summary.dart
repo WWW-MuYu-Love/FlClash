@@ -335,7 +335,7 @@ class UsageSummary extends StatelessWidget {
       children: [
         if (wide)
           SizedBox(
-            height: 408,
+            height: 328,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: _blockSpacing,
@@ -346,7 +346,7 @@ class UsageSummary extends StatelessWidget {
             ),
           )
         else ...[
-          SizedBox(height: 354, child: overview),
+          SizedBox(height: 292, child: overview),
           const SizedBox(height: _blockSpacing),
           SizedBox(height: 266, child: trend),
         ],
