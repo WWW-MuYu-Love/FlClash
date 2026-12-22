@@ -15,6 +15,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
   private var pathSignature: String?
   private var pendingPathSignature: String?
   private var pendingSettingsSync: DispatchWorkItem?
+  private var pendingNetworkNotify: DispatchWorkItem?
+  private var lastPathSatisfied = true
   private var lastSettingsSync: Date?
   private var activeSynced: SyncedVpnOptions?
 
@@ -201,6 +203,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     notifyUnexpectedStop(reason: reason)
     pendingSettingsSync?.cancel()
     pendingSettingsSync = nil
+    pendingNetworkNotify?.cancel()
+    pendingNetworkNotify = nil
     pathMonitor?.cancel()
     pathMonitor = nil
     memoryPressureSource?.cancel()
@@ -537,10 +541,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
   /// Re-assert only after the physical network actually changes.
   /// Reapplying settings itself produces path updates; treating those
   /// as network changes reset the tunnel in a loop and dropped flows.
+  /// Nobody else on iOS sends `network.update`; without it the core
+  /// binds outbound sockets to the interface the device has left.
   private func startPathMonitor() {
-    guard activeSynced?.loopbackDevice == true else {
-      return
-    }
     lastSettingsSync = Date()
     let queue = DispatchQueue(label: "flclash.path-monitor")
     let monitor = NWPathMonitor()
@@ -548,20 +551,33 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       guard let self, let synced = self.activeSynced else {
         return
       }
+      let satisfied = path.status == .satisfied
       let signature = Self.physicalPathSignature(path)
       guard let previous = self.pathSignature else {
         self.pathSignature = signature
+        self.lastPathSatisfied = satisfied
         return
       }
       if signature == previous {
+        if satisfied && !self.lastPathSatisfied {
+          self.scheduleNetworkNotify(on: queue)
+        }
+        self.lastPathSatisfied = satisfied
         pendingSettingsSync?.cancel()
         pendingSettingsSync = nil
         pendingPathSignature = nil
         return
       }
-      guard path.status == .satisfied,
+      guard satisfied else {
+        self.lastPathSatisfied = false
+        return
+      }
+      self.lastPathSatisfied = true
+      self.scheduleNetworkNotify(on: queue)
+      guard synced.loopbackDevice,
         signature != self.pendingPathSignature
       else {
+        self.pathSignature = signature
         return
       }
       // Reapplying settings resets the packet flow and drops live
@@ -604,6 +620,29 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
     monitor.start(queue: queue)
     pathMonitor = monitor
+  }
+
+  private func scheduleNetworkNotify(on queue: DispatchQueue) {
+    pendingNetworkNotify?.cancel()
+    let work = DispatchWorkItem { [weak self] in
+      guard let self else {
+        return
+      }
+      self.pendingNetworkNotify = nil
+      do {
+        try self.coreCall(
+          "network.update",
+          params: ["interfaceChanged": false],
+          timeout: 5
+        )
+      } catch {
+        self.logger.error(
+          "network.update failed: \(error.localizedDescription, privacy: .public)"
+        )
+      }
+    }
+    pendingNetworkNotify = work
+    queue.asyncAfter(deadline: .now() + 1, execute: work)
   }
 
   private static func physicalPathSignature(_ path: Network.NWPath) -> String {

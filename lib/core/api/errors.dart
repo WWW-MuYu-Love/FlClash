@@ -70,7 +70,7 @@ bool isUnansweredCoreError(Object? error) => switch (error) {
 };
 
 LogLevel coreFailureLogLevel(Object? error) {
-  if (error is TimeoutException) {
+  if (error is TimeoutException || error is CoreNotRunningException) {
     return LogLevel.debug;
   }
   if (error is! CoreMethodException) {

@@ -506,7 +506,7 @@ enabledMitmModules(Ref ref) async {
     } catch (e) {
       commonPrint.log(
         'MITM module ${module.name}: ${compactError(e)}',
-        logLevel: LogLevel.warning,
+        logLevel: coreFailureLogLevel(e),
       );
     }
   }

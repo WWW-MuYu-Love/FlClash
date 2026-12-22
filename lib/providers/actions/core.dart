@@ -54,7 +54,10 @@ class CoreAction extends _$CoreAction {
 
   void _markStopped(Object error) {
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    commonPrint.log('Core start failed: $error', logLevel: LogLevel.warning);
+    commonPrint.log(
+      'Core start failed: $error',
+      logLevel: coreFailureLogLevel(error),
+    );
     final reason = coreStopReason(error, currentAppLocalizations);
     ref.read(coreStopReasonProvider.notifier).value = reason.isEmpty
         ? null

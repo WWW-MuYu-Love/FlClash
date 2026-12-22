@@ -115,6 +115,44 @@ class ResourcesAction extends _$ResourcesAction {
   /// Fetches the module files a restore or a disabled MITM left missing.
   Future<void> autoUpdateModules() => _autoUpdate(_dueModules());
 
+  /// Only `missing` is fetched, never `failed`, so a dead URL
+  /// cannot loop; the due check alone left scripts undownloaded.
+  Future<void> fetchMissingModuleResources() async {
+    if (!ref.read(patchClashConfigProvider).mitm.enable ||
+        ref.read(coreStatusProvider) != CoreStatus.connected) {
+      return;
+    }
+    final List<MitmModuleStatus> statuses;
+    try {
+      statuses = await ref.read(coreHandlerProvider).api.getMitmModuleStatus();
+    } catch (e) {
+      commonPrint.log(
+        'MITM module status: ${compactError(e)}',
+        logLevel: coreFailureLogLevel(e),
+      );
+      return;
+    }
+    final modules = ref.read(mitmModulesActionProvider.notifier);
+    for (final status in statuses) {
+      if (!ref.mounted) return;
+      final missing = status.resources.any(
+        (resource) => resource.state == MitmResourceState.missing,
+      );
+      final id = int.tryParse(status.name);
+      if (!missing || id == null) continue;
+      final module = await database.mitmModulesDao.get(id).getSingleOrNull();
+      if (module == null || !module.enabled) continue;
+      try {
+        await modules.fetchResources(module);
+      } catch (e) {
+        commonPrint.log(
+          'MITM module ${module.name} resources: ${compactError(e)}',
+          logLevel: coreFailureLogLevel(e),
+        );
+      }
+    }
+  }
+
   Future<void> _autoUpdate(
     Stream<(String, Future<void> Function())> due,
   ) async {
@@ -129,7 +167,7 @@ class ResourcesAction extends _$ResourcesAction {
         } catch (e) {
           commonPrint.log(
             'auto update $label: ${compactError(e)}',
-            logLevel: LogLevel.warning,
+            logLevel: coreFailureLogLevel(e),
           );
         }
       }
@@ -207,8 +245,12 @@ class ResourcesAction extends _$ResourcesAction {
         module.name,
         () async {
           final updated = await modules.updateModule(module);
-          if (due && updated != null && updated.enabled) {
-            await modules.fetchResources(updated);
+          if (updated != null && updated.enabled) {
+            if (due) {
+              await modules.fetchResources(updated);
+            } else {
+              await fetchMissingModuleResources();
+            }
           }
         },
       );

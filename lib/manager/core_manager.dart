@@ -136,6 +136,11 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
     ref.listenManual(coreStatusProvider, (prev, next) {
       if (next == CoreStatus.connected && prev != CoreStatus.connected) {
         _openFeeds();
+        unawaited(
+          ref
+              .read(resourcesActionProvider.notifier)
+              .fetchMissingModuleResources(),
+        );
         if (!ref.read(appSettingProvider).trafficStatistics) {
           unawaited(ref.read(usageActionProvider.notifier).stop());
         }
@@ -352,6 +357,9 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
   Future<void> _onResynced() async {
     ref.read(geoResourceActionProvider.notifier).forgetUpdates();
     _reloadConfigWarnings();
+    unawaited(
+      ref.read(resourcesActionProvider.notifier).fetchMissingModuleResources(),
+    );
     await ref.read(providersProvider.notifier).syncProviders();
   }
 

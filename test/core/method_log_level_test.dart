@@ -23,6 +23,10 @@ void main() {
         coreFailureLogLevel(TimeoutException('Core method timed out')),
         LogLevel.debug,
       );
+      expect(
+        coreFailureLogLevel(const CoreNotRunningException()),
+        LogLevel.debug,
+      );
     });
 
     test('keeps Core reported failures visible', () {
