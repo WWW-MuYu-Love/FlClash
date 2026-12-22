@@ -378,11 +378,11 @@ class DashboardChip extends StatelessWidget {
     final colors = DashboardColors.of(context);
     final (background, foreground) = switch (tone) {
       DashboardChipTone.idle => (colors.tone, colorScheme.onSurfaceVariant),
-      DashboardChipTone.ok => (colors.okFill, colors.onOkFill),
-      DashboardChipTone.warn => (colors.warnFill, colors.onWarnFill),
+      DashboardChipTone.ok => (colors.okContainer, colors.onOkContainer),
+      DashboardChipTone.warn => (colors.warnContainer, colors.onWarnContainer),
       DashboardChipTone.error => (
-        colorScheme.errorFill,
-        colorScheme.onErrorFill,
+        colorScheme.errorContainer,
+        colorScheme.onErrorContainer,
       ),
     };
     return Container(

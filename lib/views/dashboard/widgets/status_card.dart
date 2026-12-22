@@ -3,7 +3,6 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -152,10 +151,6 @@ class StatusCard extends ConsumerWidget {
     );
     if (!suAccessGlowShown) {
       return DashboardCard(
-        color: Color.alphaBlend(
-          context.colorScheme.primary.withValues(alpha: 0.07),
-          DashboardColors.of(context).card,
-        ),
         padding: EdgeInsets.zero,
         semanticLabel: context.appLocalizations.status,
         child: content,

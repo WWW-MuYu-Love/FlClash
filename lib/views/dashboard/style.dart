@@ -13,11 +13,11 @@ class DashboardColors {
     required this.thumb,
     required this.series2,
     required this.ok,
-    required this.okFill,
-    required this.onOkFill,
+    required this.okContainer,
+    required this.onOkContainer,
     required this.warn,
-    required this.warnFill,
-    required this.onWarnFill,
+    required this.warnContainer,
+    required this.onWarnContainer,
   });
 
   factory DashboardColors.of(BuildContext context) {
@@ -35,11 +35,11 @@ class DashboardColors {
         card,
       ),
       ok: colorScheme.success,
-      okFill: colorScheme.successFill,
-      onOkFill: colorScheme.onSuccessFill,
+      okContainer: colorScheme.successContainer,
+      onOkContainer: colorScheme.onSuccessContainer,
       warn: colorScheme.warning,
-      warnFill: colorScheme.warningFill,
-      onWarnFill: colorScheme.onWarningFill,
+      warnContainer: colorScheme.warningContainer,
+      onWarnContainer: colorScheme.onWarningContainer,
     );
   }
 
@@ -53,11 +53,11 @@ class DashboardColors {
   final Color thumb;
   final Color series2;
   final Color ok;
-  final Color okFill;
-  final Color onOkFill;
+  final Color okContainer;
+  final Color onOkContainer;
   final Color warn;
-  final Color warnFill;
-  final Color onWarnFill;
+  final Color warnContainer;
+  final Color onWarnContainer;
 }
 
 /// Values are the design's CSS shadows. A CSS blur is twice its sigma while
