@@ -121,7 +121,15 @@ workflows:
           # build with xcodebuild and signing fully disabled so Xcode does
           # not require a Development Team or provisioning profile.
           # Ad-hoc resign with entitlements happens in the next step.
-          flutter build ios --release --no-codesign --config-only
+          # 正式版（main）不带 PRE 水印、默认正式更新渠道；预览版保持 pre。
+          VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//;s/+.*//')
+          if [ "$CM_BRANCH" = "main" ]; then
+            APP_ENV=stable; RELEASE_TAG="v${VER}-ios"
+          else
+            APP_ENV=pre; RELEASE_TAG="v${VER}-ios.preview"
+          fi
+          echo "构建环境 APP_ENV=$APP_ENV RELEASE_TAG=$RELEASE_TAG 分支=$CM_BRANCH"
+          flutter build ios --release --no-codesign --config-only --dart-define=APP_ENV=$APP_ENV --dart-define=RELEASE_TAG=$RELEASE_TAG
           set +e
           xcodebuild \
             -workspace ios/Runner.xcworkspace \

@@ -256,8 +256,12 @@ List<DashboardWidget> dashboardWidgetsFromJson(
   return {DashboardWidget.currentOutbound, ...kept}.toList();
 }
 
-/// iOS ships on the preview channel; a stored channel always wins.
-final UpdateChannel platformDefaultUpdateChannel = system.isIOS
+/// iOS 更新渠道跟构建环境走：正式包（APP_ENV=stable）默认正式版，
+/// 预览包默认预览版；已存渠道始终优先。
+final UpdateChannel platformDefaultUpdateChannel =
+    system.isIOS &&
+        const String.fromEnvironment('APP_ENV', defaultValue: 'pre') !=
+            'stable'
     ? UpdateChannel.pre
     : UpdateChannel.stable;
 

@@ -1,10 +1,10 @@
-# FlClash iOS preview — GitHub Actions build + auto-publish.
+# FlClash iOS — GitHub Actions build + auto-publish (iOS package only).
 # Same steps as codemagic.yaml (kept as fallback), but publishing uses
 # the Actions GITHUB_TOKEN, so no PAT has to be stored anywhere.
 # Builds run when ordered, never on branch push: workflow_dispatch on
-# release-preview, or an ios-preview-build-* tag on a release-preview
-# commit (dispatch is unregistered while this file is off the default
-# branch). Unsigned IPA; signing happens on device via SideKite.
+# main (formal) or release-preview (preview), an ios-release-build-* tag
+# on a main commit, or an ios-preview-build-* tag on a release-preview
+# commit. Unsigned IPA; signing happens on device via SideKite.
 
 name: ios-preview
 
@@ -13,6 +13,7 @@ on:
   push:
     tags:
       - 'ios-preview-build-*'
+      - 'ios-release-build-*'
 
 permissions:
   contents: write
@@ -23,14 +24,16 @@ concurrency:
 
 jobs:
   build:
-    name: FlClash iOS preview (unsigned)
-    # Preview only: dispatch must target release-preview; tag builds
-    # are verified below to point at a release-preview commit.
+    name: FlClash iOS (unsigned)
+    # Dispatch must target main or release-preview; tag builds are
+    # verified below to point at the matching branch.
     if: >-
       (github.event_name == 'workflow_dispatch' &&
-      github.ref == 'refs/heads/release-preview') ||
+      (github.ref == 'refs/heads/main' ||
+      github.ref == 'refs/heads/release-preview')) ||
       (github.event_name == 'push' &&
-      startsWith(github.ref, 'refs/tags/ios-preview-build-'))
+      (startsWith(github.ref, 'refs/tags/ios-preview-build-') ||
+      startsWith(github.ref, 'refs/tags/ios-release-build-')))
     # macos-26 ships Xcode 26.x, matching Codemagic's xcode 26.3 line.
     runs-on: macos-26
     timeout-minutes: 90
@@ -40,12 +43,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verify tag commit is on release-preview
+      - name: Verify tag commit is on its branch
         if: github.event_name == 'push'
         run: |
-          git fetch origin release-preview
-          if ! git merge-base --is-ancestor HEAD origin/release-preview; then
-            echo "Tag commit $(git rev-parse HEAD) is not on release-preview"
+          case "$GITHUB_REF_NAME" in
+            ios-release-build-*) BRANCH=main ;;
+            *) BRANCH=release-preview ;;
+          esac
+          git fetch origin "$BRANCH"
+          if ! git merge-base --is-ancestor HEAD "origin/$BRANCH"; then
+            echo "Tag commit $(git rev-parse HEAD) is not on $BRANCH"
             exit 1
           fi
 
@@ -207,7 +214,15 @@ jobs:
           # build with xcodebuild and signing fully disabled so Xcode does
           # not require a Development Team or provisioning profile.
           # Ad-hoc resign with entitlements happens in the next step.
-          flutter build ios --release --no-codesign --config-only
+          VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//;s/+.*//')
+          case "$GITHUB_REF_NAME" in
+            main|ios-release-build-*)
+              APP_ENV=stable; RELEASE_TAG="v${VER}-ios" ;;
+            *)
+              APP_ENV=pre; RELEASE_TAG="v${VER}-ios.preview" ;;
+          esac
+          echo "构建环境 APP_ENV=$APP_ENV RELEASE_TAG=$RELEASE_TAG ref=$GITHUB_REF_NAME"
+          flutter build ios --release --no-codesign --config-only --dart-define=APP_ENV=$APP_ENV --dart-define=RELEASE_TAG=$RELEASE_TAG
           set +e
           xcodebuild \
             -workspace ios/Runner.xcworkspace \

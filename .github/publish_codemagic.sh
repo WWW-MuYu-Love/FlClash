@@ -48,6 +48,11 @@ RELEASE_LABEL="正式版"
 IS_PREVIEW=false
 # 分支名：Codemagic 的 CM_BRANCH / Actions 的 GITHUB_REF_NAME。
 BRANCH="${CM_BRANCH:-${GITHUB_REF_NAME:-}}"
+# Actions 标签触发时 GITHUB_REF_NAME 是构建标签，按标签前缀还原分支。
+case "$BRANCH" in
+  ios-release-build-*) BRANCH=main ;;
+  ios-preview-build-*) BRANCH=release-preview ;;
+esac
 if [ "$BRANCH" = "release-preview" ]; then
   TAG="v${VER}-ios.preview"
   RELEASE_LABEL="预览版"
