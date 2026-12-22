@@ -155,7 +155,7 @@ enum TunnelControl {
       // drops, or it reads the drop as a crash and restarts the tunnel.
       CFNotificationCenterPostNotification(
         CFNotificationCenterGetDarwinNotifyCenter(),
-        CFNotificationName(suspendedChangedNotification),
+        CFNotificationName(suspendedChangedNotification as CFString),
         nil,
         nil,
         true

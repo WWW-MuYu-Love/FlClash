@@ -158,7 +158,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
           ServiceChannel.instance?.refreshFromManager()
         }
       },
-      TunnelControl.suspendedChangedNotification as CFString,
+      CFNotificationName(
+        TunnelControl.suspendedChangedNotification as CFString
+      ),
       nil,
       .deliverImmediately
     )
