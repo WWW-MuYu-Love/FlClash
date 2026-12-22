@@ -34,7 +34,12 @@ class MitmCa extends _$MitmCa {
   CoreApi get _api => ref.read(coreHandlerProvider).api;
 
   @override
-  Future<MitmCertificate?> build() => _api.getMitmCertificate();
+  Future<MitmCertificate?> build() {
+    ref.watch(
+      coreStatusProvider.select((status) => status == CoreStatus.connected),
+    );
+    return _api.getMitmCertificate();
+  }
 
   /// A failed read waits for the next caller to read again.
   Future<MitmCertificate?> current() {
@@ -135,7 +140,7 @@ class MitmTrustState extends _$MitmTrustState {
 
   Future<void> _refresh() async {
     final next = await AsyncValue.guard(
-      () async => _check(await ref.read(mitmCaProvider.future)),
+      () async => _check(await ref.read(mitmCaProvider.notifier).current()),
     );
     if (ref.mounted) {
       state = next;

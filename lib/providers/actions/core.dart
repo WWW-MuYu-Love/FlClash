@@ -88,9 +88,7 @@ class CoreAction extends _$CoreAction {
       await initCore();
       ref.read(coreStatusProvider.notifier).value = CoreStatus.connected;
     }
-    if (ref.read(patchClashConfigProvider).mitm.enable) {
-      unawaited(ref.read(mitmTrustStateProvider.notifier).refresh());
-    }
+    unawaited(ref.read(mitmTrustStateProvider.notifier).refresh());
     return true;
   }
 
