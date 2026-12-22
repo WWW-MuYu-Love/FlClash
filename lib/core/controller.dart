@@ -365,6 +365,10 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     await tool.startEngine();
   }
 
+  /// The in-app Core session, for the proxies page while the tunnel
+  /// is off; only call once the play button has it running.
+  Future<CoreApi> get appCoreApi => _tool;
+
   Future<void> stopAppCore() async {
     await (await _tool).stopEngine();
   }

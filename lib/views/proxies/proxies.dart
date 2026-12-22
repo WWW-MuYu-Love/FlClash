@@ -170,8 +170,12 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     );
     final isUnlisted = !isInit && groupsEmpty;
     final picker = widget.picker;
-    final tunnelOff =
-        system.isIOS && !picker && !ref.watch(isStartProvider);
+    // Resident on the in-app Core: tunnel off but play button on
+    // still lists nodes and tests delays through that Core.
+    final tunnelOff = system.isIOS &&
+        !picker &&
+        !ref.watch(isStartProvider) &&
+        !ref.watch(appCoreRunningProvider);
     final mobile = ViewScope.isMobileOf(context);
     final locate = IconButtonData(
       glyph: AppGlyphs.locate,

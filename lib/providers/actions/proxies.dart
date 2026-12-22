@@ -43,10 +43,13 @@ class ProxiesAction extends _$ProxiesAction {
     ref.onDispose(() => _delayWindow?.cancelled.complete());
     ref.onDispose(closeGroupsFeed);
     ref.listen(coreStatusProvider, (_, next) {
-      if (next != CoreStatus.connected) {
+      if (next != CoreStatus.connected && !_useAppCore) {
         cancelDelayTests();
       }
+      syncGroupsFeed();
     });
+    ref.listen(appCoreRunningProvider, (_, _) => syncGroupsFeed());
+    ref.listen(suspendProvider, (_, _) => syncGroupsFeed());
   }
 
   void cancelDelayTests() {
@@ -56,9 +59,41 @@ class ProxiesAction extends _$ProxiesAction {
     ref.read(pendingDelayTestsProvider.notifier).clear();
   }
 
+  var _feedFromAppCore = false;
+
+  /// Tunnel Core when connected, else the in-app Core while the play
+  /// button has it running, else no feed and an empty page.
+  bool get _useAppCore =>
+      system.isIOS &&
+      ref.read(coreStatusProvider) != CoreStatus.connected &&
+      ref.read(appCoreRunningProvider) &&
+      !ref.read(suspendProvider);
+
   void openGroupsFeed() {
     ref.read(proxyWorkerProvider).onFailed = _recoverGroupsFeed;
+    _feedFromAppCore = false;
     _watchGroups();
+  }
+
+  void syncGroupsFeed() {
+    if (!system.isIOS) {
+      return;
+    }
+    if (_useAppCore) {
+      if (_groupsFeed == null || !_feedFromAppCore) {
+        ref.read(proxyWorkerProvider).onFailed = _recoverGroupsFeed;
+        _feedFromAppCore = true;
+        _watchGroups();
+      }
+    } else if (ref.read(coreStatusProvider) == CoreStatus.connected) {
+      if (_groupsFeed == null || _feedFromAppCore) {
+        openGroupsFeed();
+      }
+    } else {
+      closeGroupsFeed();
+      _feedFromAppCore = false;
+      ref.read(groupsProvider.notifier).value = const [];
+    }
   }
 
   void closeGroupsFeed() {
@@ -84,7 +119,29 @@ class ProxiesAction extends _$ProxiesAction {
   }
 
   void _watchGroups() {
-    final updates = _core.api.watchProxies();
+    if (_feedFromAppCore) {
+      unawaited(_watchAppCoreGroups());
+      return;
+    }
+    _listenGroups(_core.api.watchProxies());
+  }
+
+  Future<void> _watchAppCoreGroups() async {
+    try {
+      final api = await _core.appCoreApi;
+      if (_feedFromAppCore) {
+        _listenGroups(api.watchProxies());
+      }
+    } catch (error) {
+      commonPrint.log(
+        'app core proxies feed: ${compactError(error)}',
+        logLevel: coreFailureLogLevel(error),
+      );
+      _releaseGroupsWaiters();
+    }
+  }
+
+  void _listenGroups(Stream<ProxyUpdate> updates) {
     unawaited(_groupsFeed?.cancel());
     if (_groupsSnapshot.isCompleted) {
       _groupsSnapshot = Completer<void>();
@@ -242,7 +299,8 @@ class ProxiesAction extends _$ProxiesAction {
   /// Stored picks reach the Core with the apply when the tunnel starts.
   bool get _tunnelOff =>
       system.isIOS &&
-      ref.read(coreStatusProvider) != CoreStatus.connected;
+      ref.read(coreStatusProvider) != CoreStatus.connected &&
+      !_useAppCore;
 
   Future<void> changeProxy({
     required String groupName,
@@ -254,6 +312,22 @@ class ProxiesAction extends _$ProxiesAction {
         _currentSelectedName(groupName);
     profilesAction.updateCurrentSelectedMap(groupName, proxyName);
     if (_tunnelOff) {
+      return;
+    }
+    if (_useAppCore) {
+      try {
+        await (await _core.appCoreApi).selectProxy(groupName, proxyName);
+      } catch (error) {
+        commonPrint.log(
+          'changeProxy($groupName -> $proxyName) app core failed: $error',
+          logLevel: coreFailureLogLevel(error),
+        );
+        profilesAction.updateCurrentSelectedMap(groupName, rollbackName);
+        dialogs.showBanner(
+          currentAppLocalizations.changeProxyFailedTip,
+          level: BannerLevel.error,
+        );
+      }
       return;
     }
     final sync = ref.read(coreStateSyncProvider);
@@ -517,7 +591,8 @@ class ProxiesAction extends _$ProxiesAction {
     }
     ref.read(pendingDelayTestsProvider.notifier).start(target.key);
     try {
-      final result = await _core.api.testDelay(
+      final api = _useAppCore ? await _core.appCoreApi : _core.api;
+      final result = await api.testDelay(
         target.proxyName,
         url: target.testUrl,
         timeout: timeout,

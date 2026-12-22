@@ -95,6 +95,10 @@ class CommonAction extends _$CommonAction {
             .read(setupActionProvider.notifier)
             .setAppCoreRunning(target);
         _appCoreActual = target;
+        // The proxies page is resident on this Core with the tunnel
+        // off: re-list groups now that its config has applied.
+        ref.read(proxiesActionProvider.notifier).syncGroupsFeed();
+        unawaited(ref.read(proxiesActionProvider.notifier).reloadGroups());
       } catch (_) {
         if (target) {
           ref.read(appCoreRunningProvider.notifier).value = false;

@@ -146,7 +146,7 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
         }
       } else if (next != CoreStatus.connected) {
         _closeFeeds();
-        ref.read(proxiesActionProvider.notifier).closeGroupsFeed();
+        ref.read(proxiesActionProvider.notifier).syncGroupsFeed();
       }
       if (prev == CoreStatus.connected && next != CoreStatus.connected) {
         ref.read(connectionBookProvider).clear();
