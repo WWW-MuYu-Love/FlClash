@@ -2020,6 +2020,18 @@ void main() {
       }
     });
 
+    test('splits the in-app Core estimate out of the app RSS', () {
+      final snapshot = MemorySnapshot.resolve(
+        rss: 10000,
+        core: null,
+        coreInProcess: false,
+        appCoreStats: core,
+      );
+      expect(snapshot.appCore, 3100);
+      expect(snapshot.app, 6900);
+      expect(snapshot.total, 10000);
+    });
+
     test('a stopped Core leaves only the app', () {
       final snapshot = MemorySnapshot.resolve(
         rss: 10000,

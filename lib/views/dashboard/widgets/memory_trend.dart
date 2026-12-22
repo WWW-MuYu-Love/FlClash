@@ -67,6 +67,7 @@ class _MemoryHistory extends Notifier<_Trend> with WidgetsBindingObserver {
   final _chart = ListQueue<_ChartPoint>();
   int _nextPointId = 1;
   int? _coreTotal;
+  int? _appCore;
   ({DateTime time, _Cadence cadence})? _lastRead;
   DateTime? _start;
   _Continuity _continuity = _Continuity.detached;
@@ -86,6 +87,7 @@ class _MemoryHistory extends Notifier<_Trend> with WidgetsBindingObserver {
     archive.clear();
     _chart.clear();
     _coreTotal = null;
+    _appCore = null;
     _lastRead = null;
     _start = null;
     _continuity = _Continuity.detached;
@@ -198,6 +200,7 @@ class _MemoryHistory extends Notifier<_Trend> with WidgetsBindingObserver {
     _chart.addLast(point);
     _continuity = _Continuity.ready;
     _coreTotal = sample.coreTotal;
+    _appCore = sample.appCore;
     return sample;
   }
 
@@ -251,7 +254,8 @@ class _MemoryHistory extends Notifier<_Trend> with WidgetsBindingObserver {
       session: state.session,
       diagnostics: _diagnostics(reading),
       current: MemorySnapshot(
-        app: _chart.last.bytes - (_coreTotal ?? 0),
+        app: _chart.last.bytes - (_coreTotal ?? 0) - (_appCore ?? 0),
+        appCore: _appCore,
         coreTotal: _coreTotal,
       ),
       chart: List.unmodifiable(_chart),

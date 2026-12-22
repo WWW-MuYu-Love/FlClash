@@ -508,7 +508,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     }
     try {
       await _toolInit;
-      return await tool.getMemoryStats();
+      return await tool.getMemoryStats(view: StatsView.summary);
     } catch (_) {
       return null;
     }
