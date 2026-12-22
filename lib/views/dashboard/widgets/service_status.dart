@@ -181,13 +181,25 @@ class _ServiceCards extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 44 * scale,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
-        children: [
-          for (final service in services)
-            Expanded(child: _ServiceMiniCard(service: service)),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (services.length == 1) {
+            return Center(
+              child: SizedBox(
+                width: (constraints.maxWidth - 8) / 2,
+                child: _ServiceMiniCard(service: services.single),
+              ),
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              for (final service in services)
+                Expanded(child: _ServiceMiniCard(service: service)),
+            ],
+          );
+        },
       ),
     );
   }
