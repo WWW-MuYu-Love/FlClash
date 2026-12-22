@@ -125,7 +125,13 @@ bool _isRunningCore(LiveStatus status) =>
 
 List<LiveStatus> watchLiveStatuses(WidgetRef ref) {
   final separateCore = ref.watch(separateCoreProvider);
-  final core = ref.watch(heldCoreStatusProvider);
+  // On iOS this card watches the in-app Core's start/stop alone; the
+  // tunnel extension being off is not a stopped Core.
+  final core = system.isIOS
+      ? (ref.watch(appCoreRunningProvider)
+            ? CoreStatus.connected
+            : CoreStatus.disconnected)
+      : ref.watch(heldCoreStatusProvider);
   return [
     if (core == CoreStatus.disconnected ||
         separateCore && core == CoreStatus.connecting)
@@ -136,7 +142,7 @@ List<LiveStatus> watchLiveStatuses(WidgetRef ref) {
         ),
       ),
     for (final source in liveStatusSources) ...source.watch(ref),
-    if (separateCore && core == CoreStatus.connected)
+    if ((separateCore || system.isIOS) && core == CoreStatus.connected)
       const CoreLiveStatus(CoreStatus.connected),
   ];
 }

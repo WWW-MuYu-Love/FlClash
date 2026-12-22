@@ -87,20 +87,13 @@ final class CoreLiveStatus extends LiveStatus {
     final colorScheme = context.colorScheme;
     final appLocalizations = context.appLocalizations;
     final core = ref.read(coreActionProvider.notifier);
-    // On iOS the Core lives in the tunnel, so restarting a stopped one
-    // means starting the tunnel; asking the absent Core only errors.
-    final startTunnel =
-        phase == CoreStatus.disconnected &&
-        system.isIOS &&
-        !ref.read(isStartProvider);
-    final setup = startTunnel
-        ? ref.read(setupActionProvider.notifier)
+    // On iOS this card is the in-app Core: restarting it never
+    // touches the tunnel extension.
+    final common = system.isIOS
+        ? ref.read(commonActionProvider.notifier)
         : null;
-    final initialize = startTunnel && !ref.read(initProvider);
     final restart = scope.effect(
-      () => unawaited(
-        _restartCore(core, setup: setup, initialize: initialize),
-      ),
+      () => unawaited(_restartCore(core, common: common)),
     );
     return switch (phase) {
       CoreStatus.disconnected => (
@@ -111,7 +104,9 @@ final class CoreLiveStatus extends LiveStatus {
             : appLocalizations.coreStopped,
         body: serviceRunning
             ? appLocalizations.serviceStillRunning
-            : (preview == null ? ref.watch(coreStopReasonProvider) : null) ??
+            : (preview == null && !system.isIOS
+                      ? ref.watch(coreStopReasonProvider)
+                      : null) ??
                   appLocalizations.coreStoppedDesc,
         action: (
           label: appLocalizations.restartCore,
@@ -152,12 +147,11 @@ final class CoreLiveStatus extends LiveStatus {
 
   static Future<void> _restartCore(
     CoreAction core, {
-    SetupAction? setup,
-    bool initialize = false,
+    CommonAction? common,
   }) async {
     try {
-      if (setup != null) {
-        await setup.setRunning(true, initialize: initialize);
+      if (common != null) {
+        await common.restartAppCore();
       } else {
         await core.restartCore();
       }

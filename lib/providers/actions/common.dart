@@ -110,6 +110,32 @@ class CommonAction extends _$CommonAction {
     unawaited(globalState.safeRun(() => task));
   }
 
+  /// Restarts the in-app Core alone; the tunnel extension is not
+  /// touched, so a running tunnel keeps running throughout.
+  Future<void> restartAppCore() {
+    final task = _appCoreQueue.then((_) async {
+      if (_appCoreActual) {
+        await ref.read(setupActionProvider.notifier).setAppCoreRunning(false);
+        _appCoreActual = false;
+      }
+      ref.read(appCoreRunningProvider.notifier).value = true;
+      if (ref.read(suspendProvider)) {
+        return;
+      }
+      try {
+        await ref.read(setupActionProvider.notifier).setAppCoreRunning(true);
+        _appCoreActual = true;
+        ref.read(proxiesActionProvider.notifier).syncGroupsFeed();
+        unawaited(ref.read(proxiesActionProvider.notifier).reloadGroups());
+      } catch (_) {
+        ref.read(appCoreRunningProvider.notifier).value = false;
+        rethrow;
+      }
+    });
+    _appCoreQueue = task.then((_) {}, onError: (_) {});
+    return task;
+  }
+
   /// Re-applies the current profile to the in-app Core after a
   /// profile switch, serialized with its start/stop queue.
   Future<void> reapplyAppCore() {
