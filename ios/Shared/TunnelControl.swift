@@ -453,7 +453,8 @@ enum TunnelControl {
     token: String,
     onDemandSetting: TunnelOnDemandSetting?,
     applyOnDemandSetting: Bool,
-    tunnelOptions: TunnelSystemOptions?
+    tunnelOptions: TunnelSystemOptions?,
+    enable: Bool = false
   ) {
     let proto =
       (manager.protocolConfiguration as? NETunnelProviderProtocol)
@@ -467,7 +468,11 @@ enum TunnelControl {
     applyTunnelOptions(to: proto, options: tunnelOptions)
     manager.protocolConfiguration = proto
     manager.localizedDescription = "FlClash"
-    manager.isEnabled = true
+    // Saving an enabled configuration makes it the active VPN and
+    // stops another app's tunnel, so only a manual start enables.
+    if enable {
+      manager.isEnabled = true
+    }
     if applyOnDemandSetting {
       applyOnDemand(to: manager, setting: onDemandSetting)
     }
@@ -637,7 +642,8 @@ enum TunnelControl {
         token: ensureToken(),
         onDemandSetting: desiredOnDemand,
         applyOnDemandSetting: true,
-        tunnelOptions: desiredTunnelOptions
+        tunnelOptions: desiredTunnelOptions,
+        enable: true
       )
       try await save(manager)
       return
@@ -649,7 +655,8 @@ enum TunnelControl {
       token: token,
       onDemandSetting: desiredOnDemand,
       applyOnDemandSetting: true,
-      tunnelOptions: desiredTunnelOptions
+      tunnelOptions: desiredTunnelOptions,
+      enable: true
     )
     try await save(manager)
     // A just-created configuration can reload invalid on its saving

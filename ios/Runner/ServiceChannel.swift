@@ -651,7 +651,15 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         result(true)
         return
       }
+      if !userEdited, !tunnelIsActive {
+        // Startup sync must not save (and thereby enable) the
+        // configuration while another VPN is active; the desired
+        // rules apply on the next manual start.
+        result(true)
+        return
+      }
       ensureManager(
+        enable: userEdited,
         staleRetry: staleRetry,
         retry: { [weak self] next in
           self?.setOnDemand(
@@ -719,9 +727,10 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         result(false)
         return
       }
-      if manager == nil {
-        // No configuration until the first manual start; the
-        // persisted options apply then.
+      if manager == nil || !tunnelIsActive {
+        // No saving until the tunnel is up or manually started, or
+        // launching the app would enable this configuration and
+        // stop another app's VPN. Options apply on manual start.
         result(true)
         return
       }
@@ -1305,6 +1314,15 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
 
   // MARK: - Tunnel manager
 
+  private var tunnelIsActive: Bool {
+    switch manager?.connection.status {
+    case .connected, .connecting, .reasserting:
+      return true
+    default:
+      return false
+    }
+  }
+
   private func withManagerLoaded(_ body: @escaping () -> Void) {
     if managerLoaded {
       body()
@@ -1372,6 +1390,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
     manager.isOnDemandEnabled = false
     manager.onDemandRules = nil
+    manager.isEnabled = false
     manager.saveToPreferences { [weak self] error in
       DispatchQueue.main.async {
         guard let self else {
@@ -1397,6 +1416,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   /// On a stale configuration the caller re-runs via `retry`
   /// and this completion never fires.
   private func ensureManager(
+    enable: Bool = false,
     staleRetry: Int = 0,
     retry: @escaping (Int) -> Void,
     abandon: @escaping (Error) -> Void,
@@ -1412,7 +1432,8 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         token: ensureToken(),
         onDemandSetting: desiredOnDemand,
         applyOnDemandSetting: desiredOnDemand != nil || onDemandSuspended,
-        tunnelOptions: desiredTunnelOptions
+        tunnelOptions: desiredTunnelOptions,
+        enable: enable
       )
       manager.saveToPreferences { [weak self] error in
         DispatchQueue.main.async {
@@ -1542,6 +1563,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     startInFlight = true
     let token = regenerateToken()
     ensureManager(
+      enable: true,
       staleRetry: staleRetry,
       retry: { [weak self] next in
         self?.startTunnel(revision: revision, staleRetry: next)
@@ -1621,6 +1643,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
     manager.isOnDemandEnabled = false
     manager.onDemandRules = nil
+    manager.isEnabled = false
     manager.saveToPreferences { [weak self] error in
       DispatchQueue.main.async {
         guard let self else {

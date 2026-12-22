@@ -214,6 +214,21 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     await (await _tool).stopEngine();
   }
 
+  /// Tool Core memory, or null while it has never started: reading
+  /// it must not start the Core just to fill the memory card.
+  Future<CoreMemoryStats?> appCoreMemoryStats() async {
+    final tool = _toolApi;
+    if (!system.isIOS || tool == null || _toolInit == null) {
+      return null;
+    }
+    try {
+      await _toolInit;
+      return await tool.getMemoryStats();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Map<int, String>> validateProxies(
     List<Map<String, dynamic>> proxies,
   ) async {
