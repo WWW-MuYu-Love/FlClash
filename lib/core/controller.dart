@@ -328,7 +328,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   /// The in-app Core the status card's play button drives on iOS:
   /// applies the current profile to the tool Core and opens its
   /// listeners, without touching the tunnel extension.
-  Future<void> startAppCore({
+  Future<ConfigCounts?> startAppCore({
     required Recipe recipe,
     required Map<String, String> selection,
     required CoreOptionsArg options,
@@ -363,6 +363,18 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       tailscaleInbound: const {},
     );
     await tool.startEngine();
+    // The config card's counts, read back from this Core while the
+    // tunnel Core is off; a failed preview only leaves them blank.
+    try {
+      final preview = await tool.previewProfile(toolRecipe);
+      return (
+        groups: preview.proxyGroups.length,
+        proxies: preview.proxies.length,
+        rules: preview.rules,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   /// The in-app Core session, for the proxies page while the tunnel

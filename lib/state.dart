@@ -85,10 +85,14 @@ class GlobalState {
     return _instance!;
   }
 
+  /// Counts from the iOS in-app Core, for the config card while the
+  /// tunnel Core has applied nothing this session.
+  ConfigCounts? appCoreCounts;
+
   ConfigCounts? get lastConfigCounts => switch (appliedConfig) {
     AppliedRunning(:final built) => built.counts,
     AppliedFallback() => noConfigCounts,
-    AppliedUnknown() => null,
+    AppliedUnknown() => appCoreCounts,
   };
 
   void addLog(Log log) {

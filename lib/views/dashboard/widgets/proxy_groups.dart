@@ -163,7 +163,10 @@ class _GroupsEmpty extends ConsumerWidget {
     final colorScheme = context.colorScheme;
     final (title, subtitle) = _emptyTextsOf(
       context,
-      connected: ref.watch(coreStatusProvider) == CoreStatus.connected,
+      connected:
+          ref.watch(coreStatusProvider) == CoreStatus.connected ||
+          (ref.watch(appCoreRunningProvider) &&
+              !ref.watch(suspendProvider)),
     );
     final content = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: _maxWidth),
@@ -631,7 +634,10 @@ class _GroupsEmptySummary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final (title, subtitle) = _emptyTextsOf(
       context,
-      connected: ref.watch(coreStatusProvider) == CoreStatus.connected,
+      connected:
+          ref.watch(coreStatusProvider) == CoreStatus.connected ||
+          (ref.watch(appCoreRunningProvider) &&
+              !ref.watch(suspendProvider)),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

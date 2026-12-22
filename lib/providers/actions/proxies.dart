@@ -243,6 +243,15 @@ class ProxiesAction extends _$ProxiesAction {
       _groupBuild = _buildGroups().whenComplete(() => _groupBuild = null);
 
   Future<void> _buildGroups() async {
+    // Neither Core running: the worker still holds the last snapshot,
+    // and rebuilding from it would resurrect groups after core-off.
+    if (system.isIOS &&
+        ref.read(coreStatusProvider) != CoreStatus.connected &&
+        !_useAppCore &&
+        !ref.read(isStartProvider)) {
+      ref.read(groupsProvider.notifier).value = const [];
+      return;
+    }
     try {
       final sortType = ref.read(
         proxiesStyleSettingProvider.select((state) => state.sortType),

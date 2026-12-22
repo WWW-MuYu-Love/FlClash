@@ -255,6 +255,10 @@ class SetupAction extends _$SetupAction
   Future<void> setAppCoreRunning(bool running) async {
     if (!running) {
       await _core.stopAppCore();
+      globalState.appCoreCounts = null;
+      if (ref.read(coreStatusProvider) != CoreStatus.connected) {
+        ref.read(providersProvider.notifier).value = const [];
+      }
       return;
     }
     final profile = ref.read(currentProfileProvider);
@@ -262,11 +266,20 @@ class SetupAction extends _$SetupAction
       setupState: await ref.read(setupStateProvider(profile?.id).future),
       inputs: ref.read(configInputsProvider),
     );
-    await _core.startAppCore(
+    globalState.appCoreCounts = await _core.startAppCore(
       recipe: recipe,
       selection: ref.read(selectedMapProvider),
       options: coreOptionsArgOf(ref.read(coreOptionsProvider)),
     );
+    // Config card resident on this Core: external providers come
+    // from it while the tunnel is off.
+    if (ref.read(coreStatusProvider) != CoreStatus.connected) {
+      try {
+        ref.read(providersProvider.notifier).value = await (await _core
+                .appCoreApi)
+            .getExternalProviders();
+      } catch (_) {}
+    }
   }
 
   Future<bool> setRunning(bool running, {bool initialize = false}) {
