@@ -20,8 +20,8 @@ final class MitmConsentStatus extends LiveStatus {
   LiveStatusPill pillOf(BuildContext context) {
     final colorScheme = context.colorScheme;
     return (
-      fill: colorScheme.warningFill,
-      content: colorScheme.onWarningFill,
+      fill: colorScheme.warningContainer,
+      content: colorScheme.onWarningContainer,
       label: context.appLocalizations.mitmModulesTurnedOff,
       glyph: const GlyphIcon(AppGlyphs.puzzle, fill: 1),
     );

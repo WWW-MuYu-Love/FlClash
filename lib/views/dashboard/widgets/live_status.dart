@@ -300,8 +300,11 @@ class _LiveStatusPill extends StatelessWidget {
         : _numberedPadding;
     final style = statusBadgeStyle(
       context,
-      background: iconOnly ? fill : fill ?? context.colorScheme.primary,
-      foreground: content,
+      background:
+          iconOnly ? fill : fill ?? context.colorScheme.primaryContainer,
+      foreground:
+          content ??
+          (iconOnly ? null : context.colorScheme.onPrimaryContainer),
       glyphSize: glyphSize,
     );
     final badge = status.pillBadgeOf(context);

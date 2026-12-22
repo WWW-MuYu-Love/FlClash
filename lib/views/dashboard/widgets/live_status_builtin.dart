@@ -56,8 +56,8 @@ final class CoreLiveStatus extends LiveStatus {
     final appLocalizations = context.appLocalizations;
     return switch (phase) {
       CoreStatus.disconnected => (
-        fill: colorScheme.errorFill,
-        content: colorScheme.onErrorFill,
+        fill: colorScheme.errorContainer,
+        content: colorScheme.onErrorContainer,
         label: serviceRunning
             ? appLocalizations.coreDisconnected
             : appLocalizations.coreStopped,
@@ -70,8 +70,8 @@ final class CoreLiveStatus extends LiveStatus {
         glyph: _pillSpinner,
       ),
       CoreStatus.connected => (
-        fill: colorScheme.successFill,
-        content: colorScheme.onSuccessFill,
+        fill: colorScheme.successContainer,
+        content: colorScheme.onSuccessContainer,
         label: appLocalizations.liveStatus,
         glyph: const GlyphIcon(AppGlyphs.check, fill: 1),
       ),
@@ -199,8 +199,8 @@ final class UpdateStatus extends LiveStatus {
     final appLocalizations = context.appLocalizations;
     return switch (download) {
       UpdateReady() => (
-        fill: colorScheme.successFill,
-        content: colorScheme.onSuccessFill,
+        fill: colorScheme.successContainer,
+        content: colorScheme.onSuccessContainer,
         label: appLocalizations.updateReady,
         glyph: const GlyphIcon(AppGlyphs.checkCircle, fill: 1),
       ),

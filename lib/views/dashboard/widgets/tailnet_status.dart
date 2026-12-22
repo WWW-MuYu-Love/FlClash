@@ -41,8 +41,8 @@ final class TailnetLiveStatus extends LiveStatus {
   LiveStatusPill pillOf(BuildContext context) {
     final colorScheme = context.colorScheme;
     return (
-      fill: colorScheme.primary,
-      content: colorScheme.onPrimary,
+      fill: colorScheme.primaryContainer,
+      content: colorScheme.onPrimaryContainer,
       label: _title(context.appLocalizations),
       glyph: const GlyphIcon(AppGlyphs.computer, fill: 0),
     );
