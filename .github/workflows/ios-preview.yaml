@@ -75,6 +75,34 @@ jobs:
           sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
 
+      # Fail in ~2 minutes on Swift type errors in the extension targets
+      # instead of after the Rust core build. Both 2167/2168 compile
+      # errors were in ios/NECore/PacketTunnelProvider.swift, which only
+      # imports system frameworks plus the Concord bridging header, so it
+      # typechecks standalone against the iPhoneOS SDK. Runner Swift is
+      # excluded: it imports Flutter and cannot typecheck without the
+      # Flutter build. First run is continue-on-error to validate the
+      # command itself on a real runner; flip to blocking after one
+      # green build.
+      - name: Swift typecheck (NECore + Widget, early)
+        continue-on-error: true
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos swiftc -typecheck \
+            -target arm64-apple-ios15.0 \
+            -sdk "$SDK" \
+            -import-objc-header ios/NECore/NECore-Bridging-Header.h \
+            -I ios/NECore \
+            ios/NECore/AppGroupResolver.swift \
+            ios/NECore/PacketTunnelProvider.swift
+          xcrun --sdk iphoneos swiftc -typecheck \
+            -target arm64-apple-ios15.0 \
+            -sdk "$SDK" \
+            ios/Shared/TunnelControl.swift \
+            ios/Shared/TunnelIntents.swift \
+            ios/Widget/FlClashWidgetBundle.swift \
+            ios/Widget/TunnelControlWidget.swift
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
