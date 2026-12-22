@@ -2224,14 +2224,14 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
     let monitor = NWPathMonitor()
     monitor.pathUpdateHandler = { [weak self] path in
-      DispatchQueue.main.async {
-        guard let self, let sink = networkSink else {
+      DispatchQueue.main.async { [weak self] in
+        guard let self, let sink = self.networkSink else {
           return
         }
         sink([
           "wifi": path.status == .satisfied
             && path.usesInterfaceType(.wifi),
-          "vpn": manager?.connection.status == .connected,
+          "vpn": self.manager?.connection.status == .connected,
         ])
       }
     }
