@@ -135,10 +135,6 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
     });
   }
 
-  Future<void> _select(AppIconOption option) async {
-    await _selectName(option.name);
-  }
-
   Future<void> _selectTheme(int index) async {
     final previous = _previewIndex;
     setState(() {
@@ -157,6 +153,23 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
       });
     }
   }
+
+  Future<void> _selectPreview(bool dark) async {
+    if (ref.read(themeSettingProvider).appIconFollowAppearance) {
+      ref
+          .read(themeSettingProvider.notifier)
+          .update((state) => state.copyWith(appIconFollowAppearance: false));
+    }
+    await _selectName(
+      dark
+          ? appIconThemeDarkOptions[_previewIndex].name
+          : appIconThemeOptions[_previewIndex].name,
+    );
+  }
+
+  bool get _previewDark =>
+      _current?.endsWith('Dark') ??
+      context.colorScheme.brightness == Brightness.dark;
 
   Future<bool> _selectName(String? name) async {
     if (_loaded && name == _current) {
@@ -225,8 +238,6 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
           ),
           _sectionTitle(context, appLocalizations.appIconThemeColor),
           _themePicker(context),
-          _sectionTitle(context, appLocalizations.other),
-          _grid(context, appIconOptions),
           Padding(
             padding: context.listInsets.page(top: 20),
             child: Text(
@@ -268,10 +279,14 @@ extension on _AppIconViewState {
               children: [
                 _IconPreview(
                   asset: appIconThemeOptions[_previewIndex].asset,
+                  selected: _loaded && _themeIndex == _previewIndex && !_previewDark,
+                  onTap: () => unawaited(_selectPreview(false)),
                 ),
                 const SizedBox(width: 28),
                 _IconPreview(
                   asset: appIconThemeDarkOptions[_previewIndex].asset,
+                  selected: _loaded && _themeIndex == _previewIndex && _previewDark,
+                  onTap: () => unawaited(_selectPreview(true)),
                 ),
               ],
             ),
@@ -298,90 +313,35 @@ extension on _AppIconViewState {
     );
   }
 
-  Widget _grid(BuildContext context, List<AppIconOption> options) {
-    return Padding(
-      padding: context.listInsets.page(top: 12),
-      child: Wrap(
-        spacing: 20,
-        runSpacing: 24,
-        children: [
-          for (final option in options)
-            _AppIconChoice(
-              option: option,
-              selected: _loaded && option.name == _current,
-              onTap: () => unawaited(_select(option)),
-            ),
-        ],
-      ),
-    );
-  }
 }
 
-class _AppIconChoice extends StatelessWidget {
-  const _AppIconChoice({
-    required this.option,
+class _IconPreview extends StatelessWidget {
+  const _IconPreview({
+    required this.asset,
     required this.selected,
     required this.onTap,
   });
 
-  final AppIconOption option;
+  final String asset;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
     return PressSurface(
-      fill: colorScheme.surface,
-      shape: AppShape.lg,
-      onPressed: onTap,
-      child: SizedBox(
-        width: 84,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: ShapeDecoration(
-                shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(19),
-                  side: selected
-                      ? BorderSide(color: colorScheme.primary, width: 2.5)
-                      : BorderSide.none,
-                ),
-              ),
-              child: ClipRSuperellipse(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  'assets/images/${option.asset}.png',
-                  width: 72,
-                  height: 72,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              option.label(context.appLocalizations),
-              style: AppTextStyle.subheadline.of(context),
-            ),
-          ],
-        ),
+      fill: const Color(0x00000000),
+      shape: RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.circular(23),
       ),
-    );
-  }
-}
-
-class _IconPreview extends StatelessWidget {
-  const _IconPreview({required this.asset});
-
-  final String asset;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
+      onPressed: onTap,
+      child: Container(
+      padding: const EdgeInsets.all(3),
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(23),
+          side: selected
+              ? BorderSide(color: context.colorScheme.primary, width: 2.5)
+              : BorderSide.none,
         ),
         shadows: [
           BoxShadow(
@@ -411,6 +371,7 @@ class _IconPreview extends StatelessWidget {
             height: 88,
           ),
         ),
+      ),
       ),
     );
   }
