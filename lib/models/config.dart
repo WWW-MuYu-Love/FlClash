@@ -160,9 +160,25 @@ const List<DashboardWidget> androidDefaultDashboardWidgets = [
   DashboardWidget.proxyGroups,
 ];
 
+/// iOS starts with every card it can show, in this order.
+const List<DashboardWidget> iosDefaultDashboardWidgets = [
+  DashboardWidget.currentOutbound,
+  DashboardWidget.vpnButton,
+  DashboardWidget.networkSpeed,
+  DashboardWidget.outboundMode,
+  DashboardWidget.serviceStatus,
+  DashboardWidget.profiles,
+  DashboardWidget.proxyGroups,
+  DashboardWidget.connectionStats,
+  DashboardWidget.usageToday,
+  DashboardWidget.memoryInfo,
+  DashboardWidget.intranetIp,
+];
+
 /// The field default keeps the shared list because it must be const.
-final List<DashboardWidget> platformDefaultDashboardWidgets =
-    system.isAndroid || system.isIOS
+final List<DashboardWidget> platformDefaultDashboardWidgets = system.isIOS
+    ? iosDefaultDashboardWidgets
+    : system.isAndroid
     ? androidDefaultDashboardWidgets
     : defaultDashboardWidgets;
 
@@ -232,6 +248,12 @@ List<DashboardWidget> dashboardWidgetsFromJson(
   }
   final byName = DashboardWidget.values.asNameMap();
   if (dashboardWidgets.contains(DashboardWidget.currentOutbound.name)) {
+    // An untouched phone default from before iOS enabled every card.
+    if (system.isIOS &&
+        dashboardWidgets.join(',') ==
+            androidDefaultDashboardWidgets.map((e) => e.name).join(',')) {
+      return iosDefaultDashboardWidgets;
+    }
     return dashboardWidgets
         .map((e) => _legacyDashboardWidgets[e] ?? byName[e])
         .nonNulls
