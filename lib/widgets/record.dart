@@ -428,7 +428,6 @@ class FigureCard extends StatelessWidget {
     );
     return Card(
       shape: AppShape.all(AppCorner.lg),
-      inert: true,
       child: Padding(
         padding: figureCardPadding,
         child: Column(

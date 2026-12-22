@@ -572,14 +572,7 @@ enum TunnelControl {
   private static func performDirectOnce(_ action: Action) async throws
     -> Bool
   {
-    let manager: NETunnelProviderManager?
-    var loadError: Error?
-    do {
-      manager = try await loadManager()
-    } catch {
-      manager = nil
-      loadError = error
-    }
+    let manager = try await loadManager()
     let status = manager?.connection.status
     let target: Bool
     switch action {
@@ -588,21 +581,14 @@ enum TunnelControl {
     case .stop:
       target = false
     case .toggle:
-      target = !(status.map(isOn) ?? cachedIsOn)
+      target = !(status.map(isOn) ?? false)
     case .set(let value):
       target = value
     }
     if target {
-      if let loadError {
-        throw loadError
-      }
       try await startDirect(manager: manager, status: status)
     } else {
-      do {
-        try await stopDirect(manager: manager)
-      } catch {
-        throw loadError ?? error
-      }
+      try await stopDirect(manager: manager)
     }
     return target
   }
@@ -663,25 +649,13 @@ enum TunnelControl {
     // before stopping, or the connect rule restarts the tunnel the
     // moment it drops. The next manual start re-arms them.
     onDemandSuspended = true
-    cachedIsOn = false
     guard let manager else {
-      throw TunnelControlError.message(localized(
-        zh: "找不到 VPN 配置，无法关闭隧道",
-        en: "VPN configuration not found; cannot stop the tunnel"
-      ))
+      return
     }
     if manager.isOnDemandEnabled || manager.onDemandRules != nil {
       manager.isOnDemandEnabled = false
       manager.onDemandRules = nil
-      do {
-        try await save(manager)
-      } catch {
-        // The widget may not save NE preferences; stopping must not be
-        // swallowed, and the app disarms the saved rules on next load.
-        logger.error(
-          "disarming on-demand failed, stopping anyway: \(error.localizedDescription, privacy: .public)"
-        )
-      }
+      try await save(manager)
     }
     manager.connection.stopVPNTunnel()
   }

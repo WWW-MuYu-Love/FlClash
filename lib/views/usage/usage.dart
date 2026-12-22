@@ -297,13 +297,12 @@ class _UsageViewState extends ConsumerState<UsageView>
                   top: context.contentTopPadding,
                   bottom: 20 + context.bottomInset,
                 );
-                return ArrivalCacheExtentBuilder(
-                  builder: (cacheExtent) => PrismListView(
-                    controller: _controller,
-                    scrollCacheExtent: cacheExtent,
-                    itemCount: items.length,
-                    itemBuilder: (_, index) => items[index],
-                    padding: padding,
+                return SingleChildScrollView(
+                  controller: _controller,
+                  padding: padding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: items,
                   ),
                 );
               },

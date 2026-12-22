@@ -392,11 +392,11 @@ class _SelectedDelay extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           child: isDelayTesting
               ? const ActivityIndicator(size: 14)
-              : delay == null
-              ? GlyphIcon(AppGlyphs.bolt, size: 14, color: color)
               : Text(
-                  delay > 0
-                      ? '$delay'
+                  delay == null
+                      ? context.appLocalizations.delayTest
+                      : delay > 0
+                      ? '$delay ms'
                       : delayFailureText(delay, context.appLocalizations),
                   maxLines: 1,
                   style: AppTextStyle.caption2

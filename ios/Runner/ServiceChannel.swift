@@ -291,7 +291,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         if let runStartedAtMs {
           owner = revision ?? owner
           result(runStartedAtMs)
-        } else if autoRun, !onDemandSuspended {
+        } else if autoRun {
           owner = revision
           wanted = true
           paused = false
@@ -1307,7 +1307,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         }
         if let found {
           self.adopt(manager: found)
-          self.disarmSuspendedOnDemandIfNeeded()
         }
         self.managerLoaded = true
         self.refreshFromManager()
@@ -1333,43 +1332,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
   }
 
-  private func disarmSuspendedOnDemandIfNeeded() {
-    guard onDemandSuspended, let manager,
-      manager.isOnDemandEnabled || manager.onDemandRules != nil
-    else {
-      return
-    }
-    switch manager.connection.status {
-    case .disconnected, .invalid, .disconnecting:
-      break
-    default:
-      return
-    }
-    let armedRules = manager.onDemandRules
-    let wasEnabled = manager.isOnDemandEnabled
-    manager.isOnDemandEnabled = false
-    manager.onDemandRules = nil
-    manager.saveToPreferences { [weak self] error in
-      DispatchQueue.main.async {
-        guard let self else {
-          return
-        }
-        if let error {
-          self.logger.error(
-            "disarming suspended on-demand failed: \(error.localizedDescription, privacy: .public)"
-          )
-          if self.manager === manager {
-            manager.isOnDemandEnabled = wasEnabled
-            manager.onDemandRules = armedRules
-          }
-          return
-        }
-        if !self.onDemandSuspended, self.desiredOnDemand != nil {
-          self.rearmOnDemand()
-        }
-      }
-    }
-  }
 
   private static func isRetryablePreferenceError(_ error: Error) -> Bool {
     TunnelControl.isRetryablePreferenceError(error)
@@ -1773,7 +1735,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       publish()
       return
     }
-    disarmSuspendedOnDemandIfNeeded()
     if manager.connection.status != lastStatusForControls {
       lastStatusForControls = manager.connection.status
       TunnelControl.cachedIsOn = TunnelControl.isOn(
@@ -1825,21 +1786,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       let wasRunning = runGeneration != nil || droppedEstablishedRun
       droppedEstablishedRun = false
       clearRun()
-      if onDemandSuspended {
-        // A manual stop outside the app is a stop, not a tunnel
-        // failure for Dart to restart from.
-        wanted = false
-        paused = false
-        settled = true
-        startPending = false
-        startIssued = false
-        stopRequested = false
-        owner = nil
-        clearStartGrace()
-        clearFailure()
-        publish()
-        return
-      }
       if wanted, !stopRequested, wasRunning, onDemandHasRules,
         !onDemandSuspended
       {
