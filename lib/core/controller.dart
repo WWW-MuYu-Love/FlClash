@@ -122,10 +122,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     final toolHome = Directory(join(coreHome, 'tool-home'));
     await toolHome.create(recursive: true);
     try {
-      await syncIOSCoreFiles(
-        home: Directory(coreHome),
-        coreHome: toolHome,
-      );
+      await syncIOSCoreFiles(home: Directory(coreHome), coreHome: toolHome);
       await _syncToolProviders(
         Directory(join(coreHome, providersDirectoryName)),
         Directory(join(toolHome.path, providersDirectoryName)),
@@ -204,8 +201,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       _ => value,
     };
 
-    PatchCondition? mapCondition(PatchCondition? condition) =>
-        condition == null
+    PatchCondition? mapCondition(PatchCondition? condition) => condition == null
         ? null
         : condition.equal
         ? PatchCondition.equals(condition.path, mapValue(condition.value))
@@ -245,12 +241,72 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       inbounds: recipe.inbounds,
       system: recipe.system,
       script: recipe.script == null ? null : mapPath(recipe.script!),
-      providers: recipe.providers == null
-          ? null
-          : mapPath(recipe.providers!),
+      providers: recipe.providers == null ? null : mapPath(recipe.providers!),
       hostEffects: recipe.hostEffects,
-      patch: [for (final entry in recipe.patch) mapEntry(entry)],
+      patch: [
+        for (final entry in recipe.patch) mapEntry(entry),
+        ..._toolListenerPatch(recipe.patch),
+      ],
     );
+  }
+
+  static List<PatchEntry> _toolListenerPatch(List<PatchEntry> patch) {
+    const portKeys = [
+      'mixed-port',
+      'port',
+      'socks-port',
+      'redir-port',
+      'tproxy-port',
+    ];
+    final configured = <String, int>{};
+    for (final entry in patch) {
+      if (entry.op == PatchOp.replace &&
+          entry.path.length == 1 &&
+          portKeys.contains(entry.path.single) &&
+          entry.value is int) {
+        configured[entry.path.single] = entry.value as int;
+      }
+    }
+    final reserved = configured.values
+        .where((port) => port > 0 && port <= 65535)
+        .toSet();
+    final allocated = <int>{};
+    int staggered(int port) {
+      if (port <= 0 || port > 65535) {
+        return 0;
+      }
+      var candidate = port + 10000;
+      if (candidate > 65535) {
+        candidate = port - 10000;
+      }
+      if (candidate < 1024) {
+        candidate = 1024;
+      }
+      while (reserved.contains(candidate) || allocated.contains(candidate)) {
+        candidate++;
+        if (candidate > 65535) {
+          candidate = 1024;
+        }
+      }
+      allocated.add(candidate);
+      return candidate;
+    }
+
+    return [
+      for (final key in portKeys)
+        PatchEntry.replace([key], staggered(configured[key] ?? 0)),
+      const PatchEntry.replace(['listeners'], <Object?>[]),
+      const PatchEntry.replace(['tunnels'], <Object?>[]),
+      const PatchEntry.replace(['ss-config'], ''),
+      const PatchEntry.replace(['vmess-config'], ''),
+      const PatchEntry.replace(['tuic-server', 'enable'], false),
+      const PatchEntry.replace(['dns', 'listen'], ''),
+      const PatchEntry.replace(['tun', 'enable'], false),
+      const PatchEntry.replace(['external-controller'], ''),
+      const PatchEntry.replace(['external-controller-tls'], ''),
+      const PatchEntry.replace(['external-controller-unix'], ''),
+      const PatchEntry.replace(['external-controller-pipe'], ''),
+    ];
   }
 
   Future<void> _rewriteToolSource(
@@ -292,10 +348,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       if (ageSecretKey.isEmpty) {
         throw const AgeSecretKeyRequiredException();
       }
-      final plain = await (await _tool).decryptConfig(
-        corePath,
-        ageSecretKey,
-      );
+      final plain = await (await _tool).decryptConfig(corePath, ageSecretKey);
       await file.safeWriteAsString(plain.text ?? '');
     }
     final issue = await validateConfig(corePath);
@@ -319,10 +372,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   /// a saved profile before it applies, so whether it applies is the apply's.
   Future<String?> validateConfig(String path) async {
     try {
-      await (await _tool).previewProfile(
-        Recipe(source: path),
-        document: true,
-      );
+      await (await _tool).previewProfile(Recipe(source: path), document: true);
       return null;
     } on CoreMethodException catch (error) {
       if (error.kind != 'rejected') rethrow;

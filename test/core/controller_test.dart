@@ -643,9 +643,40 @@ void main() {
       expect(recipe.source, '$toolHome/profiles/1.yaml');
       expect(recipe.script, '$toolHome/scripts/2.js');
       expect(recipe.providers, '$toolHome/profiles/providers/1');
-      expect(recipe.patch.single.value, {
+      expect(recipe.patch.first.value, {
         'siri': {'path': '$toolHome/providers/rules/siri'},
       });
+    });
+
+    test('staggers in-app listener ports away from the tunnel Core', () {
+      final recipe = CoreController.recipeForToolHome(
+        const Recipe(
+          source: '/group/FlClash/profiles/1.yaml',
+          patch: [
+            PatchEntry.replace(['mixed-port'], 7890),
+            PatchEntry.replace(['port'], 17890),
+            PatchEntry.replace(['socks-port'], 7890),
+            PatchEntry.replace(['redir-port'], 0),
+            PatchEntry.replace(['tproxy-port'], 65535),
+          ],
+        ),
+        coreHome: '/group/FlClash',
+        privateHome: '/private/support',
+        toolHome: '/group/FlClash/tool-home',
+      );
+      final values = {
+        for (final entry in recipe.patch.skip(5))
+          entry.path.join('/'): entry.value,
+      };
+
+      expect(values['mixed-port'], 17891);
+      expect(values['port'], 27890);
+      expect(values['socks-port'], 17892);
+      expect(values['redir-port'], 0);
+      expect(values['tproxy-port'], 55535);
+      expect(values['listeners'], isEmpty);
+      expect(values['dns/listen'], '');
+      expect(values['tun/enable'], isFalse);
     });
   });
 
