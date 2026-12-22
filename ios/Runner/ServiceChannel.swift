@@ -641,7 +641,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         result(false)
         return
       }
-      if manager == nil, !onDemandHasRules {
+      if manager == nil, !onDemandHasRules || !userEdited {
+        // Startup sync never creates the configuration, or a first
+        // launch arms restored rules and the system connects.
         result(true)
         return
       }
@@ -713,9 +715,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         result(false)
         return
       }
-      let anyOn = includeAllNetworks || excludeLocalNetworks
-        || excludeCellularServices || excludeApns || enforceRoutes
-      if manager == nil, !anyOn {
+      if manager == nil {
+        // No configuration until the first manual start; the
+        // persisted options apply then.
         result(true)
         return
       }
@@ -1958,11 +1960,13 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         }
         return
       }
-      if wanted, !stopRequested, onDemandHasRules, !onDemandSuspended,
-        !manager.isOnDemandEnabled
+      if !stopRequested, !startPending,
+        manager.onDemandRules?.isEmpty == false,
+        !onDemandSuspended, !manager.isOnDemandEnabled
       {
-        // An external stop disarmed on-demand in the extension
-        // without the manual-stop marker: closed, not paused.
+        // An external stop disarmed on-demand without the marker:
+        // closed, not paused. Saved rules are the evidence on a
+        // cold launch, before Dart syncs the desired ones.
         onDemandSuspended = true
         wanted = false
         paused = false
