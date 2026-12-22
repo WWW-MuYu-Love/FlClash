@@ -121,7 +121,7 @@ workflows:
           # build with xcodebuild and signing fully disabled so Xcode does
           # not require a Development Team or provisioning profile.
           # Ad-hoc resign with entitlements happens in the next step.
-          # 正式版（main）不带 PRE 水印、默认正式更新渠道；预览版保持 pre。
+          # 正式版（main）水印显示 STABLE、默认正式更新渠道；预览版显示 PRE。
           VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//;s/+.*//')
           if [ "$CM_BRANCH" = "main" ]; then
             APP_ENV=stable; RELEASE_TAG="v${VER}-ios"
