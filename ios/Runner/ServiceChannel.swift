@@ -1404,7 +1404,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         manager,
         token: ensureToken(),
         onDemandSetting: desiredOnDemand,
-        applyOnDemandSetting: desiredOnDemand != nil,
+        applyOnDemandSetting: desiredOnDemand != nil || onDemandSuspended,
         tunnelOptions: desiredTunnelOptions
       )
       manager.saveToPreferences { [weak self] error in
@@ -1633,6 +1633,20 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
           self.logger.error(
             "disarming on-demand failed: \(error.localizedDescription, privacy: .public)"
           )
+          if self.stopRequested, let manager = self.manager,
+            manager.isEnabled
+          {
+            manager.isEnabled = false
+            manager.saveToPreferences { [weak self] _ in
+              DispatchQueue.main.async {
+                guard let self, self.stopRequested else {
+                  return
+                }
+                self.manager?.connection.stopVPNTunnel()
+              }
+            }
+            return
+          }
         }
         guard self.stopRequested else {
           // Started again while saving: put the rules back.
@@ -1806,6 +1820,38 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         manager.connection.status
       ) && !stopRequested
       TunnelControl.reloadControls()
+    }
+    if onDemandSuspended, !stopRequested, !startPending, !startIssued {
+      switch manager.connection.status {
+      case .connected, .connecting, .reasserting:
+        let recentStop =
+          TunnelControl.onDemandSuspendedAt.map {
+            Date().timeIntervalSince($0) < 30
+          } ?? false
+        if recentStop || manager.isOnDemandEnabled
+          || manager.onDemandRules != nil
+        {
+          // The system restarted what the user turned off; stop it
+          // again instead of adopting it as wanted.
+          wanted = false
+          paused = false
+          settled = false
+          owner = nil
+          clearRun()
+          clearStartGrace()
+          clearFailure()
+          stopRequested = true
+          publish()
+          disableOnDemandThenStop()
+          return
+        }
+        onDemandSuspended = false
+        if desiredOnDemand != nil {
+          rearmOnDemand()
+        }
+      default:
+        break
+      }
     }
     switch manager.connection.status {
     case .connected:

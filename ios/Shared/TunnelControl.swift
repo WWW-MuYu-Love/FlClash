@@ -132,35 +132,53 @@ enum TunnelControl {
     containerURL().appendingPathComponent(name)
   }
 
-  /// A manual stop pauses on-demand until the next manual start or
-  /// list edit. Kept in the App Group (mirrored to the app's standard
-  /// defaults, where it lived before) so every process agrees.
+  /// File-backed: another process reads a defaults write back stale.
   static var onDemandSuspended: Bool {
-    get {
-      if let value = groupDefaults?.object(forKey: "onDemandSuspended")
-        as? Bool
-      {
-        return value
-      }
-      let migrated = UserDefaults.standard.bool(forKey: "onDemandSuspended")
-      if migrated {
-        groupDefaults?.set(true, forKey: "onDemandSuspended")
-      }
-      return migrated
-    }
+    get { suspendedFlag().suspended }
     set {
+      let previous = suspendedFlag()
+      let stamp = newValue ? Date().timeIntervalSince1970 : 0
+      try? "\(newValue ? 1 : 0) \(stamp)".write(
+        to: containerFile("manual_stop.txt"),
+        atomically: true,
+        encoding: .utf8
+      )
       groupDefaults?.set(newValue, forKey: "onDemandSuspended")
       UserDefaults.standard.set(newValue, forKey: "onDemandSuspended")
-      // The app must learn of an external stop before the core socket
-      // drops, or it reads the drop as a crash and restarts the tunnel.
-      CFNotificationCenterPostNotification(
-        CFNotificationCenterGetDarwinNotifyCenter(),
-        CFNotificationName(suspendedChangedNotification as CFString),
-        nil,
-        nil,
-        true
-      )
+      if previous.suspended != newValue {
+        CFNotificationCenterPostNotification(
+          CFNotificationCenterGetDarwinNotifyCenter(),
+          CFNotificationName(suspendedChangedNotification as CFString),
+          nil,
+          nil,
+          true
+        )
+      }
     }
+  }
+
+  static var onDemandSuspendedAt: Date? {
+    suspendedFlag().at
+  }
+
+  private static func suspendedFlag() -> (suspended: Bool, at: Date?) {
+    if let text = try? String(
+      contentsOf: containerFile("manual_stop.txt"),
+      encoding: .utf8
+    ) {
+      let parts = text.split(separator: " ")
+      if parts.first == "1" {
+        let at = parts.count > 1 ? Double(parts[1]) : nil
+        return (true, at.map { Date(timeIntervalSince1970: $0) })
+      }
+      if parts.first == "0" {
+        return (false, nil)
+      }
+    }
+    let migrated =
+      (groupDefaults?.bool(forKey: "onDemandSuspended") ?? false)
+      || UserDefaults.standard.bool(forKey: "onDemandSuspended")
+    return (migrated, nil)
   }
 
   static var desiredOnDemand: TunnelOnDemandSetting? {
@@ -662,24 +680,39 @@ enum TunnelControl {
     // moment it drops. The next manual start re-arms them.
     onDemandSuspended = true
     cachedIsOn = false
-    guard let manager else {
+    guard var current = manager else {
       throw TunnelControlError.message(localized(
         zh: "找不到 VPN 配置，无法关闭隧道",
         en: "VPN configuration not found; cannot stop the tunnel"
       ))
     }
-    if manager.isOnDemandEnabled || manager.onDemandRules != nil {
-      manager.isOnDemandEnabled = false
-      manager.onDemandRules = nil
-      do {
-        try await save(manager)
-      } catch {
-        logger.error(
-          "disarming on-demand failed, stopping anyway: \(error.localizedDescription, privacy: .public)"
-        )
+    // A disarm save that silently failed leaves the connect rule
+    // armed; verify it landed, disabling the config as a last resort.
+    for attempt in 0..<3 {
+      if current.isOnDemandEnabled || current.onDemandRules != nil {
+        current.isOnDemandEnabled = false
+        current.onDemandRules = nil
+        if attempt == 2 {
+          current.isEnabled = false
+        }
+        do {
+          try await save(current)
+        } catch {
+          logger.error(
+            "disarming on-demand failed: \(error.localizedDescription, privacy: .public)"
+          )
+        }
+      }
+      guard let loaded = try? await loadManager(), let fresh = loaded
+      else {
+        break
+      }
+      current = fresh
+      if !fresh.isOnDemandEnabled, fresh.onDemandRules == nil {
+        break
       }
     }
-    manager.connection.stopVPNTunnel()
+    current.connection.stopVPNTunnel()
   }
 
   static func localized(zh: String, en: String) -> String {
