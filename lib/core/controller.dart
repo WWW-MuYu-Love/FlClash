@@ -113,23 +113,165 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     return tool;
   }
 
-  Future<void> _initTool(CoreApi tool) async {
+  Future<({String coreHome, String privateHome, String toolHome})>
+  _prepareToolHome() async {
     await prepareHome();
+    final coreHome = await appPath.coreHomeDirPath;
+    final privateHome = await appPath.homeDirPath;
+    // Own home: two Cores on one home fight over its stores.
+    final toolHome = Directory(join(coreHome, 'tool-home'));
+    await toolHome.create(recursive: true);
+    try {
+      await syncIOSCoreFiles(
+        home: Directory(coreHome),
+        coreHome: toolHome,
+      );
+      await _syncToolProviders(
+        Directory(join(coreHome, providersDirectoryName)),
+        Directory(join(toolHome.path, providersDirectoryName)),
+      );
+    } catch (error) {
+      debugPrint('failed to sync tool core files: $error');
+    }
+    return (
+      coreHome: coreHome,
+      privateHome: privateHome,
+      toolHome: toolHome.path,
+    );
+  }
+
+  Future<void> _syncToolProviders(Directory source, Directory target) async {
+    if (!await source.exists()) {
+      return;
+    }
+    await target.create(recursive: true);
+    await for (final entity in source.list()) {
+      final destination = join(target.path, basename(entity.path));
+      if (entity is Directory) {
+        await _syncToolProviders(entity, Directory(destination));
+      } else if (entity is File) {
+        final existing = File(destination);
+        if (!await existing.exists() ||
+            (await entity.stat()).modified.isAfter(
+              (await existing.stat()).modified,
+            )) {
+          await entity.copy(destination);
+        }
+      }
+    }
+  }
+
+  Future<void> _initTool(CoreApi tool) async {
+    final homes = await _prepareToolHome();
     final status = await tool.engineStatus();
     if (status.state != EngineState.created) {
       return;
     }
-    // Own home: two Cores on one home fight over its stores.
-    final coreHome = await appPath.coreHomeDirPath;
-    final toolHome = Directory(join(coreHome, 'tool-home'));
-    await toolHome.create(recursive: true);
-    for (final name in [MMDB, GEOSITE, ASN]) {
-      final source = File(join(coreHome, name));
-      if (await source.exists()) {
-        await source.copy(join(toolHome.path, name));
+    await tool.init(home: homes.toolHome);
+  }
+
+  @visibleForTesting
+  static Recipe recipeForToolHome(
+    Recipe recipe, {
+    required String coreHome,
+    required String privateHome,
+    required String toolHome,
+  }) {
+    String mapPath(String path) {
+      if (isWithin(toolHome, path)) {
+        return path;
       }
+      if (isWithin(coreHome, path)) {
+        return join(toolHome, relative(path, from: coreHome));
+      }
+      if (isWithin(privateHome, path)) {
+        return join(toolHome, relative(path, from: privateHome));
+      }
+      return path;
     }
-    await tool.init(home: toolHome.path);
+
+    Object? mapValue(Object? value) => switch (value) {
+      final String text => mapPath(text),
+      final List<Object?> list => [for (final item in list) mapValue(item)],
+      final Map<Object?, Object?> map => {
+        for (final entry in map.entries) entry.key: mapValue(entry.value),
+      },
+      _ => value,
+    };
+
+    PatchCondition? mapCondition(PatchCondition? condition) =>
+        condition == null
+        ? null
+        : condition.equal
+        ? PatchCondition.equals(condition.path, mapValue(condition.value))
+        : PatchCondition.isNot(condition.path, mapValue(condition.value));
+
+    PatchEntry mapEntry(PatchEntry entry) => switch (entry.op) {
+      PatchOp.replace => PatchEntry.replace(
+        entry.path,
+        mapValue(entry.value),
+        condition: mapCondition(entry.condition),
+      ),
+      PatchOp.merge => PatchEntry.merge(
+        entry.path,
+        (mapValue(entry.value) as Map).cast<String, Object?>(),
+      ),
+      PatchOp.delete => PatchEntry.delete(
+        entry.path,
+        condition: mapCondition(entry.condition),
+      ),
+      PatchOp.fill => PatchEntry.fill(
+        entry.path,
+        condition: mapCondition(entry.condition),
+      ),
+      PatchOp.prepend => PatchEntry.prepend(
+        entry.path,
+        (mapValue(entry.value) as List).cast<Object?>(),
+      ),
+      PatchOp.append => PatchEntry.append(
+        entry.path,
+        (mapValue(entry.value) as List).cast<Object?>(),
+        condition: mapCondition(entry.condition),
+      ),
+    };
+
+    return Recipe(
+      source: mapPath(recipe.source),
+      inbounds: recipe.inbounds,
+      system: recipe.system,
+      script: recipe.script == null ? null : mapPath(recipe.script!),
+      providers: recipe.providers == null
+          ? null
+          : mapPath(recipe.providers!),
+      hostEffects: recipe.hostEffects,
+      patch: [for (final entry in recipe.patch) mapEntry(entry)],
+    );
+  }
+
+  Future<void> _rewriteToolSource(
+    String path, {
+    required String coreHome,
+    required String privateHome,
+    required String toolHome,
+  }) async {
+    final file = File(path);
+    if (!await file.exists()) {
+      return;
+    }
+    try {
+      final text = await file.readAsString();
+      final rewritten = text
+          .replaceAll(
+            RegExp('${RegExp.escape(coreHome)}/(?!tool-home/)'),
+            '$toolHome/',
+          )
+          .replaceAll('$privateHome/', '$toolHome/');
+      if (rewritten != text) {
+        await file.writeAsString(rewritten, flush: true);
+      }
+    } catch (error) {
+      debugPrint('failed to rewrite tool core source paths: $error');
+    }
   }
 
   /// An age-encrypted config is rewritten in place into its plaintext, and a
@@ -192,8 +334,21 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     required CoreOptionsArg options,
   }) async {
     final tool = await _tool;
+    final homes = await _prepareToolHome();
+    final toolRecipe = recipeForToolHome(
+      recipe,
+      coreHome: homes.coreHome,
+      privateHome: homes.privateHome,
+      toolHome: homes.toolHome,
+    );
+    await _rewriteToolSource(
+      toolRecipe.source,
+      coreHome: homes.coreHome,
+      privateHome: homes.privateHome,
+      toolHome: homes.toolHome,
+    );
     await tool.applyConfig(
-      profile: ComposeProfile(recipe),
+      profile: ComposeProfile(toolRecipe),
       selection: selection,
       options: options,
       host: const HostSettings(

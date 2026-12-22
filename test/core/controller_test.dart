@@ -616,6 +616,39 @@ void main() {
     });
   });
 
+  group('tool home recipe', () {
+    test('maps source, script, providers and patch paths into tool-home', () {
+      const coreHome = '/group/FlClash';
+      const privateHome = '/private/support';
+      const toolHome = '/group/FlClash/tool-home';
+      final recipe = CoreController.recipeForToolHome(
+        const Recipe(
+          source: '$coreHome/profiles/1.yaml',
+          script: '$coreHome/scripts/2.js',
+          providers: '$coreHome/profiles/providers/1',
+          patch: [
+            PatchEntry.replace(
+              ['rule-providers'],
+              {
+                'siri': {'path': '$privateHome/providers/rules/siri'},
+              },
+            ),
+          ],
+        ),
+        coreHome: coreHome,
+        privateHome: privateHome,
+        toolHome: toolHome,
+      );
+
+      expect(recipe.source, '$toolHome/profiles/1.yaml');
+      expect(recipe.script, '$toolHome/scripts/2.js');
+      expect(recipe.providers, '$toolHome/profiles/providers/1');
+      expect(recipe.patch.single.value, {
+        'siri': {'path': '$toolHome/providers/rules/siri'},
+      });
+    });
+  });
+
   group('lists the Core is not asked for when empty', () {
     test('validateProxies', () async {
       expect(await controller.validateProxies(const []), isEmpty);
