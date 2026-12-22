@@ -486,6 +486,12 @@ abstract class AppLocalizations {
   /// **'No profile yet. Add a profile before turning on the VPN'**
   String get noProfileVpnTip;
 
+  /// No description provided for @noProfileRestartCoreTip.
+  ///
+  /// In en, this message translates to:
+  /// **'No profile yet. Add a profile before restarting the core'**
+  String get noProfileRestartCoreTip;
+
   /// No description provided for @serviceStatus.
   ///
   /// In en, this message translates to:
@@ -3218,20 +3224,20 @@ abstract class AppLocalizations {
 
   /// No description provided for @usageCardSettings.
   ///
-  /// In zh, this message translates to:
-  /// **'流量统计卡设置'**
+  /// In en, this message translates to:
+  /// **'Traffic card settings'**
   String get usageCardSettings;
 
   /// No description provided for @usageStyleBars.
   ///
-  /// In zh, this message translates to:
-  /// **'柱状'**
+  /// In en, this message translates to:
+  /// **'Bars'**
   String get usageStyleBars;
 
   /// No description provided for @usageStyleRing.
   ///
-  /// In zh, this message translates to:
-  /// **'圆环'**
+  /// In en, this message translates to:
+  /// **'Ring'**
   String get usageStyleRing;
 
   /// No description provided for @serviceStyleCardThree.
@@ -7983,7 +7989,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmCertificateIosTip.
   ///
   /// In en, this message translates to:
-  /// **'Install Certificate opens Safari to download the profile. Tap Allow, then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings. If a share sheet appears instead, save the profile to Files and tap it there to install.'**
+  /// **'Install Certificate opens Safari to download the profile. Tap Allow, then install it in Settings › General › VPN & Device Management, and enable full trust for this CA in Settings › General › About › Certificate Trust Settings. If a share sheet appears instead, save the profile to Files and tap it there to install. If an old “Concord CA” profile is still in Settings, delete it and keep only “FlClash CA”.'**
   String get mitmCertificateIosTip;
 
   /// No description provided for @mitmCertificateInstallFailed.
@@ -9744,12 +9750,28 @@ abstract class AppLocalizations {
   /// **'VPN is off. Validating a profile needs the core running, so turn on the VPN before adding or updating a subscription.'**
   String get tunnelOffProfileTip;
 
+  /// No description provided for @proxyFolderAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
   String get proxyFolderAll;
 
+  /// No description provided for @proxyFolderStrategy.
+  ///
+  /// In en, this message translates to:
+  /// **'Strategy'**
   String get proxyFolderStrategy;
 
+  /// No description provided for @proxyFolderNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes'**
   String get proxyFolderNodes;
 
+  /// No description provided for @proxyFolderLeafNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaf Nodes'**
   String get proxyFolderLeafNodes;
 
   /// No description provided for @tunnelOffProxiesTip.
@@ -10133,7 +10155,7 @@ abstract class AppLocalizations {
   /// No description provided for @appIconFollowAppearanceDesc.
   ///
   /// In en, this message translates to:
-  /// **'The icon switches to the matching light or dark set when the appearance changes. iOS shows its icon-changed alert.'**
+  /// **'The icon follows the theme color and light or dark appearance. iOS shows its icon-changed alert.'**
   String get appIconFollowAppearanceDesc;
 
   /// No description provided for @appIconChangeFailed.

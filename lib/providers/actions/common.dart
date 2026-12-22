@@ -120,6 +120,13 @@ class CommonAction extends _$CommonAction {
   /// Restarts the in-app Core alone; the tunnel extension is not
   /// touched, so a running tunnel keeps running throughout.
   Future<void> restartAppCore() {
+    if (system.isIOS && ref.read(currentProfileProvider) == null) {
+      dialogs.showBanner(
+        currentAppLocalizations.noProfileRestartCoreTip,
+        level: BannerLevel.error,
+      );
+      return Future.value();
+    }
     final task = _appCoreQueue.then((_) async {
       if (_appCoreActual) {
         await ref.read(setupActionProvider.notifier).setAppCoreRunning(false);

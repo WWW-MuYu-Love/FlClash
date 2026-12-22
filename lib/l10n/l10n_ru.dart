@@ -207,7 +207,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noProfileDirect => 'Без профиля, весь трафик напрямую';
 
   @override
-  String get noProfileVpnTip => 'Профиля пока нет. Добавьте профиль, прежде чем включать VPN';
+  String get noProfileVpnTip =>
+      'Профиля пока нет. Добавьте профиль, прежде чем включать VPN';
+
+  @override
+  String get noProfileRestartCoreTip =>
+      'Профиля пока нет. Добавьте профиль, прежде чем перезапускать ядро';
 
   @override
   String get serviceStatus => 'Состояние сервисов';
@@ -1660,13 +1665,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get memoryCardSettings => 'Настройки карточки памяти';
+
+  @override
   String get serviceStatusCardSettings => 'Настройки карточки состояния';
+
   @override
   String get usageCardSettings => 'Настройки карточки трафика';
+
   @override
   String get usageStyleBars => 'Столбцы';
+
   @override
   String get usageStyleRing => 'Кольцо';
+
+  @override
   String get serviceStyleCardThree => 'Карточки · Три';
 
   @override

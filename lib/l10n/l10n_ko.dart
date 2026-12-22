@@ -209,6 +209,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noProfileVpnTip => '프로필이 없습니다. VPN을 켜기 전에 프로필을 추가하세요';
 
   @override
+  String get noProfileRestartCoreTip => '프로필이 없습니다. 코어를 다시 시작하기 전에 프로필을 추가하세요';
+
+  @override
   String get serviceStatus => '서비스 상태';
 
   @override
@@ -1620,13 +1623,20 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get memoryCardSettings => '메모리 카드 설정';
+
+  @override
   String get serviceStatusCardSettings => '서비스 상태 카드 설정';
+
   @override
   String get usageCardSettings => '트래픽 카드 설정';
+
   @override
   String get usageStyleBars => '막대';
+
   @override
   String get usageStyleRing => '링';
+
+  @override
   String get serviceStyleCardThree => '카드 · 3개';
 
   @override

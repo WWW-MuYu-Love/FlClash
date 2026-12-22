@@ -208,6 +208,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noProfileVpnTip => '没有配置，请先添加配置后再开启 VPN';
 
   @override
+  String get noProfileRestartCoreTip => '没有配置，请先添加配置后再重启核心';
+
+  @override
   String get serviceStatus => '服务状态';
 
   @override
@@ -1613,13 +1616,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get memoryCardSettings => '内存卡设置';
+
+  @override
   String get serviceStatusCardSettings => '服务状态卡设置';
+
   @override
   String get usageCardSettings => '流量统计卡设置';
+
   @override
   String get usageStyleBars => '柱状';
+
   @override
   String get usageStyleRing => '圆环';
+
+  @override
   String get serviceStyleCardThree => '卡片 · 三个';
 
   @override

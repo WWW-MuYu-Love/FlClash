@@ -207,7 +207,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noProfileDirect => 'Sans profil, tout le trafic passe en direct';
 
   @override
-  String get noProfileVpnTip => 'Aucun profil pour le moment. Ajoutez un profil avant d\'activer le VPN';
+  String get noProfileVpnTip =>
+      'Aucun profil pour le moment. Ajoutez un profil avant d\'activer le VPN';
+
+  @override
+  String get noProfileRestartCoreTip =>
+      'Aucun profil pour le moment. Ajoutez un profil avant de redémarrer le cœur';
 
   @override
   String get serviceStatus => 'État des services';
@@ -1677,13 +1682,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get memoryCardSettings => 'Réglages de la carte mémoire';
+
+  @override
   String get serviceStatusCardSettings => 'Réglages de la carte d’état';
+
   @override
   String get usageCardSettings => 'Réglages de la carte de trafic';
+
   @override
   String get usageStyleBars => 'Barres';
+
   @override
   String get usageStyleRing => 'Anneau';
+
+  @override
   String get serviceStyleCardThree => 'Cartes · Trois';
 
   @override

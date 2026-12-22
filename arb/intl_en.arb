@@ -69,6 +69,7 @@
   "outboundMode": "Outbound mode",
   "noProfileDirect": "No profile, all traffic goes direct",
   "noProfileVpnTip": "No profile yet. Add a profile before turning on the VPN",
+  "noProfileRestartCoreTip": "No profile yet. Add a profile before restarting the core",
   "serviceStatus": "Service status",
   "serviceRestricted": "Access restricted",
   "serviceAvailable": "Available",

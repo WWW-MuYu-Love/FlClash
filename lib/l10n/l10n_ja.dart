@@ -209,6 +209,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noProfileVpnTip => 'プロファイルがありません。VPNをオンにする前にプロファイルを追加してください';
 
   @override
+  String get noProfileRestartCoreTip =>
+      'プロファイルがありません。コアを再起動する前にプロファイルを追加してください';
+
+  @override
   String get serviceStatus => 'サービスの状態';
 
   @override
@@ -1621,13 +1625,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get memoryCardSettings => 'メモリカードの設定';
+
+  @override
   String get serviceStatusCardSettings => 'サービス状態カードの設定';
+
   @override
   String get usageCardSettings => 'トラフィックカードの設定';
+
   @override
   String get usageStyleBars => '棒グラフ';
+
   @override
   String get usageStyleRing => 'リング';
+
+  @override
   String get serviceStyleCardThree => 'カード · 3つ';
 
   @override

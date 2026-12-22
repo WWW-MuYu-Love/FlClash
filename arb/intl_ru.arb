@@ -69,6 +69,7 @@
   "outboundMode": "Режим исходящего трафика",
   "noProfileDirect": "Без профиля, весь трафик напрямую",
   "noProfileVpnTip": "Профиля пока нет. Добавьте профиль, прежде чем включать VPN",
+  "noProfileRestartCoreTip": "Профиля пока нет. Добавьте профиль, прежде чем перезапускать ядро",
   "serviceStatus": "Состояние сервисов",
   "serviceRestricted": "Доступ ограничен",
   "serviceAvailable": "Доступен",
