@@ -61,73 +61,10 @@ index feabca26..55b36548 100644
  }
  
 diff --git a/crates/engine/src/tun.rs b/crates/engine/src/tun.rs
-index c3aa7cf7..2b54f1f1 100644
+index c3aa7cf7..16ecbbef 100644
 --- a/crates/engine/src/tun.rs
 +++ b/crates/engine/src/tun.rs
-@@ -4,8 +4,8 @@ use std::time::Duration;
- 
- use concord_common::cidr::IpCidrSet;
- use concord_common::{
--    BoxStream, FlowHandler, FlowMeta, IcmpAnswer, Origin, SockOpts, Tasks, UdpFlow, UdpPayload,
--    UdpReply,
-+    Address, BoxStream, FlowHandler, FlowMeta, IcmpAnswer, Origin, SockOpts, SocketFactory, Tasks,
-+    UdpFlow, UdpPayload, UdpReply,
- };
- use concord_config::net::IpCidr;
- use concord_config::tun::TunConfig;
-@@ -81,6 +81,7 @@ struct TunFlows {
-     tasks: Tasks,
-     sockets: Arc<Sockets>,
-     device: IpCidrSet,
-+    loopback: Option<IpAddr>,
- }
- 
- fn device_set(prefixes: impl IntoIterator<Item = Prefix>) -> IpCidrSet {
-@@ -92,10 +93,43 @@ fn device_set(prefixes: impl IntoIterator<Item = Prefix>) -> IpCidrSet {
- 
- impl FlowHandler for TunFlows {
-     fn handle_tcp(&self, meta: FlowMeta, stream: BoxStream) {
-+        // The loopback address is this device: dial its own loopback at
-+        // the same port, past rules and proxies, as sing-tun's
-+        // loopback-address reflects it.
-+        if let (Some(loopback), Address::Socket(dst)) = (self.loopback, &meta.dst)
-+            && dst.ip() == loopback
-+        {
-+            let target = std::net::SocketAddr::new(
-+                if loopback.is_ipv6() {
-+                    IpAddr::V6(std::net::Ipv6Addr::LOCALHOST)
-+                } else {
-+                    IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
-+                },
-+                dst.port(),
-+            );
-+            let sockets = Arc::clone(&self.sockets);
-+            self.tasks.spawn(async move {
-+                let mut stream = stream;
-+                match sockets.connect_tcp(target, &SockOpts::default()).await {
-+                    Ok(mut remote) => {
-+                        let _ = tokio::io::copy_bidirectional(&mut stream, &mut remote).await;
-+                    }
-+                    Err(err) => tracing::debug!("[TUN] loopback {target} did not answer: {err}"),
-+                }
-+            });
-+            return;
-+        }
-         self.tunnel.handle_tcp(meta, stream);
-     }
- 
-     fn handle_udp(&self, flow: UdpFlow<'_>, payload: UdpPayload<'_>, reply: &Arc<dyn UdpReply>) {
-+        // Installers only open TCP to the loopback address; a datagram
-+        // there is dropped rather than proxied out of the device.
-+        if let (Some(loopback), Address::Socket(dst)) = (self.loopback, &flow.dst)
-+            && dst.ip() == loopback
-+        {
-+            return;
-+        }
-         self.tunnel.handle_udp(flow, payload, reply);
-     }
- 
-@@ -253,6 +287,7 @@ pub(crate) fn congestion_of(name: &str) -> Congestion {
+@@ -253,6 +253,7 @@ pub(crate) fn congestion_of(name: &str) -> Congestion {
  pub(crate) struct Hooks {
      pub exclusion: Option<Arc<dyn SelfExclusion>>,
      pub address_sets: Option<watch::Receiver<AddressSets>>,
@@ -135,15 +72,15 @@ index c3aa7cf7..2b54f1f1 100644
  }
  
  /// `listener.ReCreateTun` and the Android start share everything but the descriptor.
-@@ -276,6 +311,7 @@ pub(crate) fn start_runner(
-                 .chain(&options.inet6_address)
-                 .copied(),
-         ),
-+        loopback: hooks.loopback,
-     });
-     TunRunner::start(
-         options,
-@@ -334,6 +370,7 @@ pub struct InheritedTun {
+@@ -290,6 +291,7 @@ pub(crate) fn start_runner(
+             congestion,
+             exclusion: hooks.exclusion,
+             address_sets: hooks.address_sets,
++            loopback: hooks.loopback,
+             tasks,
+         },
+     )
+@@ -334,6 +336,7 @@ pub struct InheritedTun {
      pub address: Vec<String>,
      pub dns: Vec<String>,
      pub congestion_controller: Option<String>,
@@ -151,7 +88,7 @@ index c3aa7cf7..2b54f1f1 100644
  }
  
  impl Engine {
-@@ -472,6 +509,7 @@ mod tests {
+@@ -472,6 +475,7 @@ mod tests {
              address: vec!["172.19.0.1/30".into(), " fdfe:dcba:9876::1/126".into()],
              dns: vec!["172.19.0.2".into()],
              congestion_controller: Some("bbr".into()),
@@ -159,7 +96,7 @@ index c3aa7cf7..2b54f1f1 100644
          };
          let (options, _) = vpn_options(&tun, &ResourceProfile::default()).unwrap();
          assert_eq!(options.mtu, 1480);
-@@ -514,6 +552,7 @@ mod tests {
+@@ -514,6 +518,7 @@ mod tests {
                  address: Vec::new(),
                  dns: Vec::new(),
                  congestion_controller: None,
@@ -167,7 +104,7 @@ index c3aa7cf7..2b54f1f1 100644
              };
              let (handed, _) = vpn_options(&tun, &resources).unwrap();
              assert_eq!(handed.limits, limits);
-@@ -529,6 +568,7 @@ mod tests {
+@@ -529,6 +534,7 @@ mod tests {
                  address: vec![address.into()],
                  dns: vec![dns.into()],
                  congestion_controller: None,
@@ -175,7 +112,7 @@ index c3aa7cf7..2b54f1f1 100644
              };
              vpn_options(&tun, &ResourceProfile::default()).is_err()
          };
-@@ -546,6 +586,7 @@ mod tests {
+@@ -546,6 +552,7 @@ mod tests {
                  address: Vec::new(),
                  dns: Vec::new(),
                  congestion_controller: None,
@@ -198,3 +135,370 @@ index 604be552..d4f70e1d 100644
      }
  
      pub struct NetworkUpdateParams {
+diff --git a/crates/tun/src/device/mod.rs b/crates/tun/src/device/mod.rs
+index 5b36a100..b23cd0b2 100644
+--- a/crates/tun/src/device/mod.rs
++++ b/crates/tun/src/device/mod.rs
+@@ -348,3 +348,225 @@ mod tests {
+         assert!(!exists(), "the interface outlived its keeper");
+     }
+ }
++
++/// Reflects packets for one address straight back into the device with
++/// source and destination addresses swapped, ports untouched, as
++/// LocalDevVPN does: the system then delivers them to the service
++/// listening on that port as an inbound connection from the reflected
++/// address, and its replies route back through the device to be
++/// swapped again. Dialling the service at 127.0.0.1 instead is
++/// rejected as a local-origin connection.
++pub struct Reflect<D> {
++    inner: D,
++    peer: Option<std::net::IpAddr>,
++    pending: std::sync::Mutex<std::collections::VecDeque<Vec<u8>>>,
++}
++
++impl<D> Reflect<D> {
++    pub fn new(inner: D, peer: Option<std::net::IpAddr>) -> Self {
++        Reflect {
++            inner,
++            peer,
++            pending: std::sync::Mutex::new(std::collections::VecDeque::new()),
++        }
++    }
++
++    fn reflected(&self, packet: &[u8]) -> Option<Vec<u8>> {
++        let peer = self.peer?;
++        let mut packet = packet.to_vec();
++        match peer {
++            std::net::IpAddr::V4(peer)
++                if packet.len() >= 20 && packet[0] >> 4 == 4 && packet[16..20] == peer.octets() =>
++            {
++                let (src, dst) = packet.split_at_mut(16);
++                src[12..16].swap_with_slice(&mut dst[..4]);
++            }
++            std::net::IpAddr::V6(peer)
++                if packet.len() >= 40 && packet[0] >> 4 == 6 && packet[24..40] == peer.octets() =>
++            {
++                let (src, dst) = packet.split_at_mut(24);
++                src[8..24].swap_with_slice(&mut dst[..16]);
++            }
++            _ => return None,
++        }
++        Some(packet)
++    }
++}
++
++impl<D: Device> Reflect<D> {
++    fn flush(&self, cx: &mut Context<'_>) {
++        loop {
++            let packet = {
++                let mut pending = self.pending.lock().unwrap();
++                pending.pop_front()
++            };
++            let Some(packet) = packet else {
++                return;
++            };
++            match self.inner.poll_send(cx, &packet) {
++                Poll::Ready(_) => {}
++                Poll::Pending => {
++                    self.pending.lock().unwrap().push_front(packet);
++                    return;
++                }
++            }
++        }
++    }
++}
++
++impl<D: Device> Device for Reflect<D> {
++    const BATCH: usize = D::BATCH;
++    const TCP_WRITE_RETRY: bool = D::TCP_WRITE_RETRY;
++
++    fn poll_recv(&self, cx: &mut Context<'_>, buf: &mut [u8]) -> Poll<io::Result<usize>> {
++        loop {
++            self.flush(cx);
++            let len = ready!(self.inner.poll_recv(cx, buf))?;
++            if let Some(packet) = self.reflected(&buf[..len]) {
++                self.pending.lock().unwrap().push_back(packet);
++                continue;
++            }
++            return Poll::Ready(Ok(len));
++        }
++    }
++
++    fn poll_send(&self, cx: &mut Context<'_>, packet: &[u8]) -> Poll<io::Result<usize>> {
++        self.flush(cx);
++        self.inner.poll_send(cx, packet)
++    }
++
++    fn poll_try_send_tcp(&self, cx: &mut Context<'_>, packet: &[u8]) -> Poll<io::Result<usize>> {
++        self.inner.poll_try_send_tcp(cx, packet)
++    }
++
++    fn rx_offset(&self) -> usize {
++        self.inner.rx_offset()
++    }
++
++    fn checksum_offload(&self) -> bool {
++        self.inner.checksum_offload()
++    }
++
++    fn into_queues(self) -> Vec<Self> {
++        let peer = self.peer;
++        self.inner
++            .into_queues()
++            .into_iter()
++            .map(|inner| Reflect::new(inner, peer))
++            .collect()
++    }
++
++    fn prepare(self) -> io::Result<Self> {
++        Ok(Reflect::new(self.inner.prepare()?, self.peer))
++    }
++
++    fn socket_owner(&self) -> Option<std::sync::Arc<dyn concord_netstack::SocketOwner>> {
++        self.inner.socket_owner()
++    }
++
++    fn socket_watcher(
++        &self,
++    ) -> Option<std::sync::Arc<dyn concord_common::SocketWatcher + Send + Sync>> {
++        self.inner.socket_watcher()
++    }
++
++    fn poll_io(&self, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
++        self.flush(cx);
++        self.inner.poll_io(cx)
++    }
++
++    fn set_busy(&self, busy: bool) -> io::Result<bool> {
++        self.inner.set_busy(busy)
++    }
++
++    fn poll_park(&self, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
++        self.inner.poll_park(cx)
++    }
++
++    fn segment_limit(&self) -> usize {
++        self.inner.segment_limit()
++    }
++
++    fn poll_send_segmented(
++        &self,
++        cx: &mut Context<'_>,
++        packet: &[u8],
++        segment: u16,
++    ) -> Poll<io::Result<usize>> {
++        self.inner.poll_send_segmented(cx, packet, segment)
++    }
++
++    fn try_send_parts(&self, parts: &[IoSlice<'_>], segment: u16) -> io::Result<usize> {
++        self.inner.try_send_parts(parts, segment)
++    }
++
++    fn poll_recv_batch(
++        &self,
++        cx: &mut Context<'_>,
++        buf: &mut [u8],
++        stride: usize,
++        lens: &mut [usize],
++    ) -> Poll<io::Result<usize>> {
++        if self.peer.is_none() {
++            return self.inner.poll_recv_batch(cx, buf, stride, lens);
++        }
++        let offset = self.inner.rx_offset();
++        loop {
++            self.flush(cx);
++            let count = ready!(self.inner.poll_recv_batch(cx, buf, stride, lens))?;
++            let mut kept = 0;
++            for index in 0..count {
++                let start = index * stride + offset;
++                let packet = &buf[start..start + lens[index]];
++                if let Some(reflected) = self.reflected(packet) {
++                    self.pending.lock().unwrap().push_back(reflected);
++                } else {
++                    if kept != index {
++                        buf.copy_within(index * stride..(index + 1) * stride, kept * stride);
++                        lens[kept] = lens[index];
++                    }
++                    kept += 1;
++                }
++            }
++            if kept > 0 {
++                return Poll::Ready(Ok(kept));
++            }
++        }
++    }
++
++    fn send_batch(&self) -> usize {
++        self.inner.send_batch()
++    }
++
++    fn poll_send_batch(
++        &self,
++        cx: &mut Context<'_>,
++        packets: &[&[u8]],
++        failed: &mut usize,
++    ) -> Poll<usize> {
++        self.flush(cx);
++        self.inner.poll_send_batch(cx, packets, failed)
++    }
++}
++
++#[cfg(test)]
++mod reflect_tests {
++    use super::Reflect;
++    use std::net::{IpAddr, Ipv4Addr};
++
++    #[test]
++    fn swaps_addresses_and_keeps_ports() {
++        let reflect = Reflect::new((), Some(IpAddr::V4(Ipv4Addr::new(10, 7, 0, 1))));
++        let mut packet = vec![0x45; 40];
++        packet[12..16].copy_from_slice(&[10, 7, 0, 2]);
++        packet[16..20].copy_from_slice(&[10, 7, 0, 1]);
++        packet[20..22].copy_from_slice(&12345u16.to_be_bytes());
++        packet[22..24].copy_from_slice(&49152u16.to_be_bytes());
++        let reflected = reflect.reflected(&packet).unwrap();
++        assert_eq!(&reflected[12..16], &[10, 7, 0, 1]);
++        assert_eq!(&reflected[16..20], &[10, 7, 0, 2]);
++        assert_eq!(&reflected[20..24], &packet[20..24]);
++        packet[16..20].copy_from_slice(&[8, 8, 8, 8]);
++        assert!(reflect.reflected(&packet).is_none());
++    }
++}
+diff --git a/crates/tun/src/runner.rs b/crates/tun/src/runner.rs
+index 23131363..209cda6d 100644
+--- a/crates/tun/src/runner.rs
++++ b/crates/tun/src/runner.rs
+@@ -10,7 +10,7 @@ use tokio::task::JoinHandle;
+ use tokio_util::sync::CancellationToken;
+ 
+ use crate::AddressSets;
+-use crate::device::{Device, Keeper, TunDevice};
++use crate::device::{Device, Keeper, Reflect, TunDevice};
+ use crate::dns::{DnsHijack, DnsMatcher};
+ use crate::options::TunOptions;
+ use crate::redirect::Redirect;
+@@ -64,6 +64,11 @@ pub struct TunDeps {
+     pub exclusion: Option<Arc<dyn SelfExclusion>>,
+     /// What the rule providers of the `auto-redirect` route sets hold, as they change.
+     pub address_sets: Option<watch::Receiver<AddressSets>>,
++    /// An address reflected back into the device with source and
++    /// destination swapped (iOS local installers reach this device's
++    /// own services at 10.7.0.1; dialling 127.0.0.1 instead is
++    /// rejected as a local-origin connection).
++    pub loopback: Option<IpAddr>,
+     /// Where each generation's task, its stack and its DNS answers run.
+     pub tasks: Tasks,
+ }
+@@ -370,6 +375,7 @@ async fn bring_up<D: Device>(
+         exclusion,
+         tasks,
+         address_sets,
++        loopback,
+         ..
+     } = deps;
+     #[cfg(not(linux_host))]
+@@ -398,10 +404,11 @@ async fn bring_up<D: Device>(
+     };
+     #[cfg(linux_host)]
+     let redirected = Arc::clone(&sink);
+-    let (work, ready) = match NetStack::new(stack_options).prepare(device, sink, stop) {
+-        Ok(prepared) => prepared,
+-        Err(err) => return Err(failed(StartStep::Device, &err)),
+-    };
++    let (work, ready) =
++        match NetStack::new(stack_options).prepare(Reflect::new(device, loopback), sink, stop) {
++            Ok(prepared) => prepared,
++            Err(err) => return Err(failed(StartStep::Device, &err)),
++        };
+     let (ended, stack_ended) = watch::channel(None);
+     generation.stack = Some(tasks.spawn_returning(async move {
+         let result = work.await;
+@@ -634,6 +641,7 @@ mod tests {
+             congestion: Congestion::Cubic,
+             exclusion,
+             address_sets: None,
++            loopback: None,
+             tasks: Tasks::current(Default::default(), Default::default()),
+         }
+     }
+diff --git a/crates/tun/src/testing.rs b/crates/tun/src/testing.rs
+index 3550678f..0eedc687 100644
+--- a/crates/tun/src/testing.rs
++++ b/crates/tun/src/testing.rs
+@@ -398,6 +398,7 @@ fn start(
+         congestion: Congestion::Cubic,
+         exclusion,
+         address_sets: None,
++        loopback: None,
+         tasks: concord_common::Tasks::current(Default::default(), Default::default()),
+     };
+     Ok(TunRunner::start_with(
+diff --git a/crates/tun/tests/addresses.rs b/crates/tun/tests/addresses.rs
+index f3cbbdbf..3ddf2e4a 100644
+--- a/crates/tun/tests/addresses.rs
++++ b/crates/tun/tests/addresses.rs
+@@ -46,6 +46,7 @@ async fn every_prefix_is_on_the_interface_and_its_dns_address_hijacked() {
+         congestion: Congestion::Cubic,
+         exclusion: None,
+         address_sets: None,
++        loopback: None,
+         tasks: Tasks::current(Default::default(), Default::default()),
+     };
+     let runner = TunRunner::start(&options, DeviceSource::Create, deps)
+@@ -112,6 +113,7 @@ async fn a_repeated_prefix_does_not_fail_the_start() {
+         congestion: Congestion::Cubic,
+         exclusion: None,
+         address_sets: None,
++        loopback: None,
+         tasks: Tasks::current(Default::default(), Default::default()),
+     };
+     let runner = TunRunner::start(&options, DeviceSource::Create, deps)
+diff --git a/crates/tun/tests/kernel_peer.rs b/crates/tun/tests/kernel_peer.rs
+index fe4e8e26..3fdd7e10 100644
+--- a/crates/tun/tests/kernel_peer.rs
++++ b/crates/tun/tests/kernel_peer.rs
+@@ -67,6 +67,7 @@ impl Fixture {
+             congestion: Congestion::default(),
+             exclusion: None,
+             address_sets: None,
++            loopback: None,
+             tasks: Tasks::current(Default::default(), Default::default()),
+         };
+         let starting = TunRunner::start(&options, DeviceSource::Create, deps);
+diff --git a/crates/tun/tests/redirect.rs b/crates/tun/tests/redirect.rs
+index c17d5295..9804a5a4 100644
+--- a/crates/tun/tests/redirect.rs
++++ b/crates/tun/tests/redirect.rs
+@@ -50,6 +50,7 @@ async fn chains_with(dns: Option<Arc<dyn DnsHijack>>) -> Vec<String> {
+         congestion: Congestion::Cubic,
+         exclusion: None,
+         address_sets: None,
++        loopback: None,
+         tasks: Tasks::current(Default::default(), Default::default()),
+     };
+     let starting = TunRunner::start(&options, DeviceSource::Create, deps);
+diff --git a/crates/tun/tests/redirect_settled.rs b/crates/tun/tests/redirect_settled.rs
+index 086bb4b2..09f01396 100644
+--- a/crates/tun/tests/redirect_settled.rs
++++ b/crates/tun/tests/redirect_settled.rs
+@@ -59,6 +59,7 @@ fn a_generation_redirects_as_settled_when_the_host_answers_differently_by_then()
+             congestion: Congestion::Cubic,
+             exclusion: None,
+             address_sets: None,
++            loopback: None,
+             tasks: Tasks::current(Default::default(), Default::default()),
+         };
+         let starting = TunRunner::start(&options, DeviceSource::Create, deps);
+diff --git a/crates/tun/tests/teardown.rs b/crates/tun/tests/teardown.rs
+index 3938dbd3..e14a4a83 100644
+--- a/crates/tun/tests/teardown.rs
++++ b/crates/tun/tests/teardown.rs
+@@ -51,6 +51,7 @@ fn start(options: &TunOptions) -> (Starting, Arc<Exclusions>) {
+         congestion: Congestion::Cubic,
+         exclusion: Some(Arc::clone(&exclusions) as Arc<dyn SelfExclusion>),
+         address_sets: None,
++        loopback: None,
+         tasks: Tasks::current(Default::default(), Default::default()),
+     };
+     (
