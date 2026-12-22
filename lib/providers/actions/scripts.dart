@@ -37,6 +37,8 @@ class ScriptsAction extends _$ScriptsAction {
       await file.safeDelete();
     });
     if (!ref.mounted) return;
+    await appPath.syncCoreFiles();
+    if (!ref.mounted) return;
     final inUse = ref.read(currentProfileProvider)?.scriptId == id;
     ref
         .read(profilesProvider.notifier)
@@ -87,6 +89,11 @@ class ScriptsAction extends _$ScriptsAction {
       await file.writeAsStringAtomically(text);
       return true;
     });
+    if (saved && ref.mounted) {
+      // The tunnel Core reads the mirror in its home, and the in-app
+      // Core copies from there on its next apply.
+      await appPath.syncCoreFiles();
+    }
     if (saved &&
         ref.mounted &&
         ref.read(currentProfileProvider)?.scriptId == script.id) {

@@ -399,6 +399,33 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     await _copyMitmHome(join(coreHome, 'tool-home'), coreHome);
   }
 
+  /// Geo files the in-app Core refreshed live in tool-home; mirror
+  /// them back so the tunnel Core and the resources page read the
+  /// same files.
+  Future<void> syncAppCoreGeoHome() async {
+    if (!system.isIOS) {
+      return;
+    }
+    final coreHome = await appPath.coreHomeDirPath;
+    final privateHome = await appPath.homeDirPath;
+    for (final name in const [MMDB, ASN, GEOSITE]) {
+      final source = File(join(coreHome, 'tool-home', name));
+      if (!await source.exists()) {
+        continue;
+      }
+      for (final home in [coreHome, privateHome]) {
+        final destination = File(join(home, name));
+        if (!await destination.exists() ||
+            (await source.stat()).modified.isAfter(
+              (await destination.stat()).modified,
+            )) {
+          await destination.parent.create(recursive: true);
+          await source.copy(destination.path);
+        }
+      }
+    }
+  }
+
   Future<void> _copyMitmHome(String from, String to) async {
     final source = Directory(join(from, mitmDirectoryName));
     if (!await source.exists()) {
