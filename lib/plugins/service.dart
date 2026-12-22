@@ -248,6 +248,20 @@ class Service {
     return await methodChannel.invokeMethod<String>('init') ?? '';
   }
 
+  /// Fresh manual-stop flag from the platform, for the crash path
+  /// where the last observation may predate an external stop.
+  Future<bool> manualStop() async {
+    if (!system.isIOS) return false;
+    try {
+      final data = await methodChannel.invokeMapMethod<String, Object?>(
+        'coreSocket',
+      );
+      return data?['manualStop'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Tells the platform which session the engine owns, so that it ends with the engine.
   void _attachSession(int session) {
     unawaited(

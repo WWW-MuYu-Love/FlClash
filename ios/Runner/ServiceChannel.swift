@@ -91,6 +91,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   }
   // `disconnecting` clears the run before `disconnected` sees it ran.
   private var droppedEstablishedRun = false
+  private var unexpectedRestarts = 0
   private var lastStatusForControls: NEVPNStatus?
   private var sessionId: Int?
   private var cachedContainerURL: URL?
@@ -146,6 +147,21 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     ) { [weak self] _ in
       TunnelControl.reloadControls()
     }
+    // An external stop (Control Center / Siri in another process)
+    // flips the suspended flag before stopping; publish it at once so
+    // Dart sees manualStop before the core session socket drops.
+    CFNotificationCenterAddObserver(
+      CFNotificationCenterGetDarwinNotifyCenter(),
+      nil,
+      { _, _, _, _, _ in
+        DispatchQueue.main.async {
+          ServiceChannel.instance?.refreshFromManager()
+        }
+      },
+      TunnelControl.suspendedChangedNotification as CFString,
+      nil,
+      .deliverImmediately
+    )
     loadManager()
     if Self.pendingShortcutToggle {
       Self.pendingShortcutToggle = false
@@ -1803,6 +1819,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       startIssued = false
       stopRequested = false
       droppedEstablishedRun = false
+      unexpectedRestarts = 0
       wanted = true
       settled = true
       try? FileManager.default.removeItem(
@@ -1846,6 +1863,31 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         clearStartGrace()
         clearFailure()
         publish()
+        return
+      }
+      if wanted, !stopRequested, wasRunning, !onDemandHasRules,
+        unexpectedRestarts < 3, lastStopWasNetworkDrop()
+      {
+        // Wi-Fi/cellular switch dropped the tunnel and no on-demand
+        // rule will bring it back: restart it ourselves.
+        unexpectedRestarts += 1
+        wanted = true
+        paused = false
+        settled = false
+        startPending = true
+        startIssued = false
+        clearFailure()
+        publish()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+          guard let self, self.wanted, !self.stopRequested,
+            !self.onDemandSuspended,
+            self.manager?.connection.status == .disconnected
+              || self.manager?.connection.status == .invalid
+          else {
+            return
+          }
+          self.startTunnel(revision: self.owner)
+        }
         return
       }
       if wanted, !stopRequested, onDemandHasRules, !onDemandSuspended {
@@ -1897,6 +1939,35 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       break
     }
     publish()
+  }
+
+  /// The extension records why it stopped; only a fresh network or
+  /// provider failure counts as a drop worth restarting. A user stop
+  /// in system Settings must stay off.
+  private func lastStopWasNetworkDrop() -> Bool {
+    guard
+      let text = try? String(
+        contentsOf: containerFile("last_stop_reason.txt"),
+        encoding: .utf8
+      )
+    else {
+      return false
+    }
+    let parts = text.split(separator: " ")
+    guard parts.count == 2, let raw = Int(parts[0]),
+      let at = Double(parts[1]),
+      Date().timeIntervalSince1970 - at < 30,
+      let reason = NEProviderStopReason(rawValue: raw)
+    else {
+      return false
+    }
+    switch reason {
+    case .connectionFailed, .providerFailed, .unrecoverableNetworkChange,
+      .noNetworkAvailable:
+      return true
+    default:
+      return false
+    }
   }
 
   private func readSyncedVpnOptions() -> [String: Any]? {
@@ -1983,6 +2054,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       "seq": seq,
       "intent": intent,
       "wanted": wanted,
+      "manualStop": onDemandSuspended,
       "paused": paused,
       "settled": settled,
       "owner": owner ?? NSNull(),

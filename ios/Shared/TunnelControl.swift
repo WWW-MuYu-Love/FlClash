@@ -76,6 +76,9 @@ enum TunnelControl {
 
   static let controlKind = "love.muyu.flclash.widget.tunnel-control"
 
+  static let suspendedChangedNotification =
+    "love.muyu.flclash.onDemandSuspendedChanged"
+
   private static let logger = Logger(
     subsystem: "love.muyu.flclash",
     category: "TunnelControl"
@@ -148,6 +151,15 @@ enum TunnelControl {
     set {
       groupDefaults?.set(newValue, forKey: "onDemandSuspended")
       UserDefaults.standard.set(newValue, forKey: "onDemandSuspended")
+      // The app must learn of an external stop before the core socket
+      // drops, or it reads the drop as a crash and restarts the tunnel.
+      CFNotificationCenterPostNotification(
+        CFNotificationCenterGetDarwinNotifyCenter(),
+        CFNotificationName(suspendedChangedNotification),
+        nil,
+        nil,
+        true
+      )
     }
   }
 

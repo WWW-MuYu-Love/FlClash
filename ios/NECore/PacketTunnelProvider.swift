@@ -192,6 +192,15 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     completionHandler: @escaping () -> Void
   ) {
     logger.info("stopTunnel reason=\(reason.rawValue, privacy: .public)")
+    // The app reads this to tell a network-change drop (restart it)
+    // from a user stop in system Settings (leave it off).
+    if let appGroup = appGroupDirectory {
+      try? "\(reason.rawValue) \(Date().timeIntervalSince1970)".write(
+        to: appGroup.appendingPathComponent("last_stop_reason.txt"),
+        atomically: true,
+        encoding: .utf8
+      )
+    }
     notifyUnexpectedStop(reason: reason)
     pendingSettingsSync?.cancel()
     pendingSettingsSync = nil
@@ -525,6 +534,16 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       else {
         return
       }
+      // Reapplying settings resets the packet flow and drops live
+      // connections on every Wi-Fi/cellular switch. Only re-assert
+      // when the system actually reclaimed the loopback address.
+      if Self.loopbackAddressPresent() {
+        self.pathSignature = signature
+        pendingSettingsSync?.cancel()
+        pendingSettingsSync = nil
+        pendingPathSignature = nil
+        return
+      }
       self.pendingPathSignature = signature
       self.pendingSettingsSync?.cancel()
       let work = DispatchWorkItem { [weak self] in
@@ -604,6 +623,37 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       }
     }
     return (interfaces + addresses.sorted()).joined(separator: "|")
+  }
+
+  /// Whether a tunnel interface still carries the loopback address.
+  private static func loopbackAddressPresent() -> Bool {
+    var head: UnsafeMutablePointer<ifaddrs>?
+    guard getifaddrs(&head) == 0, let head else {
+      return false
+    }
+    defer { freeifaddrs(head) }
+    var cursor: UnsafeMutablePointer<ifaddrs>? = head
+    while let current = cursor {
+      let entry = current.pointee
+      cursor = entry.ifa_next
+      guard let rawAddress = entry.ifa_addr,
+        rawAddress.pointee.sa_family == sa_family_t(AF_INET)
+      else {
+        continue
+      }
+      let name = String(cString: entry.ifa_name)
+      guard name.hasPrefix("utun") else {
+        continue
+      }
+      var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+      if getnameinfo(
+        rawAddress, socklen_t(MemoryLayout<sockaddr_in>.size),
+        &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST
+      ) == 0, String(cString: host) == "10.7.0.2" {
+        return true
+      }
+    }
+    return false
   }
 
   private func makeSettings(synced: SyncedVpnOptions)
