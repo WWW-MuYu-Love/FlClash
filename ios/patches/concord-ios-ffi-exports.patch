@@ -1,0 +1,12 @@
+diff --git a/bins/ios/src/lib.rs b/bins/ios/src/lib.rs
+index c5644afb..0114a8f0 100644
+--- a/bins/ios/src/lib.rs
++++ b/bins/ios/src/lib.rs
+@@ -11,3 +11,7 @@ mod log;
+ mod platform;
+ 
+ pub use abi::{ConcordIosOptions, concord_memory_pressure, concord_start};
++// Root the Dart session ABI in the static library: the Runner reaches
++// these only through DynamicLibrary.process(), so nothing else
++// references them and the linker would not find them in the archive.
++pub use concord_ffi::{concord_close, concord_init_dart_api, concord_open, concord_send};

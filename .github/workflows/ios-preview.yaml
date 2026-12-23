@@ -74,6 +74,8 @@ jobs:
           git -C concord apply ../ios/patches/concord-ios-shared-geo.patch
           # iOS resident memory is the physical footprint, not 0.
           git -C concord apply ../ios/patches/concord-ios-memory.patch
+          # Dart session ABI rooted in the static library for FFI.
+          git -C concord apply ../ios/patches/concord-ios-ffi-exports.patch
 
       - name: Select Xcode 26
         run: |
