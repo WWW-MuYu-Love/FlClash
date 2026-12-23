@@ -11,72 +11,157 @@ class CommonAction extends _$CommonAction {
   var _appCoreActual = false;
   Future<void> _appCoreQueue = Future.value();
 
+  var _modeSwitchStoppingTunnel = false;
+
   @override
   void build() {
     ref.onDispose(() => _trafficSubscription?.cancel());
     ref.listen(coreStatusProvider, (_, _) => _syncTrafficFeed());
-    // iOS linkage: a tunnel coming up (VPN switch, external switch, or
-    // on-demand, seen on return to foreground) brings the in-app Core
-    // up with it; the tunnel going down leaves the Core alone.
-    ref.listen(isStartProvider, (_, next) {
-      if (system.isIOS && next && !ref.read(appCoreRunningProvider)) {
-        _setAppCore(true);
-      }
-    });
+    if (system.isIOS) {
+      // A tunnel coming up (play button, external switch, or
+      // on-demand) is a run; one going down ends the run, except a
+      // VPN-mode switch to proxy-only and an excluded Wi-Fi, which
+      // keep the intent for the switch back / the way out.
+      ref.listen(isStartProvider, (_, next) {
+        if (next) {
+          _modeSwitchStoppingTunnel = false;
+          ref.read(iosRunIntentProvider.notifier).value = true;
+          _ensureAppCore();
+        } else if (_modeSwitchStoppingTunnel) {
+          _modeSwitchStoppingTunnel = false;
+        } else if (!ref.read(suspendProvider)) {
+          ref.read(iosRunIntentProvider.notifier).value = false;
+        }
+      });
+      ref.listen(
+        vpnSettingProvider.select((state) => state.enable),
+        (previous, next) {
+          if (previous != null && previous != next) {
+            _onVpnModeChanged(next);
+          }
+        },
+      );
+      ref.listen(currentProfileProvider.select((profile) => profile?.id), (
+        _,
+        next,
+      ) {
+        if (next != null) {
+          _ensureAppCore();
+        }
+      });
+      unawaited(_restoreIosRun());
+    }
     // Like Android: joining an excluded Wi-Fi suspends the in-app
     // Core, leaving it resumes; the intent stays either way.
-    ref.listen(suspendProvider, (_, _) {
-      if (system.isIOS) {
-        _syncAppCore();
+    ref.listen(suspendProvider, (previous, next) {
+      if (!system.isIOS) {
+        return;
+      }
+      _ensureAppCore();
+      _syncAppCore();
+      if (previous == true &&
+          !next &&
+          ref.read(iosRunIntentProvider) &&
+          ref.read(vpnSettingProvider).enable &&
+          !ref.read(isStartProvider) &&
+          ref.read(currentProfileProvider) != null) {
+        _setTunnelRunning(true);
       }
     });
     ref.listen(
       appSettingProvider.select((state) => state.onlyStatisticsProxy),
       (_, _) => _syncTrafficFeed(),
     );
-    if (system.isIOS) {
-      ref.listen(appCoreRunningProvider, (_, next) {
-        unawaited(preferences.setAppCoreIntent(next));
-      });
-      unawaited(_restoreAppCore());
-    }
   }
 
-  // The in-app Core dies with the process; on relaunch it comes back
-  // when it was left on, or when the tunnel is already up.
-  Future<void> _restoreAppCore() async {
-    final intent = await preferences.getAppCoreIntent();
-    if (ref.read(appCoreRunningProvider)) {
+  // The in-app Core dies with the process and is resident by
+  // default, so a relaunch brings it back whenever a profile is
+  // there; the run intent follows a tunnel already up, or auto-run.
+  Future<void> _restoreIosRun() async {
+    if (ref.read(isStartProvider) || ref.read(appSettingProvider).autoRun) {
+      ref.read(iosRunIntentProvider.notifier).value = true;
+    }
+    _ensureAppCore();
+  }
+
+  void _ensureAppCore() {
+    if (ref.read(currentProfileProvider) == null ||
+        ref.read(appCoreRunningProvider)) {
       return;
     }
-    if (intent || ref.read(isStartProvider)) {
-      _setAppCore(true);
-    }
+    _setAppCore(true);
   }
 
   void toggleRunning() {
-    final running = !ref.read(isStartProvider);
-    if (running && system.isIOS && ref.read(currentProfileProvider) == null) {
-      dialogs.showBanner(
-        currentAppLocalizations.noProfileVpnTip,
-        level: BannerLevel.error,
-      );
+    if (system.isIOS) {
+      _toggleIosRun();
       return;
     }
+    final running = !ref.read(isStartProvider);
     if (!ref.read(isDeveloperBuildProvider) && _core.androidService != null) {
       final view = ref.read(androidServiceViewProvider);
       if (running && (!view.known || view.animation == true)) return;
       ref.read(androidServiceViewProvider.notifier).animate(running);
     }
-    if (running &&
-        !system.isIOS &&
-        ref.read(coreStatusProvider) == CoreStatus.disconnected) {
+    if (running && ref.read(coreStatusProvider) == CoreStatus.disconnected) {
       ref.read(setupActionProvider.notifier).resumeOnRestart();
       unawaited(
         globalState.safeRun(ref.read(coreActionProvider.notifier).restartCore),
       );
       return;
     }
+    _setTunnelRunning(running);
+  }
+
+  // Author-style master switch: VPN mode on, the play button owns
+  // the tunnel; VPN mode off, the run is the resident in-app Core's
+  // proxy listeners, which stay up either way for the pages.
+  void _toggleIosRun() {
+    final running =
+        !(ref.read(iosRunIntentProvider) || ref.read(isStartProvider));
+    if (running && ref.read(currentProfileProvider) == null) {
+      dialogs.showBanner(
+        currentAppLocalizations.noProfileVpnTip,
+        level: BannerLevel.error,
+      );
+      return;
+    }
+    ref.read(iosRunIntentProvider.notifier).value = running;
+    _ensureAppCore();
+    final vpnMode = ref.read(vpnSettingProvider).enable;
+    if ((vpnMode || !running) &&
+        running != ref.read(isStartProvider) &&
+        !(running && ref.read(suspendProvider))) {
+      _setTunnelRunning(running);
+    }
+  }
+
+  // The VPN switch only selects the mode while no run is wanted;
+  // mid-run it switches the run between tunnel and proxy-only.
+  void _onVpnModeChanged(bool enabled) {
+    _ensureAppCore();
+    if (!ref.read(iosRunIntentProvider)) {
+      return;
+    }
+    if (enabled) {
+      if (ref.read(isStartProvider) || ref.read(suspendProvider)) {
+        return;
+      }
+      if (ref.read(currentProfileProvider) == null) {
+        dialogs.showBanner(
+          currentAppLocalizations.noProfileVpnTip,
+          level: BannerLevel.error,
+        );
+        return;
+      }
+      _setTunnelRunning(true);
+    } else if (ref.read(isStartProvider)) {
+      _modeSwitchStoppingTunnel = true;
+      _setTunnelRunning(false);
+    }
+  }
+
+  void _setTunnelRunning(bool running) {
     unawaited(
       globalState.safeRun(
         () => ref
@@ -87,17 +172,6 @@ class CommonAction extends _$CommonAction {
             ),
       ),
     );
-  }
-
-  /// iOS status-card play button: toggles the in-app Core. Turning it
-  /// on never starts the tunnel; turning it off takes the tunnel down
-  /// with it, as the Core is the master switch.
-  void toggleAppCore() {
-    final running = !ref.read(appCoreRunningProvider);
-    if (!running && ref.read(isStartProvider)) {
-      toggleRunning();
-    }
-    _setAppCore(running);
   }
 
   void _setAppCore(bool running) {

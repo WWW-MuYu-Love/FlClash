@@ -380,7 +380,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     }
   }
 
-  /// The in-app Core the status card's play button drives on iOS:
+  /// The resident in-app Core on iOS:
   /// applies the current profile to the tool Core and opens its
   /// listeners, without touching the tunnel extension.
   Future<ConfigCounts?> startAppCore({
@@ -433,7 +433,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   }
 
   /// The in-app Core session, for the proxies page while the tunnel
-  /// is off; only call once the play button has it running.
+  /// is off; only call once it is running.
   Future<CoreApi> get appCoreApi => _tool;
 
   Future<void> stopAppCore() async {

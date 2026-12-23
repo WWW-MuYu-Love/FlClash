@@ -188,19 +188,13 @@ class NetworkTakeoverTile extends StatelessWidget {
   }
 }
 
-/// On iOS this switch drives the tunnel alone; the status card's play
-/// button drives the in-app Core, so the two no longer share state.
-bool _vpnEnabled(WidgetRef ref) => system.isIOS
-    ? ref.watch(isStartProvider)
-    : ref.watch(vpnSettingProvider.select((state) => state.enable));
+/// The VPN switch selects the mode, as on Android: on, the play
+/// button's run is the tunnel; off, it is the proxy alone. On iOS
+/// a mid-run flip switches the run over (see CommonAction).
+bool _vpnEnabled(WidgetRef ref) =>
+    ref.watch(vpnSettingProvider.select((state) => state.enable));
 
 void _setVpn(WidgetRef ref, bool value) {
-  if (system.isIOS) {
-    if (value != ref.read(isStartProvider)) {
-      ref.read(commonActionProvider.notifier).toggleRunning();
-    }
-    return;
-  }
   ref
       .read(vpnSettingProvider.notifier)
       .update((state) => state.copyWith(enable: value));

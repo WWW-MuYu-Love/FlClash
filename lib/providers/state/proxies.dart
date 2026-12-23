@@ -285,13 +285,28 @@ String? selectedProxyName(Ref ref, String groupName) {
   return (isProxies: isProxies, sortNum: sortNum, sortType: sortType);
 }
 
-/// iOS in-app Core (tool Core) running, driven by the status card's
-/// play button alone; the tunnel keeps its own state in [isStart].
+/// iOS in-app Core (tool Core) intent. It is resident by default so
+/// the pages keep their data source with the tunnel off; an excluded
+/// Wi-Fi suspends the engine without clearing this.
 final appCoreRunningProvider = NotifierProvider<AppCoreRunning, bool>(
   AppCoreRunning.new,
 );
 
 class AppCoreRunning extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  set value(bool next) => state = next;
+}
+
+/// iOS master run intent, driven by the status card's play button.
+/// With VPN mode on it owns the tunnel ([isStart]); with VPN mode
+/// off the run is the resident in-app Core's proxy listeners alone.
+final iosRunIntentProvider = NotifierProvider<IosRunIntent, bool>(
+  IosRunIntent.new,
+);
+
+class IosRunIntent extends Notifier<bool> {
   @override
   bool build() => false;
 

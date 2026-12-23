@@ -15,7 +15,7 @@ class GeoResourceAction extends _$GeoResourceAction {
 
   CoreController get _core => ref.read(coreHandlerProvider);
 
-  /// Tunnel off but the play button has the in-app Core running:
+  /// Tunnel off but the resident in-app Core is running:
   /// geo updates go to it, as MITM management already does.
   bool get _useAppCore => mitmUsesAppCore(ref);
 

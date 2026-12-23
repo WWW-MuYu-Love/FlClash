@@ -170,7 +170,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     );
     final isUnlisted = !isInit && groupsEmpty;
     final picker = widget.picker;
-    // Resident on the in-app Core: tunnel off but play button on
+    // Resident on the in-app Core: tunnel off but core on
     // still lists nodes and tests delays through that Core.
     final tunnelOff = system.isIOS &&
         !picker &&

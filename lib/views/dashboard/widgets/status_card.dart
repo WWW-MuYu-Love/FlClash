@@ -64,23 +64,26 @@ class StatusCard extends ConsumerWidget {
       appSettingProvider.select((state) => state.statusCardExitAddress),
     );
     final tunnelRunning = ref.watch(isStartProvider);
-    // On iOS the card shows the in-app Core the play button drives;
-    // the VPN card shows the tunnel.
+    // On iOS the play button is the master run switch, as on
+    // Android: VPN mode on it owns the tunnel, off the run is the
+    // resident in-app Core's proxy alone. The VPN card selects
+    // that mode, not the tunnel itself.
     final running = system.isIOS
-        ? ref.watch(appCoreRunningProvider)
+        ? ref.watch(iosRunIntentProvider) || tunnelRunning
         : tunnelRunning;
-    // On iOS an excluded Wi-Fi suspends the in-app Core the same way
-    // it suspends Android's run: intent kept, engine held, card says so.
+    // On iOS an excluded Wi-Fi suspends the run the same way it
+    // suspends Android's: intent kept, engines held, card says so.
     final suspended = system.isIOS
         ? running && ref.watch(suspendProvider)
         : tunnelRunning && ref.watch(servicePausedProvider);
-    final active =
-        ref.watch(
-          androidServiceViewProvider.select(
-            (s) => s.last == null ? null : s.last!.run != null,
-          ),
-        ) ??
-        tunnelRunning;
+    final active = system.isIOS
+        ? running
+        : ref.watch(
+                androidServiceViewProvider.select(
+                  (s) => s.last == null ? null : s.last!.run != null,
+                ),
+              ) ??
+              tunnelRunning;
     final animate = system.isIOS
         ? running && !suspended
         : ref.watch(androidServiceViewProvider.select((s) => s.animation)) ??
