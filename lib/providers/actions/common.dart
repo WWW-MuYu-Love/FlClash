@@ -49,7 +49,6 @@ class CommonAction extends _$CommonAction {
           _ensureAppCore();
         }
       });
-      unawaited(_restoreIosRun());
     }
     // Like Android: joining an excluded Wi-Fi suspends the in-app
     // Core, leaving it resumes; the intent stays either way.
@@ -77,11 +76,12 @@ class CommonAction extends _$CommonAction {
   // The in-app Core dies with the process and is resident by
   // default, so a relaunch brings it back whenever a profile is
   // there; the run intent follows a tunnel already up, or auto-run.
-  Future<void> _restoreIosRun() async {
+  Future<void> restoreIosResidentCore() async {
     if (ref.read(isStartProvider) || ref.read(appSettingProvider).autoRun) {
       ref.read(iosRunIntentProvider.notifier).value = true;
     }
     _ensureAppCore();
+    await _appCoreQueue;
   }
 
   void _ensureAppCore() {

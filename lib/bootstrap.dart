@@ -190,6 +190,11 @@ class Bootstrap {
     try {
       if (!_bootDecision.isDegraded) {
         await _container.read(setupActionProvider.notifier).initStatus();
+        if (system.isIOS) {
+          await _container
+              .read(commonActionProvider.notifier)
+              .restoreIosResidentCore();
+        }
       }
     } finally {
       // The screens hold their loading state until this, failed start or not.
