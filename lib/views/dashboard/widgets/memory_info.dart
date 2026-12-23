@@ -32,72 +32,37 @@ part 'memory_trend_graph.dart';
 
 @immutable
 class MemorySnapshot {
-  const MemorySnapshot({
-    this.app = 0,
-    this.appCore,
-    this.coreTotal,
-    this.core,
-  });
+  const MemorySnapshot({this.app = 0, this.coreTotal, this.core});
 
   final int app;
-
-  /// iOS in-app Core share of [app]'s process, split out of the RSS.
-  final int? appCore;
 
   /// Extension (or desktop) Core process RSS.
   final int? coreTotal;
   final CoreMemoryStats? core;
 
-  int get total => app + (appCore ?? 0) + (coreTotal ?? 0);
+  int get total => app + (coreTotal ?? 0);
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is MemorySnapshot &&
           app == other.app &&
-          appCore == other.appCore &&
           coreTotal == other.coreTotal &&
           core == other.core;
 
   @override
-  int get hashCode => Object.hash(app, appCore, coreTotal, core);
+  int get hashCode => Object.hash(app, coreTotal, core);
 
   static MemorySnapshot resolve({
     required int rss,
     required CoreMemoryStats? core,
     required bool coreInProcess,
-    CoreMemoryStats? appCoreStats,
   }) {
-    // The in-app Core shares the app process, so its RSS is the
-    // app's; split out its estimated share instead of double
-    // counting, keeping the total at app RSS + extension RSS.
-    final estimate = appCoreStats == null
-        ? null
-        : min(rss, _estimatedCoreBytes(appCoreStats));
     return MemorySnapshot(
-      app: rss - (estimate ?? 0),
-      appCore: estimate,
+      app: rss,
       coreTotal: coreInProcess ? null : core?.rss,
       core: core,
     );
-  }
-
-  static int _estimatedCoreBytes(CoreMemoryStats s) {
-    int used(({int used, int limit})? pair) => pair?.used ?? 0;
-    return (s.programEstimatedBytes ?? s.mainTableBytes ?? 0) +
-        (s.providerEstimatedBytes ?? 0) +
-        (s.sharedIdleBytes ?? 0) +
-        used(s.bodyBytes) +
-        used(s.captureBytes) +
-        used(s.quickJsBytes) +
-        used(s.jqTreeBytes) +
-        (s.recordEstimatedBytes ?? 0) +
-        (s.udpStateEstimatedBytes ?? 0) +
-        (s.cacheStorageEstimatedBytes ?? 0) +
-        (s.fakeIpStorageEstimatedBytes ?? 0) +
-        (s.ipSourceBytes ?? 0) +
-        (s.asnSourceBytes ?? 0) +
-        (s.siteEstimatedBytes ?? 0);
   }
 }
 
@@ -113,14 +78,10 @@ Future<MemorySnapshot> _readSnapshot(
   final core = coreConnected && (view == StatsView.detail || !coreInProcess)
       ? await ref.read(coreHandlerProvider).api.getMemoryStats(view: view)
       : null;
-  final appCoreStats = system.isIOS
-      ? await ref.read(coreHandlerProvider).appCoreMemoryStats()
-      : null;
   return MemorySnapshot.resolve(
     rss: rss,
     core: core,
     coreInProcess: coreInProcess,
-    appCoreStats: appCoreStats,
   );
 }
 
@@ -335,14 +296,6 @@ List<_MemoryPart> _memoryParts(
   final colors = DashboardColors.of(context);
   return [
     (bytes: memory?.app, color: context.colorScheme.primary),
-    if (system.isIOS)
-      (
-        bytes: memory?.appCore,
-        color: Color.alphaBlend(
-          context.colorScheme.tertiary.withValues(alpha: 0.65),
-          colors.card,
-        ),
-      ),
     if (memory == null
         ? status == CoreStatus.connected
         : memory.coreTotal != null)
@@ -499,27 +452,18 @@ class _MemoryLegend extends StatelessWidget {
         }
 
         final zh = Localizations.localeOf(context).languageCode == 'zh';
-        if (system.isIOS) {
-          return Wrap(
-            spacing: 16,
-            runSpacing: 4,
-            children: [
-              entry(l.app, parts[0]),
-              entry(zh ? 'App 核心' : 'App core', parts[1]),
-              entry(
-                zh ? '扩展核心' : 'Extension core',
-                parts.length > 2 ? parts[2] : null,
-              ),
-            ],
-          );
-        }
         final single = parts.length == 1;
         return Wrap(
           spacing: 16,
           runSpacing: 4,
           children: [
             entry(l.app, parts.first),
-            entry(l.core, single ? null : parts.last),
+            entry(
+              system.isIOS
+                  ? (zh ? '扩展核心' : 'Extension core')
+                  : l.core,
+              single ? null : parts.last,
+            ),
           ],
         );
       },
