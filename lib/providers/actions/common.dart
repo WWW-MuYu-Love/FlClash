@@ -34,6 +34,24 @@ class CommonAction extends _$CommonAction {
       appSettingProvider.select((state) => state.onlyStatisticsProxy),
       (_, _) => _syncTrafficFeed(),
     );
+    if (system.isIOS) {
+      ref.listen(appCoreRunningProvider, (_, next) {
+        unawaited(preferences.setAppCoreIntent(next));
+      });
+      unawaited(_restoreAppCore());
+    }
+  }
+
+  // The in-app Core dies with the process; on relaunch it comes back
+  // when it was left on, or when the tunnel is already up.
+  Future<void> _restoreAppCore() async {
+    final intent = await preferences.getAppCoreIntent();
+    if (ref.read(appCoreRunningProvider)) {
+      return;
+    }
+    if (intent || ref.read(isStartProvider)) {
+      _setAppCore(true);
+    }
   }
 
   void toggleRunning() {

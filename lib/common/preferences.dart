@@ -187,6 +187,16 @@ class Preferences {
     await sharedPreferencesIns?.setString(bootRecordKey, json.encode(record));
   }
 
+  Future<bool> getAppCoreIntent() async {
+    final preferences = await _store.value;
+    return preferences?.getBool('iosAppCoreIntent') ?? false;
+  }
+
+  Future<void> setAppCoreIntent(bool intent) async {
+    final preferences = await _store.value;
+    await preferences?.setBool('iosAppCoreIntent', intent);
+  }
+
   Future<void> clearPreferences() async {
     final sharedPreferencesIns = await _store.value;
     await sharedPreferencesIns?.clear();
