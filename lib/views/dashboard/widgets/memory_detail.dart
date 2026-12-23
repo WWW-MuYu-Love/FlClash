@@ -95,8 +95,10 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
     final session = ref.read(endedCoreSessionsProvider);
     final failure = context.appLocalizations.releaseMemoryFailed;
     try {
+      final handler = ref.read(coreHandlerProvider);
+      final api = usesAppCore(ref) ? await handler.appCoreApi : handler.api;
       await (
-        ref.read(coreHandlerProvider).api.releaseMemory(),
+        api.releaseMemory(),
         Future<void>.delayed(_minReleaseFeedback),
       ).wait;
       return session;
@@ -119,6 +121,11 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
       _historyProvider.select((view) => (view.current, view.diagnostics)),
     );
     final status = ref.watch(coreStatusProvider);
+    final fromAppCore =
+        system.isIOS &&
+        status != CoreStatus.connected &&
+        ref.watch(appCoreRunningProvider) &&
+        !ref.watch(suspendProvider);
     return Scaffold(
       title: appLocalizations.memoryInfo,
       actions: [
@@ -127,9 +134,12 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
             glyph: AppGlyphs.broom,
             tooltip: appLocalizations.releaseMemory,
             isLoading: _release != null,
-            // Releasing asks the Core; with no Core running (the iOS
-            // tunnel off) there is nothing to release.
-            onPressed: !system.isIOS || status == CoreStatus.connected
+            // Releasing asks the current Core; with neither running
+            // there is nothing to release.
+            onPressed:
+                !system.isIOS ||
+                    status == CoreStatus.connected ||
+                    fromAppCore
                 ? _handleRelease
                 : null,
           ),
@@ -147,23 +157,19 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
                 ? null
                 : _memoryParts(context, snapshot, status),
           ),
-          ...switch (status) {
-            CoreStatus.connected =>
-              _MemoryRows(context, ref, diagnostics).build(
-                expanded: _expanded,
-                toggle: () => setState(() => _expanded = !_expanded),
-              ),
-            CoreStatus.connecting => [
-              generateGroup([
-                ListItem(title: Text(appLocalizations.coreStarting)),
-              ]),
-            ],
-            CoreStatus.disconnected => [
-              generateGroup([
-                ListItem(title: Text(appLocalizations.memoryCoreNotRunning)),
-              ]),
-            ],
-          },
+          if (status == CoreStatus.connected || fromAppCore)
+            ..._MemoryRows(context, ref, diagnostics).build(
+              expanded: _expanded,
+              toggle: () => setState(() => _expanded = !_expanded),
+            )
+          else if (status == CoreStatus.connecting)
+            generateGroup([
+              ListItem(title: Text(appLocalizations.coreStarting)),
+            ])
+          else
+            generateGroup([
+              ListItem(title: Text(appLocalizations.memoryCoreNotRunning)),
+            ]),
           if (_stale)
             ListFooter(
               text: snapshot == null

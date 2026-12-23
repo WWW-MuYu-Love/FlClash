@@ -1,0 +1,43 @@
+diff --git a/crates/platform/src/mem.rs b/crates/platform/src/mem.rs
+index dc483bce..0e15dabb 100644
+--- a/crates/platform/src/mem.rs
++++ b/crates/platform/src/mem.rs
+@@ -81,8 +81,19 @@ pub fn process_memory() -> (u64, ProcessMemory) {
+         }
+         (resident_memory(), ProcessMemory::default())
+     }
++    #[cfg(target_os = "ios")]
++    {
++        (
++            resident_memory(),
++            ProcessMemory {
++                physical_footprint_bytes: process_memory_footprint(),
++                ..Default::default()
++            },
++        )
++    }
+     #[cfg(not(any(
+         target_os = "macos",
++        target_os = "ios",
+         target_os = "linux",
+         target_os = "android",
+         windows
+@@ -143,10 +154,18 @@ pub fn resident_memory() -> u64 {
+     windows_working_set_bytes().unwrap_or(0)
+ }
+ 
++#[cfg(target_os = "ios")]
++pub fn resident_memory() -> u64 {
++    // The physical footprint is what the system charges against the
++    // extension's memory limit; `proc_pidinfo` is not available sandboxed.
++    process_memory_footprint().unwrap_or(0)
++}
++
+ #[cfg(not(any(
+     target_os = "linux",
+     target_os = "android",
+     target_os = "macos",
++    target_os = "ios",
+     windows
+ )))]
+ pub fn resident_memory() -> u64 {

@@ -11,6 +11,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/route_state.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
@@ -75,13 +77,20 @@ Future<MemorySnapshot> _readSnapshot(
 ) async {
   final rss = ProcessInfo.currentRss;
   final coreConnected = ref.read(coreStatusProvider) == CoreStatus.connected;
-  final core = coreConnected && (view == StatsView.detail || !coreInProcess)
-      ? await ref.read(coreHandlerProvider).api.getMemoryStats(view: view)
+  // Tunnel off on iOS, the resident in-app Core is the source; its memory
+  // already sits inside the app RSS, so it adds no separate segment.
+  final fromAppCore = !coreConnected && usesAppCore(ref);
+  final handler = ref.read(coreHandlerProvider);
+  final core =
+      (coreConnected || fromAppCore) &&
+          (view == StatsView.detail || (!coreInProcess && !fromAppCore))
+      ? await (fromAppCore ? await handler.appCoreApi : handler.api)
+            .getMemoryStats(view: view)
       : null;
   return MemorySnapshot.resolve(
     rss: rss,
     core: core,
-    coreInProcess: coreInProcess,
+    coreInProcess: coreInProcess || fromAppCore,
   );
 }
 

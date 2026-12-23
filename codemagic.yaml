@@ -30,6 +30,8 @@ workflows:
           git -C concord apply ../ios/patches/concord-ios-mitm-ca.patch
           # Geo databases shared by both Cores from the Core home.
           git -C concord apply ../ios/patches/concord-ios-shared-geo.patch
+          # iOS resident memory is the physical footprint, not 0.
+          git -C concord apply ../ios/patches/concord-ios-memory.patch
       - name: Toolchain versions
         script: |
           flutter --version
