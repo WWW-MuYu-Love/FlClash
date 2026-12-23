@@ -66,6 +66,7 @@ class Application extends ConsumerStatefulWidget {
 class ApplicationState extends ConsumerState<Application> {
   Timer? _autoUpdateProfilesTaskTimer;
   bool _preHasVpn = false;
+  NetworkState? _preNetworkState;
   // Windows can only watch SIGINT and SIGHUP.
   final _terminateSignals = system.isDesktop && !system.isWindows
       ? ProcessSignal.sigterm.watch()
@@ -129,6 +130,13 @@ class ApplicationState extends ConsumerState<Application> {
   }
 
   Future<void> _handleConnectivityChanged(NetworkState state) async {
+    // iOS dedupes by path signature natively, where a Wi-Fi switch
+    // still reads wifi/vpn unchanged here; elsewhere an identical
+    // state is a repeat and must not invalidate every probe again.
+    if (!system.isIOS && state == _preNetworkState) {
+      return;
+    }
+    _preNetworkState = state;
     commonPrint.log(
       'connectivityChanged wifi: ${state.wifi} vpn: ${state.vpn}',
     );

@@ -33,6 +33,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   private let appChannel: FlutterMethodChannel
   private var networkSink: FlutterEventSink?
   private var pathMonitor: NWPathMonitor?
+  private var lastPathSignature: String?
   private let locationManager = CLLocationManager()
   private var locationResult: FlutterResult?
 
@@ -2228,11 +2229,22 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         guard let self, let sink = self.networkSink else {
           return
         }
-        sink([
-          "wifi": path.status == .satisfied
-            && path.usesInterfaceType(.wifi),
-          "vpn": self.manager?.connection.status == .connected,
-        ])
+        let wifi = path.status == .satisfied
+          && path.usesInterfaceType(.wifi)
+        let vpn = self.manager?.connection.status == .connected
+        // NWPathMonitor refires for the same path; each repeat used to
+        // invalidate every probe. Only a real move goes out.
+        let signature = [
+          "\(path.status)", "\(wifi)", "\(vpn)",
+          path.availableInterfaces.map { "\($0.name)/\($0.type)" }
+            .joined(separator: ","),
+          path.gateways.map { "\($0)" }.joined(separator: ","),
+        ].joined(separator: "|")
+        guard signature != self.lastPathSignature else {
+          return
+        }
+        self.lastPathSignature = signature
+        sink(["wifi": wifi, "vpn": vpn])
       }
     }
     monitor.start(queue: DispatchQueue.global(qos: .utility))

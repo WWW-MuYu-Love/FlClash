@@ -105,6 +105,7 @@ mixin RoutedProbe<K, V>
   final Map<K, int> _launchPicks = {};
   bool _scheduled = false;
   Timer? _settle;
+  Timer? _sourceRefresh;
   RouteState _route = const RouteState();
 
   /// May also answer targets it was not asked for; a fresh one of those is
@@ -132,6 +133,8 @@ mixin RoutedProbe<K, V>
     ref.onDispose(() {
       _settle?.cancel();
       _settle = null;
+      _sourceRefresh?.cancel();
+      _sourceRefresh = null;
       for (final timer in [..._cooling.values, ..._retries.values]) {
         timer.cancel();
       }
@@ -141,11 +144,22 @@ mixin RoutedProbe<K, V>
     _route = ref.read(routeTrackerProvider);
     ref.listen(routeTrackerProvider, _onRoute);
     // Either iOS Core coming or going swaps the answers' source, and
-    // nothing else re-asks the watched targets then.
+    // nothing else re-asks the watched targets then. The intent flips
+    // before the config applies, so wait for the source to settle;
+    // a route move in between already re-asks and this stands down.
     void refreshWatched() {
-      for (final target in _watchers.keys.toList()) {
-        _mark(target, _Ask.refresh);
-      }
+      _sourceRefresh?.cancel();
+      _sourceRefresh = Timer(const Duration(milliseconds: 800), () {
+        _sourceRefresh = null;
+        if (!ref.mounted) {
+          return;
+        }
+        for (final target in _watchers.keys.toList()) {
+          if (!_due.containsKey(target) && !_inFlight.containsKey(target)) {
+            _mark(target, _Ask.refresh);
+          }
+        }
+      });
     }
 
     ref.listen(coreStatusProvider, (previous, next) {
@@ -308,7 +322,9 @@ mixin RoutedProbe<K, V>
         entries[target] = ProbeEntry(
           phase: ProbePhase.probing,
           value: due.keepsValue ? entry?.value : null,
-          kept: due == _Ask.move ? entry?.kept : null,
+          kept: due == _Ask.move || due == _Ask.reset
+              ? entry?.kept
+              : null,
         );
       } else if (entry?.kept != null) {
         entries[target] = ProbeEntry(
@@ -553,7 +569,12 @@ mixin RoutedProbe<K, V>
   void _invalidate(K target, Map<K, ProbeEntry<V>> entries) {
     _forgetFailures(target);
     if (_watchers.containsKey(target)) {
-      entries[target] = ProbeEntry(phase: ProbePhase.probing);
+      final old = entries[target];
+      entries[target] = ProbeEntry(
+        phase: ProbePhase.probing,
+        value: old?.value,
+        kept: old?.kept,
+      );
       _queue(target, _Ask.reset);
       _settle ??= Timer(moveSettleDuration, _settled);
     } else {
@@ -567,6 +588,7 @@ mixin RoutedProbe<K, V>
     if (_watchers.containsKey(target)) {
       entries[target] = ProbeEntry(
         phase: ProbePhase.probing,
+        value: entries[target]?.value,
         kept: entries[target]?.kept,
       );
       _queue(target, _Ask.move);
@@ -590,8 +612,8 @@ enum _Ask {
   watch(throttled: true),
   recheck(throttled: true, keepsEntry: true),
   confirm(keepsEntry: true),
-  move(throttled: true, settles: true),
-  reset(settles: true, overtakes: true),
+  move(throttled: true, settles: true, keepsValue: true),
+  reset(settles: true, overtakes: true, keepsValue: true),
   pick(overtakes: true, keepsValue: true),
   refresh(keepsValue: true);
 

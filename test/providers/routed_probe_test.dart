@@ -129,6 +129,22 @@ void main() {
     expect(container.read(_probeProvider).entries, isEmpty);
   });
 
+  test('a route move keeps the old answer while re-probing', () async {
+    final container = build();
+    final probe = container.read(_probeProvider.notifier);
+    probe.watch('a');
+    await pumpEventQueue();
+    probe.answer({'a': _ok()});
+    await pumpEventQueue();
+
+    trackerOf(container).bumpHostEpoch();
+    await pumpEventQueue();
+
+    final entry = container.read(_probeProvider).entryOf('a');
+    expect(entry.phase, ProbePhase.probing);
+    expect(entry.value, 'ok');
+  });
+
   test('a new route version asks every watched target again', () async {
     final container = build();
     final probe = container.read(_probeProvider.notifier);
