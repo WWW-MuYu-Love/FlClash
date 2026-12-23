@@ -120,10 +120,15 @@ class CommonAction extends _$CommonAction {
             .read(setupActionProvider.notifier)
             .setAppCoreRunning(target);
         _appCoreActual = target;
-        // The proxies page is resident on this Core with the tunnel
-        // off: re-list groups now that its config has applied.
-        ref.read(proxiesActionProvider.notifier).syncGroupsFeed();
-        unawaited(ref.read(proxiesActionProvider.notifier).reloadGroups());
+        if (target) {
+          unawaited(_afterAppCoreStarted());
+        } else {
+          if (ref.read(coreStatusProvider) != CoreStatus.connected) {
+            ref.read(proxiesActionProvider.notifier).cancelDelayTests();
+          }
+          ref.read(proxiesActionProvider.notifier).syncGroupsFeed();
+          unawaited(ref.read(proxiesActionProvider.notifier).reloadGroups());
+        }
       } catch (_) {
         if (target) {
           ref.read(appCoreRunningProvider.notifier).value = false;
@@ -133,6 +138,19 @@ class CommonAction extends _$CommonAction {
     });
     _appCoreQueue = task.then((_) {}, onError: (_) {});
     unawaited(globalState.safeRun(() => task));
+  }
+
+  /// Re-lists groups on the started Core, then tests every delay.
+  Future<void> _afterAppCoreStarted() async {
+    final proxies = ref.read(proxiesActionProvider.notifier);
+    proxies.syncGroupsFeed();
+    await proxies.reloadGroups();
+    if (!_appCoreActual ||
+        !ref.read(appCoreRunningProvider) ||
+        ref.read(suspendProvider)) {
+      return;
+    }
+    await proxies.delayTestGroups(ref.read(groupsProvider));
   }
 
   /// Restarts the in-app Core alone; the tunnel extension is not
@@ -157,8 +175,7 @@ class CommonAction extends _$CommonAction {
       try {
         await ref.read(setupActionProvider.notifier).setAppCoreRunning(true);
         _appCoreActual = true;
-        ref.read(proxiesActionProvider.notifier).syncGroupsFeed();
-        unawaited(ref.read(proxiesActionProvider.notifier).reloadGroups());
+        unawaited(_afterAppCoreStarted());
       } catch (_) {
         ref.read(appCoreRunningProvider.notifier).value = false;
         rethrow;
