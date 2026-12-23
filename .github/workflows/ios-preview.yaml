@@ -312,7 +312,7 @@ jobs:
       - name: Publish to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
-          # Tag triggers set GITHUB_REF_NAME to the tag name; pin the
-          # branch so the publish script always targets the preview.
-          CM_BRANCH: release-preview
+          # No CM_BRANCH pin: publish_codemagic.sh derives the channel
+          # from GITHUB_REF_NAME (main / ios-release-build-* = formal,
+          # release-preview / ios-preview-build-* = preview).
         run: bash .github/publish_codemagic.sh
