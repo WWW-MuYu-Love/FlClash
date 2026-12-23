@@ -451,19 +451,13 @@ class _MemoryLegend extends StatelessWidget {
           );
         }
 
-        final zh = Localizations.localeOf(context).languageCode == 'zh';
         final single = parts.length == 1;
         return Wrap(
           spacing: 16,
           runSpacing: 4,
           children: [
             entry(l.app, parts.first),
-            entry(
-              system.isIOS
-                  ? (zh ? '扩展核心' : 'Extension core')
-                  : l.core,
-              single ? null : parts.last,
-            ),
+            entry(l.core, single ? null : parts.last),
           ],
         );
       },
