@@ -108,8 +108,7 @@ final class UnixSocketFrameChannel implements SessionFrameChannel {
         }
         // The tunnel Core only exists while the tunnel runs. Nobody
         // wants it running: fail at once instead of dialling a missing
-        // socket. The tool Core answers running instead, so profile
-        // validation works with the VPN off.
+        // socket.
         if (reply?['running'] != true && reply?['wanted'] != true) {
           throw const CoreNotRunningException();
         }

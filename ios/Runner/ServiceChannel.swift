@@ -491,9 +491,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         // must not time the dial out on the user reading it.
         "starting": startInFlight || (startPending && !startIssued),
       ])
-    case "toolCoreSocket":
-      ToolCore.shared.socket { reply in
-        result(reply)
+    case "toolCoreStart":
+      ToolCore.shared.start { running in
+        result(running)
       }
     case "mitmTrustCheck":
       let args = call.arguments as? [String: Any]

@@ -730,6 +730,14 @@
 					"$(inherited)",
 					"-lc++",
 					"-liconv",
+					"-Wl,-u,_concord_init_dart_api",
+					"-Wl,-export_dynamic_symbol,_concord_init_dart_api",
+					"-Wl,-u,_concord_open",
+					"-Wl,-export_dynamic_symbol,_concord_open",
+					"-Wl,-u,_concord_send",
+					"-Wl,-export_dynamic_symbol,_concord_send",
+					"-Wl,-u,_concord_close",
+					"-Wl,-export_dynamic_symbol,_concord_close",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -770,6 +778,14 @@
 					"$(inherited)",
 					"-lc++",
 					"-liconv",
+					"-Wl,-u,_concord_init_dart_api",
+					"-Wl,-export_dynamic_symbol,_concord_init_dart_api",
+					"-Wl,-u,_concord_open",
+					"-Wl,-export_dynamic_symbol,_concord_open",
+					"-Wl,-u,_concord_send",
+					"-Wl,-export_dynamic_symbol,_concord_send",
+					"-Wl,-u,_concord_close",
+					"-Wl,-export_dynamic_symbol,_concord_close",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -809,6 +825,14 @@
 					"$(inherited)",
 					"-lc++",
 					"-liconv",
+					"-Wl,-u,_concord_init_dart_api",
+					"-Wl,-export_dynamic_symbol,_concord_init_dart_api",
+					"-Wl,-u,_concord_open",
+					"-Wl,-export_dynamic_symbol,_concord_open",
+					"-Wl,-u,_concord_send",
+					"-Wl,-export_dynamic_symbol,_concord_send",
+					"-Wl,-u,_concord_close",
+					"-Wl,-export_dynamic_symbol,_concord_close",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";

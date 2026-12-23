@@ -34,6 +34,16 @@ int32_t concord_listen(const char *path, const char *token);
 /// cannot listen again afterwards. Harmless when not listening.
 void concord_listen_stop(void);
 
+/// Links the Dart VM API (`NativeApi.initializeApiDLData`); 0 on
+/// success. The Runner's Dart side calls this and `concord_open`
+/// directly over FFI for the in-app Core.
+int32_t concord_init_dart_api(const void *data);
+
+/// Opens a session whose messages are posted to the Dart port
+/// `port`. Returns the session, or 0 when the core is not up or the
+/// Dart API was not initialised.
+uint64_t concord_open(int64_t port);
+
 /// A session's outgoing messages, handed over one at a time on a core
 /// thread; the bytes are valid only during the call. Returning false
 /// says the host is gone and ends the session.

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/core/api/channels/unix_socket_channel.dart';
+import 'package:fl_clash/core/api/channels/ffi_channel.dart';
 import 'package:fl_clash/core/api/core_client.dart';
 import 'package:fl_clash/core/api/rpc_core_api.dart';
 import 'package:fl_clash/core/core.dart';
@@ -90,22 +90,22 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   }
 
   static CoreApi? _toolApi;
+  static FfiFrameChannel? _toolChannel;
   static Future<void>? _toolInit;
 
-  /// iOS tool Core for validation/conversion with the VPN off;
-  /// elsewhere the main session. Never applies a config.
+  /// The resident in-app Core on iOS, in this process: sessions are
+  /// FFI calls into the statically linked library, no socket dial or
+  /// token handshake. Elsewhere the main session.
   Future<CoreApi> get _tool async {
     if (!system.isIOS) {
       return api;
     }
-    final tool = _toolApi ??= RpcCoreApi(
-      CoreClient(
-        UnixSocketFrameChannel(socketMethod: 'toolCoreSocket'),
-        connectTimeout: const Duration(seconds: 30),
-      ),
+    final channel = _toolChannel ??= FfiFrameChannel(
+      library: NativeConcordLibrary.process,
     );
+    final tool = _toolApi ??= RpcCoreApi(CoreClient(channel));
     try {
-      await (_toolInit ??= _initTool(tool));
+      await (_toolInit ??= _initTool(tool, channel));
     } catch (_) {
       _toolInit = null;
       rethrow;
@@ -113,8 +113,29 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     return tool;
   }
 
+  static ({String coreHome, String privateHome, String toolHome})?
+  _toolHomes;
+  static DateTime? _toolHomesAt;
+
+  /// The mirror sync walks whole trees; init and the start right
+  /// after it share one pass instead of paying it twice per launch.
   Future<({String coreHome, String privateHome, String toolHome})>
   _prepareToolHome() async {
+    final cached = _toolHomes;
+    final at = _toolHomesAt;
+    if (cached != null &&
+        at != null &&
+        DateTime.now().difference(at) < const Duration(seconds: 15)) {
+      return cached;
+    }
+    final homes = await _syncToolHome();
+    _toolHomes = homes;
+    _toolHomesAt = DateTime.now();
+    return homes;
+  }
+
+  Future<({String coreHome, String privateHome, String toolHome})>
+  _syncToolHome() async {
     await prepareHome();
     final coreHome = await appPath.coreHomeDirPath;
     final privateHome = await appPath.homeDirPath;
@@ -163,7 +184,16 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     }
   }
 
-  Future<void> _initTool(CoreApi tool) async {
+  Future<void> _initTool(CoreApi tool, FfiFrameChannel channel) async {
+    // The native side starts the Core at launch; this only waits for
+    // that, then the session opens in-process with no dial.
+    final started = await const MethodChannel(
+      '$packageName/service',
+    ).invokeMethod<bool>('toolCoreStart');
+    if (started != true) {
+      throw StateError('The in-app Core did not start');
+    }
+    channel.connect();
     final homes = await _prepareToolHome();
     final status = await tool.engineStatus();
     if (status.state != EngineState.created) {

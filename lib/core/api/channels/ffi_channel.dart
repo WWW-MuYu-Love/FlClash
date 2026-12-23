@@ -38,8 +38,15 @@ final class NativeConcordLibrary implements ConcordLibrary {
   NativeConcordLibrary._(this._initialize, this._open, this._send, this._close);
 
   /// The library Kotlin loaded: the same image, so the Core it started is the one reached here.
-  factory NativeConcordLibrary.open() {
-    final library = DynamicLibrary.open('libconcord.so');
+  factory NativeConcordLibrary.open() =>
+      NativeConcordLibrary._from(DynamicLibrary.open('libconcord.so'));
+
+  /// The statically linked library in this process, as the iOS app
+  /// links `libconcord_ios.a` into the Runner.
+  factory NativeConcordLibrary.process() =>
+      NativeConcordLibrary._from(DynamicLibrary.process());
+
+  factory NativeConcordLibrary._from(DynamicLibrary library) {
     return NativeConcordLibrary._(
       library.lookupFunction<
         Int32 Function(Pointer<Void>),

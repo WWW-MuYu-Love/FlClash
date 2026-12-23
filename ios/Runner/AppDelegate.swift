@@ -6,6 +6,9 @@ import UIKit
   func didInitializeImplicitFlutterEngine(
     _ engineBridge: FlutterImplicitEngineBridge
   ) {
+    // Resident in-app Core up before Dart asks, so a cold start
+    // opens its FFI session at once instead of waiting on the start.
+    ToolCore.shared.startInBackground()
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     ServiceChannel.register(with: engineBridge.applicationRegistrar.messenger())
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "NativeTabBar") {
