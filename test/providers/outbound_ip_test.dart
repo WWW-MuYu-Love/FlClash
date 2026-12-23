@@ -193,7 +193,7 @@ void main() {
       await tester.pump();
       probe.watch(routedOutbound);
       await settle(tester);
-      expect(asks.map((ask) => ask.proxy), ['HK-01', '']);
+      expect(asks.map((ask) => ask.proxy), ['HK-01', directOutbound]);
       slow.complete(at('2.2.2.2', route: 'token'));
       await settle(tester);
 
@@ -224,8 +224,8 @@ void main() {
       await settle(tester);
 
       expect(asks.map((ask) => (ask.proxy, ask.reuse)), [
-        ('', null),
-        ('', 'token'),
+        (directOutbound, null),
+        (directOutbound, 'token'),
         ('HK-01', null),
       ]);
       final state = container.read(outboundIpProbeProvider);
@@ -249,7 +249,7 @@ void main() {
       await settle(tester);
       probe.watch(routedOutbound);
       await settle(tester);
-      expect(asks.map((ask) => ask.proxy), ['HK-01', '']);
+      expect(asks.map((ask) => ask.proxy), ['HK-01', directOutbound]);
 
       await move(tester, 2);
 
@@ -259,7 +259,7 @@ void main() {
   });
 
   test(
-    'asks the Core for the address the current route exits through',
+    'asks the Core for the direct outbound address',
     () async {
       answer(_answer);
       final container = build();
@@ -267,7 +267,7 @@ void main() {
       container.read(outboundIpProbeProvider.notifier).watch(routedOutbound);
 
       final params = await asked();
-      expect(params.proxy, isEmpty);
+      expect(params.proxy, directOutbound);
       expect(params.urls, ipInfoSources.keys.toList());
       final entry = container
           .read(outboundIpProbeProvider)
@@ -299,12 +299,12 @@ void main() {
     );
   });
 
-  test('the routed answer fills in the node it left through', () async {
+  test('the status answer fills in the direct outbound', () async {
     answer(
       outboundIpOf(
         url: 'https://www.cloudflare.com/cdn-cgi/trace',
         body: 'ip=2.2.2.2\nloc=US\n',
-        chains: const ['HK-01', 'Balance', 'Proxy'],
+        chains: const [directOutbound],
       ),
     );
     final container = build();
@@ -312,11 +312,13 @@ void main() {
 
     probe.watch(routedOutbound);
     await pumpEventQueue();
-    probe.watch('HK-01');
+    probe.watch(directOutbound);
     await pumpEventQueue();
 
     verifyOutboundIp(mocks.api).called(1);
-    final entry = container.read(outboundIpProbeProvider).entryOf('HK-01');
+    final entry = container
+        .read(outboundIpProbeProvider)
+        .entryOf(directOutbound);
     expect(entry.phase, ProbePhase.fresh);
     expect(entry.value?.ip, '2.2.2.2');
   });

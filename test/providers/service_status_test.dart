@@ -68,7 +68,7 @@ void main() {
   ) => scope.read(serviceStatusProvider);
 
   test(
-    'checks each watched target through the Core route on its own',
+    'checks each watched target through the direct outbound on its own',
     () async {
       final scope = container();
 
@@ -81,7 +81,7 @@ void main() {
         ['youtube'],
         ['claude'],
       ]);
-      expect(sweeps.first.proxy, isEmpty);
+      expect(sweeps.first.proxy, directOutbound);
       expect(sweeps.first.timeout, probeTimeoutDuration.inMilliseconds);
       final state = stateOf(scope);
       expect(state.entryOf(ServiceTarget.youtube).phase, ProbePhase.fresh);

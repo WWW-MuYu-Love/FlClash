@@ -46,7 +46,7 @@ class ServiceStatus extends _$ServiceStatus
     final core = ref.read(coreHandlerProvider);
     final checks = await checkServices(
       fromAppCore ? await core.appCoreApi : core.api,
-      proxyName: route.proxied || fromAppCore ? '' : directOutbound,
+      proxyName: directOutbound,
       targets: [target],
     );
     final check = checks[target];
