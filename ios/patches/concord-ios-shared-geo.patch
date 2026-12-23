@@ -1,0 +1,155 @@
+diff --git a/crates/api/src/control/lifecycle.rs b/crates/api/src/control/lifecycle.rs
+index 58918875..302a9472 100644
+--- a/crates/api/src/control/lifecycle.rs
++++ b/crates/api/src/control/lifecycle.rs
+@@ -37,10 +37,20 @@ impl Control {
+         if params.home.is_empty() {
+             return Err(ApiError::invalid_field("home", "home must not be empty"));
+         }
++        if params.geo_dir.as_deref() == Some("") {
++            return Err(ApiError::invalid_field(
++                "geoDir",
++                "geoDir must not be empty",
++            ));
++        }
+         let lifetime = self.engine.life_ticket().ok();
+         let outcome = self
+             .engine
+-            .init_async(&params.home, params.sdk_int.unwrap_or(0))
++            .init_async_geo(
++                &params.home,
++                params.geo_dir.as_deref(),
++                params.sdk_int.unwrap_or(0),
++            )
+             .await
+             .map_err(core_error);
+         self.publish_init(lifetime, outcome.as_ref().err());
+diff --git a/crates/engine/src/engine/lifecycle.rs b/crates/engine/src/engine/lifecycle.rs
+index 5b31ef5c..70fffaec 100644
+--- a/crates/engine/src/engine/lifecycle.rs
++++ b/crates/engine/src/engine/lifecycle.rs
+@@ -33,18 +33,43 @@ impl Engine {
+             .await
+     }
+ 
++    /// `init_async` with the geo databases in a directory another Core
++    /// shares, so both read and refresh the one copy.
++    pub async fn init_async_geo(
++        self: &Arc<Self>,
++        home_dir: &str,
++        geo_dir: Option<&str>,
++        sdk_version: i32,
++    ) -> Result<(), Failure> {
++        self.init_with_homes(
++            self.home_for(home_dir),
++            geo_dir.map(|dir| self.home_for(dir)),
++            sdk_version,
++        )
++        .await
++    }
++
+     /// `init_async` for a home whose access policy the caller chose.
+     pub async fn init_with_home(
+         self: &Arc<Self>,
+         home: HomeDir,
+         sdk_version: i32,
++    ) -> Result<(), Failure> {
++        self.init_with_homes(home, None, sdk_version).await
++    }
++
++    async fn init_with_homes(
++        self: &Arc<Self>,
++        home: HomeDir,
++        geo_home: Option<HomeDir>,
++        sdk_version: i32,
+     ) -> Result<(), Failure> {
+         self.lifetime.reopen_once_ended().await?;
+         let state = self.state.clone().lock_owned().await;
+         self.lifetime.reopen_queued()?;
+         let engine = Arc::clone(self);
+         self.own
+-            .spawn_independent(engine.run_init_switch(state, home, sdk_version))
++            .spawn_independent(engine.run_init_switch(state, home, geo_home, sdk_version))
+             .await
+             .map_err(|_| Failure::core("init switch task aborted"))?
+     }
+diff --git a/crates/engine/src/engine/update.rs b/crates/engine/src/engine/update.rs
+index 71170728..2a28470e 100644
+--- a/crates/engine/src/engine/update.rs
++++ b/crates/engine/src/engine/update.rs
+@@ -144,11 +144,16 @@ pub(crate) fn merge_onto(mut current: CoreOptions, options: &CoreOptions) -> Cor
+ }
+ 
+ impl Engine {
+-    fn commit_init_home(&self, home: Arc<concord_platform::HomeDir>, sdk: i32) {
++    fn commit_init_home(
++        &self,
++        home: Arc<concord_platform::HomeDir>,
++        geo_home: Arc<concord_platform::HomeDir>,
++        sdk: i32,
++    ) {
+         self.sdk_version.store(sdk, Ordering::SeqCst);
+-        self.shared.geo.set_home(home.clone());
++        self.shared.geo.set_home(geo_home.clone());
+         self.shared.geo.reopen();
+-        self.shared.geo.store.set_dir(home.root());
++        self.shared.geo.store.set_dir(geo_home.root());
+         home.reclaim();
+         self.initialized.store(true, Ordering::SeqCst);
+     }
+@@ -186,9 +191,13 @@ impl Engine {
+         self: Arc<Self>,
+         _state: tokio::sync::OwnedMutexGuard<Option<Applied>>,
+         mut home: concord_platform::HomeDir,
++        mut geo_home: Option<concord_platform::HomeDir>,
+         sdk: i32,
+     ) -> Result<(), Failure> {
+         home.validate_root()?;
++        if let Some(geo_home) = &mut geo_home {
++            geo_home.validate_root()?;
++        }
+         let previous = self.home();
+         let home = self.start_mitm(Arc::new(home)).await?;
+         if previous.is_none_or(|previous| !Arc::ptr_eq(&previous, &home)) {
+@@ -198,7 +207,7 @@ impl Engine {
+         if !self.initialized.load(Ordering::SeqCst) {
+             concord_tun::remove_stale_redirect().await;
+         }
+-        self.commit_init_home(home, sdk);
++        self.commit_init_home(home.clone(), geo_home.map(Arc::new).unwrap_or(home), sdk);
+         Ok(())
+     }
+ 
+diff --git a/crates/proto/src/types/config.rs b/crates/proto/src/types/config.rs
+index 69cd7b83..bf6aa4ac 100644
+--- a/crates/proto/src/types/config.rs
++++ b/crates/proto/src/types/config.rs
+@@ -62,6 +62,10 @@ dto! {
+         pub home: String,
+         #[serde(default, skip_serializing_if = "Option::is_none")]
+         pub sdk_int: Option<i32>,
++        /// Where the geo databases live when another Core shares them;
++        /// absent keeps them in `home`.
++        #[serde(default, skip_serializing_if = "Option::is_none")]
++        pub geo_dir: Option<String>,
+     }
+ 
+     pub struct SetPressureParams {
+diff --git a/schema/api.json b/schema/api.json
+index 9b6f952e..ae832c6d 100644
+--- a/schema/api.json
++++ b/schema/api.json
+@@ -1291,6 +1291,13 @@
+             "null"
+           ],
+           "format": "int32"
++        },
++        "geoDir": {
++          "type": [
++            "string",
++            "null"
++          ],
++          "description": "Where the geo databases live when another Core shares them;\nabsent keeps them in `home`."
+         }
+       },
+       "required": [

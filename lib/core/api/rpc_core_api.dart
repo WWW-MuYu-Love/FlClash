@@ -64,8 +64,11 @@ final class RpcCoreApi implements CoreApi {
   }
 
   @override
-  Future<void> init({required String home, int? sdkInt}) {
-    return _command('core.init', params: {'home': home, 'sdkInt': ?sdkInt});
+  Future<void> init({required String home, int? sdkInt, String? geoDir}) {
+    return _command(
+      'core.init',
+      params: {'home': home, 'sdkInt': ?sdkInt, 'geoDir': ?geoDir},
+    );
   }
 
   @override

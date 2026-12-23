@@ -28,6 +28,8 @@ workflows:
           git -C concord apply ../ios/patches/concord-ios-loopback.patch
           # One persistent MITM CA named FlClash CA.
           git -C concord apply ../ios/patches/concord-ios-mitm-ca.patch
+          # Geo databases shared by both Cores from the Core home.
+          git -C concord apply ../ios/patches/concord-ios-shared-geo.patch
       - name: Toolchain versions
         script: |
           flutter --version

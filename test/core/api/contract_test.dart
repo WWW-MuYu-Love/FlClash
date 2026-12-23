@@ -51,7 +51,7 @@ Future<Object?> _first<T>(Stream<T> stream) =>
 /// parameter the Dart side can send.
 final Map<String, _Call> _calls = {
   'core.hello': (api) => (api as RpcCoreApi).client.ready(),
-  'core.init': (api) => api.init(home: '/home', sdkInt: 34),
+  'core.init': (api) => api.init(home: '/home', sdkInt: 34, geoDir: '/geo'),
   'core.releaseMemory': (api) => api.releaseMemory(),
   'core.stats': (api) async {
     await api.stats();

@@ -71,7 +71,6 @@ class GeoResourceAction extends _$GeoResourceAction {
     if (!_appCoreFeedWanted || _appCoreEvents != null || !ref.mounted) {
       return;
     }
-    unawaited(_core.syncAppCoreGeoHome().catchError((Object _) {}));
     StreamSubscription<List<CoreEventDto>>? subscription;
     subscription = api.watchEvents().listen(
       (events) {
@@ -192,26 +191,6 @@ class GeoResourceAction extends _$GeoResourceAction {
         _fromAppCore.add(geoResource);
       }
       _startUpdating(geoResource);
-    } else if (fromAppCore && phase != ResourcePhase.failed) {
-      // Mirror before the key clears, so the resources page re-reads
-      // the file the tunnel Core will use, not the stale one.
-      unawaited(
-        _core
-            .syncAppCoreGeoHome()
-            .catchError(
-              (Object error) => commonPrint.log(
-                'mirror geo ${geoResource.name} failed: '
-                '${compactError(error)}',
-                logLevel: coreFailureLogLevel(error),
-              ),
-            )
-            .whenComplete(() {
-              _fromAppCore.remove(geoResource);
-              if (ref.mounted) {
-                _stopUpdating(geoResource);
-              }
-            }),
-      );
     } else {
       _fromAppCore.remove(geoResource);
       _stopUpdating(geoResource);

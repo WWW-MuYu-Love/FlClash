@@ -213,7 +213,7 @@ typedef SelectResult = ({bool changed, int seq});
 /// listened to and unsubscribed when cancelled; pausing it withholds credit, so
 /// the Core stops producing for it.
 abstract interface class CoreApi {
-  Future<void> init({required String home, int? sdkInt});
+  Future<void> init({required String home, int? sdkInt, String? geoDir});
 
   Future<void> releaseMemory();
 

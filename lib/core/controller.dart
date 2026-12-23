@@ -143,7 +143,12 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     final toolHome = Directory(join(coreHome, 'tool-home'));
     await toolHome.create(recursive: true);
     try {
-      await syncIOSCoreFiles(home: Directory(coreHome), coreHome: toolHome);
+      await _adoptToolGeoHome(coreHome, toolHome.path);
+      await syncIOSCoreFiles(
+        home: Directory(coreHome),
+        coreHome: toolHome,
+        includeGeo: false,
+      );
       await _syncToolProviders(
         Directory(join(coreHome, providersDirectoryName)),
         Directory(join(toolHome.path, providersDirectoryName)),
@@ -199,7 +204,9 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     if (status.state != EngineState.created) {
       return;
     }
-    await tool.init(home: homes.toolHome);
+    // Geo databases are the one copy in the shared Core home, read and
+    // refreshed by both Cores; everything else stays in tool-home.
+    await tool.init(home: homes.toolHome, geoDir: homes.coreHome);
   }
 
   @visibleForTesting
@@ -479,30 +486,23 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     await _copyMitmHome(join(coreHome, 'tool-home'), coreHome);
   }
 
-  /// Geo files the in-app Core refreshed live in tool-home; mirror
-  /// them back so the tunnel Core and the resources page read the
-  /// same files.
-  Future<void> syncAppCoreGeoHome() async {
-    if (!system.isIOS) {
-      return;
-    }
-    final coreHome = await appPath.coreHomeDirPath;
-    final privateHome = await appPath.homeDirPath;
+  /// Geo databases are one shared copy in the Core home. A copy an
+  /// older build left in tool-home only survives migration when it is
+  /// newer than the shared one, then the stale copy goes.
+  Future<void> _adoptToolGeoHome(String coreHome, String toolHome) async {
     for (final name in const [MMDB, ASN, GEOSITE]) {
-      final source = File(join(coreHome, 'tool-home', name));
-      if (!await source.exists()) {
+      final stale = File(join(toolHome, name));
+      if (!await stale.exists()) {
         continue;
       }
-      for (final home in [coreHome, privateHome]) {
-        final destination = File(join(home, name));
-        if (!await destination.exists() ||
-            (await source.stat()).modified.isAfter(
-              (await destination.stat()).modified,
-            )) {
-          await destination.parent.create(recursive: true);
-          await source.copy(destination.path);
-        }
+      final shared = File(join(coreHome, name));
+      if (!await shared.exists() ||
+          (await stale.stat()).modified.isAfter(
+            (await shared.stat()).modified,
+          )) {
+        await stale.copy(shared.path);
       }
+      await stale.delete();
     }
   }
 

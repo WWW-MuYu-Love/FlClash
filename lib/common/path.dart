@@ -27,6 +27,7 @@ const sharedFlClashDirectoryName = 'FlClash';
 Future<void> syncIOSCoreFiles({
   required Directory home,
   required Directory coreHome,
+  bool includeGeo = true,
 }) async {
   if (home.path == coreHome.path) {
     return;
@@ -49,10 +50,12 @@ Future<void> syncIOSCoreFiles({
           : const {},
     );
   }
-  for (final name in const [MMDB, ASN, GEOSITE]) {
-    final source = File(join(home.path, name));
-    if (await source.exists()) {
-      await _syncFile(source, File(join(coreHome.path, name)));
+  if (includeGeo) {
+    for (final name in const [MMDB, ASN, GEOSITE]) {
+      final source = File(join(home.path, name));
+      if (await source.exists()) {
+        await _syncFile(source, File(join(coreHome.path, name)));
+      }
     }
   }
 }
