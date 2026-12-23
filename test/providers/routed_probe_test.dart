@@ -145,6 +145,35 @@ void main() {
     expect(entry.value, isNull);
   });
 
+  testWidgets('connecting keeps the answer, connected loads once', (
+    tester,
+  ) async {
+    final container = build();
+    final probe = container.read(_probeProvider.notifier);
+    probe.watch('a');
+    await tester.pump();
+    probe.answer({'a': _ok()});
+    await tester.pump();
+
+    container.read(coreStatusProvider.notifier).value =
+        CoreStatus.connecting;
+    await tester.pump(const Duration(seconds: 1));
+    expect(probe.calls, ['a']);
+    expect(container.read(_probeProvider).entryOf('a').value, 'ok');
+
+    container.read(coreStatusProvider.notifier).value =
+        CoreStatus.connected;
+    await tester.pump();
+    expect(container.read(_probeProvider).isLoading('a'), isTrue);
+    expect(container.read(_probeProvider).entryOf('a').value, isNull);
+
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(probe.calls, ['a', 'a']);
+    probe.answer({'a': _ok()});
+    await tester.pump();
+    expect(container.read(_probeProvider).entryOf('a').value, 'ok');
+  });
+
   test('a new route version asks every watched target again', () async {
     final container = build();
     final probe = container.read(_probeProvider.notifier);

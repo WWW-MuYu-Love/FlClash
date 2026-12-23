@@ -20,6 +20,17 @@ bool usesAppCore(Ref ref) =>
     ref.read(appCoreRunningProvider) &&
     !ref.read(suspendProvider);
 
+/// Which Core a probe answer comes from. A status that leaves this
+/// unchanged (the tunnel connecting, say) is no switch at all.
+enum ProbeSource { tunnel, appCore, direct }
+
+ProbeSource probeSourceOf(Ref ref) {
+  if (ref.read(coreStatusProvider) == CoreStatus.connected) {
+    return ProbeSource.tunnel;
+  }
+  return usesAppCore(ref) ? ProbeSource.appCore : ProbeSource.direct;
+}
+
 /// What a probe answer is judged against. Nothing is fresh until the Core's
 /// counters have been read, otherwise every answer would fail the epoch
 /// check and be asked again forever.

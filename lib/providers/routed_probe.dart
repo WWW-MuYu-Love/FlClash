@@ -107,6 +107,7 @@ mixin RoutedProbe<K, V>
   Timer? _settle;
   Timer? _sourceRefresh;
   int _sourceGeneration = 0;
+  ProbeSource? _source;
   final Map<K, int> _launchGenerations = {};
   RouteState _route = const RouteState();
 
@@ -145,11 +146,15 @@ mixin RoutedProbe<K, V>
     });
     _route = ref.read(routeTrackerProvider);
     ref.listen(routeTrackerProvider, _onRoute);
-    // Either iOS Core coming or going swaps the answers' source, and
-    // nothing else re-asks the watched targets then. The intent flips
-    // before the config applies, so wait for the source to settle;
-    // a route move in between already re-asks and this stands down.
+    // Only a source swap re-asks: connecting still answers from the
+    // in-app Core, so clearing then would load twice per switch.
+    _source = probeSourceOf(ref);
     void refreshWatched() {
+      final source = probeSourceOf(ref);
+      if (source == _source) {
+        return;
+      }
+      _source = source;
       final generation = ++_sourceGeneration;
       // Loading at the switch; the ask waits and merges below.
       final entries = Map<K, ProbeEntry<V>>.of(state.entries);
