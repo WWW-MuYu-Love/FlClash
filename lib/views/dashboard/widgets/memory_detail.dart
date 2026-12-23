@@ -96,7 +96,13 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
     final failure = context.appLocalizations.releaseMemoryFailed;
     try {
       final handler = ref.read(coreHandlerProvider);
-      final api = usesAppCore(ref) ? await handler.appCoreApi : handler.api;
+      final fromAppCore = usesAppCoreValues(
+        tunnelConnected:
+            ref.read(coreStatusProvider) == CoreStatus.connected,
+        appCoreRunning: ref.read(appCoreRunningProvider),
+        suspended: ref.read(suspendProvider),
+      );
+      final api = fromAppCore ? await handler.appCoreApi : handler.api;
       await (
         api.releaseMemory(),
         Future<void>.delayed(_minReleaseFeedback),

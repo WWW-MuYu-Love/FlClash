@@ -79,7 +79,11 @@ Future<MemorySnapshot> _readSnapshot(
   final coreConnected = ref.read(coreStatusProvider) == CoreStatus.connected;
   // Tunnel off on iOS, the resident in-app Core is the source; its memory
   // already sits inside the app RSS, so it adds no separate segment.
-  final fromAppCore = !coreConnected && usesAppCore(ref);
+  final fromAppCore = usesAppCoreValues(
+    tunnelConnected: coreConnected,
+    appCoreRunning: ref.read(appCoreRunningProvider),
+    suspended: ref.read(suspendProvider),
+  );
   final handler = ref.read(coreHandlerProvider);
   final core =
       (coreConnected || fromAppCore) &&

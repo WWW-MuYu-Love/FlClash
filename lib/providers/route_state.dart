@@ -14,11 +14,18 @@ import 'state.dart';
 part 'generated/route_state.g.dart';
 
 /// Probes follow the tunnel Core, else the in-app Core on iOS.
-bool usesAppCore(Ref ref) =>
-    system.isIOS &&
-    ref.read(coreStatusProvider) != CoreStatus.connected &&
-    ref.read(appCoreRunningProvider) &&
-    !ref.read(suspendProvider);
+/// Widget callers hold a WidgetRef, not a Ref, so they pass values.
+bool usesAppCoreValues({
+  required bool tunnelConnected,
+  required bool appCoreRunning,
+  required bool suspended,
+}) => system.isIOS && !tunnelConnected && appCoreRunning && !suspended;
+
+bool usesAppCore(Ref ref) => usesAppCoreValues(
+  tunnelConnected: ref.read(coreStatusProvider) == CoreStatus.connected,
+  appCoreRunning: ref.read(appCoreRunningProvider),
+  suspended: ref.read(suspendProvider),
+);
 
 /// Which Core a probe answer comes from. A status that leaves this
 /// unchanged (the tunnel connecting, say) is no switch at all.
