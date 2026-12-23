@@ -673,6 +673,7 @@ const _$LiquidGlassModeEnumMap = {
   LiquidGlassMode.none: 'none',
   LiquidGlassMode.standard: 'standard',
   LiquidGlassMode.ultra: 'ultra',
+  LiquidGlassMode.native: 'native',
 };
 
 _TailscaleInbound _$TailscaleInboundFromJson(Map<String, dynamic> json) =>

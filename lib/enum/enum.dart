@@ -1149,7 +1149,7 @@ enum TabAnimation { slide, fade }
 
 enum UpdateChannel { stable, pre }
 
-enum LiquidGlassMode { none, standard, ultra }
+enum LiquidGlassMode { none, standard, ultra, native }
 
 enum Language { yaml, javaScript, json, ini, xml, text }
 

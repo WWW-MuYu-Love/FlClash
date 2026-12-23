@@ -1213,6 +1213,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ultra => 'Максимум';
 
   @override
+  String get native => 'Системное';
+
+  @override
   String get loose => 'Свободный';
 
   @override

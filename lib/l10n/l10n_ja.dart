@@ -1182,6 +1182,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ultra => '最高';
 
   @override
+  String get native => 'ネイティブ';
+
+  @override
   String get loose => 'ゆったり';
 
   @override

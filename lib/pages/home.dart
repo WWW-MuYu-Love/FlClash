@@ -75,9 +75,15 @@ class _HomeShell extends ConsumerWidget {
     final state = ref.watch(navigationStateProvider);
     final showBar = _usesRootNavigator(ref, state.pageLabel);
     final navigationItems = state.navigationItems;
-    final floating = ref.watch(
-      appSettingProvider.select((state) => state.floatingNavigationBar),
+    final liquidGlass = ref.watch(
+      themeSettingProvider.select((state) => state.liquidGlass),
     );
+    final nativeBar = system.isIOS && liquidGlass == LiquidGlassMode.native;
+    final floating =
+        nativeBar ||
+        ref.watch(
+          appSettingProvider.select((state) => state.floatingNavigationBar),
+        );
     return Surface(
       color: SurfaceLevel.page.colorOf(context.colorScheme),
       child: Column(
@@ -104,7 +110,8 @@ class _HomeShell extends ConsumerWidget {
                     visible: showBar && floating,
                     child: BarItemPresence.held(
                       child: _NavigationPadding(
-                        child: NavigationDock(
+                        child: AppNavigationDock(
+                          native: nativeBar,
                           destinations: [
                             for (final item in navigationItems)
                               NavigationDockDestination(

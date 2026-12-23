@@ -194,7 +194,8 @@ class ApplicationState extends ConsumerState<Application> {
           liquidGlass: switch (themeProps.liquidGlass) {
             LiquidGlassMode.none => null,
             LiquidGlassMode.ultra => LiquidGlassQuality.ultra,
-            LiquidGlassMode.standard => LiquidGlassQuality.standard,
+            LiquidGlassMode.standard ||
+            LiquidGlassMode.native => LiquidGlassQuality.standard,
           },
           emojiFont: (family: FontFamily.twEmoji.value, pattern: emojiPattern),
           stackedBanners: !ref.watch(isMobileViewProvider),

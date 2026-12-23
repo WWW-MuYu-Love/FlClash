@@ -2364,6 +2364,12 @@ abstract class AppLocalizations {
   /// **'Ultra'**
   String get ultra;
 
+  /// No description provided for @native.
+  ///
+  /// In en, this message translates to:
+  /// **'Native'**
+  String get native;
+
   /// No description provided for @loose.
   ///
   /// In en, this message translates to:

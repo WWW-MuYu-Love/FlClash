@@ -375,6 +375,12 @@ class _LiquidGlassItem extends ConsumerWidget {
           label: appLocalizations.ultra,
           pictogram: preview(true),
         ),
+        if (system.isIOS)
+          PreviewChoice(
+            value: LiquidGlassMode.native,
+            label: appLocalizations.native,
+            pictogram: preview(true),
+          ),
       ],
       onChanged: (value) {
         ref

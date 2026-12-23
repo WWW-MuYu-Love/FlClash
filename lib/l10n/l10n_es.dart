@@ -1225,6 +1225,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ultra => 'Ultra';
 
   @override
+  String get native => 'Nativo';
+
+  @override
   String get loose => 'Amplio';
 
   @override

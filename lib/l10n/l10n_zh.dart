@@ -1177,6 +1177,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ultra => '极致';
 
   @override
+  String get native => '原生';
+
+  @override
   String get loose => '宽松';
 
   @override

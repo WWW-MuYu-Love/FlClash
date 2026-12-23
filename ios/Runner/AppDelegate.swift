@@ -8,6 +8,12 @@ import UIKit
   ) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     ServiceChannel.register(with: engineBridge.applicationRegistrar.messenger())
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "NativeTabBar") {
+      registrar.register(
+        NativeTabBarFactory(messenger: registrar.messenger()),
+        withId: NativeTabBarFactory.viewType
+      )
+    }
     LinkChannel.register(with: engineBridge.applicationRegistrar.messenger())
   }
 

@@ -1181,6 +1181,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ultra => '최고';
 
   @override
+  String get native => '네이티브';
+
+  @override
   String get loose => '넓게';
 
   @override

@@ -1213,6 +1213,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ultra => 'Ultra';
 
   @override
+  String get native => 'Native';
+
+  @override
   String get loose => 'Loose';
 
   @override
