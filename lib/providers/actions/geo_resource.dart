@@ -30,6 +30,7 @@ class GeoResourceAction extends _$GeoResourceAction {
     ref.listen(appCoreRunningProvider, (_, _) => _syncAppCoreFeed());
     ref.listen(suspendProvider, (_, _) => _syncAppCoreFeed());
     ref.onDispose(() => unawaited(_appCoreEvents?.cancel()));
+    _syncAppCoreFeed();
   }
 
   void _forgetWhere(bool Function(GeoResource geoResource) test) {
@@ -71,7 +72,8 @@ class GeoResourceAction extends _$GeoResourceAction {
       return;
     }
     unawaited(_core.syncAppCoreGeoHome().catchError((Object _) {}));
-    _appCoreEvents = api.watchEvents().listen(
+    StreamSubscription<List<CoreEventDto>>? subscription;
+    subscription = api.watchEvents().listen(
       (events) {
         for (final event in events) {
           if (event case ResourceUpdateEvent(
@@ -84,11 +86,24 @@ class GeoResourceAction extends _$GeoResourceAction {
           }
         }
       },
-      onError: (Object error) => commonPrint.log(
-        'app core geo feed: ${compactError(error)}',
-        logLevel: coreFailureLogLevel(error),
-      ),
+      onError: (Object error) {
+        commonPrint.log(
+          'app core geo feed: ${compactError(error)}',
+          logLevel: coreFailureLogLevel(error),
+        );
+        if (_appCoreEvents == subscription) {
+          _appCoreEvents = null;
+          _forgetWhere(_fromAppCore.contains);
+        }
+      },
+      onDone: () {
+        if (_appCoreEvents == subscription) {
+          _appCoreEvents = null;
+          _forgetWhere(_fromAppCore.contains);
+        }
+      },
     );
+    _appCoreEvents = subscription;
   }
 
   int _startUpdating(GeoResource geoResource) {
@@ -127,6 +142,7 @@ class GeoResourceAction extends _$GeoResourceAction {
     final useAppCore = _useAppCore;
     if (useAppCore) {
       _fromAppCore.add(geoResource);
+      _appCoreFeedWanted = true;
       // The completion event must not be missed.
       await _openAppCoreFeed();
     }
