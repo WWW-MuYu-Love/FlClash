@@ -11,7 +11,7 @@
 		F157B119FCC7492CADE5CDDA /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3601A53F87868437FB1AFC76 /* SceneDelegate.swift */; };
 		4F184BC3ADF3CD932669EFD2 /* ServiceChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC88505E81903214B9CA683 /* ServiceChannel.swift */; };
 		7A1B2C3D4E5F60718293A4B5 /* ToolCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F60718293A4B6 /* ToolCore.swift */; };
-		7A1B2C3D4E5F60718293A4B7 /* NativeTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F60718293A4B8 /* NativeTabBar.swift */; };
+		7A1B2C3D4E5F60718293A4C1 /* NativeTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F60718293A4C2 /* NativeTabBar.swift */; };
 		7A1B2C3D4E5F60718293A4B7 /* libconcord_ios.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 4D2856A13243E9D2BA7D3CBA /* libconcord_ios.a */; };
 		7A1B2C3D4E5F60718293A4B8 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 950C65E61CC9F130DB438C43 /* Security.framework */; };
 		7A1B2C3D4E5F60718293A4B9 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6A60BAFD77A8E3D5B747DC4F /* SystemConfiguration.framework */; };
@@ -90,7 +90,7 @@
 		3601A53F87868437FB1AFC76 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		7FC88505E81903214B9CA683 /* ServiceChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceChannel.swift; sourceTree = "<group>"; };
 		7A1B2C3D4E5F60718293A4B6 /* ToolCore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ToolCore.swift; sourceTree = "<group>"; };
-		7A1B2C3D4E5F60718293A4B8 /* NativeTabBar.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NativeTabBar.swift; sourceTree = "<group>"; };
+		7A1B2C3D4E5F60718293A4C2 /* NativeTabBar.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NativeTabBar.swift; sourceTree = "<group>"; };
 		1E00555C3EF289AF3B3CDC92 /* AppGroupResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroupResolver.swift; sourceTree = "<group>"; };
 		922D66F27D5B0ACD8A5155DB /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		5D1D7EC2F41F690040F3184C /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
@@ -190,7 +190,7 @@
 				3601A53F87868437FB1AFC76 /* SceneDelegate.swift */,
 				7FC88505E81903214B9CA683 /* ServiceChannel.swift */,
 				7A1B2C3D4E5F60718293A4B6 /* ToolCore.swift */,
-				7A1B2C3D4E5F60718293A4B8 /* NativeTabBar.swift */,
+				7A1B2C3D4E5F60718293A4C2 /* NativeTabBar.swift */,
 				1E00555C3EF289AF3B3CDC92 /* AppGroupResolver.swift */,
 				81A1DCCA58A7D1F2C0947276 /* Runner-Bridging-Header.h */,
 			);
@@ -449,7 +449,7 @@
 				F157B119FCC7492CADE5CDDA /* SceneDelegate.swift in Sources */,
 				4F184BC3ADF3CD932669EFD2 /* ServiceChannel.swift in Sources */,
 				7A1B2C3D4E5F60718293A4B5 /* ToolCore.swift in Sources */,
-				7A1B2C3D4E5F60718293A4B7 /* NativeTabBar.swift in Sources */,
+				7A1B2C3D4E5F60718293A4C1 /* NativeTabBar.swift in Sources */,
 				636C859F8DE7166DF077E71B /* AppGroupResolver.swift in Sources */,
 				FB8F7E9C2AE2E4348581619C /* TunnelControl.swift in Sources */,
 				A1C1164CE5901F51F7C6FB6D /* TunnelIntents.swift in Sources */,
