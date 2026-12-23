@@ -36,6 +36,8 @@ class ProxiesAction extends _$ProxiesAction {
   /// Outlives a failed watch, so that the next reload reopens it.
   StreamSubscription<ProxyUpdate>? _groupsFeed;
 
+  Future<void>? _groupsFeedOpening;
+
   Completer<void> _groupsSnapshot = Completer<void>()..complete();
 
   @override
@@ -111,10 +113,11 @@ class ProxiesAction extends _$ProxiesAction {
   }
 
   /// A new watch lists at once what the open one reports only after a debounce.
-  Future<void> reloadGroups() {
-    if (_groupsFeed != null) {
+  Future<void> reloadGroups() async {
+    if (_groupsFeedOpening == null && _groupsFeed != null) {
       _watchGroups();
     }
+    await _groupsFeedOpening;
     return groupsListed();
   }
 
@@ -127,9 +130,18 @@ class ProxiesAction extends _$ProxiesAction {
 
   void _watchGroups() {
     if (_feedFromAppCore) {
-      unawaited(_watchAppCoreGroups());
+      final opening = _watchAppCoreGroups();
+      _groupsFeedOpening = opening;
+      unawaited(
+        opening.whenComplete(() {
+          if (identical(_groupsFeedOpening, opening)) {
+            _groupsFeedOpening = null;
+          }
+        }),
+      );
       return;
     }
+    _groupsFeedOpening = null;
     _listenGroups(_core.api.watchProxies());
   }
 
