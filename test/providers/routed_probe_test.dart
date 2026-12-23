@@ -129,7 +129,7 @@ void main() {
     expect(container.read(_probeProvider).entries, isEmpty);
   });
 
-  test('a route move keeps the old answer while re-probing', () async {
+  test('a route move clears the old answer while re-probing', () async {
     final container = build();
     final probe = container.read(_probeProvider.notifier);
     probe.watch('a');
@@ -142,7 +142,7 @@ void main() {
 
     final entry = container.read(_probeProvider).entryOf('a');
     expect(entry.phase, ProbePhase.probing);
-    expect(entry.value, 'ok');
+    expect(entry.value, isNull);
   });
 
   test('a new route version asks every watched target again', () async {

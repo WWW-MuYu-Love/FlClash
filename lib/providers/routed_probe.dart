@@ -106,6 +106,8 @@ mixin RoutedProbe<K, V>
   bool _scheduled = false;
   Timer? _settle;
   Timer? _sourceRefresh;
+  int _sourceGeneration = 0;
+  final Map<K, int> _launchGenerations = {};
   RouteState _route = const RouteState();
 
   /// May also answer targets it was not asked for; a fresh one of those is
@@ -148,6 +150,25 @@ mixin RoutedProbe<K, V>
     // before the config applies, so wait for the source to settle;
     // a route move in between already re-asks and this stands down.
     void refreshWatched() {
+      final generation = ++_sourceGeneration;
+      // Loading at the switch; the ask waits and merges below.
+      final entries = Map<K, ProbeEntry<V>>.of(state.entries);
+      var changed = false;
+      for (final target in _watchers.keys) {
+        _inFlight.remove(target);
+        _forgetFailures(target);
+        final old = entries[target];
+        if (old?.phase != ProbePhase.probing || old?.value != null) {
+          entries[target] = ProbeEntry(
+            phase: ProbePhase.probing,
+            kept: old?.kept,
+          );
+          changed = true;
+        }
+      }
+      if (changed) {
+        state = RoutedProbeState(entries);
+      }
       _sourceRefresh?.cancel();
       _sourceRefresh = Timer(const Duration(milliseconds: 800), () {
         _sourceRefresh = null;
@@ -155,7 +176,9 @@ mixin RoutedProbe<K, V>
           return;
         }
         for (final target in _watchers.keys.toList()) {
-          if (!_due.containsKey(target) && !_inFlight.containsKey(target)) {
+          if (!_due.containsKey(target) &&
+              !_inFlight.containsKey(target) &&
+              (_launchGenerations[target] ?? -1) < generation) {
             _mark(target, _Ask.refresh);
           }
         }
@@ -224,6 +247,7 @@ mixin RoutedProbe<K, V>
     _watchers.remove(target);
     _failures.remove(target);
     _launchPicks.remove(target);
+    _launchGenerations.remove(target);
     final retry = _retries.remove(target);
     retry?.cancel();
     final due = _due[target];
@@ -344,6 +368,7 @@ mixin RoutedProbe<K, V>
     final run = ++_runs;
     for (final target in targets) {
       _inFlight[target] = run;
+      _launchGenerations[target] = _sourceGeneration;
     }
     for (final target in cooled) {
       _cool(target);
@@ -572,7 +597,6 @@ mixin RoutedProbe<K, V>
       final old = entries[target];
       entries[target] = ProbeEntry(
         phase: ProbePhase.probing,
-        value: old?.value,
         kept: old?.kept,
       );
       _queue(target, _Ask.reset);
@@ -588,7 +612,6 @@ mixin RoutedProbe<K, V>
     if (_watchers.containsKey(target)) {
       entries[target] = ProbeEntry(
         phase: ProbePhase.probing,
-        value: entries[target]?.value,
         kept: entries[target]?.kept,
       );
       _queue(target, _Ask.move);
@@ -612,8 +635,8 @@ enum _Ask {
   watch(throttled: true),
   recheck(throttled: true, keepsEntry: true),
   confirm(keepsEntry: true),
-  move(throttled: true, settles: true, keepsValue: true),
-  reset(settles: true, overtakes: true, keepsValue: true),
+  move(throttled: true, settles: true),
+  reset(settles: true, overtakes: true),
   pick(overtakes: true, keepsValue: true),
   refresh(keepsValue: true);
 
