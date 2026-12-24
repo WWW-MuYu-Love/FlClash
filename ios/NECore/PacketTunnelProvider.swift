@@ -238,10 +238,17 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         at: appGroup.appendingPathComponent("core.sock")
       )
     }
-    // Disarm here or the connect rule restarts a user stop.
+    // Strip connects or they restart a user stop; keep evaluation.
     guard reason == .userInitiated else {
       completionHandler()
       Self.exitProcess()
+    }
+    if let appGroup = appGroupDirectory {
+      try? "1 \(Date().timeIntervalSince1970)".write(
+        to: appGroup.appendingPathComponent("manual_stop.txt"),
+        atomically: true,
+        encoding: .utf8
+      )
     }
     NETunnelProviderManager.loadAllFromPreferences { managers, error in
       if let error {
@@ -255,15 +262,23 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         (manager.protocolConfiguration as? NETunnelProviderProtocol)?
           .providerBundleIdentifier == self.bundleIdentifier
       }
-      guard let manager, manager.isOnDemandEnabled else {
+      guard let manager,
+        manager.onDemandRules?.contains(where: {
+          $0 is NEOnDemandRuleConnect
+        }) == true
+      else {
         completionHandler()
         Self.exitProcess()
       }
-      manager.isOnDemandEnabled = false
+      let kept = (manager.onDemandRules ?? []).filter {
+        !($0 is NEOnDemandRuleConnect)
+      }
+      manager.onDemandRules = kept.isEmpty ? nil : kept
+      manager.isOnDemandEnabled = !kept.isEmpty
       manager.saveToPreferences { error in
         if let error {
           self.logger.error(
-            "stopTunnel disarming on-demand failed: \(error.localizedDescription, privacy: .public)"
+            "stopTunnel suspending on-demand failed: \(error.localizedDescription, privacy: .public)"
           )
         }
         completionHandler()

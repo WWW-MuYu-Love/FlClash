@@ -679,24 +679,21 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         result(true)
         return
       }
-      // Refresh a pre-tunnel-DNS evaluate rule only while armed.
       let savedEvaluateNeedsDns =
-        manager?.onDemandRules?.contains { rule in
-          guard
-            let evaluate = rule as? NEOnDemandRuleEvaluateConnection
-          else {
-            return false
-          }
-          return evaluate.connectionRules?.contains {
-            $0.action == .connectIfNeeded
-              && ($0.useDNSServers?.isEmpty ?? true)
-          } ?? false
-        } ?? false
+        manager.map(savedEvaluateNeedsDns) ?? false
+      let suspendedNeedsRefresh =
+        onDemandSuspended
+        && (manager.map(TunnelControl.hasConnectRule) ?? false
+          || (!domainRules.isEmpty
+            && !(manager.map(TunnelControl.hasEvaluateRule) ?? false))
+          || (!domainRules.isEmpty
+            && manager?.isOnDemandEnabled != true))
       let alreadyArmed =
         manager?.isEnabled == true
-        && manager?.isOnDemandEnabled == true
-        && !onDemandSuspended && onDemandHasRules
-        && savedEvaluateNeedsDns
+        && onDemandHasRules
+        && ((manager?.isOnDemandEnabled == true
+          && savedEvaluateNeedsDns)
+          || suspendedNeedsRefresh)
       if !userEdited, !tunnelIsActive, !alreadyArmed {
         // Startup sync must not save (and thereby enable) the
         // configuration while another VPN is active; the desired
@@ -1423,9 +1420,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
 
 
   private func disarmSuspendedOnDemandIfNeeded() {
-    guard onDemandSuspended, let manager,
-      manager.isOnDemandEnabled || manager.onDemandRules != nil
-    else {
+    guard onDemandSuspended, let manager else {
       return
     }
     switch manager.connection.status {
@@ -1434,8 +1429,27 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     default:
       return
     }
-    manager.isOnDemandEnabled = false
-    manager.onDemandRules = nil
+    let desired = desiredOnDemand ?? TunnelControl.desiredOnDemand
+    let domainWanted =
+      desired?.hasRules == true
+      && desired?.domainRules.isEmpty == false
+    let needsRewrite =
+      TunnelControl.hasConnectRule(manager)
+      || savedEvaluateNeedsDns(manager)
+      || (domainWanted && !TunnelControl.hasEvaluateRule(manager))
+      || (domainWanted && !manager.isOnDemandEnabled)
+    guard needsRewrite else {
+      return
+    }
+    if let desired {
+      TunnelControl.applyOnDemand(to: manager, setting: desired)
+    } else {
+      let kept = (manager.onDemandRules ?? []).filter {
+        !($0 is NEOnDemandRuleConnect)
+      }
+      manager.onDemandRules = kept.isEmpty ? nil : kept
+      manager.isOnDemandEnabled = !kept.isEmpty
+    }
     // Keep isEnabled as loaded: disabling deselects this VPN in
     // system Settings, so the Control Center switch then targets
     // another configuration and cannot start this tunnel again.
@@ -1446,7 +1460,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         }
         if let error {
           self.logger.error(
-            "disarming suspended on-demand failed: \(error.localizedDescription, privacy: .public)"
+            "suspending on-demand failed: \(error.localizedDescription, privacy: .public)"
           )
           return
         }
@@ -1455,6 +1469,22 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         }
       }
     }
+  }
+
+  private func savedEvaluateNeedsDns(
+    _ manager: NETunnelProviderManager
+  ) -> Bool {
+    manager.onDemandRules?.contains { rule in
+      guard
+        let evaluate = rule as? NEOnDemandRuleEvaluateConnection
+      else {
+        return false
+      }
+      return evaluate.connectionRules?.contains {
+        $0.action == .connectIfNeeded
+          && ($0.useDNSServers?.isEmpty ?? true)
+      } ?? false
+    } ?? false
   }
 
   private static func isRetryablePreferenceError(_ error: Error) -> Bool {
@@ -1687,12 +1717,24 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     guard let manager else {
       return
     }
-    guard manager.isOnDemandEnabled || manager.onDemandRules != nil else {
+    let desired = desiredOnDemand ?? TunnelControl.desiredOnDemand
+    guard TunnelControl.hasConnectRule(manager)
+      || (desired?.hasRules == true
+        && desired?.domainRules.isEmpty == false
+        && !TunnelControl.hasEvaluateRule(manager))
+    else {
       manager.connection.stopVPNTunnel()
       return
     }
-    manager.isOnDemandEnabled = false
-    manager.onDemandRules = nil
+    if let desired {
+      TunnelControl.applyOnDemand(to: manager, setting: desired)
+    } else {
+      let kept = (manager.onDemandRules ?? []).filter {
+        !($0 is NEOnDemandRuleConnect)
+      }
+      manager.onDemandRules = kept.isEmpty ? nil : kept
+      manager.isOnDemandEnabled = !kept.isEmpty
+    }
     manager.saveToPreferences { [weak self] error in
       DispatchQueue.main.async {
         guard let self else {
@@ -1710,7 +1752,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
             return
           }
           self.logger.error(
-            "disarming on-demand failed: \(error.localizedDescription, privacy: .public)"
+            "suspending on-demand failed: \(error.localizedDescription, privacy: .public)"
           )
           if self.stopRequested, let manager = self.manager,
             manager.isEnabled
@@ -1927,7 +1969,8 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
           loadManager()
           return
         }
-        if manager.isOnDemandEnabled {
+        // Up while suspended: domain pull, unless a connect survived.
+        if TunnelControl.hasConnectRule(manager) {
           wanted = false
           paused = false
           settled = false

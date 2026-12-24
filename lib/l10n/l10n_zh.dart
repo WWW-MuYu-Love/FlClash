@@ -5294,7 +5294,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onDemandIosDesc =>
-      '连接到被排除的 Wi-Fi 时，系统会自动断开 VPN；在其他网络下会自动连接。手动关闭 VPN 后按需规则会暂停，下次手动开启时恢复。';
+      '连接到被排除的 Wi-Fi 时，系统会自动断开 VPN；在其他网络下会自动连接。手动关闭 VPN 后自动连接会暂停，下次手动开启时恢复；域名规则仍可拉起 VPN。';
 
   @override
   String get loopbackDevice => '本地安装回环 10.7.0.1';
@@ -5346,7 +5346,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onDemandInterfaceRulesDesc =>
-      '被排除的 Wi-Fi 优先于接口规则，接口规则优先于域名规则。手动关闭 VPN 后这些规则同样暂停，下次手动开启或编辑规则时恢复。';
+      '被排除的 Wi-Fi 优先于接口规则，接口规则优先于域名规则。手动关闭 VPN 后自动连接同样暂停，下次手动开启或编辑规则时恢复；域名规则仍可拉起 VPN。';
 
   @override
   String get onDemandDomainRules => '域名规则';

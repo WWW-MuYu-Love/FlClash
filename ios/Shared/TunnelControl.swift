@@ -346,25 +346,18 @@ enum TunnelControl {
 
   // MARK: - Configuration
 
-  /// Arms or disarms the on-demand rules on a manager about to be
-  /// saved: armed only when Dart synced rules and no manual stop
-  /// suspended them since. First match wins, so the chain runs most
-  /// specific first: an excluded SSID disconnects, then the interface
-  /// rules, then domain evaluation, and only then the unconditional
-  /// connect that the excluded SSIDs have always implied elsewhere.
-  /// An evaluate rule matches every network the earlier rules let
-  /// through, so with domain rules set those networks are governed
-  /// per domain instead of connecting unconditionally; the fallback
-  /// stays last for the networks evaluation does not claim.
+  /// A manual stop suspends only the connects; domain evaluation
+  /// stays armed, or a ruled domain could never pull the tunnel up.
   static func applyOnDemand(
     to manager: NETunnelProviderManager,
     setting: TunnelOnDemandSetting?
   ) {
-    guard let setting, setting.hasRules, !onDemandSuspended else {
+    guard let setting, setting.hasRules else {
       manager.isOnDemandEnabled = false
       manager.onDemandRules = nil
       return
     }
+    let suspended = onDemandSuspended
     var rules: [NEOnDemandRule] = []
     if !setting.excludedSsids.isEmpty {
       let disconnect = NEOnDemandRuleDisconnect()
@@ -374,12 +367,12 @@ enum TunnelControl {
     }
     if let rule = interfaceRule(
       action: setting.wifiAction, interfaceType: .wiFi
-    ) {
+    ), !(suspended && rule is NEOnDemandRuleConnect) {
       rules.append(rule)
     }
     if let rule = interfaceRule(
       action: setting.cellularAction, interfaceType: .cellular
-    ) {
+    ), !(suspended && rule is NEOnDemandRuleConnect) {
       rules.append(rule)
     }
     if !setting.domainRules.isEmpty {
@@ -408,11 +401,26 @@ enum TunnelControl {
         }
       rules.append(evaluate)
     }
-    if !setting.excludedSsids.isEmpty {
+    if !suspended, !setting.excludedSsids.isEmpty {
       rules.append(NEOnDemandRuleConnect())
     }
-    manager.onDemandRules = rules
-    manager.isOnDemandEnabled = true
+    manager.onDemandRules = rules.isEmpty ? nil : rules
+    manager.isOnDemandEnabled = !rules.isEmpty
+  }
+
+  static func hasConnectRule(
+    _ manager: NETunnelProviderManager
+  ) -> Bool {
+    manager.onDemandRules?.contains { $0 is NEOnDemandRuleConnect }
+      ?? false
+  }
+
+  static func hasEvaluateRule(
+    _ manager: NETunnelProviderManager
+  ) -> Bool {
+    manager.onDemandRules?.contains {
+      $0 is NEOnDemandRuleEvaluateConnection
+    } ?? false
   }
 
   private static func interfaceRule(
@@ -702,17 +710,28 @@ enum TunnelControl {
     // A disarm save that silently failed leaves the connect rule
     // armed; verify it landed, disabling the config as a last resort.
     for attempt in 0..<3 {
-      if current.isOnDemandEnabled || current.onDemandRules != nil {
-        current.isOnDemandEnabled = false
-        current.onDemandRules = nil
-        if attempt == 2 {
+      if hasConnectRule(current)
+        || (desiredOnDemand?.hasRules == true
+          && desiredOnDemand?.domainRules.isEmpty == false
+          && !hasEvaluateRule(current))
+      {
+        if attempt == 2, hasConnectRule(current) {
           current.isEnabled = false
+        }
+        if let desiredOnDemand {
+          applyOnDemand(to: current, setting: desiredOnDemand)
+        } else {
+          let kept = (current.onDemandRules ?? []).filter {
+            !($0 is NEOnDemandRuleConnect)
+          }
+          current.onDemandRules = kept.isEmpty ? nil : kept
+          current.isOnDemandEnabled = !kept.isEmpty
         }
         do {
           try await save(current)
         } catch {
           logger.error(
-            "disarming on-demand failed: \(error.localizedDescription, privacy: .public)"
+            "suspending on-demand failed: \(error.localizedDescription, privacy: .public)"
           )
         }
       }
@@ -721,7 +740,7 @@ enum TunnelControl {
         break
       }
       current = fresh
-      if !fresh.isOnDemandEnabled, fresh.onDemandRules == nil {
+      if !hasConnectRule(fresh) {
         break
       }
     }
