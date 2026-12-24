@@ -65,6 +65,10 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   // NE reports intermediate `disconnected`, on-demand can retry.
   private var startGraceDeadline: Date?
   private var startGraceSerial = 0
+  // First start after a fresh install can drop pre-connect.
+  private var startSawConnecting = false
+  private var startAutoRetries = 0
+  private var startRetrySerial = 0
   private var pendingStartFailure: (revision: Int?, message: String)?
   private var stopRequested = false
   private var pendingVpnOptions: [String: Any]?
@@ -1592,16 +1596,31 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     startInFlight = false
     manager = nil
     managerLoaded = false
-    loadManager { _ in
-      retry(staleRetry + 1)
+    // Just-created configurations stay invalid briefly.
+    let delay = 0.6 * Double(1 << staleRetry)
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+      guard let self else {
+        return
+      }
+      self.loadManager { _ in
+        retry(staleRetry + 1)
+      }
     }
   }
 
   private func startTunnel(
     revision: Int?,
     retry: Int = 0,
-    staleRetry: Int = 0
+    staleRetry: Int = 0,
+    autoRetry: Int = 0
   ) {
+    if retry == 0, staleRetry == 0 {
+      startAutoRetries = autoRetry
+      startSawConnecting = false
+      if autoRetry == 0 {
+        startRetrySerial += 1
+      }
+    }
     owner = revision ?? owner
     wanted = true
     paused = false
@@ -1633,7 +1652,8 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     if manager?.connection.status == .disconnecting, retry < 10 {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
         self?.startTunnel(
-          revision: revision, retry: retry + 1, staleRetry: staleRetry
+          revision: revision, retry: retry + 1, staleRetry: staleRetry,
+          autoRetry: self?.startAutoRetries ?? 0
         )
       }
       return
@@ -1644,7 +1664,10 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       enable: true,
       staleRetry: staleRetry,
       retry: { [weak self] next in
-        self?.startTunnel(revision: revision, staleRetry: next)
+        self?.startTunnel(
+          revision: revision, staleRetry: next,
+          autoRetry: self?.startAutoRetries ?? 0
+        )
       },
       abandon: { [weak self] error in
         self?.startInFlight = false
@@ -1679,7 +1702,10 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
           staleRetry: staleRetry,
           error: error,
           retry: { [weak self] next in
-            self?.startTunnel(revision: revision, staleRetry: next)
+            self?.startTunnel(
+              revision: revision, staleRetry: next,
+              autoRetry: self?.startAutoRetries ?? 0
+            )
           }
         ) { [weak self] error in
           self?.failStart(revision: revision, error: error)
@@ -1688,8 +1714,33 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
   }
 
+  private func scheduleStartAutoRetry() {
+    startIssued = false
+    startSawConnecting = false
+    clearStartGrace()
+    startRetrySerial += 1
+    let serial = startRetrySerial
+    let next = startAutoRetries + 1
+    logger.error(
+      "start dropped before connecting, auto-retry \(next)"
+    )
+    publish()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+      guard let self, serial == self.startRetrySerial, self.wanted,
+        !self.stopRequested, !self.onDemandSuspended,
+        self.manager?.connection.status == .disconnected
+          || self.manager?.connection.status == .invalid
+      else {
+        return
+      }
+      self.startTunnel(revision: self.owner, autoRetry: next)
+    }
+  }
+
   private func stopTunnel() {
     stopRequested = true
+    startRetrySerial += 1
+    startSawConnecting = false
     startPending = false
     startIssued = false
     startInFlight = false
@@ -1868,6 +1919,13 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         publish()
         return
       }
+      if pendingStartFailure == nil, startAutoRetries < 2,
+        !onDemandSuspended
+      {
+        // No recorded error: retry, do not fail.
+        scheduleStartAutoRetry()
+        return
+      }
       let pending = pendingStartFailure
       clearStartGrace()
       failure = "service"
@@ -2002,6 +2060,8 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       }
       startPending = false
       startIssued = false
+      startSawConnecting = false
+      startAutoRetries = 0
       stopRequested = false
       paused = false
       disconnectedFreshChecked = false
@@ -2029,6 +2089,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       disconnectedFreshChecked = false
       settled = false
       if wanted, startPending {
+        startSawConnecting = true
         armStartGrace()
       }
     case .disconnecting:
@@ -2117,6 +2178,12 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         startIssued = false
         clearStartGrace()
         publish()
+        return
+      }
+      if wanted, !stopRequested, !paused, !wasRunning, startIssued,
+        startSawConnecting, startAutoRetries < 2, !onDemandHasRules
+      {
+        scheduleStartAutoRetry()
         return
       }
       if wanted, !stopRequested, !paused, !wasRunning, startIssued,

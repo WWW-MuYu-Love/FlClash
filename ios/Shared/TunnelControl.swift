@@ -610,6 +610,10 @@ enum TunnelControl {
         logger.error(
           "stale VPN configuration, reloading manager (retry \(attempt + 1))"
         )
+        // Just-created configurations stay invalid briefly.
+        try? await Task.sleep(
+          nanoseconds: UInt64(600_000_000) << attempt
+        )
       }
     }
     throw lastError ?? TunnelControlError.message(localized(
