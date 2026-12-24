@@ -436,14 +436,12 @@ void main() {
       bool runIntent = false,
       bool vpnMode = true,
       bool appCoreRunning = true,
-      bool suspended = false,
     }) => probeSourceValues(
       isIOS: isIOS,
       coreStatus: coreStatus,
       runIntent: runIntent,
       vpnMode: vpnMode,
       appCoreRunning: appCoreRunning,
-      suspended: suspended,
     );
 
     test('at rest the resident in-app Core is not asked', () {
@@ -476,11 +474,7 @@ void main() {
       );
     });
 
-    test('suspended or coreless proxy-only runs fall back direct', () {
-      expect(
-        source(runIntent: true, vpnMode: false, suspended: true),
-        ProbeSource.direct,
-      );
+    test('a coreless proxy-only run falls back direct', () {
       expect(
         source(runIntent: true, vpnMode: false, appCoreRunning: false),
         ProbeSource.direct,

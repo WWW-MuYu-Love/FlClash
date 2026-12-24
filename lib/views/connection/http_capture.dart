@@ -72,7 +72,6 @@ class HttpSegmentController {
   ProviderSubscription<bool>? _capturingSubscription;
   ProviderSubscription<CoreStatus>? _coreStatusSubscription;
   ProviderSubscription<bool>? _appCoreSubscription;
-  ProviderSubscription<bool>? _suspendSubscription;
   bool? _fromApp;
 
   List<MitmExchangeSummary>? _offered;
@@ -105,18 +104,13 @@ class HttpSegmentController {
       appCoreRunningProvider,
       (_, _) => _syncSource(),
     );
-    _suspendSubscription = _ref.listenManual(
-      suspendProvider,
-      (_, _) => _syncSource(),
-    );
     _fromApp = _useAppCore;
   }
 
   bool get _useAppCore =>
       system.isIOS &&
       _ref.read(coreStatusProvider) != CoreStatus.connected &&
-      _ref.read(appCoreRunningProvider) &&
-      !_ref.read(suspendProvider);
+      _ref.read(appCoreRunningProvider);
 
   void _syncSource() {
     final fromApp = _useAppCore;
@@ -181,8 +175,6 @@ class HttpSegmentController {
     _coreStatusSubscription = null;
     _appCoreSubscription?.close();
     _appCoreSubscription = null;
-    _suspendSubscription?.close();
-    _suspendSubscription = null;
     feed
       ..removeListener(_offer)
       ..dispose();

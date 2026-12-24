@@ -10,9 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 void pollConnections(WidgetRef ref) {
   final open =
       ref.read(coreStatusProvider) == CoreStatus.connected ||
-          (system.isIOS &&
-              ref.read(appCoreRunningProvider) &&
-              !ref.read(suspendProvider))
+          (system.isIOS && ref.read(appCoreRunningProvider))
       ? ref.read(connectionBookProvider).read()
       : (trackers: const <TrackerInfo>[], details: Int64List(0));
   ref

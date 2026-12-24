@@ -100,7 +100,6 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
         tunnelConnected:
             ref.read(coreStatusProvider) == CoreStatus.connected,
         appCoreRunning: ref.read(appCoreRunningProvider),
-        suspended: ref.read(suspendProvider),
       );
       final api = fromAppCore ? await handler.appCoreApi : handler.api;
       await (
@@ -130,8 +129,7 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
     final fromAppCore =
         system.isIOS &&
         status != CoreStatus.connected &&
-        ref.watch(appCoreRunningProvider) &&
-        !ref.watch(suspendProvider);
+        ref.watch(appCoreRunningProvider);
     return Scaffold(
       title: appLocalizations.memoryInfo,
       actions: [

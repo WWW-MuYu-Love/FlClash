@@ -55,10 +55,6 @@ class ProxiesAction extends _$ProxiesAction {
       syncGroupsFeed();
       unawaited(syncExternalProviders());
     });
-    ref.listen(suspendProvider, (_, _) {
-      syncGroupsFeed();
-      unawaited(syncExternalProviders());
-    });
   }
 
   void cancelDelayTests() {
@@ -75,8 +71,7 @@ class ProxiesAction extends _$ProxiesAction {
   bool get _useAppCore =>
       system.isIOS &&
       ref.read(coreStatusProvider) != CoreStatus.connected &&
-      ref.read(appCoreRunningProvider) &&
-      !ref.read(suspendProvider);
+      ref.read(appCoreRunningProvider);
 
   void openGroupsFeed() {
     ref.read(proxyWorkerProvider).onFailed = _recoverGroupsFeed;
@@ -436,8 +431,7 @@ class ProxiesAction extends _$ProxiesAction {
             .getExternalProviders();
       } else if (ref.read(coreStatusProvider) == CoreStatus.connected) {
         await ref.read(providersProvider.notifier).syncProviders();
-      } else if (!ref.read(appCoreRunningProvider) ||
-          ref.read(suspendProvider)) {
+      } else if (!ref.read(appCoreRunningProvider)) {
         ref.read(providersProvider.notifier).value = const [];
       }
     } catch (error) {

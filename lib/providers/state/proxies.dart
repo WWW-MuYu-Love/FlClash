@@ -286,8 +286,8 @@ String? selectedProxyName(Ref ref, String groupName) {
 }
 
 /// iOS in-app Core (tool Core) intent. It is resident by default so
-/// the pages keep their data source with the tunnel off; an excluded
-/// Wi-Fi suspends the engine without clearing this.
+/// the pages keep their data source with the tunnel off, excluded
+/// Wi-Fi included.
 final appCoreRunningProvider = NotifierProvider<AppCoreRunning, bool>(
   AppCoreRunning.new,
 );

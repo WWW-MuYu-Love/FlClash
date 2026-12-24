@@ -159,14 +159,12 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
       _syncRequestsFeed();
     }, fireImmediately: true);
     ref.listenManual(appCoreRunningProvider, (_, _) => _syncRequestsFeed());
-    ref.listenManual(suspendProvider, (_, _) => _syncRequestsFeed());
   }
 
   bool get _useAppCoreRequests =>
       system.isIOS &&
       ref.read(coreStatusProvider) != CoreStatus.connected &&
-      ref.read(appCoreRunningProvider) &&
-      !ref.read(suspendProvider);
+      ref.read(appCoreRunningProvider);
 
   /// Requests follow the tunnel Core, else the in-app Core; switching
   /// source starts the lists over so the two never mix.

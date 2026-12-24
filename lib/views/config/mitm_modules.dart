@@ -208,7 +208,6 @@ class _MitmModuleRow extends ConsumerWidget {
         mitmUsesAppCoreValues(
           tunnelConnected: tunnelConnected,
           appCoreRunning: ref.watch(appCoreRunningProvider),
-          suspended: ref.watch(suspendProvider),
         );
     if (!ready) return null;
     return switch (ref.watch(mitmModuleContentProvider(module.id))) {

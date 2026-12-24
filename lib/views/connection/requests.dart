@@ -310,8 +310,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
             onPressed:
                 !system.isIOS ||
                     ref.watch(coreStatusProvider) == CoreStatus.connected ||
-                    (ref.watch(appCoreRunningProvider) &&
-                        !ref.watch(suspendProvider))
+                    ref.watch(appCoreRunningProvider)
                 ? () => _dns.clearCache(appLocalizations)
                 : null,
           ),

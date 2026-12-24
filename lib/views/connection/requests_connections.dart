@@ -112,8 +112,7 @@ class ConnectionsSegmentController {
   Future<CoreApi> get _api async =>
       system.isIOS &&
           _ref.read(coreStatusProvider) != CoreStatus.connected &&
-          _ref.read(appCoreRunningProvider) &&
-          !_ref.read(suspendProvider)
+          _ref.read(appCoreRunningProvider)
       ? await _core.appCoreApi
       : _core.api;
 

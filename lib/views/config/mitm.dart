@@ -124,7 +124,6 @@ class MitmEnableItem extends ConsumerWidget {
           !mitmUsesAppCoreValues(
             tunnelConnected: false,
             appCoreRunning: ref.read(appCoreRunningProvider),
-            suspended: ref.read(suspendProvider),
           ) &&
           ref.read(mitmCaProvider).value == null) {
         dialogs.showBanner(

@@ -28,7 +28,6 @@ class GeoResourceAction extends _$GeoResourceAction {
       _syncAppCoreFeed();
     });
     ref.listen(appCoreRunningProvider, (_, _) => _syncAppCoreFeed());
-    ref.listen(suspendProvider, (_, _) => _syncAppCoreFeed());
     ref.onDispose(() => unawaited(_appCoreEvents?.cancel()));
     _syncAppCoreFeed();
   }

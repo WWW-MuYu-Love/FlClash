@@ -321,9 +321,7 @@ class SetupAction extends _$SetupAction
       ref.read(coreStatusProvider) != CoreStatus.connected;
 
   bool get _appCoreActive =>
-      system.isIOS &&
-      ref.read(appCoreRunningProvider) &&
-      !ref.read(suspendProvider);
+      system.isIOS && ref.read(appCoreRunningProvider);
 
   /// The payload an external/on-demand start replays, rebuilt from
   /// the current profile and settings while the tunnel is off.

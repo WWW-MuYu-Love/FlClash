@@ -71,8 +71,9 @@ class StatusCard extends ConsumerWidget {
     final running = system.isIOS
         ? ref.watch(iosRunIntentProvider) || tunnelRunning
         : tunnelRunning;
-    // On iOS an excluded Wi-Fi suspends the run the same way it
-    // suspends Android's: intent kept, engines held, card says so.
+    // On iOS an excluded Wi-Fi holds the tunnel run the same way it
+    // suspends Android's: intent kept, card says so; the resident
+    // in-app Core keeps running either way.
     final suspended = system.isIOS
         ? running && ref.watch(suspendProvider)
         : tunnelRunning && ref.watch(servicePausedProvider);

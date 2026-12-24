@@ -165,8 +165,7 @@ class _GroupsEmpty extends ConsumerWidget {
       context,
       connected:
           ref.watch(coreStatusProvider) == CoreStatus.connected ||
-          (ref.watch(appCoreRunningProvider) &&
-              !ref.watch(suspendProvider)),
+          ref.watch(appCoreRunningProvider),
     );
     final content = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: _maxWidth),
@@ -636,8 +635,7 @@ class _GroupsEmptySummary extends ConsumerWidget {
       context,
       connected:
           ref.watch(coreStatusProvider) == CoreStatus.connected ||
-          (ref.watch(appCoreRunningProvider) &&
-              !ref.watch(suspendProvider)),
+          ref.watch(appCoreRunningProvider),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

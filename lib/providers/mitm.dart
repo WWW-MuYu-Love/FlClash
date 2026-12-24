@@ -33,14 +33,11 @@ const _exchangesRefreshInterval = Duration(seconds: 2);
 bool mitmUsesAppCoreValues({
   required bool tunnelConnected,
   required bool appCoreRunning,
-  required bool suspended,
-}) =>
-    system.isIOS && !tunnelConnected && appCoreRunning && !suspended;
+}) => system.isIOS && !tunnelConnected && appCoreRunning;
 
 bool mitmUsesAppCore(Ref ref) => mitmUsesAppCoreValues(
   tunnelConnected: ref.read(coreStatusProvider) == CoreStatus.connected,
   appCoreRunning: ref.read(appCoreRunningProvider),
-  suspended: ref.read(suspendProvider),
 );
 
 bool _watchMitmManagement(Ref ref) {
@@ -48,12 +45,10 @@ bool _watchMitmManagement(Ref ref) {
     coreStatusProvider.select((status) => status == CoreStatus.connected),
   );
   final appCoreRunning = ref.watch(appCoreRunningProvider);
-  final suspended = ref.watch(suspendProvider);
   return tunnelConnected ||
       mitmUsesAppCoreValues(
         tunnelConnected: tunnelConnected,
         appCoreRunning: appCoreRunning,
-        suspended: suspended,
       );
 }
 

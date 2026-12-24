@@ -7,7 +7,7 @@ class CommonAction extends _$CommonAction {
   var _trafficFeed = TrafficFeed.off;
 
   // The in-app Core engine actually running; [appCoreRunningProvider]
-  // is the intent, which an excluded Wi-Fi suspends without clearing.
+  // is the intent it follows.
   var _appCoreActual = false;
   Future<void> _appCoreQueue = Future.value();
 
@@ -50,14 +50,14 @@ class CommonAction extends _$CommonAction {
         }
       });
     }
-    // Like Android: joining an excluded Wi-Fi suspends the in-app
-    // Core, leaving it resumes; the intent stays either way.
+    // An excluded Wi-Fi holds only the tunnel: the resident in-app
+    // Core keeps running, and leaving rebuilds the tunnel for a run
+    // whose intent the disconnect kept.
     ref.listen(suspendProvider, (previous, next) {
       if (!system.isIOS) {
         return;
       }
       _ensureAppCore();
-      _syncAppCore();
       if (previous == true &&
           !next &&
           ref.read(iosRunIntentProvider) &&
@@ -180,13 +180,12 @@ class CommonAction extends _$CommonAction {
     _syncAppCore();
   }
 
-  /// Drives the engine to the intent, held back while an excluded
-  /// Wi-Fi suspends it. Serialized so a fast join/leave cannot land
-  /// out of order; a failed start clears the intent, as before.
+  /// Drives the engine to the intent. Serialized so a fast
+  /// start/stop cannot land out of order; a failed start clears
+  /// the intent, as before.
   void _syncAppCore() {
     final task = _appCoreQueue.then((_) async {
-      final target =
-          ref.read(appCoreRunningProvider) && !ref.read(suspendProvider);
+      final target = ref.read(appCoreRunningProvider);
       if (target == _appCoreActual) {
         return;
       }
@@ -235,9 +234,7 @@ class CommonAction extends _$CommonAction {
       }
       await Future<void>.delayed(const Duration(milliseconds: 500));
     }
-    if (!_appCoreActual ||
-        !ref.read(appCoreRunningProvider) ||
-        ref.read(suspendProvider)) {
+    if (!_appCoreActual || !ref.read(appCoreRunningProvider)) {
       return;
     }
     proxies.syncGroupsFeed();
@@ -261,9 +258,6 @@ class CommonAction extends _$CommonAction {
         _appCoreActual = false;
       }
       ref.read(appCoreRunningProvider.notifier).value = true;
-      if (ref.read(suspendProvider)) {
-        return;
-      }
       try {
         await ref.read(setupActionProvider.notifier).setAppCoreRunning(true);
         _appCoreActual = true;

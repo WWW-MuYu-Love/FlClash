@@ -82,7 +82,6 @@ Future<MemorySnapshot> _readSnapshot(
   final fromAppCore = usesAppCoreValues(
     tunnelConnected: coreConnected,
     appCoreRunning: ref.read(appCoreRunningProvider),
-    suspended: ref.read(suspendProvider),
   );
   final handler = ref.read(coreHandlerProvider);
   final core =

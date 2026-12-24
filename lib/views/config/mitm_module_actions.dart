@@ -80,7 +80,6 @@ Future<void> _runScript(WidgetRef ref, String name) async {
     final api = mitmUsesAppCoreValues(
       tunnelConnected: ref.read(coreStatusProvider) == CoreStatus.connected,
       appCoreRunning: ref.read(appCoreRunningProvider),
-      suspended: ref.read(suspendProvider),
     )
         ? await core.appCoreApi
         : core.api;
