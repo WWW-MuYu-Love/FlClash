@@ -71,11 +71,12 @@ class StatusCard extends ConsumerWidget {
     final running = system.isIOS
         ? ref.watch(iosRunIntentProvider) || tunnelRunning
         : tunnelRunning;
-    // On iOS an excluded Wi-Fi holds the tunnel run the same way it
-    // suspends Android's: intent kept, card says so; the resident
-    // in-app Core keeps running either way.
+    // An on-demand hold (excluded Wi-Fi, interface disconnect) is
+    // native paused; only the excluded SSID is known in Dart.
     final suspended = system.isIOS
-        ? running && ref.watch(suspendProvider)
+        ? running &&
+              (ref.watch(suspendProvider) ||
+                  ref.watch(servicePausedProvider))
         : tunnelRunning && ref.watch(servicePausedProvider);
     final active = system.isIOS
         ? running
