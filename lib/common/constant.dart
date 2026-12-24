@@ -85,7 +85,12 @@ const delayTestGuardDuration = Duration(seconds: 30);
 
 const delayTimedOutValue = -1;
 
-const probeTimeoutDuration = Duration(seconds: 10);
+/// Total budget for one service check, every stage included.
+const probeTimeoutDuration = Duration(seconds: 5);
+
+/// Held back from the Core's share of [probeTimeoutDuration] so its own
+/// timeout answer lands before the call guard cuts it off.
+const probeCoreMarginDuration = Duration(milliseconds: 250);
 
 /// Spans a config load, whose providers, rule sets and url-test picks land
 /// over a few seconds, so a route moving with each costs one probe more.

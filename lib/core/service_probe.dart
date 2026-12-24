@@ -155,17 +155,29 @@ Future<Map<ServiceTarget, ServiceCheck>> checkServices(
   List<ServiceTarget> targets = const [],
   Duration timeout = probeTimeoutDuration,
 }) async {
-  final items = await api.probeServices(
-    ServiceCheckParams(
-      proxyName: proxyName,
-      names: targets.map((target) => target.id).toList(),
-      timeout: timeout.inMilliseconds,
-    ),
-  );
-  return {
-    for (final item in items)
-      ?ServiceTarget.byId(item.name): ServiceCheck.of(item),
-  };
+  final coreTimeout = timeout > probeCoreMarginDuration
+      ? timeout - probeCoreMarginDuration
+      : timeout;
+  try {
+    final items = await api.probeServices(
+      ServiceCheckParams(
+        proxyName: proxyName,
+        names: targets.map((target) => target.id).toList(),
+        timeout: coreTimeout.inMilliseconds,
+      ),
+      guard: timeout,
+    );
+    return {
+      for (final item in items)
+        ?ServiceTarget.byId(item.name): ServiceCheck.of(item),
+    };
+  } on TimeoutException {
+    final checkedAt = DateTime.now();
+    return {
+      for (final target in targets.isEmpty ? ServiceTarget.values : targets)
+        target: ServiceCheck(ServiceProbeStatus.timeout, checkedAt: checkedAt),
+    };
+  }
 }
 
 IpInfo Function(String) _json(IpInfo Function(Map<String, dynamic>) parse) {
@@ -317,40 +329,59 @@ Future<ServiceCheck> checkServiceDirect(
   ServiceTarget target, {
   Duration timeout = probeTimeoutDuration,
 }) async {
-  final ipInfo = await _directIpInfo();
-  final ip = ipInfo?.ip;
-  final region = ipInfo?.countryCode;
+  // Every stage shares the one [timeout] budget; the address lookup runs
+  // alongside and only annotates, never extends it.
+  final stopwatch = Stopwatch()..start();
+  IpInfo? ipInfo;
+  final ipLookup = () async {
+    ipInfo = await _directIpInfo().catchError((_) => null);
+  }();
+  Duration remaining() {
+    final left = timeout - stopwatch.elapsed;
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  Future<void> awaitIp() async {
+    final left = remaining();
+    final wait = left < const Duration(seconds: 1)
+        ? left
+        : const Duration(seconds: 1);
+    if (wait <= Duration.zero) return;
+    await ipLookup.timeout(wait, onTimeout: () {});
+  }
+
   final client = _directClient(timeout);
   try {
-    final stopwatch = Stopwatch()..start();
-    final request = await client.getUrl(
-      Uri.parse(_directServiceUrls[target]!),
-    );
-    final response = await request.close().timeout(timeout);
-    await response.drain<void>().timeout(timeout);
-    stopwatch.stop();
+    final request = await client
+        .getUrl(Uri.parse(_directServiceUrls[target]!))
+        .timeout(remaining());
+    final response = await request.close().timeout(remaining());
+    await response.drain<void>().timeout(remaining());
+    final delay = stopwatch.elapsedMilliseconds;
+    await awaitIp();
     return ServiceCheck(
       _statusFromCode(response.statusCode),
-      delay: stopwatch.elapsedMilliseconds,
+      delay: delay,
       chains: const [directOutbound],
-      region: region,
-      ip: ip,
+      region: ipInfo?.countryCode,
+      ip: ipInfo?.ip,
       checkedAt: DateTime.now(),
     );
   } on TimeoutException {
     return ServiceCheck(
       ServiceProbeStatus.timeout,
       chains: const [directOutbound],
-      region: region,
-      ip: ip,
+      region: ipInfo?.countryCode,
+      ip: ipInfo?.ip,
       checkedAt: DateTime.now(),
     );
   } catch (_) {
+    await awaitIp();
     return ServiceCheck(
       ServiceProbeStatus.failed,
       chains: const [directOutbound],
-      region: region,
-      ip: ip,
+      region: ipInfo?.countryCode,
+      ip: ipInfo?.ip,
       checkedAt: DateTime.now(),
     );
   } finally {

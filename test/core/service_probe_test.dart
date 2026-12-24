@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:fl_clash/common/constant.dart';
@@ -11,11 +12,9 @@ import '../helpers/probe_dtos.dart';
 
 void main() {
   late CoreMocks mocks;
-  late CoreController controller;
 
   setUp(() {
     mocks = coreMocks();
-    controller = mocks.controller;
   });
 
   group('ServiceProbeStatus', () {
@@ -122,14 +121,17 @@ void main() {
         });
 
         final checks = await checkServices(
-          controller,
+          mocks.api,
           proxyName: 'HK-01',
           targets: const [ServiceTarget.claude, ServiceTarget.gemini],
         );
 
         expect(sent.proxy, 'HK-01');
         expect(sent.names, ['claude', 'gemini']);
-        expect(sent.timeout, probeTimeoutDuration.inMilliseconds);
+        expect(
+          sent.timeout,
+          (probeTimeoutDuration - probeCoreMarginDuration).inMilliseconds,
+        );
         expect(
           checks[ServiceTarget.claude]?.status,
           ServiceProbeStatus.available,
@@ -150,10 +152,28 @@ void main() {
         return const [];
       });
 
-      await checkServices(controller);
+      await checkServices(mocks.api);
 
       expect(sent.names, isEmpty);
       expect(sent.proxy, isEmpty);
+    });
+
+    test('a Core call past the budget reads as a timeout', () async {
+      stubCheckServices(
+        mocks.api,
+        (_) async => throw TimeoutException('probe.services'),
+      );
+
+      final checks = await checkServices(
+        mocks.api,
+        targets: const [ServiceTarget.google, ServiceTarget.youtube],
+      );
+
+      expect(checks.keys, [ServiceTarget.google, ServiceTarget.youtube]);
+      expect(
+        checks.values.map((check) => check.status),
+        everyElement(ServiceProbeStatus.timeout),
+      );
     });
 
     test('skips a name this build does not know', () async {
@@ -162,7 +182,7 @@ void main() {
         (_) async => [serviceItem('someday-tv'), serviceItem('spotify')],
       );
 
-      final checks = await checkServices(controller);
+      final checks = await checkServices(mocks.api);
 
       expect(checks.keys, [ServiceTarget.spotify]);
     });
@@ -180,7 +200,7 @@ void main() {
       });
 
       final ipInfo = parseOutboundIp(
-        await lookupOutboundIp(controller, 'HK-01'),
+        await lookupOutboundIp(mocks.api, 'HK-01'),
       );
 
       expect(sent.urls, ipInfoSources.keys.toList());
@@ -199,7 +219,7 @@ void main() {
       );
 
       final ipInfo = parseOutboundIp(
-        await lookupOutboundIp(controller, 'DE-01'),
+        await lookupOutboundIp(mocks.api, 'DE-01'),
       );
 
       expect(ipInfo, const IpInfo(ip: '198.51.100.4', countryCode: 'DE'));
@@ -216,7 +236,7 @@ void main() {
 
       for (var attempt = 0; attempt < 4; attempt++) {
         expect(
-          parseOutboundIp(await lookupOutboundIp(controller, 'HK-01')),
+          parseOutboundIp(await lookupOutboundIp(mocks.api, 'HK-01')),
           isNull,
         );
       }

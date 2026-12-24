@@ -82,7 +82,10 @@ void main() {
         ['claude'],
       ]);
       expect(sweeps.first.proxy, routedOutbound);
-      expect(sweeps.first.timeout, probeTimeoutDuration.inMilliseconds);
+      expect(
+        sweeps.first.timeout,
+        (probeTimeoutDuration - probeCoreMarginDuration).inMilliseconds,
+      );
       final state = stateOf(scope);
       expect(state.entryOf(ServiceTarget.youtube).phase, ProbePhase.fresh);
       expect(state.valueOf(ServiceTarget.youtube)?.node, 'HK-01');
