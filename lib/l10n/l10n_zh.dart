@@ -5368,7 +5368,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onDemandDomainRulesDesc =>
-      'App 访问这些域名时，系统会评估是否拉起 VPN。这不是分流规则，不改变已连接时的流量走向。需要时连接：域名在当前网络无法解析时才尝试连接；永不连接：该域名不会触发连接。设置域名规则后，未被接口规则命中的网络改为按域名评估，不再无条件自动连接。';
+      'App 访问这些域名时，系统会评估是否拉起 VPN。这不是分流规则，不改变已连接时的流量走向。需要时连接：域名在当前网络无法直接访问时才尝试连接；永不连接：该域名不会触发连接。设置域名规则后，未被接口规则命中的网络改为按域名评估，不再无条件自动连接。';
 
   @override
   String get dnsMatchDomains => 'DNS 匹配域';

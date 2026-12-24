@@ -1880,7 +1880,7 @@
   "editDomainRule": "Edit domain rule",
   "onDemandConnectIfNeeded": "Connect if needed",
   "onDemandNeverConnect": "Never connect",
-  "onDemandDomainRulesDesc": "The system evaluates these domains when an app connects to them and decides whether to start the VPN. This is not a routing rule and does not change where traffic goes once connected. Connect if needed only tries when the domain cannot be resolved on the current network; never connect keeps that domain from starting the VPN. With domain rules set, networks no interface rule claims are evaluated per domain instead of connecting unconditionally.",
+  "onDemandDomainRulesDesc": "The system evaluates these domains when an app connects to them and decides whether to start the VPN. This is not a routing rule and does not change where traffic goes once connected. Connect if needed only tries when the domain cannot be reached directly on the current network; never connect keeps that domain from starting the VPN. With domain rules set, networks no interface rule claims are evaluated per domain instead of connecting unconditionally.",
   "dnsMatchDomains": "DNS match domains",
   "dnsMatchDomainsAll": "All domains",
   "iosDnsMatchDomainsDesc": "iOS only. Empty means every domain uses the tunnel DNS. With domains listed, only those domains and their subdomains use the tunnel DNS; everything else falls back to the system DNS, which can leak DNS queries or bypass your rules. Changes apply after restarting the VPN; editing while it runs prompts for a restart.",

@@ -683,8 +683,8 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         result(true)
         return
       }
-      let savedEvaluateNeedsDns =
-        manager.map(savedEvaluateNeedsDns) ?? false
+      let savedEvaluateNeedsProbe =
+        manager.map(savedEvaluateNeedsProbe) ?? false
       let suspendedNeedsRefresh =
         onDemandSuspended
         && (manager.map(TunnelControl.hasConnectRule) ?? false
@@ -696,7 +696,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         manager?.isEnabled == true
         && onDemandHasRules
         && ((manager?.isOnDemandEnabled == true
-          && savedEvaluateNeedsDns)
+          && savedEvaluateNeedsProbe)
           || suspendedNeedsRefresh)
       if !userEdited, !tunnelIsActive, !alreadyArmed {
         // Startup sync must not save (and thereby enable) the
@@ -1439,7 +1439,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       && desired?.domainRules.isEmpty == false
     let needsRewrite =
       TunnelControl.hasConnectRule(manager)
-      || savedEvaluateNeedsDns(manager)
+      || savedEvaluateNeedsProbe(manager)
       || (domainWanted && !TunnelControl.hasEvaluateRule(manager))
       || (domainWanted && !manager.isOnDemandEnabled)
     guard needsRewrite else {
@@ -1475,7 +1475,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
   }
 
-  private func savedEvaluateNeedsDns(
+  private func savedEvaluateNeedsProbe(
     _ manager: NETunnelProviderManager
   ) -> Bool {
     manager.onDemandRules?.contains { rule in
@@ -1486,7 +1486,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       }
       return evaluate.connectionRules?.contains {
         $0.action == .connectIfNeeded
-          && ($0.useDNSServers?.isEmpty ?? true)
+          && $0.probeURL == nil
+          && ($0.matchDomains?.contains { !$0.contains("*") }
+            ?? false)
       } ?? false
     } ?? false
   }
@@ -2043,7 +2045,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         }
         onDemandSuspended = false
         suspendedFreshCheckAt = nil
-        // No re-arm save while connected; it drops the keep-alive.
+        if desiredOnDemand != nil {
+          rearmOnDemand()
+        }
       default:
         break
       }
