@@ -2043,9 +2043,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         }
         onDemandSuspended = false
         suspendedFreshCheckAt = nil
-        if desiredOnDemand != nil {
-          rearmOnDemand()
-        }
+        // No re-arm save while connected; it drops the keep-alive.
       default:
         break
       }

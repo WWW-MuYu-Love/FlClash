@@ -62,6 +62,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     completionHandler: @escaping (Error?) -> Void
   ) {
     logger.info("startTunnel begin")
+    let startedAt = Date()
     guard let appGroup = appGroupDirectory else {
       logger.error("startTunnel failed: App Group container not found")
       completionHandler(PacketTunnelError.appGroupUnavailable)
@@ -187,6 +188,70 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       self.logger.info("startTunnel completed handle=\(handle, privacy: .public)")
       self.startPathMonitor()
       completionHandler(nil)
+      if options?["token"] == nil {
+        self.keepAliveAfterSystemStart(
+          appGroup: appGroup, startedAt: startedAt
+        )
+      }
+    }
+  }
+
+  /// An evaluate pull is transient once its connection fails; the
+  /// appended connect rule keeps it up until a manual stop strips it.
+  private func keepAliveAfterSystemStart(
+    appGroup: URL,
+    startedAt: Date
+  ) {
+    NETunnelProviderManager.loadAllFromPreferences { managers, error in
+      if let error {
+        self.logger.error(
+          "keep-alive loadAllFromPreferences failed: \(error.localizedDescription, privacy: .public)"
+        )
+        return
+      }
+      let manager = (managers ?? []).first { manager in
+        (manager.protocolConfiguration as? NETunnelProviderProtocol)?
+          .providerBundleIdentifier == self.bundleIdentifier
+      }
+      guard let manager, manager.isOnDemandEnabled,
+        manager.connection.status == .connected
+          || manager.connection.status == .connecting,
+        manager.onDemandRules?.contains(where: {
+          $0 is NEOnDemandRuleEvaluateConnection
+        }) == true,
+        manager.onDemandRules?.contains(where: {
+          $0 is NEOnDemandRuleConnect
+        }) != true
+      else {
+        return
+      }
+      if let text = try? String(
+        contentsOf: appGroup.appendingPathComponent("manual_stop.txt"),
+        encoding: .utf8
+      ) {
+        let parts = text.split(separator: " ")
+        if parts.first == "1", parts.count > 1,
+          let stamp = Double(parts[1]),
+          stamp >= startedAt.timeIntervalSince1970
+        {
+          return
+        }
+      }
+      // Clear the marker first, or the app kills this as a leftover.
+      try? "0".write(
+        to: appGroup.appendingPathComponent("manual_stop.txt"),
+        atomically: true,
+        encoding: .utf8
+      )
+      manager.onDemandRules = (manager.onDemandRules ?? [])
+        + [NEOnDemandRuleConnect()]
+      manager.saveToPreferences { error in
+        if let error {
+          self.logger.error(
+            "keep-alive save failed: \(error.localizedDescription, privacy: .public)"
+          )
+        }
+      }
     }
   }
 
