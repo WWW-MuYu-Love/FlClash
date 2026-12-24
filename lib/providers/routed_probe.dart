@@ -107,6 +107,8 @@ mixin RoutedProbe<K, V>
   bool _scheduled = false;
   Timer? _settle;
   Timer? _sourceRefresh;
+  DateTime? _sourceSwapAt;
+  int _sourceRefreshGeneration = 0;
   Timer? _sourceHold;
   bool _sourceHoldExpired = false;
   int _sourceGeneration = 0;
@@ -203,20 +205,8 @@ mixin RoutedProbe<K, V>
       if (changed) {
         state = RoutedProbeState(entries);
       }
-      _sourceRefresh?.cancel();
-      _sourceRefresh = Timer(const Duration(milliseconds: 800), () {
-        _sourceRefresh = null;
-        if (!ref.mounted) {
-          return;
-        }
-        for (final target in _watchers.keys.toList()) {
-          if (!_due.containsKey(target) &&
-              !_inFlight.containsKey(target) &&
-              (_launchGenerations[target] ?? -1) < generation) {
-            _mark(target, _Ask.refresh);
-          }
-        }
-      });
+      _sourceSwapAt = DateTime.now();
+      _armSourceRefresh(generation);
     }
 
     ref.listen(coreStatusProvider, (previous, next) {
@@ -266,6 +256,40 @@ mixin RoutedProbe<K, V>
       }
     });
     return RoutedProbeState<K, V>();
+  }
+
+  /// A source swap clears the answer once; the ask waits for the route to
+  /// go quiet so the skeleton settles on the final exit, not an interim
+  /// one a re-probe then flips away from.
+  void _armSourceRefresh(int generation) {
+    _sourceRefreshGeneration = generation;
+    _sourceRefresh?.cancel();
+    _sourceRefresh = Timer(const Duration(milliseconds: 800), () {
+      _sourceRefresh = null;
+      _sourceSwapAt = null;
+      if (!ref.mounted) {
+        return;
+      }
+      for (final target in _watchers.keys.toList()) {
+        if (!_due.containsKey(target) &&
+            !_inFlight.containsKey(target) &&
+            (_launchGenerations[target] ?? -1) < generation) {
+          _mark(target, _Ask.refresh);
+        }
+      }
+    });
+  }
+
+  void _debounceSourceRefresh() {
+    final swapAt = _sourceSwapAt;
+    if (_sourceRefresh == null || swapAt == null) {
+      return;
+    }
+    if (DateTime.now().difference(swapAt) >
+        const Duration(milliseconds: 2500)) {
+      return;
+    }
+    _armSourceRefresh(_sourceRefreshGeneration);
   }
 
   void watch(K target) {
@@ -396,15 +420,7 @@ mixin RoutedProbe<K, V>
         entries[target] = ProbeEntry(
           phase: ProbePhase.probing,
           value: due.keepsValue ? entry?.value : null,
-          kept: due == _Ask.move || due == _Ask.reset
-              ? entry?.kept
-              : null,
-        );
-      } else if (entry?.kept != null) {
-        entries[target] = ProbeEntry(
-          phase: entry!.phase,
-          value: entry.value,
-          stamp: entry.stamp,
+          kept: entry?.kept,
         );
       }
     }
@@ -589,6 +605,13 @@ mixin RoutedProbe<K, V>
 
   void _onRoute(RouteState? previous, RouteState next) {
     _route = next;
+    if (previous != null &&
+        (next.routeVersion != previous.routeVersion ||
+            next.coreEpoch != previous.coreEpoch ||
+            next.hostEpoch != previous.hostEpoch ||
+            next.proxied != previous.proxied)) {
+      _debounceSourceRefresh();
+    }
     final entries = Map<K, ProbeEntry<V>>.of(state.entries);
     final resumed = previous != null && next.resumes != previous.resumes;
     final picked = previous != null && next.picks != previous.picks;
@@ -597,7 +620,15 @@ mixin RoutedProbe<K, V>
         (next.coreEpoch != previous.coreEpoch ||
             next.hostEpoch != previous.hostEpoch ||
             next.proxied != previous.proxied);
-    if (moved) {
+    if (moved && _sourceRefresh != null) {
+      // The pending source ask covers watched targets once the route
+      // settles; a reset ask here would probe the interim exit.
+      for (final target in entries.keys.toList()) {
+        if (!_watchers.containsKey(target)) {
+          _invalidate(target, entries);
+        }
+      }
+    } else if (moved) {
       for (final target in {..._watchers.keys, ...entries.keys}) {
         _invalidate(target, entries);
       }
