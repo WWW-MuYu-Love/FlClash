@@ -138,8 +138,11 @@ Future<Recipe> sourceRecipeOf({
   required ProfileType type,
   required bool trustInbounds,
   required int? scriptId,
+  bool syncFiles = true,
 }) async {
-  await appPath.syncCoreFiles();
+  if (syncFiles) {
+    await appPath.syncCoreFiles();
+  }
   final script = scriptId == null
       ? null
       : await appPath.corePathFor(await appPath.getScriptPath('$scriptId'));

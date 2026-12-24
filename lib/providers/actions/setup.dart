@@ -264,9 +264,12 @@ class SetupAction extends _$SetupAction
     return true;
   });
 
+  (SetupState, ConfigInputs, CoreOptions, String)? _appCoreAppliedKey;
+
   /// The resident iOS in-app Core, never the tunnel extension.
   Future<void> setAppCoreRunning(bool running) async {
     if (!running) {
+      _appCoreAppliedKey = null;
       await _core.stopAppCore();
       globalState.appCoreCounts = null;
       if (ref.read(coreStatusProvider) != CoreStatus.connected) {
@@ -275,26 +278,36 @@ class SetupAction extends _$SetupAction
       return;
     }
     final profile = ref.read(currentProfileProvider);
+    final setupState = await ref.read(setupStateProvider(profile?.id).future);
+    final inputs = ref.read(configInputsProvider);
+    final options = ref.read(coreOptionsProvider);
+    final selection = ref.read(selectedMapProvider);
+    // Already running this exact profile, settings and selection.
+    final key = (setupState, inputs, options, jsonEncode(selection));
+    if (key == _appCoreAppliedKey) {
+      return;
+    }
     final recipe = await _profileBuilder.recipeOf(
-      setupState: await ref.read(setupStateProvider(profile?.id).future),
-      inputs: ref.read(configInputsProvider),
+      setupState: setupState,
+      inputs: inputs,
+      syncFiles: false,
     );
+    final countsWanted =
+        ref.read(coreStatusProvider) != CoreStatus.connected ||
+        globalState.appliedConfig is AppliedUnknown;
     await _core.startAppCore(
       recipe: recipe,
-      selection: ref.read(selectedMapProvider),
-      options: coreOptionsArgOf(ref.read(coreOptionsProvider)),
-      onCounts: (counts) => globalState.appCoreCounts = counts,
+      selection: selection,
+      options: coreOptionsArgOf(options),
+      onCounts: countsWanted
+          ? (counts) => globalState.appCoreCounts = counts
+          : null,
     );
-    // Config card resident on this Core: external providers come
-    // from it while the tunnel is off, off the start path.
+    _appCoreAppliedKey = key;
     if (ref.read(coreStatusProvider) != CoreStatus.connected) {
-      unawaited(() async {
-        try {
-          ref.read(providersProvider.notifier).value = await (await _core
-                  .appCoreApi)
-              .getExternalProviders();
-        } catch (_) {}
-      }());
+      unawaited(
+        ref.read(proxiesActionProvider.notifier).syncExternalProviders(),
+      );
     }
     ref.invalidate(mitmModuleStatusProvider);
     unawaited(
@@ -325,7 +338,9 @@ class SetupAction extends _$SetupAction
     final recipe = await _profileBuilder.recipeOf(
       setupState: await ref.read(setupStateProvider(profile?.id).future),
       inputs: inputs,
+      syncFiles: false,
     );
+    await appPath.syncCoreFiles();
     await _core.saveApplyPayload(
       profile: ComposeProfile(recipe),
       selection: ref.read(selectedMapProvider),

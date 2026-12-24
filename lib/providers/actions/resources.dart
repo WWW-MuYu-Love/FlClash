@@ -3,6 +3,8 @@ part of '../action.dart';
 @Riverpod(keepAlive: true)
 class ResourcesAction extends _$ResourcesAction {
   var _autoUpdating = false;
+  Future<void>? _fetchMissingFlight;
+  var _fetchMissingAgain = false;
 
   @override
   void build() {}
@@ -117,7 +119,27 @@ class ResourcesAction extends _$ResourcesAction {
 
   /// Only `missing` is fetched, never `failed`, so a dead URL
   /// cannot loop; the due check alone left scripts undownloaded.
-  Future<void> fetchMissingModuleResources() async {
+  /// One check at a time; a switch mid-check queues the new source's.
+  Future<void> fetchMissingModuleResources() {
+    final flight = _fetchMissingFlight;
+    if (flight != null) {
+      _fetchMissingAgain = true;
+      return flight;
+    }
+    return _fetchMissingFlight = () async {
+      try {
+        do {
+          _fetchMissingAgain = false;
+          await _fetchMissingModuleResourcesOnce();
+        } while (_fetchMissingAgain);
+      } finally {
+        _fetchMissingFlight = null;
+        _fetchMissingAgain = false;
+      }
+    }();
+  }
+
+  Future<void> _fetchMissingModuleResourcesOnce() async {
     if (!ref.read(patchClashConfigProvider).mitm.enable ||
         (ref.read(coreStatusProvider) != CoreStatus.connected &&
             !mitmUsesAppCore(ref))) {

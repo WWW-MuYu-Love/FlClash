@@ -277,20 +277,35 @@ class AppPath {
     return join(await coreHomeDirPath, relative(path, from: home));
   }
 
-  /// Mirrors what the extension Core reads into its home. Best-effort:
-  /// a failed sync leaves the previous mirror in place.
-  Future<void> syncCoreFiles() async {
+  Future<void>? _syncCoreFilesFlight;
+  var _syncCoreFilesAgain = false;
+
+  /// Mirrors what the extension Core reads into its home.
+  Future<void> syncCoreFiles() {
     if (!system.isIOS) {
-      return;
+      return Future.value();
     }
-    try {
-      await syncIOSCoreFiles(
-        home: await _dataDir.value,
-        coreHome: await _coreHomeDir.value,
-      );
-    } catch (error) {
-      debugPrint('failed to sync iOS core files: $error');
+    final flight = _syncCoreFilesFlight;
+    if (flight != null) {
+      _syncCoreFilesAgain = true;
+      return flight;
     }
+    return _syncCoreFilesFlight = () async {
+      try {
+        do {
+          _syncCoreFilesAgain = false;
+          await syncIOSCoreFiles(
+            home: await _dataDir.value,
+            coreHome: await _coreHomeDir.value,
+          );
+        } while (_syncCoreFilesAgain);
+      } catch (error) {
+        debugPrint('failed to sync iOS core files: $error');
+      } finally {
+        _syncCoreFilesFlight = null;
+        _syncCoreFilesAgain = false;
+      }
+    }();
   }
 
   Future<String> get databasePath async {

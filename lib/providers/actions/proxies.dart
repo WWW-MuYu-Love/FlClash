@@ -400,12 +400,35 @@ class ProxiesAction extends _$ProxiesAction {
     ref.read(routeTrackerProvider.notifier).markPicked();
   }
 
+  Future<void>? _syncProvidersFlight;
+  var _syncProvidersAgain = false;
+
   /// External providers follow the resident Core: the tunnel Core
   /// while connected, else the in-app Core while it runs, else none.
-  Future<void> syncExternalProviders() async {
+  /// One pull at a time; a switch mid-pull queues the final source's.
+  Future<void> syncExternalProviders() {
     if (!system.isIOS) {
-      return;
+      return Future.value();
     }
+    final flight = _syncProvidersFlight;
+    if (flight != null) {
+      _syncProvidersAgain = true;
+      return flight;
+    }
+    return _syncProvidersFlight = () async {
+      try {
+        do {
+          _syncProvidersAgain = false;
+          await _syncExternalProvidersOnce();
+        } while (_syncProvidersAgain);
+      } finally {
+        _syncProvidersFlight = null;
+        _syncProvidersAgain = false;
+      }
+    }();
+  }
+
+  Future<void> _syncExternalProvidersOnce() async {
     try {
       if (_useAppCore) {
         ref.read(providersProvider.notifier).value = await (await _core

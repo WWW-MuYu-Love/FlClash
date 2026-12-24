@@ -350,6 +350,8 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     ];
   }
 
+  static final Map<String, (DateTime, int)> _rewrittenToolSources = {};
+
   Future<void> _rewriteToolSource(
     String path, {
     required String coreHome,
@@ -361,6 +363,10 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       return;
     }
     try {
+      final stat = await file.stat();
+      if (_rewrittenToolSources[path] == (stat.modified, stat.size)) {
+        return;
+      }
       final text = await file.readAsString();
       final rewritten = text
           .replaceAll(
@@ -371,6 +377,8 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       if (rewritten != text) {
         await file.writeAsString(rewritten, flush: true);
       }
+      final after = await file.stat();
+      _rewrittenToolSources[path] = (after.modified, after.size);
     } catch (error) {
       debugPrint('failed to rewrite tool core source paths: $error');
     }
@@ -460,18 +468,21 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       tailscaleInbound: const {},
     );
     await tool.startEngine();
+    if (onCounts == null) {
+      return;
+    }
     // The config card's counts re-compose the whole profile; that
     // must not hold the start, and a failed preview only blanks them.
     unawaited(() async {
       try {
         final preview = await tool.previewProfile(toolRecipe);
-        onCounts?.call((
+        onCounts.call((
           groups: preview.proxyGroups.length,
           proxies: preview.proxies.length,
           rules: preview.rules,
         ));
       } catch (_) {
-        onCounts?.call(null);
+        onCounts.call(null);
       }
     }());
   }
@@ -598,8 +609,12 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
     required TailscaleInbound tailscaleInbound,
     Future<void> Function()? preloadInvoke,
     int? generation,
+    bool syncFiles = true,
   }) async {
-    await appPath.syncCoreFiles();
+    // Only a custom source is written after its recipe is built.
+    if (syncFiles) {
+      await appPath.syncCoreFiles();
+    }
     final apply = api.applyConfig(
       profile: profile,
       selection: selection,

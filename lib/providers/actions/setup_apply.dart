@@ -244,6 +244,7 @@ class SetupConfigApplier {
         tailscaleInbound: tailscaleInbound,
         generation: session?.connectionGeneration,
         preloadInvoke: preloadInvoke,
+        syncFiles: profile == null || profile.type == ProfileType.custom,
       );
       outcome = build is _Unbuilt
           ? ApplyOutcome.rejected

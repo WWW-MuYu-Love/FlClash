@@ -200,9 +200,9 @@ class CommonAction extends _$CommonAction {
         } else {
           if (ref.read(coreStatusProvider) != CoreStatus.connected) {
             ref.read(proxiesActionProvider.notifier).cancelDelayTests();
+            ref.read(proxiesActionProvider.notifier).syncGroupsFeed();
+            unawaited(ref.read(proxiesActionProvider.notifier).reloadGroups());
           }
-          ref.read(proxiesActionProvider.notifier).syncGroupsFeed();
-          unawaited(ref.read(proxiesActionProvider.notifier).reloadGroups());
         }
       } catch (_) {
         if (target) {
@@ -219,12 +219,29 @@ class CommonAction extends _$CommonAction {
   Future<void> _afterAppCoreStarted() async {
     final proxies = ref.read(proxiesActionProvider.notifier);
     proxies.syncGroupsFeed();
-    await proxies.reloadGroups();
+    if (ref.read(coreStatusProvider) == CoreStatus.connected) {
+      await proxies.groupsListed();
+    } else {
+      await proxies.reloadGroups();
+    }
+    // A tunnel still rising would cancel this test window on connect.
+    for (var waited = 0; waited < 30; waited++) {
+      final establishing =
+          ref.read(iosRunIntentProvider) &&
+          ref.read(vpnSettingProvider).enable &&
+          ref.read(coreStatusProvider) != CoreStatus.connected;
+      if (!establishing) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
     if (!_appCoreActual ||
         !ref.read(appCoreRunningProvider) ||
         ref.read(suspendProvider)) {
       return;
     }
+    proxies.syncGroupsFeed();
+    await proxies.groupsListed();
     await proxies.delayTestGroups(ref.read(groupsProvider));
   }
 
@@ -269,7 +286,9 @@ class CommonAction extends _$CommonAction {
       }
       await ref.read(setupActionProvider.notifier).setAppCoreRunning(true);
       ref.read(proxiesActionProvider.notifier).syncGroupsFeed();
-      await ref.read(proxiesActionProvider.notifier).reloadGroups();
+      if (ref.read(coreStatusProvider) != CoreStatus.connected) {
+        await ref.read(proxiesActionProvider.notifier).reloadGroups();
+      }
     });
     _appCoreQueue = task.then((_) {}, onError: (_) {});
     return task;

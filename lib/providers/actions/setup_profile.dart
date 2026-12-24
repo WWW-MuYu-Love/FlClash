@@ -50,6 +50,7 @@ class SetupProfileBuilder {
   Future<Recipe> recipeOf({
     required SetupState setupState,
     required ConfigInputs inputs,
+    bool syncFiles = true,
   }) async {
     final profileId = setupState.profileId;
     final type = setupState.profileType;
@@ -61,6 +62,7 @@ class SetupProfileBuilder {
             scriptId:
                 setupState.script?.id ??
                 _ref.read(profileProvider(profileId))?.scriptId,
+            syncFiles: syncFiles,
           )
         : Recipe(source: await _writeSource(setupState));
     return source.withPatch(
