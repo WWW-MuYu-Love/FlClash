@@ -1478,19 +1478,30 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
   private func savedEvaluateNeedsProbe(
     _ manager: NETunnelProviderManager
   ) -> Bool {
-    manager.onDemandRules?.contains { rule in
+    guard let rules = manager.onDemandRules else {
+      return false
+    }
+    for rule in rules {
       guard
-        let evaluate = rule as? NEOnDemandRuleEvaluateConnection
+        let evaluate = rule as? NEOnDemandRuleEvaluateConnection,
+        let connectionRules = evaluate.connectionRules
       else {
-        return false
+        continue
       }
-      return evaluate.connectionRules?.contains {
-        $0.action == .connectIfNeeded
-          && $0.probeURL == nil
-          && ($0.matchDomains?.contains { !$0.contains("*") }
-            ?? false)
-      } ?? false
-    } ?? false
+      for connectionRule in connectionRules {
+        guard
+          connectionRule.action == .connectIfNeeded,
+          connectionRule.probeURL == nil,
+          let domains = connectionRule.matchDomains
+        else {
+          continue
+        }
+        for domain in domains where !domain.contains("*") {
+          return true
+        }
+      }
+    }
+    return false
   }
 
   private static func isRetryablePreferenceError(_ error: Error) -> Bool {
