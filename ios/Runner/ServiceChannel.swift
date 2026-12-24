@@ -1436,7 +1436,9 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
     manager.isOnDemandEnabled = false
     manager.onDemandRules = nil
-    manager.isEnabled = false
+    // Keep isEnabled as loaded: disabling deselects this VPN in
+    // system Settings, so the Control Center switch then targets
+    // another configuration and cannot start this tunnel again.
     manager.saveToPreferences { [weak self] error in
       DispatchQueue.main.async {
         guard let self else {
@@ -1676,8 +1678,10 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
 
   /// A manual stop wins over on-demand: the connect rule would
   /// otherwise restart the tunnel the moment it drops, so the rules
-  /// are disarmed and saved before stopping. The next manual start
-  /// re-arms them in `ensureManager`.
+  /// are disarmed and saved before stopping. The configuration stays
+  /// enabled (selected), or the system Control Center switch would
+  /// target another VPN. The next manual start re-arms the rules in
+  /// `ensureManager`.
   private func disableOnDemandThenStop(staleRetry: Int = 0) {
     onDemandSuspended = true
     guard let manager else {
@@ -1689,7 +1693,6 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
     manager.isOnDemandEnabled = false
     manager.onDemandRules = nil
-    manager.isEnabled = false
     manager.saveToPreferences { [weak self] error in
       DispatchQueue.main.async {
         guard let self else {
