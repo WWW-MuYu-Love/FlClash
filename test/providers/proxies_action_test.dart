@@ -1130,6 +1130,30 @@ void main() {
       verifyNever(() => mocks.api.provider(any()));
     });
 
+    test('retries once when the proxy session closed mid-update', () async {
+      var calls = 0;
+      when(() => mocks.api.updateProvider('geo')).thenAnswer((_) async {
+        if (++calls == 1) {
+          throw const CoreMethodException(
+            code: 'failed',
+            message: 'anytls session closed',
+          );
+        }
+      });
+      when(
+        () => mocks.api.provider('geo'),
+      ).thenAnswer((_) async => _providerInfo('geo', count: 3));
+      final container = buildContainer();
+      container.read(providersProvider.notifier).value = [_provider('geo')];
+
+      await actionOf(
+        container,
+      ).updateProvider(_provider('geo'), showLoading: true);
+
+      expect(calls, 2);
+      expect(container.read(isUpdatingProvider('provider_geo')), isFalse);
+    });
+
     test('clears the updating flag when core throws', () async {
       when(() => mocks.api.updateProvider('geo')).thenThrow(StateError('boom'));
       final container = buildContainer();

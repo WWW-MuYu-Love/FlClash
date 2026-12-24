@@ -489,7 +489,15 @@ class ProxiesAction extends _$ProxiesAction {
       }
       final useAppCore = _useAppCore;
       final api = useAppCore ? await _core.appCoreApi : _core.api;
-      await api.updateProvider(provider.name);
+      try {
+        await api.updateProvider(provider.name);
+      } catch (error) {
+        if (!'$error'.contains('session closed')) {
+          rethrow;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await api.updateProvider(provider.name);
+      }
       final updated = await api.getExternalProvider(provider.name);
       if (useAppCore) {
         await _mirrorProviderToExtension(updated ?? provider);

@@ -112,6 +112,7 @@ const outboundIpTimeoutDuration = Duration(seconds: 6);
 
 /// Each test in flight holds one of the 200 requests the Core admits at once.
 const maxConcurrentDelayTests = 32;
+const maxConcurrentProviderUpdates = 4;
 const maxConcurrentImports = 4;
 const maxConcurrentIconLoads = 8;
 

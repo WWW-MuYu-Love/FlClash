@@ -76,6 +76,8 @@ jobs:
           git -C concord apply ../ios/patches/concord-ios-memory.patch
           # Dart session ABI rooted in the static library for FFI.
           git -C concord apply ../ios/patches/concord-ios-ffi-exports.patch
+          # AnyTLS idle cleaner must not close a session with live streams.
+          git -C concord apply ../ios/patches/concord-anytls-idle-session.patch
 
       - name: Select Xcode 26
         run: |

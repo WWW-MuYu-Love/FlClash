@@ -1,0 +1,68 @@
+diff --git a/crates/proxy/src/anytls/pool.rs b/crates/proxy/src/anytls/pool.rs
+index c5502709..298d6981 100644
+--- a/crates/proxy/src/anytls/pool.rs
++++ b/crates/proxy/src/anytls/pool.rs
+@@ -95,7 +95,13 @@ impl Pool {
+ 
+     pub(super) fn return_idle(&self, seq: u64) {
+         let mut all = lock(&self.all);
+-        if let Some(session) = all.sessions.get(&seq).filter(|s| !s.is_closed()).cloned() {
++        if let Some((_, since)) = all
++            .idle
++            .iter_mut()
++            .find(|(session, _)| session.client_seq() == seq)
++        {
++            *since = Instant::now();
++        } else if let Some(session) = all.sessions.get(&seq).filter(|s| !s.is_closed()).cloned() {
+             all.idle.push((session, Instant::now()));
+         }
+     }
+@@ -147,6 +153,10 @@ impl Pool {
+                 .sort_by_key(|(session, _)| std::cmp::Reverse(session.client_seq()));
+             let mut active = 0;
+             all.idle.retain_mut(|(session, since)| {
++                if session.has_live_streams() {
++                    *since = now;
++                    return true;
++                }
+                 if now.duration_since(*since) > timeout {
+                     if active >= self.min_idle {
+                         expired.push(session.clone());
+@@ -249,4 +259,22 @@ mod tests {
+         assert!(lock(&pool.all).sessions.is_empty());
+         assert!(pool.take_idle().is_none());
+     }
++
++    #[tokio::test]
++    async fn cleaner_never_closes_a_session_with_live_streams() {
++        let pool = Pool::new(false, 0, crate::testing::test_tasks());
++        let (near, _far) = tokio::io::duplex(4096);
++        let padding = Arc::new(ArcSwap::from_pointee(Padding::default_scheme()));
++        let session = Session::start(Box::new(near), 1, &pool, padding, "");
++        assert!(pool.register(session.clone(), pool.ticket()));
++        let _stream = session.open_stream(Vec::new()).unwrap();
++        pool.return_idle(session.client_seq());
++        pool.return_idle(session.client_seq());
++        assert_eq!(pool.idle_count(), 1);
++        let timeout = Duration::from_secs(60);
++        lock(&pool.all).idle[0].1 = Instant::now() - timeout - Duration::from_secs(1);
++        pool.clean(timeout);
++        assert!(!session.is_closed());
++        assert_eq!(pool.idle_count(), 1);
++    }
+ }
+diff --git a/crates/proxy/src/anytls/session.rs b/crates/proxy/src/anytls/session.rs
+index f9df19df..954cbcef 100644
+--- a/crates/proxy/src/anytls/session.rs
++++ b/crates/proxy/src/anytls/session.rs
+@@ -175,6 +175,10 @@ impl Session {
+         self.die.is_cancelled()
+     }
+ 
++    pub(super) fn has_live_streams(&self) -> bool {
++        !lock(&self.streams).map.is_empty()
++    }
++
+     pub(super) fn close(self: &Arc<Self>) {
+         // A parked writer stays for the write loop, which shuts the connection down.
+         let (removed, lent) = {

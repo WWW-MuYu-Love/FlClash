@@ -37,19 +37,22 @@ class _ExternalProvidersSliverState
     final List<UpdatingMessage> messages = [];
     setState(() => _isUpdating = true);
     try {
+      final pool = TaskPool(maxConcurrentProviderUpdates);
       await Future.wait(
-        widget.providers.map((provider) async {
-          try {
-            await proxiesAction.updateProvider(provider, showLoading: true);
-          } catch (error) {
-            messages.add(
-              UpdatingMessage(
-                label: provider.name,
-                message: userFacingErrorMessage(error, appLocalizations),
-              ),
-            );
-          }
-        }),
+        widget.providers.map(
+          (provider) => pool.run(() async {
+            try {
+              await proxiesAction.updateProvider(provider, showLoading: true);
+            } catch (error) {
+              messages.add(
+                UpdatingMessage(
+                  label: provider.name,
+                  message: userFacingErrorMessage(error, appLocalizations),
+                ),
+              );
+            }
+          }),
+        ),
       );
     } finally {
       if (mounted) {
