@@ -1491,11 +1491,11 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       for connectionRule in connectionRules {
         guard
           connectionRule.action == .connectIfNeeded,
-          connectionRule.probeURL == nil,
-          let domains = connectionRule.matchDomains
+          connectionRule.probeURL == nil
         else {
           continue
         }
+        let domains: [String] = connectionRule.matchDomains
         for domain in domains where !domain.contains("*") {
           return true
         }
