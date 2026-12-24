@@ -595,13 +595,17 @@ mixin RoutedProbe<K, V>
   }
 
   /// Nothing made before a move stands, so the question waits for the
-  /// route to settle and then overtakes any probe still out.
+  /// route to settle and then overtakes any probe still out. The old
+  /// answer stays on screen meanwhile: a source swap already cleared
+  /// it once, and clearing again per route move flashes the skeleton
+  /// between two answers to the same switch.
   void _invalidate(K target, Map<K, ProbeEntry<V>> entries) {
     _forgetFailures(target);
     if (_watchers.containsKey(target)) {
       final old = entries[target];
       entries[target] = ProbeEntry(
         phase: ProbePhase.probing,
+        value: old?.value,
         kept: old?.kept,
       );
       _queue(target, _Ask.reset);
@@ -617,6 +621,7 @@ mixin RoutedProbe<K, V>
     if (_watchers.containsKey(target)) {
       entries[target] = ProbeEntry(
         phase: ProbePhase.probing,
+        value: entries[target]?.value,
         kept: entries[target]?.kept,
       );
       _queue(target, _Ask.move);
@@ -640,8 +645,8 @@ enum _Ask {
   watch(throttled: true),
   recheck(throttled: true, keepsEntry: true),
   confirm(keepsEntry: true),
-  move(throttled: true, settles: true),
-  reset(settles: true, overtakes: true),
+  move(throttled: true, settles: true, keepsValue: true),
+  reset(settles: true, overtakes: true, keepsValue: true),
   pick(overtakes: true, keepsValue: true),
   refresh(keepsValue: true);
 

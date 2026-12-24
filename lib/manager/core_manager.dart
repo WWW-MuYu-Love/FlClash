@@ -188,6 +188,17 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
           return;
         }
         _openRequestsFeeds(api);
+        // Providers finish loading one by one after the in-app Core
+        // applies, the large rule sets last; without its resource
+        // events the list synced at start keeps their count at zero.
+        _feed(
+          'appEvents',
+          api.watchEvents(),
+          (events) => _onAppEvents(events, api),
+        );
+        unawaited(
+          ref.read(proxiesActionProvider.notifier).syncExternalProviders(),
+        );
       }());
     } else if (_requestsFromApp) {
       _requestsFromApp = false;
@@ -199,7 +210,7 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
   }
 
   void _closeRequestsFeeds() {
-    for (final name in ['dns', 'connections', 'counters']) {
+    for (final name in ['dns', 'connections', 'counters', 'appEvents']) {
       unawaited(_feeds.remove(name)?.cancel());
     }
     _requestsApi = null;
@@ -521,9 +532,47 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
     }
   }
 
-  Future<void> _onLoaded(String providerName) async {
-    final provider = await _core.api.getExternalProvider(providerName);
-    if (!mounted) {
+  /// Resource events from the in-app Core while it is the resident
+  /// one; its delays and state stay its own.
+  void _onAppEvents(List<CoreEventDto> events, CoreApi api) {
+    for (final event in events) {
+      switch (event) {
+        case ResourceUpdateEvent(
+          kind: ResourceKind.geo,
+          :final name,
+          :final phase,
+          :final error,
+        ):
+          ref
+              .read(geoResourceActionProvider.notifier)
+              .handleCoreUpdate(name, phase, error);
+        case ResourceUpdateEvent(
+          kind: ResourceKind.mitmModule,
+          :final name,
+          phase: ResourcePhase.updated,
+        ):
+          ref.invalidate(mitmModuleStatusProvider);
+          if (int.tryParse(name) case final id?) {
+            ref.invalidate(mitmModuleContentProvider(id));
+          }
+        case ResourceUpdateEvent(kind: ResourceKind.mitmModule):
+          ref.invalidate(mitmModuleStatusProvider);
+        case ResourceUpdateEvent(
+          :final name,
+          phase: ResourcePhase.updated || ResourcePhase.unchanged,
+        ):
+          unawaited(_onLoaded(name, api: api));
+        case _:
+          break;
+      }
+    }
+  }
+
+  Future<void> _onLoaded(String providerName, {CoreApi? api}) async {
+    final provider = await (api ?? _core.api).getExternalProvider(
+      providerName,
+    );
+    if (!mounted || (api != null && !_useAppCoreRequests)) {
       return;
     }
     ref.read(providersProvider.notifier).setProvider(provider);
