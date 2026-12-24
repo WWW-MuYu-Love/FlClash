@@ -394,11 +394,17 @@ enum TunnelControl {
           guard !domains.isEmpty else {
             return nil
           }
-          return NEEvaluateConnectionRule(
+          let rule = NEEvaluateConnectionRule(
             matchDomains: domains,
             andAction: action == "neverConnect"
               ? .neverConnect : .connectIfNeeded
           )
+          if action == "connectIfNeeded" {
+            // Tunnel DNS answers only while up; local DNS would
+            // resolve a public domain and never start the VPN.
+            rule.useDNSServers = ["198.18.0.2"]
+          }
+          return rule
         }
       rules.append(evaluate)
     }

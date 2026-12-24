@@ -679,7 +679,25 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         result(true)
         return
       }
-      if !userEdited, !tunnelIsActive {
+      // Refresh a pre-tunnel-DNS evaluate rule only while armed.
+      let savedEvaluateNeedsDns =
+        manager?.onDemandRules?.contains { rule in
+          guard
+            let evaluate = rule as? NEOnDemandRuleEvaluateConnection
+          else {
+            return false
+          }
+          return evaluate.connectionRules?.contains {
+            $0.action == .connectIfNeeded
+              && ($0.useDNSServers?.isEmpty ?? true)
+          } ?? false
+        } ?? false
+      let alreadyArmed =
+        manager?.isEnabled == true
+        && manager?.isOnDemandEnabled == true
+        && !onDemandSuspended && onDemandHasRules
+        && savedEvaluateNeedsDns
+      if !userEdited, !tunnelIsActive, !alreadyArmed {
         // Startup sync must not save (and thereby enable) the
         // configuration while another VPN is active; the desired
         // rules apply on the next manual start.
