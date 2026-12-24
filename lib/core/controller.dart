@@ -173,20 +173,24 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       return;
     }
     await target.create(recursive: true);
-    await for (final entity in source.list()) {
-      final destination = join(target.path, basename(entity.path));
-      if (entity is Directory) {
-        await _syncToolProviders(entity, Directory(destination));
-      } else if (entity is File) {
-        final existing = File(destination);
-        if (!await existing.exists() ||
-            (await entity.stat()).modified.isAfter(
-              (await existing.stat()).modified,
-            )) {
-          await entity.copy(destination);
-        }
-      }
-    }
+    final entities = await source.list().toList();
+    await Future.wait([
+      for (final entity in entities)
+        () async {
+          final destination = join(target.path, basename(entity.path));
+          if (entity is Directory) {
+            await _syncToolProviders(entity, Directory(destination));
+          } else if (entity is File) {
+            final existing = File(destination);
+            if (!await existing.exists() ||
+                (await entity.stat()).modified.isAfter(
+                  (await existing.stat()).modified,
+                )) {
+              await entity.copy(destination);
+            }
+          }
+        }(),
+    ]);
   }
 
   Future<void> _initTool(CoreApi tool, FfiFrameChannel channel) async {
@@ -420,10 +424,11 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   /// The resident in-app Core on iOS:
   /// applies the current profile to the tool Core and opens its
   /// listeners, without touching the tunnel extension.
-  Future<ConfigCounts?> startAppCore({
+  Future<void> startAppCore({
     required Recipe recipe,
     required Map<String, String> selection,
     required CoreOptionsArg options,
+    void Function(ConfigCounts?)? onCounts,
   }) async {
     final tool = await _tool;
     final homes = await _prepareToolHome();
@@ -455,18 +460,20 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
       tailscaleInbound: const {},
     );
     await tool.startEngine();
-    // The config card's counts, read back from this Core while the
-    // tunnel Core is off; a failed preview only leaves them blank.
-    try {
-      final preview = await tool.previewProfile(toolRecipe);
-      return (
-        groups: preview.proxyGroups.length,
-        proxies: preview.proxies.length,
-        rules: preview.rules,
-      );
-    } catch (_) {
-      return null;
-    }
+    // The config card's counts re-compose the whole profile; that
+    // must not hold the start, and a failed preview only blanks them.
+    unawaited(() async {
+      try {
+        final preview = await tool.previewProfile(toolRecipe);
+        onCounts?.call((
+          groups: preview.proxyGroups.length,
+          proxies: preview.proxies.length,
+          rules: preview.rules,
+        ));
+      } catch (_) {
+        onCounts?.call(null);
+      }
+    }());
   }
 
   /// The in-app Core session, for the proxies page while the tunnel

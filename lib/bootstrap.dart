@@ -189,11 +189,28 @@ class Bootstrap {
     await _container.read(coreActionProvider.notifier).startCore();
     try {
       if (!_bootDecision.isDegraded) {
-        await _container.read(setupActionProvider.notifier).initStatus();
-        if (system.isIOS) {
+        // Tunnel off, initStatus would only rebuild the recipe to
+        // save the external-start payload, then the resident Core
+        // rebuilds it to apply: apply first, save the payload after.
+        final iosTunnelOff =
+            system.isIOS &&
+            _container.read(coreStatusProvider) != CoreStatus.connected;
+        if (iosTunnelOff) {
           await _container
               .read(commonActionProvider.notifier)
               .restoreIosResidentCore();
+          unawaited(
+            _container
+                .read(setupActionProvider.notifier)
+                .saveCurrentPayload(),
+          );
+        } else {
+          await _container.read(setupActionProvider.notifier).initStatus();
+          if (system.isIOS) {
+            await _container
+                .read(commonActionProvider.notifier)
+                .restoreIosResidentCore();
+          }
         }
       }
     } finally {

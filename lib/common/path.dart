@@ -82,32 +82,37 @@ Future<void> _syncTree(
     return;
   }
   await target.create(recursive: true);
-  final names = <String>{};
-  await for (final entity in source.list()) {
-    final name = basename(entity.path);
-    names.add(name);
-    if (keepNames.contains(name)) {
-      // Core-owned (the MITM CA): seed it only when absent; a stale
-      // private copy must never overwrite the installed Core CA.
-      final keptTarget = File(join(target.path, name));
-      if (entity is File && !await keptTarget.exists()) {
-        await entity.copy(keptTarget.path);
-      } else if (entity is Directory &&
-          !await Directory(keptTarget.path).exists()) {
-        await _syncTree(entity, Directory(keptTarget.path), prune: false);
-      }
-      continue;
-    }
-    if (entity is File) {
-      await _syncFile(entity, File(join(target.path, name)));
-    } else if (entity is Directory) {
-      await _syncTree(
-        entity,
-        Directory(join(target.path, name)),
-        prune: prune && !(keepCoreCache && name == providersDirectoryName),
-      );
-    }
-  }
+  final entities = await source.list().toList();
+  final names = {for (final entity in entities) basename(entity.path)};
+  // Entries are independent; walking them one await at a time made
+  // every launch pay the whole tree serially.
+  await Future.wait([
+    for (final entity in entities)
+      () async {
+        final name = basename(entity.path);
+        if (keepNames.contains(name)) {
+          // Core-owned (the MITM CA): seed it only when absent; a stale
+          // private copy must never overwrite the installed Core CA.
+          final keptTarget = File(join(target.path, name));
+          if (entity is File && !await keptTarget.exists()) {
+            await entity.copy(keptTarget.path);
+          } else if (entity is Directory &&
+              !await Directory(keptTarget.path).exists()) {
+            await _syncTree(entity, Directory(keptTarget.path), prune: false);
+          }
+          return;
+        }
+        if (entity is File) {
+          await _syncFile(entity, File(join(target.path, name)));
+        } else if (entity is Directory) {
+          await _syncTree(
+            entity,
+            Directory(join(target.path, name)),
+            prune: prune && !(keepCoreCache && name == providersDirectoryName),
+          );
+        }
+      }(),
+  ]);
   if (!prune) {
     return;
   }

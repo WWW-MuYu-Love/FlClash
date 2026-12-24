@@ -279,19 +279,22 @@ class SetupAction extends _$SetupAction
       setupState: await ref.read(setupStateProvider(profile?.id).future),
       inputs: ref.read(configInputsProvider),
     );
-    globalState.appCoreCounts = await _core.startAppCore(
+    await _core.startAppCore(
       recipe: recipe,
       selection: ref.read(selectedMapProvider),
       options: coreOptionsArgOf(ref.read(coreOptionsProvider)),
+      onCounts: (counts) => globalState.appCoreCounts = counts,
     );
     // Config card resident on this Core: external providers come
-    // from it while the tunnel is off.
+    // from it while the tunnel is off, off the start path.
     if (ref.read(coreStatusProvider) != CoreStatus.connected) {
-      try {
-        ref.read(providersProvider.notifier).value = await (await _core
-                .appCoreApi)
-            .getExternalProviders();
-      } catch (_) {}
+      unawaited(() async {
+        try {
+          ref.read(providersProvider.notifier).value = await (await _core
+                  .appCoreApi)
+              .getExternalProviders();
+        } catch (_) {}
+      }());
     }
     ref.invalidate(mitmModuleStatusProvider);
     unawaited(
@@ -311,6 +314,8 @@ class SetupAction extends _$SetupAction
 
   /// The payload an external/on-demand start replays, rebuilt from
   /// the current profile and settings while the tunnel is off.
+  Future<void> saveCurrentPayload() => _saveCurrentPayload();
+
   Future<void> _saveCurrentPayload() async {
     final profile = ref.read(currentProfileProvider);
     final rawInputs = ref.read(configInputsProvider);

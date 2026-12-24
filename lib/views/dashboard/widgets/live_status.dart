@@ -127,8 +127,12 @@ List<LiveStatus> watchLiveStatuses(WidgetRef ref) {
   final separateCore = ref.watch(separateCoreProvider);
   // On iOS this card watches the in-app Core's start/stop alone; the
   // tunnel extension being off is not a stopped Core.
+  // Before init finishes the resident Core has not been asked yet;
+  // reporting it disconnected flashes the warning on every launch.
   final core = system.isIOS
-      ? (ref.watch(appCoreRunningProvider)
+      ? (!ref.watch(initProvider)
+            ? CoreStatus.connecting
+            : ref.watch(appCoreRunningProvider)
             ? CoreStatus.connected
             : CoreStatus.disconnected)
       : ref.watch(heldCoreStatusProvider);
