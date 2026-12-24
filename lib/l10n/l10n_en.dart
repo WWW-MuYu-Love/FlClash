@@ -5671,7 +5671,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onDemandDomainRulesDesc =>
-      'The system evaluates these domains when an app connects to them and decides whether to start the VPN. This is not a routing rule and does not change where traffic goes once connected. Connect if needed only tries when the domain cannot be reached directly on the current network; never connect keeps that domain from starting the VPN. With domain rules set, networks no interface rule claims are evaluated per domain instead of connecting unconditionally.';
+      'The system evaluates these domains when an app connects to them and decides whether to start the VPN. This is not a routing rule and does not change where traffic goes once connected. Connect if needed only tries when the domain cannot be resolved on the current network; never connect keeps that domain from starting the VPN. With domain rules set, networks no interface rule claims are evaluated per domain instead of connecting unconditionally.';
 
   @override
   String get dnsMatchDomains => 'DNS match domains';

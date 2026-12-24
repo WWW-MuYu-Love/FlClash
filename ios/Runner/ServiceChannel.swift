@@ -683,8 +683,8 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         result(true)
         return
       }
-      let savedEvaluateNeedsProbe =
-        manager.map(savedEvaluateNeedsProbe) ?? false
+      let savedEvaluateNeedsDns =
+        manager.map(savedEvaluateNeedsDns) ?? false
       let suspendedNeedsRefresh =
         onDemandSuspended
         && (manager.map(TunnelControl.hasConnectRule) ?? false
@@ -696,7 +696,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
         manager?.isEnabled == true
         && onDemandHasRules
         && ((manager?.isOnDemandEnabled == true
-          && savedEvaluateNeedsProbe)
+          && savedEvaluateNeedsDns)
           || suspendedNeedsRefresh)
       if !userEdited, !tunnelIsActive, !alreadyArmed {
         // Startup sync must not save (and thereby enable) the
@@ -1439,7 +1439,7 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
       && desired?.domainRules.isEmpty == false
     let needsRewrite =
       TunnelControl.hasConnectRule(manager)
-      || savedEvaluateNeedsProbe(manager)
+      || savedEvaluateNeedsDns(manager)
       || (domainWanted && !TunnelControl.hasEvaluateRule(manager))
       || (domainWanted && !manager.isOnDemandEnabled)
     guard needsRewrite else {
@@ -1475,33 +1475,20 @@ final class ServiceChannel: NSObject, FlutterStreamHandler,
     }
   }
 
-  private func savedEvaluateNeedsProbe(
+  private func savedEvaluateNeedsDns(
     _ manager: NETunnelProviderManager
   ) -> Bool {
-    guard let rules = manager.onDemandRules else {
-      return false
-    }
-    for rule in rules {
+    manager.onDemandRules?.contains { rule in
       guard
-        let evaluate = rule as? NEOnDemandRuleEvaluateConnection,
-        let connectionRules = evaluate.connectionRules
+        let evaluate = rule as? NEOnDemandRuleEvaluateConnection
       else {
-        continue
+        return false
       }
-      for connectionRule in connectionRules {
-        guard
-          connectionRule.action == .connectIfNeeded,
-          connectionRule.probeURL == nil
-        else {
-          continue
-        }
-        let domains: [String] = connectionRule.matchDomains
-        for domain in domains where !domain.contains("*") {
-          return true
-        }
-      }
-    }
-    return false
+      return evaluate.connectionRules?.contains {
+        $0.action == .connectIfNeeded
+          && ($0.useDNSServers?.isEmpty ?? true)
+      } ?? false
+    } ?? false
   }
 
   private static func isRetryablePreferenceError(_ error: Error) -> Bool {

@@ -377,34 +377,28 @@ enum TunnelControl {
     }
     if !setting.domainRules.isEmpty {
       let evaluate = NEOnDemandRuleEvaluateConnection()
-      var connectionRules: [NEEvaluateConnectionRule] = []
       // Never-connect first, so a narrower exception wins over a
       // broader connect-if-needed suffix.
-      let neverDomains = setting.domainRules
-        .filter { $0.action == "neverConnect" }
-        .map { $0.domain }
-      if !neverDomains.isEmpty {
-        connectionRules.append(
-          NEEvaluateConnectionRule(
-            matchDomains: neverDomains, andAction: .neverConnect
+      evaluate.connectionRules = ["neverConnect", "connectIfNeeded"]
+        .compactMap { action -> NEEvaluateConnectionRule? in
+          let domains = setting.domainRules
+            .filter { $0.action == action }
+            .map { $0.domain }
+          guard !domains.isEmpty else {
+            return nil
+          }
+          let rule = NEEvaluateConnectionRule(
+            matchDomains: domains,
+            andAction: action == "neverConnect"
+              ? .neverConnect : .connectIfNeeded
           )
-        )
-      }
-      for domainRule in setting.domainRules
-      where domainRule.action == "connectIfNeeded" {
-        let rule = NEEvaluateConnectionRule(
-          matchDomains: [domainRule.domain],
-          andAction: .connectIfNeeded
-        )
-        // Probe, not tunnel DNS: Safari kept the failed lookup.
-        if let probeURL = probeURL(for: domainRule.domain) {
-          rule.probeURL = probeURL
-        } else {
-          rule.useDNSServers = ["198.18.0.2"]
+          if action == "connectIfNeeded" {
+            // Tunnel DNS answers only while up; local DNS would
+            // resolve a public domain and never start the VPN.
+            rule.useDNSServers = ["198.18.0.2"]
+          }
+          return rule
         }
-        connectionRules.append(rule)
-      }
-      evaluate.connectionRules = connectionRules
       rules.append(evaluate)
     }
     if !suspended, !setting.excludedSsids.isEmpty {
@@ -412,17 +406,6 @@ enum TunnelControl {
     }
     manager.onDemandRules = rules.isEmpty ? nil : rules
     manager.isOnDemandEnabled = !rules.isEmpty
-  }
-
-  private static func probeURL(for domain: String) -> URL? {
-    var host = domain
-    if host.hasPrefix("*.") {
-      host = String(host.dropFirst(2))
-    }
-    guard !host.isEmpty, !host.contains("*") else {
-      return nil
-    }
-    return URL(string: "https://\(host)/")
   }
 
   static func hasConnectRule(
