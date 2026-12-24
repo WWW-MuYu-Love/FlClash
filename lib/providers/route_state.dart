@@ -53,12 +53,15 @@ ProbeSource probeSourceOf(Ref ref) => probeSourceValues(
   appCoreRunning: ref.read(appCoreRunningProvider),
 );
 
-bool probeTunnelEstablishing(Ref ref) =>
+bool probeTunnelWanted(Ref ref) =>
     system.isIOS &&
-    ref.read(coreStatusProvider) == CoreStatus.connecting &&
     ref.read(iosRunIntentProvider) &&
     ref.read(vpnSettingProvider).enable &&
     !ref.read(suspendProvider);
+
+bool probeTunnelEstablishing(Ref ref) =>
+    probeTunnelWanted(ref) &&
+    ref.read(coreStatusProvider) == CoreStatus.connecting;
 
 /// What a probe answer is judged against. Nothing is fresh until the Core's
 /// counters have been read, otherwise every answer would fail the epoch

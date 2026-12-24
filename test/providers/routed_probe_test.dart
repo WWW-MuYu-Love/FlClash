@@ -145,7 +145,7 @@ void main() {
     expect(entry.value, 'ok');
   });
 
-  testWidgets('connecting keeps the answer, connected loads once', (
+  testWidgets('connecting and connected keep the answer up', (
     tester,
   ) async {
     final container = build();
@@ -165,7 +165,7 @@ void main() {
         CoreStatus.connected;
     await tester.pump();
     expect(container.read(_probeProvider).isLoading('a'), isTrue);
-    expect(container.read(_probeProvider).entryOf('a').value, isNull);
+    expect(container.read(_probeProvider).entryOf('a').value, 'ok');
 
     await tester.pump(const Duration(milliseconds: 800));
     expect(probe.calls, ['a', 'a']);

@@ -107,6 +107,8 @@ mixin RoutedProbe<K, V>
   bool _scheduled = false;
   Timer? _settle;
   Timer? _sourceRefresh;
+  Timer? _sourceHold;
+  bool _sourceHoldExpired = false;
   int _sourceGeneration = 0;
   ProbeSource? _source;
   final Map<K, int> _launchGenerations = {};
@@ -139,6 +141,8 @@ mixin RoutedProbe<K, V>
       _settle = null;
       _sourceRefresh?.cancel();
       _sourceRefresh = null;
+      _sourceHold?.cancel();
+      _sourceHold = null;
       for (final timer in [..._cooling.values, ..._retries.values]) {
         timer.cancel();
       }
@@ -156,20 +160,42 @@ mixin RoutedProbe<K, V>
       }
       final source = probeSourceOf(ref);
       if (source == _source) {
+        _sourceHold?.cancel();
+        _sourceHold = null;
+        if (_due.isNotEmpty) {
+          _schedule();
+        }
         return;
       }
+      // VPN flipped on over a proxy-only run reads direct until connecting.
+      if (_source == ProbeSource.appCore &&
+          source == ProbeSource.direct &&
+          probeTunnelWanted(ref) &&
+          !_sourceHoldExpired) {
+        _sourceHold ??= Timer(const Duration(seconds: 2), () {
+          _sourceHold = null;
+          _sourceHoldExpired = true;
+          if (ref.mounted) {
+            refreshWatched();
+          }
+          _sourceHoldExpired = false;
+        });
+        return;
+      }
+      _sourceHold?.cancel();
+      _sourceHold = null;
       _source = source;
       final generation = ++_sourceGeneration;
-      // Loading at the switch; the ask waits and merges below.
       final entries = Map<K, ProbeEntry<V>>.of(state.entries);
       var changed = false;
       for (final target in _watchers.keys) {
         _inFlight.remove(target);
         _forgetFailures(target);
         final old = entries[target];
-        if (old?.phase != ProbePhase.probing || old?.value != null) {
+        if (old?.phase != ProbePhase.probing) {
           entries[target] = ProbeEntry(
             phase: ProbePhase.probing,
+            value: old?.value,
             kept: old?.kept,
           );
           changed = true;
@@ -339,6 +365,9 @@ mixin RoutedProbe<K, V>
     if (!ref.mounted ||
         !ref.read(appVisibleProvider) ||
         (!_route.live && !canAnswerDirect)) {
+      return;
+    }
+    if (probeTunnelEstablishing(ref)) {
       return;
     }
     final route = _route;
