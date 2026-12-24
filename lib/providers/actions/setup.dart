@@ -185,7 +185,11 @@ class SetupAction extends _$SetupAction
 
   Future<void> _restoreStatus() async {
     final previous = _runs.latest;
-    final autoRun = ref.read(appSettingProvider).autoRun;
+    // iOS: launching the app only brings back the resident in-app
+    // Core; auto-run must not establish the tunnel, which the play
+    // button, an external switch, or on-demand rules own. A tunnel
+    // already up is still adopted through the restore snapshot.
+    final autoRun = !system.isIOS && ref.read(appSettingProvider).autoRun;
     final (revision, snapshot) =
         _android?.restore(autoRun) ?? (null, restoreService(autoRun));
     final original = RunRequest(revision: revision);

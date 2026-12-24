@@ -75,9 +75,10 @@ class CommonAction extends _$CommonAction {
 
   // The in-app Core dies with the process and is resident by
   // default, so a relaunch brings it back whenever a profile is
-  // there; the run intent follows a tunnel already up, or auto-run.
+  // there; the run intent only follows a tunnel already up, so
+  // launching the app never establishes one by itself.
   Future<void> restoreIosResidentCore() async {
-    if (ref.read(isStartProvider) || ref.read(appSettingProvider).autoRun) {
+    if (ref.read(isStartProvider)) {
       ref.read(iosRunIntentProvider.notifier).value = true;
     }
     _ensureAppCore();
