@@ -215,7 +215,7 @@ IpInfo? parseOutboundIp(OutboundIpResult result) {
   }
 }
 
-/// Direct checks (no core): plain HTTP for when neither iOS Core runs.
+/// Direct checks (no core): plain HTTP for iOS at rest, no run wanted.
 const _directServiceUrls = <ServiceTarget, String>{
   ServiceTarget.google: 'https://www.google.com/generate_204',
   ServiceTarget.github: 'https://github.com/',

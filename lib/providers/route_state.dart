@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'app.dart';
+import 'config.dart';
 import 'core.dart';
 import 'state.dart';
 
@@ -27,16 +28,41 @@ bool usesAppCore(Ref ref) => usesAppCoreValues(
   suspended: ref.read(suspendProvider),
 );
 
-/// Which Core a probe answer comes from. A status that leaves this
-/// unchanged (the tunnel connecting, say) is no switch at all.
+/// Where a status/service probe answer comes from.
 enum ProbeSource { tunnel, appCore, direct }
 
-ProbeSource probeSourceOf(Ref ref) {
-  if (ref.read(coreStatusProvider) == CoreStatus.connected) {
+ProbeSource probeSourceValues({
+  required bool isIOS,
+  required CoreStatus coreStatus,
+  required bool runIntent,
+  required bool vpnMode,
+  required bool appCoreRunning,
+  required bool suspended,
+}) {
+  if (coreStatus == CoreStatus.connected) {
     return ProbeSource.tunnel;
   }
-  return usesAppCore(ref) ? ProbeSource.appCore : ProbeSource.direct;
+  if (isIOS && runIntent && !vpnMode && appCoreRunning && !suspended) {
+    return ProbeSource.appCore;
+  }
+  return ProbeSource.direct;
 }
+
+ProbeSource probeSourceOf(Ref ref) => probeSourceValues(
+  isIOS: system.isIOS,
+  coreStatus: ref.read(coreStatusProvider),
+  runIntent: ref.read(iosRunIntentProvider),
+  vpnMode: ref.read(vpnSettingProvider).enable,
+  appCoreRunning: ref.read(appCoreRunningProvider),
+  suspended: ref.read(suspendProvider),
+);
+
+bool probeTunnelEstablishing(Ref ref) =>
+    system.isIOS &&
+    ref.read(coreStatusProvider) == CoreStatus.connecting &&
+    ref.read(iosRunIntentProvider) &&
+    ref.read(vpnSettingProvider).enable &&
+    !ref.read(suspendProvider);
 
 /// What a probe answer is judged against. Nothing is fresh until the Core's
 /// counters have been read, otherwise every answer would fail the epoch

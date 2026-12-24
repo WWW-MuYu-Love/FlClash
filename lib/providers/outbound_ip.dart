@@ -10,8 +10,9 @@ import 'routed_probe.dart';
 part 'generated/outbound_ip.g.dart';
 
 /// Keyed by the outbound a lookup pins: a node name, `DIRECT`, or
-/// [routedOutbound] for the status card: direct through the in-app Core,
-/// by the rules through the tunnel Core.
+/// [routedOutbound] for the status card, whose source follows
+/// [probeSourceOf]: direct in Dart at rest, by the rules through the
+/// in-app Core for a proxy-only run, by the rules through the tunnel.
 @Riverpod(keepAlive: true)
 class OutboundIpProbe extends _$OutboundIpProbe
     with RoutedProbe<String, IpInfo> {
@@ -23,15 +24,20 @@ class OutboundIpProbe extends _$OutboundIpProbe
     String target,
     RouteState route,
   ) async {
-    final fromAppCore = usesAppCore(ref);
+    final source = probeSourceOf(ref);
+    final fromAppCore = target != routedOutbound
+        ? usesAppCore(ref)
+        : source == ProbeSource.appCore;
     final proxyName = target != routedOutbound
         ? target
-        : fromAppCore || !route.proxied
-        ? directOutbound
-        : routedOutbound;
+        : source == ProbeSource.appCore || route.proxied
+        ? routedOutbound
+        : directOutbound;
     final kept = state.entryOf(target).kept;
-    // Neither Core running on iOS: look it up directly.
-    final direct = system.isIOS && !route.live && !fromAppCore;
+    final direct =
+        system.isIOS &&
+        target == routedOutbound &&
+        source == ProbeSource.direct;
     final core = ref.read(coreHandlerProvider);
     final result = direct
         ? await lookupOutboundIpDirect()

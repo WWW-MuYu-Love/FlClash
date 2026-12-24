@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'app.dart';
+import 'config.dart';
 import 'route_state.dart';
 import 'state.dart';
 
@@ -150,6 +151,9 @@ mixin RoutedProbe<K, V>
     // in-app Core, so clearing then would load twice per switch.
     _source = probeSourceOf(ref);
     void refreshWatched() {
+      if (probeTunnelEstablishing(ref)) {
+        return;
+      }
       final source = probeSourceOf(ref);
       if (source == _source) {
         return;
@@ -202,6 +206,19 @@ mixin RoutedProbe<K, V>
         }
       });
       ref.listen(suspendProvider, (previous, next) {
+        if (previous != next) {
+          refreshWatched();
+        }
+      });
+      ref.listen(iosRunIntentProvider, (previous, next) {
+        if (previous != next) {
+          refreshWatched();
+        }
+      });
+      ref.listen(vpnSettingProvider.select((state) => state.enable), (
+        previous,
+        next,
+      ) {
         if (previous != next) {
           refreshWatched();
         }
@@ -316,8 +333,8 @@ mixin RoutedProbe<K, V>
 
   void _launch() {
     _scheduled = false;
-    // A dead route still probes on iOS: the in-app Core answers, or
-    // with neither Core running the probe answers directly in Dart.
+    // A dead route still probes on iOS: the in-app Core answers a
+    // proxy-only run, otherwise the probe answers directly in Dart.
     final canAnswerDirect = system.isIOS && !_route.live;
     if (!ref.mounted ||
         !ref.read(appVisibleProvider) ||

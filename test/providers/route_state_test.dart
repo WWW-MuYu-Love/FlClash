@@ -428,4 +428,74 @@ void main() {
       expect(stateOf(container).coreEpoch, 0);
     });
   });
+
+  group('probeSourceValues', () {
+    ProbeSource source({
+      bool isIOS = true,
+      CoreStatus coreStatus = CoreStatus.disconnected,
+      bool runIntent = false,
+      bool vpnMode = true,
+      bool appCoreRunning = true,
+      bool suspended = false,
+    }) => probeSourceValues(
+      isIOS: isIOS,
+      coreStatus: coreStatus,
+      runIntent: runIntent,
+      vpnMode: vpnMode,
+      appCoreRunning: appCoreRunning,
+      suspended: suspended,
+    );
+
+    test('at rest the resident in-app Core is not asked', () {
+      expect(source(), ProbeSource.direct);
+      expect(source(vpnMode: false), ProbeSource.direct);
+    });
+
+    test('a proxy-only run answers through the in-app Core', () {
+      expect(
+        source(runIntent: true, vpnMode: false),
+        ProbeSource.appCore,
+      );
+    });
+
+    test('an established tunnel answers through the tunnel Core', () {
+      expect(
+        source(coreStatus: CoreStatus.connected, runIntent: true),
+        ProbeSource.tunnel,
+      );
+      expect(
+        source(coreStatus: CoreStatus.connected),
+        ProbeSource.tunnel,
+      );
+    });
+
+    test('a wanted tunnel not yet up still answers direct', () {
+      expect(
+        source(coreStatus: CoreStatus.connecting, runIntent: true),
+        ProbeSource.direct,
+      );
+    });
+
+    test('suspended or coreless proxy-only runs fall back direct', () {
+      expect(
+        source(runIntent: true, vpnMode: false, suspended: true),
+        ProbeSource.direct,
+      );
+      expect(
+        source(runIntent: true, vpnMode: false, appCoreRunning: false),
+        ProbeSource.direct,
+      );
+    });
+
+    test('off iOS only a connected Core is a tunnel source', () {
+      expect(
+        source(isIOS: false, runIntent: true, vpnMode: false),
+        ProbeSource.direct,
+      );
+      expect(
+        source(isIOS: false, coreStatus: CoreStatus.connected),
+        ProbeSource.tunnel,
+      );
+    });
+  });
 }
