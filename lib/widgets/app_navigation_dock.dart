@@ -200,6 +200,7 @@ class _NativeTabBarState extends State<_NativeTabBar> {
       'scale': _scale,
       'selected': widget.selectedIndex,
       'tint': colorScheme.primary.toARGB32(),
+      'unselectedTint': colorScheme.onSurfaceVariant.toARGB32(),
       'dark': colorScheme.brightness == Brightness.dark,
       'rtl': _rtl,
       'onLeft': widget.onLeft,

@@ -91,15 +91,20 @@ private final class NativeTabBar: NSObject, FlutterPlatformView, UITabBarControl
         if let rtl = state["rtl"] as? Bool {
             tabs.tabBar.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
         }
-        if let tint = state["tint"] as? Int {
-            tabs.view.tintColor = UIColor(
-                red: CGFloat(tint >> 16 & 0xFF) / 255, green: CGFloat(tint >> 8 & 0xFF) / 255,
-                blue: CGFloat(tint & 0xFF) / 255, alpha: 1)
+        if let tint = state["tint"] as? Int { tabs.view.tintColor = Self.color(tint) }
+        if let unselectedTint = state["unselectedTint"] as? Int {
+            tabs.tabBar.unselectedItemTintColor = Self.color(unselectedTint)
         }
         if let selected = state["selected"] as? Int, tabs.selectedIndex != selected,
             tabs.viewControllers?.indices.contains(selected) == true {
             tabs.selectedIndex = selected
         }
+    }
+
+    private static func color(_ argb: Int) -> UIColor {
+        UIColor(
+            red: CGFloat(argb >> 16 & 0xFF) / 255, green: CGFloat(argb >> 8 & 0xFF) / 255,
+            blue: CGFloat(argb & 0xFF) / 255, alpha: 1)
     }
 
     private static func page(_ item: [String: Any], scale: Double) -> UIViewController {
