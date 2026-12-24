@@ -192,10 +192,9 @@ mixin RoutedProbe<K, V>
         _inFlight.remove(target);
         _forgetFailures(target);
         final old = entries[target];
-        if (old?.phase != ProbePhase.probing) {
+        if (old?.phase != ProbePhase.probing || old?.value != null) {
           entries[target] = ProbeEntry(
             phase: ProbePhase.probing,
-            value: old?.value,
             kept: old?.kept,
           );
           changed = true;
