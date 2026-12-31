@@ -70,5 +70,13 @@ struct OnDemandTests {
 
     let rule = OnDemandRule(kind: nil, ssid: nil, action: "pause")
     #expect(OnDemand.read(in: directory) == OnDemand(rules: [rule], paused: true))
+
+    let options = #"{"systemTunnel":{"includeAllNetworks":true,"excludeApns":true,"enforceRoutes":true}}"#
+    try Data(options.utf8).write(to: tunnel.appendingPathComponent("standing.json"))
+    var expected = SystemTunnelOptions()
+    expected.includeAllNetworks = true
+    expected.excludeApns = true
+    expected.enforceRoutes = true
+    #expect(OnDemand.read(in: directory)?.systemTunnel == expected)
   }
 }

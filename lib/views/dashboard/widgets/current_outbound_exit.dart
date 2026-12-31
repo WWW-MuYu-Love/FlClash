@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -12,6 +13,7 @@ import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/shapes/shapes.dart' show MaterialShapes;
 
 import 'card.dart';
 import 'exit_flag_petals.dart';
@@ -59,6 +61,7 @@ class OutboundExitRow extends StatelessWidget {
     required this.badgeSize,
     required this.ipStyle,
     required this.large,
+    this.formal = false,
   });
 
   final IpInfo? info;
@@ -72,6 +75,9 @@ class OutboundExitRow extends StatelessWidget {
   final double badgeSize;
   final AppTextStyle ipStyle;
   final bool large;
+
+  /// The formal release's exit row: clover code badge and full chips.
+  final bool formal;
 
   @override
   Widget build(BuildContext context) {
@@ -95,13 +101,21 @@ class OutboundExitRow extends StatelessWidget {
     return Row(
       spacing: 12,
       children: [
-        _CountryBadge(
-          flag: flag,
-          size: badgeSize,
-          active: active,
-          checking: checking,
-          onRefresh: onRefresh,
-        ),
+        formal
+            ? _FormalCountryBadge(
+                flag: flag,
+                size: badgeSize,
+                active: active,
+                checking: checking,
+                onRefresh: onRefresh,
+              )
+            : _CountryBadge(
+                flag: flag,
+                size: badgeSize,
+                active: active,
+                checking: checking,
+                onRefresh: onRefresh,
+              ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,10 +152,12 @@ class OutboundExitRow extends StatelessWidget {
                               quality?.type,
                               quality?.level,
                               loading,
+                              formal,
                             )),
                             quality: quality,
                             loading: loading,
                             large: large,
+                            formal: formal,
                           ),
                   ),
                 ),
@@ -250,14 +266,25 @@ class _IpChips extends StatelessWidget {
     required this.quality,
     required this.loading,
     required this.large,
+    this.formal = false,
   });
 
   final IpQuality? quality;
   final bool loading;
   final bool large;
+  final bool formal;
 
   @override
   Widget build(BuildContext context) {
+    if (formal) {
+      return _formalChipsOf(
+        context,
+        quality,
+        loading,
+        large,
+        _chipHeight(large),
+      );
+    }
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: AlignmentDirectional.centerStart,
@@ -551,6 +578,199 @@ class _UnknownCountry extends StatelessWidget {
         dimension: size,
         child: Center(
           child: GlyphIcon(AppGlyphs.proxies, size: size * 0.42, color: color),
+        ),
+      ),
+    );
+  }
+}
+
+Widget _formalChipsOf(
+  BuildContext context,
+  IpQuality? quality,
+  bool loading,
+  bool large,
+  double height,
+) {
+  return SizedBox(
+    height: height,
+    child: ClipRect(
+      child: Wrap(
+        spacing: 6,
+        runSpacing: height,
+        children: switch (quality) {
+          final quality? => [
+            DashboardChip(label: quality.type.label(context), large: large),
+            if (quality.level case final level?)
+              DashboardChip(
+                label:
+                    '${context.appLocalizations.ipQuality} ${level.label(context)}',
+                tone: switch (level) {
+                  IpQualityLevel.good => DashboardChipTone.ok,
+                  IpQualityLevel.normal => DashboardChipTone.idle,
+                  IpQualityLevel.risky => DashboardChipTone.warn,
+                },
+                large: large,
+              ),
+          ],
+          null when loading => [
+            for (final width in const [48.0, 72.0])
+              SkeletonPill(width: width, height: height),
+          ],
+          null => [
+            DashboardChip(
+              label: context.appLocalizations.ipTypeUnknown,
+              large: large,
+            ),
+          ],
+        },
+      ),
+    ),
+  );
+}
+
+const _formalSpinPeriod = Duration(milliseconds: 1500);
+
+/// The formal release's country badge: the exit's country code on a clover
+/// that checks the exit again when tapped and turns while it is checked.
+class _FormalCountryBadge extends StatefulWidget {
+  const _FormalCountryBadge({
+    required this.flag,
+    required this.size,
+    required this.active,
+    required this.checking,
+    required this.onRefresh,
+  });
+
+  final ExitFlag flag;
+  final double size;
+  final bool active;
+  final bool checking;
+  final VoidCallback onRefresh;
+
+  @override
+  State<_FormalCountryBadge> createState() => _FormalCountryBadgeState();
+}
+
+class _FormalCountryBadgeState extends State<_FormalCountryBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _turns = AnimationController(
+    vsync: this,
+    duration: _formalSpinPeriod,
+  );
+  var _hovered = false;
+  var _focused = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _spin();
+  }
+
+  @override
+  void didUpdateWidget(_FormalCountryBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.checking != widget.checking) {
+      _spin();
+    }
+  }
+
+  @override
+  void dispose() {
+    _turns.dispose();
+    super.dispose();
+  }
+
+  void _spin() {
+    if (context.disableAnimations) {
+      _turns.value = 0;
+    } else if (widget.checking) {
+      _turns.repeat();
+    } else {
+      final rest = (_turns.value * 4).ceil() / 4;
+      _turns.animateTo(
+        rest,
+        duration: _formalSpinPeriod * (rest - _turns.value),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final foreground = widget.active
+        ? colorScheme.onSurface
+        : colorScheme.onSurfaceVariant;
+    final enabled = !widget.checking;
+    final size = widget.size;
+    final code = switch (widget.flag) {
+      CountryFlag(:final code) => code,
+      _ => null,
+    };
+    final tooltip = context.appLocalizations.retry;
+    // Theme-tinted like the new styles; only the clover badge shape and
+    // country code come from the formal release.
+    final color = Color.alphaBlend(
+      foreground.withValues(alpha: enabled && _hovered ? 0.08 : 0),
+      Color.alphaBlend(
+        colorScheme.primary.withValues(alpha: 0.14),
+        DashboardColors.of(context).card,
+      ),
+    );
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        label: tooltip,
+        child: PressRegion(
+          onTap: enabled ? widget.onRefresh : null,
+          onHover: (value) => setState(() => _hovered = value),
+          onFocusChange: (value) => setState(() => _focused = value),
+          child: ElasticPress(
+            enabled: enabled,
+            child: AnimatedBuilder(
+              animation: _turns,
+              builder: (_, child) => DecoratedBox(
+                decoration: ShapeDecoration(
+                  shape: AppShape.circle.copyWith(
+                    side: _focused
+                        ? focusRingSide(colorScheme)
+                        : BorderSide.none,
+                  ),
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Transform.rotate(
+                      angle: _turns.value * 2 * math.pi,
+                      child: ShapeBadge(
+                        shape: MaterialShapes.clover4Leaf,
+                        color: color,
+                        size: size,
+                      ),
+                    ),
+                    ?child,
+                  ],
+                ),
+              ),
+              child: code == null || code.isEmpty
+                  ? GlyphIcon(
+                      AppGlyphs.proxies,
+                      size: size * 0.42,
+                      color: foreground,
+                    )
+                  : Text(
+                      code.toUpperCase(),
+                      maxLines: 1,
+                      style: AppTextStyle.footnote
+                          .of(context, emphasized: true)
+                          .copyWith(
+                            color: foreground,
+                            letterSpacing: 0.04 * AppTextStyle.footnote.size,
+                          ),
+                    ),
+            ),
+          ),
         ),
       ),
     );

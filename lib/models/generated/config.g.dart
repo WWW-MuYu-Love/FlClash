@@ -31,9 +31,13 @@ _AppSettingProps _$AppSettingPropsFromJson(
       : dashboardSwitchesFromJson(json['dashboardSwitches'] as List?),
   statusCardStyle:
       $enumDecodeNullable(_$StatusCardStyleEnumMap, json['statusCardStyle']) ??
-      StatusCardStyle.bloom,
+      StatusCardStyle.formal,
   statusCardExitAddress: json['statusCardExitAddress'] as bool? ?? true,
   memoryTrend: json['memoryTrend'] as bool? ?? false,
+  usageRing: json['usageRing'] as bool? ?? false,
+  serviceStatusStyle: json['serviceStatusStyle'] == null
+      ? ServiceStatusStyle.classic
+      : serviceStatusStyleFromJson(json['serviceStatusStyle'] as String?),
   onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? false,
   trafficStatistics: json['trafficStatistics'] as bool? ?? true,
   showNotificationStopAction:
@@ -50,9 +54,9 @@ _AppSettingProps _$AppSettingPropsFromJson(
       TabAnimation.fade,
   floatingNavigationBar: json['floatingNavigationBar'] as bool? ?? true,
   autoCheckUpdate: json['autoCheckUpdate'] as bool? ?? true,
-  updateChannel:
-      $enumDecodeNullable(_$UpdateChannelEnumMap, json['updateChannel']) ??
-      UpdateChannel.stable,
+  updateChannel: json['updateChannel'] == null
+      ? UpdateChannel.stable
+      : updateChannelFromJson(json['updateChannel'] as String?),
   sidebarExpanded: json['sidebarExpanded'] as bool? ?? true,
   acceptedDisclaimerVersion:
       (json['acceptedDisclaimerVersion'] as num?)?.toInt() ?? 0,
@@ -122,6 +126,9 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'statusCardStyle': _$StatusCardStyleEnumMap[instance.statusCardStyle]!,
       'statusCardExitAddress': instance.statusCardExitAddress,
       'memoryTrend': instance.memoryTrend,
+      'usageRing': instance.usageRing,
+      'serviceStatusStyle':
+          _$ServiceStatusStyleEnumMap[instance.serviceStatusStyle]!,
       'onlyStatisticsProxy': instance.onlyStatisticsProxy,
       'trafficStatistics': instance.trafficStatistics,
       'showNotificationStopAction': instance.showNotificationStopAction,
@@ -175,6 +182,7 @@ const _$DashboardWidgetEnumMap = {
 };
 
 const _$StatusCardStyleEnumMap = {
+  StatusCardStyle.formal: 'formal',
   StatusCardStyle.classic: 'classic',
   StatusCardStyle.bloom: 'bloom',
 };
@@ -182,11 +190,6 @@ const _$StatusCardStyleEnumMap = {
 const _$TabAnimationEnumMap = {
   TabAnimation.slide: 'slide',
   TabAnimation.fade: 'fade',
-};
-
-const _$UpdateChannelEnumMap = {
-  UpdateChannel.stable: 'stable',
-  UpdateChannel.pre: 'pre',
 };
 
 const _$EditorFontSizeEnumMap = {
@@ -209,6 +212,16 @@ const _$DashboardSwitchKindEnumMap = {
   DashboardSwitchKind.httpsDecryption: 'httpsDecryption',
   DashboardSwitchKind.httpCapture: 'httpCapture',
   DashboardSwitchKind.trafficStatistics: 'trafficStatistics',
+};
+
+const _$ServiceStatusStyleEnumMap = {
+  ServiceStatusStyle.classic: 'classic',
+  ServiceStatusStyle.cardThree: 'cardThree',
+};
+
+const _$UpdateChannelEnumMap = {
+  UpdateChannel.stable: 'stable',
+  UpdateChannel.pre: 'pre',
 };
 
 _RequestsViewProps _$RequestsViewPropsFromJson(Map<String, dynamic> json) =>
@@ -403,6 +416,15 @@ _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
   dnsHijacking: json['dnsHijacking'] as bool? ?? false,
   inet4Address: json['inet4Address'] as String? ?? '',
   inet6Address: json['inet6Address'] as String? ?? '',
+  iosIncludeAllNetworks: json['iosIncludeAllNetworks'] as bool? ?? false,
+  iosExcludeLocalNetworks: json['iosExcludeLocalNetworks'] as bool? ?? false,
+  iosExcludeCellularServices:
+      json['iosExcludeCellularServices'] as bool? ?? false,
+  iosExcludeApns: json['iosExcludeApns'] as bool? ?? false,
+  iosEnforceRoutes: json['iosEnforceRoutes'] as bool? ?? false,
+  iosLoopbackDevice: json['iosLoopbackDevice'] as bool? ?? false,
+  iosLoopbackAddress:
+      json['iosLoopbackAddress'] as String? ?? defaultLoopbackAddress,
   accessControlProps: json['accessControlProps'] == null
       ? defaultAccessControlProps
       : AccessControlProps.fromJson(
@@ -418,6 +440,13 @@ Map<String, dynamic> _$VpnPropsToJson(_VpnProps instance) => <String, dynamic>{
   'dnsHijacking': instance.dnsHijacking,
   'inet4Address': instance.inet4Address,
   'inet6Address': instance.inet6Address,
+  'iosIncludeAllNetworks': instance.iosIncludeAllNetworks,
+  'iosExcludeLocalNetworks': instance.iosExcludeLocalNetworks,
+  'iosExcludeCellularServices': instance.iosExcludeCellularServices,
+  'iosExcludeApns': instance.iosExcludeApns,
+  'iosEnforceRoutes': instance.iosEnforceRoutes,
+  'iosLoopbackDevice': instance.iosLoopbackDevice,
+  'iosLoopbackAddress': instance.iosLoopbackAddress,
   'accessControlProps': instance.accessControlProps,
 };
 
@@ -470,19 +499,19 @@ _ProxiesStyleProps _$ProxiesStylePropsFromJson(Map<String, dynamic> json) =>
     _ProxiesStyleProps(
       type:
           $enumDecodeNullable(_$ProxiesTypeEnumMap, json['type']) ??
-          ProxiesType.list,
+          ProxiesType.icons,
       sortType:
           $enumDecodeNullable(_$ProxiesSortTypeEnumMap, json['sortType']) ??
           ProxiesSortType.none,
       layout:
           $enumDecodeNullable(_$ProxiesLayoutEnumMap, json['layout']) ??
           ProxiesLayout.standard,
-      iconStyle:
-          $enumDecodeNullable(_$ProxiesIconStyleEnumMap, json['iconStyle']) ??
-          ProxiesIconStyle.filled,
-      cardType:
-          $enumDecodeNullable(_$ProxyCardTypeEnumMap, json['cardType']) ??
-          ProxyCardType.standard,
+      iconStyle: json['iconStyle'] == null
+          ? ProxiesIconStyle.filled
+          : proxiesIconStyleSafeFromJson(json['iconStyle']),
+      cardType: json['cardType'] == null
+          ? ProxyCardType.standard
+          : proxyCardTypeSafeFromJson(json['cardType']),
       hideTimeoutProxies: json['hideTimeoutProxies'] as bool? ?? false,
     );
 
@@ -496,7 +525,11 @@ Map<String, dynamic> _$ProxiesStylePropsToJson(_ProxiesStyleProps instance) =>
       'hideTimeoutProxies': instance.hideTimeoutProxies,
     };
 
-const _$ProxiesTypeEnumMap = {ProxiesType.tab: 'tab', ProxiesType.list: 'list'};
+const _$ProxiesTypeEnumMap = {
+  ProxiesType.tab: 'tab',
+  ProxiesType.list: 'list',
+  ProxiesType.icons: 'icons',
+};
 
 const _$ProxiesSortTypeEnumMap = {
   ProxiesSortType.none: 'none',
@@ -556,6 +589,9 @@ _ThemeProps _$ThemePropsFromJson(Map<String, dynamic> json) => _ThemeProps(
       ? const TextScale()
       : TextScale.fromJson(json['textScale'] as Map<String, dynamic>),
   fontFamily: json['systemFontFamily'] as String?,
+  envWatermark: json['envWatermark'] as bool? ?? true,
+  envWatermarkFollowTheme: json['envWatermarkFollowTheme'] as bool? ?? true,
+  envWatermarkColor: (json['envWatermarkColor'] as num?)?.toInt(),
   pageLight: (json['pageLight'] as num?)?.toInt(),
   pageDark: (json['pageDark'] as num?)?.toInt(),
 );
@@ -573,6 +609,9 @@ Map<String, dynamic> _$ThemePropsToJson(_ThemeProps instance) =>
       'liquidGlass': _$LiquidGlassModeEnumMap[instance.liquidGlass]!,
       'textScale': instance.textScale,
       'systemFontFamily': instance.fontFamily,
+      'envWatermark': instance.envWatermark,
+      'envWatermarkFollowTheme': instance.envWatermarkFollowTheme,
+      'envWatermarkColor': instance.envWatermarkColor,
       'pageLight': instance.pageLight,
       'pageDark': instance.pageDark,
     };
@@ -599,6 +638,7 @@ const _$LiquidGlassModeEnumMap = {
   LiquidGlassMode.none: 'none',
   LiquidGlassMode.standard: 'standard',
   LiquidGlassMode.ultra: 'ultra',
+  LiquidGlassMode.native: 'native',
 };
 
 _TailscaleInbound _$TailscaleInboundFromJson(Map<String, dynamic> json) =>

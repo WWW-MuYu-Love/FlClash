@@ -305,6 +305,8 @@ sealed class VpnTunnel with _$VpnTunnel {
     required List<String> hijackedDns,
     required String congestionController,
     @JsonKey(includeIfNull: false) bool? refuseIpv6,
+    // The iOS local install loopback peer, reflected by the Core.
+    @JsonKey(includeIfNull: false) String? loopbackAddress,
   }) = TunnelNetwork;
 
   @FreezedUnionValue('address')
@@ -330,6 +332,15 @@ abstract class VpnOptions with _$VpnOptions {
     required bool systemProxy,
     required List<String> bypassDomain,
     required VpnTunnel tunnel,
+    // iOS system tunnel options and the local install loopback, as
+    // `VpnProps` holds them; other platforms leave them unread.
+    @Default(false) bool iosIncludeAllNetworks,
+    @Default(false) bool iosExcludeLocalNetworks,
+    @Default(false) bool iosExcludeCellularServices,
+    @Default(false) bool iosExcludeApns,
+    @Default(false) bool iosEnforceRoutes,
+    @Default(false) bool iosLoopbackDevice,
+    @Default(defaultLoopbackAddress) String iosLoopbackAddress,
   }) = _VpnOptions;
 
   factory VpnOptions.fromJson(Map<String, Object?> json) =>

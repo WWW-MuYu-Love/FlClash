@@ -10,10 +10,9 @@ import 'src/icons/ico.dart';
 
 const _source = 'assets_source/images/icon/app.svg';
 const _res = 'android/app/src/main/res';
-const _composerIcons = {
-  'macOS': 'macos/Runner/AppIcon.icon',
-  'iOS': 'ios/Runner/AppIcon.icon',
-};
+// iOS icons are the pre-rendered sets in ios/Runner/Assets.xcassets,
+// drawn by tool/generate_ios_app_icons.py, not an Icon Composer file.
+const _composerIcons = {'macOS': 'macos/Runner/AppIcon.icon'};
 const _banner = '$_res/mipmap-xhdpi/ic_banner.png';
 const _wordmark = 'wordmark.png';
 const _runningGlyphs = [

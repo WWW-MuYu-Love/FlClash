@@ -5083,10 +5083,10 @@ return routesRefused(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<String> addresses,  List<String> dns,  List<String> routes,  int mtu,  List<String> hijackedDns,  String congestionController, @JsonKey(includeIfNull: false)  bool? refuseIpv6)?  $default,{TResult Function( String address)?  addressRefused,TResult Function( int limit,  int count)?  routesRefused,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<String> addresses,  List<String> dns,  List<String> routes,  int mtu,  List<String> hijackedDns,  String congestionController, @JsonKey(includeIfNull: false)  bool? refuseIpv6, @JsonKey(includeIfNull: false)  String? loopbackAddress)?  $default,{TResult Function( String address)?  addressRefused,TResult Function( int limit,  int count)?  routesRefused,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case TunnelNetwork() when $default != null:
-return $default(_that.addresses,_that.dns,_that.routes,_that.mtu,_that.hijackedDns,_that.congestionController,_that.refuseIpv6);case TunnelAddressRefused() when addressRefused != null:
+return $default(_that.addresses,_that.dns,_that.routes,_that.mtu,_that.hijackedDns,_that.congestionController,_that.refuseIpv6,_that.loopbackAddress);case TunnelAddressRefused() when addressRefused != null:
 return addressRefused(_that.address);case TunnelRoutesRefused() when routesRefused != null:
 return routesRefused(_that.limit,_that.count);case _:
   return orElse();
@@ -5106,10 +5106,10 @@ return routesRefused(_that.limit,_that.count);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<String> addresses,  List<String> dns,  List<String> routes,  int mtu,  List<String> hijackedDns,  String congestionController, @JsonKey(includeIfNull: false)  bool? refuseIpv6)  $default,{required TResult Function( String address)  addressRefused,required TResult Function( int limit,  int count)  routesRefused,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<String> addresses,  List<String> dns,  List<String> routes,  int mtu,  List<String> hijackedDns,  String congestionController, @JsonKey(includeIfNull: false)  bool? refuseIpv6, @JsonKey(includeIfNull: false)  String? loopbackAddress)  $default,{required TResult Function( String address)  addressRefused,required TResult Function( int limit,  int count)  routesRefused,}) {final _that = this;
 switch (_that) {
 case TunnelNetwork():
-return $default(_that.addresses,_that.dns,_that.routes,_that.mtu,_that.hijackedDns,_that.congestionController,_that.refuseIpv6);case TunnelAddressRefused():
+return $default(_that.addresses,_that.dns,_that.routes,_that.mtu,_that.hijackedDns,_that.congestionController,_that.refuseIpv6,_that.loopbackAddress);case TunnelAddressRefused():
 return addressRefused(_that.address);case TunnelRoutesRefused():
 return routesRefused(_that.limit,_that.count);}
 }
@@ -5125,10 +5125,10 @@ return routesRefused(_that.limit,_that.count);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<String> addresses,  List<String> dns,  List<String> routes,  int mtu,  List<String> hijackedDns,  String congestionController, @JsonKey(includeIfNull: false)  bool? refuseIpv6)?  $default,{TResult? Function( String address)?  addressRefused,TResult? Function( int limit,  int count)?  routesRefused,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<String> addresses,  List<String> dns,  List<String> routes,  int mtu,  List<String> hijackedDns,  String congestionController, @JsonKey(includeIfNull: false)  bool? refuseIpv6, @JsonKey(includeIfNull: false)  String? loopbackAddress)?  $default,{TResult? Function( String address)?  addressRefused,TResult? Function( int limit,  int count)?  routesRefused,}) {final _that = this;
 switch (_that) {
 case TunnelNetwork() when $default != null:
-return $default(_that.addresses,_that.dns,_that.routes,_that.mtu,_that.hijackedDns,_that.congestionController,_that.refuseIpv6);case TunnelAddressRefused() when addressRefused != null:
+return $default(_that.addresses,_that.dns,_that.routes,_that.mtu,_that.hijackedDns,_that.congestionController,_that.refuseIpv6,_that.loopbackAddress);case TunnelAddressRefused() when addressRefused != null:
 return addressRefused(_that.address);case TunnelRoutesRefused() when routesRefused != null:
 return routesRefused(_that.limit,_that.count);case _:
   return null;
@@ -5142,7 +5142,7 @@ return routesRefused(_that.limit,_that.count);case _:
 @JsonSerializable()
 
 class TunnelNetwork implements VpnTunnel {
-  const TunnelNetwork({required  List<String> addresses, required  List<String> dns, required  List<String> routes, required this.mtu, required  List<String> hijackedDns, required this.congestionController, @JsonKey(includeIfNull: false) this.refuseIpv6,  String? $type}): _addresses = addresses,_dns = dns,_routes = routes,_hijackedDns = hijackedDns,$type = $type ?? 'default';
+  const TunnelNetwork({required  List<String> addresses, required  List<String> dns, required  List<String> routes, required this.mtu, required  List<String> hijackedDns, required this.congestionController, @JsonKey(includeIfNull: false) this.refuseIpv6, @JsonKey(includeIfNull: false) this.loopbackAddress,  String? $type}): _addresses = addresses,_dns = dns,_routes = routes,_hijackedDns = hijackedDns,$type = $type ?? 'default';
   factory TunnelNetwork.fromJson(Map<String, dynamic> json) => _$TunnelNetworkFromJson(json);
 
  final  List<String> _addresses;
@@ -5176,6 +5176,7 @@ class TunnelNetwork implements VpnTunnel {
 
  final  String congestionController;
 @JsonKey(includeIfNull: false) final  bool? refuseIpv6;
+@JsonKey(includeIfNull: false) final  String? loopbackAddress;
 
 @JsonKey(name: 'refused')
 final String $type;
@@ -5194,18 +5195,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is TunnelNetwork&&const DeepCollectionEquality().equals(other.addresses, _addresses)&&const DeepCollectionEquality().equals(other.dns, _dns)&&const DeepCollectionEquality().equals(other.routes, _routes)&&(identical(other.mtu, mtu) || other.mtu == mtu)&&const DeepCollectionEquality().equals(other.hijackedDns, _hijackedDns)&&(identical(other.congestionController, congestionController) || other.congestionController == congestionController)&&(identical(other.refuseIpv6, refuseIpv6) || other.refuseIpv6 == refuseIpv6));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TunnelNetwork&&const DeepCollectionEquality().equals(other.addresses, _addresses)&&const DeepCollectionEquality().equals(other.dns, _dns)&&const DeepCollectionEquality().equals(other.routes, _routes)&&(identical(other.mtu, mtu) || other.mtu == mtu)&&const DeepCollectionEquality().equals(other.hijackedDns, _hijackedDns)&&(identical(other.congestionController, congestionController) || other.congestionController == congestionController)&&(identical(other.refuseIpv6, refuseIpv6) || other.refuseIpv6 == refuseIpv6)&&(identical(other.loopbackAddress, loopbackAddress) || other.loopbackAddress == loopbackAddress));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_addresses),const DeepCollectionEquality().hash(_dns),const DeepCollectionEquality().hash(_routes),mtu,const DeepCollectionEquality().hash(_hijackedDns),congestionController,refuseIpv6);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_addresses),const DeepCollectionEquality().hash(_dns),const DeepCollectionEquality().hash(_routes),mtu,const DeepCollectionEquality().hash(_hijackedDns),congestionController,refuseIpv6,loopbackAddress);
 }
 
 @override
 String toString() {
-    return 'VpnTunnel(addresses: $addresses, dns: $dns, routes: $routes, mtu: $mtu, hijackedDns: $hijackedDns, congestionController: $congestionController, refuseIpv6: $refuseIpv6)';
+    return 'VpnTunnel(addresses: $addresses, dns: $dns, routes: $routes, mtu: $mtu, hijackedDns: $hijackedDns, congestionController: $congestionController, refuseIpv6: $refuseIpv6, loopbackAddress: $loopbackAddress)';
 }
 
 
@@ -5216,7 +5217,7 @@ abstract mixin class $TunnelNetworkCopyWith<$Res> implements $VpnTunnelCopyWith<
   factory $TunnelNetworkCopyWith(TunnelNetwork value, $Res Function(TunnelNetwork) _then) = _$TunnelNetworkCopyWithImpl;
 @useResult
 $Res call({
- List<String> addresses, List<String> dns, List<String> routes, int mtu, List<String> hijackedDns, String congestionController,@JsonKey(includeIfNull: false) bool? refuseIpv6
+ List<String> addresses, List<String> dns, List<String> routes, int mtu, List<String> hijackedDns, String congestionController,@JsonKey(includeIfNull: false) bool? refuseIpv6,@JsonKey(includeIfNull: false) String? loopbackAddress
 });
 
 
@@ -5233,7 +5234,7 @@ class _$TunnelNetworkCopyWithImpl<$Res>
 
 /// Create a copy of VpnTunnel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? addresses = null,Object? dns = null,Object? routes = null,Object? mtu = null,Object? hijackedDns = null,Object? congestionController = null,Object? refuseIpv6 = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? addresses = null,Object? dns = null,Object? routes = null,Object? mtu = null,Object? hijackedDns = null,Object? congestionController = null,Object? refuseIpv6 = freezed,Object? loopbackAddress = freezed,}) {
   return _then(TunnelNetwork(
 addresses: null == addresses ? _self._addresses : addresses // ignore: cast_nullable_to_non_nullable
 as List<String>,dns: null == dns ? _self._dns : dns // ignore: cast_nullable_to_non_nullable
@@ -5242,7 +5243,8 @@ as List<String>,mtu: null == mtu ? _self.mtu : mtu // ignore: cast_nullable_to_n
 as int,hijackedDns: null == hijackedDns ? _self._hijackedDns : hijackedDns // ignore: cast_nullable_to_non_nullable
 as List<String>,congestionController: null == congestionController ? _self.congestionController : congestionController // ignore: cast_nullable_to_non_nullable
 as String,refuseIpv6: freezed == refuseIpv6 ? _self.refuseIpv6 : refuseIpv6 // ignore: cast_nullable_to_non_nullable
-as bool?,
+as bool?,loopbackAddress: freezed == loopbackAddress ? _self.loopbackAddress : loopbackAddress // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -5405,7 +5407,7 @@ as int,
 /// @nodoc
 mixin _$VpnOptions {
 
- bool get enable; AccessControlProps get accessControlProps; bool get allowBypass; bool get systemProxy; List<String> get bypassDomain; VpnTunnel get tunnel;
+ bool get enable; AccessControlProps get accessControlProps; bool get allowBypass; bool get systemProxy; List<String> get bypassDomain; VpnTunnel get tunnel; bool get iosIncludeAllNetworks; bool get iosExcludeLocalNetworks; bool get iosExcludeCellularServices; bool get iosExcludeApns; bool get iosEnforceRoutes; bool get iosLoopbackDevice; String get iosLoopbackAddress;
 /// Create a copy of VpnOptions
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -5419,20 +5421,20 @@ $VpnOptionsCopyWith<VpnOptions> get copyWith => _$VpnOptionsCopyWithImpl<VpnOpti
 @override
 bool operator ==(Object other) {
   final _this = this as VpnOptions;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnOptions&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _this.bypassDomain)&&(identical(other.tunnel, _this.tunnel) || other.tunnel == _this.tunnel));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnOptions&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _this.bypassDomain)&&(identical(other.tunnel, _this.tunnel) || other.tunnel == _this.tunnel)&&(identical(other.iosIncludeAllNetworks, _this.iosIncludeAllNetworks) || other.iosIncludeAllNetworks == _this.iosIncludeAllNetworks)&&(identical(other.iosExcludeLocalNetworks, _this.iosExcludeLocalNetworks) || other.iosExcludeLocalNetworks == _this.iosExcludeLocalNetworks)&&(identical(other.iosExcludeCellularServices, _this.iosExcludeCellularServices) || other.iosExcludeCellularServices == _this.iosExcludeCellularServices)&&(identical(other.iosExcludeApns, _this.iosExcludeApns) || other.iosExcludeApns == _this.iosExcludeApns)&&(identical(other.iosEnforceRoutes, _this.iosEnforceRoutes) || other.iosEnforceRoutes == _this.iosEnforceRoutes)&&(identical(other.iosLoopbackDevice, _this.iosLoopbackDevice) || other.iosLoopbackDevice == _this.iosLoopbackDevice)&&(identical(other.iosLoopbackAddress, _this.iosLoopbackAddress) || other.iosLoopbackAddress == _this.iosLoopbackAddress));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as VpnOptions;
-  return Object.hash(runtimeType,_this.enable,_this.accessControlProps,_this.allowBypass,_this.systemProxy,const DeepCollectionEquality().hash(_this.bypassDomain),_this.tunnel);
+  return Object.hash(runtimeType,_this.enable,_this.accessControlProps,_this.allowBypass,_this.systemProxy,const DeepCollectionEquality().hash(_this.bypassDomain),_this.tunnel,_this.iosIncludeAllNetworks,_this.iosExcludeLocalNetworks,_this.iosExcludeCellularServices,_this.iosExcludeApns,_this.iosEnforceRoutes,_this.iosLoopbackDevice,_this.iosLoopbackAddress);
 }
 
 @override
 String toString() {
   final _this = this as VpnOptions;
-  return 'VpnOptions(enable: ${_this.enable}, accessControlProps: ${_this.accessControlProps}, allowBypass: ${_this.allowBypass}, systemProxy: ${_this.systemProxy}, bypassDomain: ${_this.bypassDomain}, tunnel: ${_this.tunnel})';
+  return 'VpnOptions(enable: ${_this.enable}, accessControlProps: ${_this.accessControlProps}, allowBypass: ${_this.allowBypass}, systemProxy: ${_this.systemProxy}, bypassDomain: ${_this.bypassDomain}, tunnel: ${_this.tunnel}, iosIncludeAllNetworks: ${_this.iosIncludeAllNetworks}, iosExcludeLocalNetworks: ${_this.iosExcludeLocalNetworks}, iosExcludeCellularServices: ${_this.iosExcludeCellularServices}, iosExcludeApns: ${_this.iosExcludeApns}, iosEnforceRoutes: ${_this.iosEnforceRoutes}, iosLoopbackDevice: ${_this.iosLoopbackDevice}, iosLoopbackAddress: ${_this.iosLoopbackAddress})';
 }
 
 
@@ -5443,7 +5445,7 @@ abstract mixin class $VpnOptionsCopyWith<$Res>  {
   factory $VpnOptionsCopyWith(VpnOptions value, $Res Function(VpnOptions) _then) = _$VpnOptionsCopyWithImpl;
 @useResult
 $Res call({
- bool enable, AccessControlProps accessControlProps, bool allowBypass, bool systemProxy, List<String> bypassDomain, VpnTunnel tunnel
+ bool enable, AccessControlProps accessControlProps, bool allowBypass, bool systemProxy, List<String> bypassDomain, VpnTunnel tunnel, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes, bool iosLoopbackDevice, String iosLoopbackAddress
 });
 
 
@@ -5460,7 +5462,7 @@ class _$VpnOptionsCopyWithImpl<$Res>
 
 /// Create a copy of VpnOptions
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? accessControlProps = null,Object? allowBypass = null,Object? systemProxy = null,Object? bypassDomain = null,Object? tunnel = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? accessControlProps = null,Object? allowBypass = null,Object? systemProxy = null,Object? bypassDomain = null,Object? tunnel = null,Object? iosIncludeAllNetworks = null,Object? iosExcludeLocalNetworks = null,Object? iosExcludeCellularServices = null,Object? iosExcludeApns = null,Object? iosEnforceRoutes = null,Object? iosLoopbackDevice = null,Object? iosLoopbackAddress = null,}) {
   return _then(VpnOptions(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
@@ -5468,7 +5470,14 @@ as AccessControlProps,allowBypass: null == allowBypass ? _self.allowBypass : all
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,bypassDomain: null == bypassDomain ? _self.bypassDomain : bypassDomain // ignore: cast_nullable_to_non_nullable
 as List<String>,tunnel: null == tunnel ? _self.tunnel : tunnel // ignore: cast_nullable_to_non_nullable
-as VpnTunnel,
+as VpnTunnel,iosIncludeAllNetworks: null == iosIncludeAllNetworks ? _self.iosIncludeAllNetworks : iosIncludeAllNetworks // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeLocalNetworks: null == iosExcludeLocalNetworks ? _self.iosExcludeLocalNetworks : iosExcludeLocalNetworks // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeCellularServices: null == iosExcludeCellularServices ? _self.iosExcludeCellularServices : iosExcludeCellularServices // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeApns: null == iosExcludeApns ? _self.iosExcludeApns : iosExcludeApns // ignore: cast_nullable_to_non_nullable
+as bool,iosEnforceRoutes: null == iosEnforceRoutes ? _self.iosEnforceRoutes : iosEnforceRoutes // ignore: cast_nullable_to_non_nullable
+as bool,iosLoopbackDevice: null == iosLoopbackDevice ? _self.iosLoopbackDevice : iosLoopbackDevice // ignore: cast_nullable_to_non_nullable
+as bool,iosLoopbackAddress: null == iosLoopbackAddress ? _self.iosLoopbackAddress : iosLoopbackAddress // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 /// Create a copy of VpnOptions
@@ -5571,10 +5580,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  AccessControlProps accessControlProps,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  VpnTunnel tunnel)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  AccessControlProps accessControlProps,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  VpnTunnel tunnel,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes,  bool iosLoopbackDevice,  String iosLoopbackAddress)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VpnOptions() when $default != null:
-return $default(_that.enable,_that.accessControlProps,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.tunnel);case _:
+return $default(_that.enable,_that.accessControlProps,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.tunnel,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.iosLoopbackDevice,_that.iosLoopbackAddress);case _:
   return orElse();
 
 }
@@ -5592,10 +5601,10 @@ return $default(_that.enable,_that.accessControlProps,_that.allowBypass,_that.sy
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  AccessControlProps accessControlProps,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  VpnTunnel tunnel)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  AccessControlProps accessControlProps,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  VpnTunnel tunnel,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes,  bool iosLoopbackDevice,  String iosLoopbackAddress)  $default,) {final _that = this;
 switch (_that) {
 case _VpnOptions():
-return $default(_that.enable,_that.accessControlProps,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.tunnel);case _:
+return $default(_that.enable,_that.accessControlProps,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.tunnel,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.iosLoopbackDevice,_that.iosLoopbackAddress);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -5612,10 +5621,10 @@ return $default(_that.enable,_that.accessControlProps,_that.allowBypass,_that.sy
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  AccessControlProps accessControlProps,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  VpnTunnel tunnel)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  AccessControlProps accessControlProps,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  VpnTunnel tunnel,  bool iosIncludeAllNetworks,  bool iosExcludeLocalNetworks,  bool iosExcludeCellularServices,  bool iosExcludeApns,  bool iosEnforceRoutes,  bool iosLoopbackDevice,  String iosLoopbackAddress)?  $default,) {final _that = this;
 switch (_that) {
 case _VpnOptions() when $default != null:
-return $default(_that.enable,_that.accessControlProps,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.tunnel);case _:
+return $default(_that.enable,_that.accessControlProps,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.tunnel,_that.iosIncludeAllNetworks,_that.iosExcludeLocalNetworks,_that.iosExcludeCellularServices,_that.iosExcludeApns,_that.iosEnforceRoutes,_that.iosLoopbackDevice,_that.iosLoopbackAddress);case _:
   return null;
 
 }
@@ -5627,7 +5636,7 @@ return $default(_that.enable,_that.accessControlProps,_that.allowBypass,_that.sy
 @JsonSerializable()
 
 class _VpnOptions implements VpnOptions {
-  const _VpnOptions({required this.enable, required this.accessControlProps, required this.allowBypass, required this.systemProxy, required  List<String> bypassDomain, required this.tunnel}): _bypassDomain = bypassDomain;
+  const _VpnOptions({required this.enable, required this.accessControlProps, required this.allowBypass, required this.systemProxy, required  List<String> bypassDomain, required this.tunnel, this.iosIncludeAllNetworks = false, this.iosExcludeLocalNetworks = false, this.iosExcludeCellularServices = false, this.iosExcludeApns = false, this.iosEnforceRoutes = false, this.iosLoopbackDevice = false, this.iosLoopbackAddress = defaultLoopbackAddress}): _bypassDomain = bypassDomain;
   factory _VpnOptions.fromJson(Map<String, dynamic> json) => _$VpnOptionsFromJson(json);
 
 @override final  bool enable;
@@ -5642,6 +5651,13 @@ class _VpnOptions implements VpnOptions {
 }
 
 @override final  VpnTunnel tunnel;
+@override@JsonKey() final  bool iosIncludeAllNetworks;
+@override@JsonKey() final  bool iosExcludeLocalNetworks;
+@override@JsonKey() final  bool iosExcludeCellularServices;
+@override@JsonKey() final  bool iosExcludeApns;
+@override@JsonKey() final  bool iosEnforceRoutes;
+@override@JsonKey() final  bool iosLoopbackDevice;
+@override@JsonKey() final  String iosLoopbackAddress;
 
 /// Create a copy of VpnOptions
 /// with the given fields replaced by the non-null parameter values.
@@ -5656,18 +5672,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnOptions&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _bypassDomain)&&(identical(other.tunnel, tunnel) || other.tunnel == tunnel));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnOptions&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _bypassDomain)&&(identical(other.tunnel, tunnel) || other.tunnel == tunnel)&&(identical(other.iosIncludeAllNetworks, iosIncludeAllNetworks) || other.iosIncludeAllNetworks == iosIncludeAllNetworks)&&(identical(other.iosExcludeLocalNetworks, iosExcludeLocalNetworks) || other.iosExcludeLocalNetworks == iosExcludeLocalNetworks)&&(identical(other.iosExcludeCellularServices, iosExcludeCellularServices) || other.iosExcludeCellularServices == iosExcludeCellularServices)&&(identical(other.iosExcludeApns, iosExcludeApns) || other.iosExcludeApns == iosExcludeApns)&&(identical(other.iosEnforceRoutes, iosEnforceRoutes) || other.iosEnforceRoutes == iosEnforceRoutes)&&(identical(other.iosLoopbackDevice, iosLoopbackDevice) || other.iosLoopbackDevice == iosLoopbackDevice)&&(identical(other.iosLoopbackAddress, iosLoopbackAddress) || other.iosLoopbackAddress == iosLoopbackAddress));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,enable,accessControlProps,allowBypass,systemProxy,const DeepCollectionEquality().hash(_bypassDomain),tunnel);
+    return Object.hash(runtimeType,enable,accessControlProps,allowBypass,systemProxy,const DeepCollectionEquality().hash(_bypassDomain),tunnel,iosIncludeAllNetworks,iosExcludeLocalNetworks,iosExcludeCellularServices,iosExcludeApns,iosEnforceRoutes,iosLoopbackDevice,iosLoopbackAddress);
 }
 
 @override
 String toString() {
-    return 'VpnOptions(enable: $enable, accessControlProps: $accessControlProps, allowBypass: $allowBypass, systemProxy: $systemProxy, bypassDomain: $bypassDomain, tunnel: $tunnel)';
+    return 'VpnOptions(enable: $enable, accessControlProps: $accessControlProps, allowBypass: $allowBypass, systemProxy: $systemProxy, bypassDomain: $bypassDomain, tunnel: $tunnel, iosIncludeAllNetworks: $iosIncludeAllNetworks, iosExcludeLocalNetworks: $iosExcludeLocalNetworks, iosExcludeCellularServices: $iosExcludeCellularServices, iosExcludeApns: $iosExcludeApns, iosEnforceRoutes: $iosEnforceRoutes, iosLoopbackDevice: $iosLoopbackDevice, iosLoopbackAddress: $iosLoopbackAddress)';
 }
 
 
@@ -5678,7 +5694,7 @@ abstract mixin class _$VpnOptionsCopyWith<$Res> implements $VpnOptionsCopyWith<$
   factory _$VpnOptionsCopyWith(_VpnOptions value, $Res Function(_VpnOptions) _then) = __$VpnOptionsCopyWithImpl;
 @override @useResult
 $Res call({
- bool enable, AccessControlProps accessControlProps, bool allowBypass, bool systemProxy, List<String> bypassDomain, VpnTunnel tunnel
+ bool enable, AccessControlProps accessControlProps, bool allowBypass, bool systemProxy, List<String> bypassDomain, VpnTunnel tunnel, bool iosIncludeAllNetworks, bool iosExcludeLocalNetworks, bool iosExcludeCellularServices, bool iosExcludeApns, bool iosEnforceRoutes, bool iosLoopbackDevice, String iosLoopbackAddress
 });
 
 
@@ -5695,7 +5711,7 @@ class __$VpnOptionsCopyWithImpl<$Res>
 
 /// Create a copy of VpnOptions
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? accessControlProps = null,Object? allowBypass = null,Object? systemProxy = null,Object? bypassDomain = null,Object? tunnel = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? accessControlProps = null,Object? allowBypass = null,Object? systemProxy = null,Object? bypassDomain = null,Object? tunnel = null,Object? iosIncludeAllNetworks = null,Object? iosExcludeLocalNetworks = null,Object? iosExcludeCellularServices = null,Object? iosExcludeApns = null,Object? iosEnforceRoutes = null,Object? iosLoopbackDevice = null,Object? iosLoopbackAddress = null,}) {
   return _then(_VpnOptions(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,accessControlProps: null == accessControlProps ? _self.accessControlProps : accessControlProps // ignore: cast_nullable_to_non_nullable
@@ -5703,7 +5719,14 @@ as AccessControlProps,allowBypass: null == allowBypass ? _self.allowBypass : all
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,bypassDomain: null == bypassDomain ? _self._bypassDomain : bypassDomain // ignore: cast_nullable_to_non_nullable
 as List<String>,tunnel: null == tunnel ? _self.tunnel : tunnel // ignore: cast_nullable_to_non_nullable
-as VpnTunnel,
+as VpnTunnel,iosIncludeAllNetworks: null == iosIncludeAllNetworks ? _self.iosIncludeAllNetworks : iosIncludeAllNetworks // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeLocalNetworks: null == iosExcludeLocalNetworks ? _self.iosExcludeLocalNetworks : iosExcludeLocalNetworks // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeCellularServices: null == iosExcludeCellularServices ? _self.iosExcludeCellularServices : iosExcludeCellularServices // ignore: cast_nullable_to_non_nullable
+as bool,iosExcludeApns: null == iosExcludeApns ? _self.iosExcludeApns : iosExcludeApns // ignore: cast_nullable_to_non_nullable
+as bool,iosEnforceRoutes: null == iosEnforceRoutes ? _self.iosEnforceRoutes : iosEnforceRoutes // ignore: cast_nullable_to_non_nullable
+as bool,iosLoopbackDevice: null == iosLoopbackDevice ? _self.iosLoopbackDevice : iosLoopbackDevice // ignore: cast_nullable_to_non_nullable
+as bool,iosLoopbackAddress: null == iosLoopbackAddress ? _self.iosLoopbackAddress : iosLoopbackAddress // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 

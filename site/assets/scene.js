@@ -340,8 +340,8 @@
 
   // ---- Theme -----------------------------------------------------------------------------------------------------
 
-  const ACCENTS = ['vermilion', 'blue', 'purple', 'pink', 'orange', 'yellow', 'green', 'graphite'];
-  const SWATCH_FORMS = ['cookie9', 'clover', 'sunny', 'flower', 'cookie6', 'softBurst', 'clover8', 'cookie12'];
+  const ACCENTS = ['rose', 'blush', 'vermilion', 'blue', 'purple', 'pink', 'orange', 'yellow', 'green', 'graphite'];
+  const SWATCH_FORMS = ['circle', 'burst', 'cookie9', 'clover', 'sunny', 'flower', 'cookie6', 'softBurst', 'clover8', 'cookie12'];
   // The theme section goes through colors of its own until the reader picks one; from there each item takes the next one
   // in the row. `item` is the one the color was picked at, and `shown` the color the section has come to.
   const theme = { picked: null, item: 0, shown: 'purple', style: 'vivid', mode: 'system' };

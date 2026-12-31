@@ -560,7 +560,7 @@ final class ProxiesStyleSettingProvider
 }
 
 String _$proxiesStyleSettingHash() =>
-    r'd1dc88f0683b69228c6a9c52221288df91723002';
+    r'a2606e230b924cbed342fa5df646e5e1fa561ded';
 
 abstract class _$ProxiesStyleSetting extends $Notifier<ProxiesStyleProps> {
   ProxiesStyleProps build();

@@ -32,5 +32,12 @@
       "0.0.0.0"
     ],
     "congestionController": "bbr"
-  }
+  },
+  "iosIncludeAllNetworks": false,
+  "iosExcludeLocalNetworks": false,
+  "iosExcludeCellularServices": false,
+  "iosExcludeApns": false,
+  "iosEnforceRoutes": false,
+  "iosLoopbackDevice": false,
+  "iosLoopbackAddress": "10.7.0.1"
 }

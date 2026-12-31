@@ -1,5 +1,7 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/service_probe.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/service_status.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
@@ -14,9 +16,12 @@ import 'service_status_badge.dart';
 import 'service_status_sheet.dart';
 
 class ServiceStatusCard extends ConsumerStatefulWidget {
-  const ServiceStatusCard({super.key, this.columns = 2});
+  const ServiceStatusCard({super.key, this.columns = 2, this.style});
 
   final int columns;
+
+  /// Overrides the saved style, for the settings preview.
+  final ServiceStatusStyle? style;
 
   @override
   ConsumerState<ServiceStatusCard> createState() => _ServiceStatusCardState();
@@ -69,14 +74,23 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
     final density = DashboardDensityScope.of(context);
     final mobile = !density.isDesktop;
     final appLocalizations = context.appLocalizations;
-    // At most four: what the Core checks at once (serviceCheckConcurrency).
-    final shownCount = (mobile ? 1 : 2) * widget.columns;
+    final ServiceStatusStyle style =
+        widget.style ??
+        ref.watch(
+          appSettingProvider.select((state) => state.serviceStatusStyle),
+        );
+    // Card tiers pin exactly that many services; classic keeps its room:
+    // at most four, what the Core checks at once (serviceCheckConcurrency).
+    final shownCount = switch (style) {
+      ServiceStatusStyle.classic => (mobile ? 1 : 2) * widget.columns,
+      ServiceStatusStyle.cardThree => 3,
+    };
     final stacked = widget.columns == 1;
     final shown = ref
         .watch(enabledServiceTargetsProvider)
         .take(shownCount)
         .toList();
-    _syncShown(shown.toSet(), shownCount);
+    if (widget.style == null) _syncShown(shown.toSet(), shownCount);
     final state = ref.watch(serviceStatusProvider);
     final services = [
       for (final target in shown) ServiceStatusEntry(target, state[target.id]),
@@ -97,8 +111,10 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
     final scale = DashboardDensityScope.scaleOf(context);
     final grid = _ServiceGrid(
       services: services,
-      columns: widget.columns,
-      fill: !mobile,
+      columns: style == ServiceStatusStyle.classic
+          ? widget.columns
+          : shownCount,
+      fill: !mobile && style == ServiceStatusStyle.classic,
       cellHeight:
           (mobile
               ? 44
@@ -118,7 +134,7 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
           DashboardCardHeader(
             glyph: AppGlyphs.radar,
             title: appLocalizations.serviceStatus,
-            chevron: mobile,
+            chevron: mobile && widget.style == null,
             trailing: [
               if (!stacked) ?verdict,
               if (!mobile)
@@ -140,6 +156,7 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
                     ],
                   ),
                 ),
+              if (widget.style != null) const SizedBox(width: 32),
             ],
           ),
           if (mobile) const SizedBox(height: 12) else const Spacer(),

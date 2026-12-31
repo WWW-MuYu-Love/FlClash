@@ -48,6 +48,13 @@ pub(crate) fn options(
         "allowBypass": vpn["allowBypass"],
         "bypassDomain": bypass,
         "tunnel": tunnel(vpn.json(), tun.json(), routes, &host.os),
+        "iosIncludeAllNetworks": vpn["iosIncludeAllNetworks"] == true,
+        "iosExcludeLocalNetworks": vpn["iosExcludeLocalNetworks"] == true,
+        "iosExcludeCellularServices": vpn["iosExcludeCellularServices"] == true,
+        "iosExcludeApns": vpn["iosExcludeApns"] == true,
+        "iosEnforceRoutes": vpn["iosEnforceRoutes"] == true,
+        "iosLoopbackDevice": vpn["iosLoopbackDevice"] == true,
+        "iosLoopbackAddress": vpn["iosLoopbackAddress"],
     })
 }
 
@@ -89,11 +96,22 @@ pub(crate) fn tunnel(vpn: &Json, tun: &Json, mut routes: Vec<String>, os: &str) 
         if !is_routed {
             routes.push(format!("{server}/{bits}"));
         }
-        addresses.push(text);
+        addresses.push(text.to_owned());
         servers.push(server.to_string());
     }
     if refuses_ipv6 {
-        addresses.push(IPV6_ADDRESS);
+        addresses.push(IPV6_ADDRESS.to_owned());
+    }
+    // The host route carves the peer out of excluded ranges already subtracted.
+    let loopback = (os == "ios" && vpn["iosLoopbackDevice"] == true)
+        .then(|| loopback_peer(vpn["iosLoopbackAddress"].as_str().unwrap_or_default()))
+        .flatten();
+    if let Some(peer) = loopback {
+        addresses.push(interface_beside(peer, &addresses));
+        let host_route = format!("{peer}/32");
+        if !routes.contains(&host_route) {
+            routes.push(host_route);
+        }
     }
     if is_ohos && routes.len() > OHOS_ROUTES {
         return json!({"refused": "routes", "limit": OHOS_ROUTES, "count": routes.len()});
@@ -114,7 +132,33 @@ pub(crate) fn tunnel(vpn: &Json, tun: &Json, mut routes: Vec<String>, os: &str) 
     if refuses_ipv6 {
         tunnel["refuseIpv6"] = true.into();
     }
+    if let Some(peer) = loopback {
+        tunnel["loopbackAddress"] = peer.to_string().into();
+    }
     tunnel
+}
+
+fn loopback_peer(text: &str) -> Option<Ipv4Addr> {
+    let peer: Ipv4Addr = text.trim().parse().ok()?;
+    let [first, .., last] = peer.octets();
+    let plain = text.trim() == peer.to_string();
+    (plain && (1..=223).contains(&first) && first != 127 && (1..=254).contains(&last))
+        .then_some(peer)
+}
+
+/// Another host of the peer's /24: .2 beside a .1 peer, else .1, then .3.
+fn interface_beside(peer: Ipv4Addr, addresses: &[String]) -> String {
+    let [a, b, c, last] = peer.octets();
+    let taken: Vec<Ipv4Addr> = addresses
+        .iter()
+        .filter_map(|text| text.split('/').next()?.parse().ok())
+        .collect();
+    let own = [if last == 1 { 2 } else { 1 }, 1, 2, 3]
+        .into_iter()
+        .map(|host| Ipv4Addr::new(a, b, c, host))
+        .find(|own| *own != peer && !taken.contains(own))
+        .unwrap_or(peer);
+    format!("{own}/24")
 }
 
 /// The address after the one in `text`, where an interface can have both.
@@ -142,6 +186,17 @@ pub(crate) fn effective(options: &Json) -> Json {
     let mut options = options.clone();
     if options["systemProxy"] != true {
         options["bypassDomain"] = Json::Null;
+    }
+    for key in [
+        "iosIncludeAllNetworks",
+        "iosExcludeLocalNetworks",
+        "iosExcludeCellularServices",
+        "iosExcludeApns",
+        "iosEnforceRoutes",
+        "iosLoopbackDevice",
+        "iosLoopbackAddress",
+    ] {
+        options[key] = Json::Null;
     }
     let access = &mut options["accessControlProps"];
     *access = match access["enable"] == true {

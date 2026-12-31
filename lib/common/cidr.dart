@@ -63,6 +63,22 @@ BigInt _number(Uint8List bytes) => bytes.fold<BigInt>(
   (value, byte) => (value << 8) | BigInt.from(byte),
 );
 
+/// The iOS local install loopback peer: a plain IPv4 host address, so the
+/// interface can take another host of its /24. The network and broadcast
+/// ends, loopback itself and multicast cannot be reflected to.
+bool isLoopbackPeerAddress(String value) {
+  final octets = value.split('.');
+  if (octets.length != 4 ||
+      octets.any(
+        (octet) => !_decimal.hasMatch(octet) || int.parse(octet) > 255,
+      )) {
+    return false;
+  }
+  final first = int.parse(octets.first);
+  final last = int.parse(octets.last);
+  return first >= 1 && first <= 223 && first != 127 && last >= 1 && last <= 254;
+}
+
 enum VpnAddressError { invalid, noRoom }
 
 VpnAddressError? vpnAddressError(String value, {required bool ipv6}) {

@@ -55,6 +55,13 @@ TunnelStanding standingOf(
     _ => null,
   },
   mcp: system.hasTunnelExtension ? get(mcpHandedStateProvider) : null,
+  systemTunnel: (
+    includeAllNetworks: options.iosIncludeAllNetworks,
+    excludeLocalNetworks: options.iosExcludeLocalNetworks,
+    excludeCellularServices: options.iosExcludeCellularServices,
+    excludeApns: options.iosExcludeApns,
+    enforceRoutes: options.iosEnforceRoutes,
+  ),
 );
 
 @riverpod

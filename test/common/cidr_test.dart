@@ -48,6 +48,27 @@ void main() {
     },
   );
 
+  test('a loopback peer is a plain IPv4 host address', () {
+    for (final value in ['10.7.0.1', '10.7.0.2', '192.168.1.254', '8.8.8.8']) {
+      expect(isLoopbackPeerAddress(value), isTrue, reason: value);
+    }
+    for (final value in [
+      '',
+      '10.7.0',
+      '10.7.0.1/32',
+      '10.7.0.0',
+      '10.7.0.255',
+      '010.7.0.1',
+      '127.0.0.1',
+      '224.0.0.1',
+      '0.0.0.1',
+      '10.7.0.256',
+      'localhost',
+    ]) {
+      expect(isLoopbackPeerAddress(value), isFalse, reason: value);
+    }
+  });
+
   test('a CIDR is read as strictly as the core reads a prefix', () {
     for (final value in [
       '192.168.1.5/24',

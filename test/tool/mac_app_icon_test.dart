@@ -80,10 +80,7 @@ void main() {
     );
   });
 
-  for (final (platform, icon) in [
-    ('macOS', 'macos/Runner/AppIcon.icon'),
-    ('iOS', 'ios/Runner/AppIcon.icon'),
-  ]) {
+  for (final (platform, icon) in [('macOS', 'macos/Runner/AppIcon.icon')]) {
     _iconTest(platform, icon);
   }
 }

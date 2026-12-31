@@ -22,6 +22,25 @@ IconButtonData themeResetAction(
   onPressed: onPressed,
 );
 
+void showCustomColorSheet(
+  BuildContext context,
+  Color initialColor,
+  ValueChanged<int> onConfirmed,
+) {
+  showNestedSheet<void>(
+    context,
+    detents: const [0.9],
+    builder: (_) => _CustomColorSheet(
+      initialColor: initialColor,
+      onConfirmed: (color) {
+        if (context.mounted) {
+          onConfirmed(color);
+        }
+      },
+    ),
+  );
+}
+
 class ThemePrimaryColorItem extends ConsumerWidget {
   const ThemePrimaryColorItem({super.key});
 
@@ -74,20 +93,7 @@ class ThemePrimaryColorItem extends ConsumerWidget {
     BuildContext context,
     Color initialColor,
     ValueChanged<int> onConfirmed,
-  ) {
-    showNestedSheet<void>(
-      context,
-      detents: const [0.9],
-      builder: (_) => _CustomColorSheet(
-        initialColor: initialColor,
-        onConfirmed: (color) {
-          if (context.mounted) {
-            onConfirmed(color);
-          }
-        },
-      ),
-    );
-  }
+  ) => showCustomColorSheet(context, initialColor, onConfirmed);
 
   void _handleAdd(BuildContext context, WidgetRef ref) {
     final primaryColor = ref.read(themeSettingProvider).primaryColor;
@@ -353,7 +359,16 @@ class _ColorSwatch extends StatelessWidget {
                 const Positioned(
                   right: 0,
                   bottom: 0,
-                  child: _EyedropperBadge(size: _badge),
+                  child: _SwatchBadge(
+                    glyph: AppGlyphs.eyedropper,
+                    size: _badge,
+                  ),
+                ),
+              if (color?.toARGB32() == defaultPrimaryColor)
+                const Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: _SwatchBadge(glyph: AppGlyphs.pin, size: _badge),
                 ),
               AnimatedScale(
                 scale: selected ? 1 : 0,
@@ -379,11 +394,12 @@ class _ColorSwatch extends StatelessWidget {
   }
 }
 
-class _EyedropperBadge extends StatelessWidget {
-  const _EyedropperBadge({required this.size});
+class _SwatchBadge extends StatelessWidget {
+  const _SwatchBadge({required this.glyph, required this.size});
 
   static const double _gap = 2;
 
+  final Glyph glyph;
   final double size;
 
   @override
@@ -404,7 +420,7 @@ class _EyedropperBadge extends StatelessWidget {
         ),
         child: Center(
           child: GlyphIcon(
-            AppGlyphs.eyedropper,
+            glyph,
             size: size - _gap * 2 - 4,
             color: colorScheme.onSurface,
           ),

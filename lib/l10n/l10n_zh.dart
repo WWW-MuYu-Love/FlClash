@@ -154,6 +154,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageTodayNarrow => '今';
 
   @override
+  String get usageUptime => '累计运行';
+
+  @override
+  String get usageTrend => '流量趋势';
+
+  @override
+  String get usageRankings => '流量排行';
+
+  @override
+  String get usageRefresh => '刷新';
+
+  @override
   String get trafficUsage => '流量统计';
 
   @override
@@ -1155,6 +1167,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get list => '列表';
 
   @override
+  String get icons => '卡片';
+
+  @override
   String get delay => '延迟';
 
   @override
@@ -1261,6 +1276,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ultra => '极致';
+
+  @override
+  String get native => '原生';
 
   @override
   String get loose => '宽松';
@@ -1707,6 +1725,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get memoryCardSettings => '内存卡设置';
 
   @override
+  String get serviceStatusCardSettings => '服务状态卡设置';
+
+  @override
+  String get usageCardSettings => '流量统计卡设置';
+
+  @override
+  String get usageStyleBars => '柱状';
+
+  @override
+  String get usageStyleRing => '圆环';
+
+  @override
+  String get serviceStyleCardThree => '卡片 · 三个';
+
+  @override
   String get memoryDistribution => '分布';
 
   @override
@@ -1973,6 +2006,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get customColor => '自定义颜色';
+
+  @override
+  String get envWatermark => '环境水印';
+
+  @override
+  String get envWatermarkFollowTheme => '跟随主题色';
 
   @override
   String get colorStyle => '配色风格';
@@ -2909,6 +2948,38 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vpnAddressHint => '自定义地址需避开 fake-ip 范围。';
+
+  @override
+  String get loopbackDevice => '本地安装回环';
+
+  @override
+  String get loopbackDeviceDesc =>
+      '「本地安装回环」让 SideKite、SideInstaller 等本地安装工具在 VPN 开启时也能连到本机（回环地址，默认 10.7.0.1），不用开它们自己的回环 VPN。改动后重启 VPN 生效。';
+
+  @override
+  String get loopbackAddress => '回环地址';
+
+  @override
+  String get invalidLoopbackAddress => '请输入有效的 IPv4 地址（末段 1-254）';
+
+  @override
+  String get includeAllNetworks => '包含所有网络';
+
+  @override
+  String get excludeLocalNetworks => '排除本地网络';
+
+  @override
+  String get excludeCellularServices => '排除蜂窝服务';
+
+  @override
+  String get excludeApns => '排除 APNs';
+
+  @override
+  String get enforceRoutes => '强制路由';
+
+  @override
+  String get iosTunnelOptionsDesc =>
+      '系统隧道开关。排除项在「包含所有网络」开启时生效（排除本地网络在「强制路由」开启时也生效）；「包含所有网络」开启时系统忽略「强制路由」。改动后重启 VPN 生效。排除蜂窝服务和 APNs 需要 iOS 16.4 或更高版本。';
 
   @override
   String get vpnAddressSpace4 => '地址和 DNS（+1）须为可用主机地址';
@@ -4114,6 +4185,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statusExitAddressDesc => '关闭后显示运行时长、配置和出站模式';
 
   @override
+  String get statusStyleFormal => '正式版';
+
+  @override
   String get statusStyleClassic => '经典';
 
   @override
@@ -4840,6 +4914,48 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateReadyTip => '更新已下载，点击安装';
+
+  @override
+  String get downloadUpdatePackage => '下载更新包';
+
+  @override
+  String updateReleasePreview(String version, String build) {
+    return '预览版 $version · 构建 $build';
+  }
+
+  @override
+  String updateReleaseStable(String version, String build) {
+    return '正式版 $version · 构建 $build';
+  }
+
+  @override
+  String updateReleasePreviewNoBuild(Object version) {
+    return '预览版 $version';
+  }
+
+  @override
+  String updateReleaseStableNoBuild(Object version) {
+    return '正式版 $version';
+  }
+
+  @override
+  String updateCurrentVersion(String version, String build) {
+    return '当前 $version · 构建 $build';
+  }
+
+  @override
+  String updateCurrentVersionNoBuild(Object version) {
+    return '当前 $version';
+  }
+
+  @override
+  String get shareUpdatePackage => '分享更新包';
+
+  @override
+  String get updateReadyShareTip => '更新包已下载，分享到 SideKite 或「文件」安装';
+
+  @override
+  String get updateShareFailed => '无法打开分享面板，更新包仍保留，可在关于页再次分享';
 
   @override
   String get stopUpdateDownloadTip => '要停止下载更新吗？';

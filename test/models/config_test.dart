@@ -173,9 +173,18 @@ void main() {
       },
     );
 
+    test('the traffic card defaults to bars and remembers the ring', () {
+      expect(AppSettingProps.fromJson({}).usageRing, isFalse);
+      final saved = roundTrip(
+        const AppSettingProps(usageRing: true).toJson,
+        AppSettingProps.fromJson,
+      );
+      expect(saved.usageRing, isTrue);
+    });
+
     test('the status card keeps its style and its exit address choice', () {
       final defaults = AppSettingProps.fromJson({});
-      expect(defaults.statusCardStyle, StatusCardStyle.bloom);
+      expect(defaults.statusCardStyle, StatusCardStyle.formal);
       expect(defaults.statusCardExitAddress, isTrue);
       final restored = roundTrip(
         const AppSettingProps(
@@ -186,6 +195,10 @@ void main() {
       );
       expect(restored.statusCardStyle, StatusCardStyle.classic);
       expect(restored.statusCardExitAddress, isFalse);
+      expect(
+        AppSettingProps.fromJson({'statusCardStyle': 'formal'}).statusCardStyle,
+        StatusCardStyle.formal,
+      );
     });
 
     test('the requests page keeps what was picked on it, and an older config '
@@ -486,7 +499,7 @@ void main() {
   group('ProxiesStyleProps JSON round-trip', () {
     test('default values', () {
       const props = ProxiesStyleProps();
-      expect(props.type, ProxiesType.list);
+      expect(props.type, ProxiesType.icons);
       expect(props.sortType, ProxiesSortType.none);
       expect(props.layout, ProxiesLayout.standard);
     });
@@ -502,6 +515,17 @@ void main() {
       );
       expect(restored.type, ProxiesType.tab);
       expect(restored.sortType, ProxiesSortType.delay);
+    });
+
+    test('reads the icon and card styles under their former names', () {
+      final restored = ProxiesStyleProps.fromJson({
+        'type': 'icons',
+        'iconStyle': 'icon',
+        'cardType': 'min',
+      });
+      expect(restored.type, ProxiesType.icons);
+      expect(restored.iconStyle, ProxiesIconStyle.plain);
+      expect(restored.cardType, ProxyCardType.compact);
     });
 
     test('round-trips every icon style under its own name', () {

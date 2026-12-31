@@ -4,10 +4,11 @@ const routedOutbound = '';
 
 /// [id] must match the Core's name for the checker.
 enum ServiceTarget {
-  google('google', 'Google', 'google'),
-  github('github', 'GitHub', 'github'),
-  youtube('youtube', 'YouTube', 'youtube'),
+  bilibili('bilibili', 'Bilibili', 'bilibili'),
   chatgpt('chatgpt', 'ChatGPT', 'openai'),
+  github('github', 'GitHub', 'github'),
+  google('google', 'Google', 'google'),
+  youtube('youtube', 'YouTube', 'youtube'),
   claude('claude', 'Claude', 'claude'),
   gemini('gemini', 'Gemini', 'gemini'),
   netflix('netflix', 'Netflix', 'netflix'),
@@ -15,8 +16,7 @@ enum ServiceTarget {
   primeVideo('prime-video', 'Prime Video', 'primevideo'),
   spotify('spotify', 'Spotify', 'spotify'),
   tiktok('tiktok', 'TikTok', 'tiktok'),
-  discord('discord', 'Discord', 'discord'),
-  bilibili('bilibili', 'Bilibili', 'bilibili');
+  discord('discord', 'Discord', 'discord');
 
   const ServiceTarget(this.id, this.label, this.icon);
 

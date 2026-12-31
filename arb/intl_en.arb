@@ -44,6 +44,10 @@
   "usageNotRecording": "Not recording",
   "usageNoTraffic": "No traffic yet",
   "usageTodayNarrow": "Now",
+  "usageUptime": "Uptime",
+  "usageTrend": "Traffic trend",
+  "usageRankings": "Traffic rankings",
+  "usageRefresh": "Refresh",
   "trafficUsage": "Traffic usage",
   "usageRecentDesc": "Usage over the last 7 days",
   "networkSpeed": "Network speed",
@@ -412,6 +416,7 @@
   "compact": "Compact",
   "tab": "Tab",
   "list": "List",
+  "icons": "Cards",
   "delay": "Delay",
   "style": "Style",
   "size": "Size",
@@ -448,6 +453,7 @@
   "tight": "Tight",
   "standard": "Standard",
   "ultra": "Ultra",
+  "native": "Native",
   "loose": "Loose",
   "profilesSort": "Sort profiles",
   "start": "Start",
@@ -591,6 +597,11 @@
   "interfaceName": "Interface name",
   "copyEnvVar": "Copy environment variables",
   "memoryCardSettings": "Memory card settings",
+  "serviceStatusCardSettings": "Service status card settings",
+  "usageCardSettings": "Traffic card settings",
+  "usageStyleBars": "Bars",
+  "usageStyleRing": "Ring",
+  "serviceStyleCardThree": "Cards · Three",
   "memoryDistribution": "Breakdown",
   "memoryTrend": "Trend",
   "secondsAgoShort": "{count}s ago",
@@ -679,6 +690,8 @@
   "fade": "Fade",
   "pureBlack": "Pure black",
   "customColor": "Custom color",
+  "envWatermark": "Environment watermark",
+  "envWatermarkFollowTheme": "Follow theme color",
   "colorStyle": "Color style",
   "grid": "Grid",
   "spectrum": "Spectrum",
@@ -989,6 +1002,16 @@
   "vpnAddress": "{family} CIDR",
   "invalidVpnAddress": "Enter a valid {family} address and prefix.",
   "vpnAddressHint": "Keep custom addresses outside the fake-ip range.",
+  "loopbackDevice": "Local install loopback",
+  "loopbackDeviceDesc": "Local install loopback lets SideKite, SideInstaller and similar tools reach this device at the loopback address (10.7.0.1 by default) while the VPN is on, without their own loopback VPN. Changes apply after restarting the VPN.",
+  "loopbackAddress": "Loopback address",
+  "invalidLoopbackAddress": "Enter a valid IPv4 address (last part 1-254)",
+  "includeAllNetworks": "Include all networks",
+  "excludeLocalNetworks": "Exclude local networks",
+  "excludeCellularServices": "Exclude cellular services",
+  "excludeApns": "Exclude APNs",
+  "enforceRoutes": "Enforce routes",
+  "iosTunnelOptionsDesc": "System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.",
   "vpnAddressSpace4": "IP and DNS (+1) need two usable hosts.",
   "vpnAddressSpace6": "DNS (+1) falls outside this subnet.",
   "invalidCidrContent": "Enter an IP range in CIDR form such as 192.168.0.0/16",
@@ -1415,6 +1438,7 @@
   "statusCardSettings": "Status card settings",
   "statusExitAddress": "Exit IP check",
   "statusExitAddressDesc": "When off, the card shows the run time, profile and outbound mode",
+  "statusStyleFormal": "Formal",
   "statusStyleClassic": "Classic",
   "statusStyleBloom": "Bloom",
   "dashboardReplaceCard": "Replace {name}",
@@ -1659,6 +1683,46 @@
   "updateDownloadStarted": "Downloading the update. Follow its progress on the dashboard.",
   "updateReady": "Update ready",
   "updateReadyTip": "The update has downloaded. Tap to install it.",
+  "downloadUpdatePackage": "Download update package",
+  "updateReleasePreview": "Preview {version} · Build {build}",
+  "@updateReleasePreview": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "updateReleaseStable": "Stable {version} · Build {build}",
+  "@updateReleaseStable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "updateReleasePreviewNoBuild": "Preview {version}",
+  "updateReleaseStableNoBuild": "Stable {version}",
+  "updateCurrentVersion": "Current {version} · Build {build}",
+  "@updateCurrentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCurrentVersionNoBuild": "Current {version}",
+  "shareUpdatePackage": "Share update package",
+  "updateReadyShareTip": "The update package has downloaded. Share it to SideKite or Files to install it.",
+  "updateShareFailed": "Could not open the share sheet. The package is kept; share it again from About.",
   "stopUpdateDownloadTip": "Stop downloading the update?",
   "forceRestartCoreAsk": "Force restart the core?",
   "stopUpdateDownloadDesc": "What has downloaded is deleted",

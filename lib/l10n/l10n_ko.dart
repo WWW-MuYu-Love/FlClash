@@ -154,6 +154,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageTodayNarrow => '오늘';
 
   @override
+  String get usageUptime => 'Uptime';
+
+  @override
+  String get usageTrend => 'Traffic trend';
+
+  @override
+  String get usageRankings => 'Traffic rankings';
+
+  @override
+  String get usageRefresh => 'Refresh';
+
+  @override
   String get trafficUsage => '트래픽 사용량';
 
   @override
@@ -1163,6 +1175,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get list => '목록';
 
   @override
+  String get icons => '카드';
+
+  @override
   String get delay => '지연';
 
   @override
@@ -1269,6 +1284,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ultra => '최고';
+
+  @override
+  String get native => '네이티브';
 
   @override
   String get loose => '넓게';
@@ -1719,6 +1737,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get memoryCardSettings => '메모리 카드 설정';
 
   @override
+  String get serviceStatusCardSettings => '서비스 상태 카드 설정';
+
+  @override
+  String get usageCardSettings => '트래픽 카드 설정';
+
+  @override
+  String get usageStyleBars => '막대';
+
+  @override
+  String get usageStyleRing => '링';
+
+  @override
+  String get serviceStyleCardThree => '카드 · 3개';
+
+  @override
   String get memoryDistribution => '분포';
 
   @override
@@ -1987,6 +2020,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get customColor => '사용자 지정 색상';
+
+  @override
+  String get envWatermark => 'Environment watermark';
+
+  @override
+  String get envWatermarkFollowTheme => 'Follow theme color';
 
   @override
   String get colorStyle => '색상 스타일';
@@ -2990,6 +3029,39 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get vpnAddressHint => '사용자 지정 주소는 fake-ip 범위를 피하세요.';
+
+  @override
+  String get loopbackDevice => 'Local install loopback';
+
+  @override
+  String get loopbackDeviceDesc =>
+      'Local install loopback lets SideKite, SideInstaller and similar tools reach this device at the loopback address (10.7.0.1 by default) while the VPN is on, without their own loopback VPN. Changes apply after restarting the VPN.';
+
+  @override
+  String get loopbackAddress => 'Loopback address';
+
+  @override
+  String get invalidLoopbackAddress =>
+      'Enter a valid IPv4 address (last part 1-254)';
+
+  @override
+  String get includeAllNetworks => 'Include all networks';
+
+  @override
+  String get excludeLocalNetworks => 'Exclude local networks';
+
+  @override
+  String get excludeCellularServices => 'Exclude cellular services';
+
+  @override
+  String get excludeApns => 'Exclude APNs';
+
+  @override
+  String get enforceRoutes => 'Enforce routes';
+
+  @override
+  String get iosTunnelOptionsDesc =>
+      'System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.';
 
   @override
   String get vpnAddressSpace4 => 'IP와 DNS(+1)에 호스트 두 개가 필요합니다.';
@@ -4242,6 +4314,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statusExitAddressDesc => '끄면 카드에 실행 시간, 프로필, 아웃바운드 모드가 표시됩니다';
 
   @override
+  String get statusStyleFormal => '정식판';
+
+  @override
   String get statusStyleClassic => '클래식';
 
   @override
@@ -4984,6 +5059,50 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get updateReadyTip => '업데이트를 다운로드했습니다. 눌러서 설치하세요.';
+
+  @override
+  String get downloadUpdatePackage => 'Download update package';
+
+  @override
+  String updateReleasePreview(String version, String build) {
+    return 'Preview $version · Build $build';
+  }
+
+  @override
+  String updateReleaseStable(String version, String build) {
+    return 'Stable $version · Build $build';
+  }
+
+  @override
+  String updateReleasePreviewNoBuild(Object version) {
+    return 'Preview $version';
+  }
+
+  @override
+  String updateReleaseStableNoBuild(Object version) {
+    return 'Stable $version';
+  }
+
+  @override
+  String updateCurrentVersion(String version, String build) {
+    return 'Current $version · Build $build';
+  }
+
+  @override
+  String updateCurrentVersionNoBuild(Object version) {
+    return 'Current $version';
+  }
+
+  @override
+  String get shareUpdatePackage => 'Share update package';
+
+  @override
+  String get updateReadyShareTip =>
+      'The update package has downloaded. Share it to SideKite or Files to install it.';
+
+  @override
+  String get updateShareFailed =>
+      'Could not open the share sheet. The package is kept; share it again from About.';
 
   @override
   String get stopUpdateDownloadTip => '업데이트 다운로드를 중지할까요?';

@@ -92,7 +92,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
         onSelected: (type) =>
             _updateStyle((state) => state.copyWith(cardType: type)),
       ),
-      if (style.type == ProxiesType.list)
+      if (style.type != ProxiesType.tab)
         _optionsMenuItem(
           glyph: AppGlyphs.iconTile,
           label: appLocalizations.iconStyle,
@@ -219,7 +219,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
         _ when failure != null => _GroupsFailed(failure),
         _ when isEmpty && !isKnown => const SizedBox.shrink(),
         ProxiesType.tab => _tabView,
-        ProxiesType.list => const ProxiesListView(),
+        ProxiesType.list || ProxiesType.icons => const ProxiesListView(),
       },
     );
   }

@@ -127,9 +127,9 @@ final List<HotKeyAction> defaultHotKeyActions = system.isWindows
 
 const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.currentOutbound,
+  DashboardWidget.vpnButton,
   DashboardWidget.networkSpeed,
   DashboardWidget.outboundMode,
-  DashboardWidget.vpnButton,
   DashboardWidget.networkTakeover,
   DashboardWidget.intranetIp,
   DashboardWidget.serviceStatus,
@@ -182,6 +182,28 @@ List<DashboardSwitchKind> dashboardSwitchesFromJson(
   return switches.take(defaultDashboardSwitches.length).toList();
 }
 
+/// iOS 更新渠道跟构建环境走：正式包（APP_ENV=stable）默认正式版，
+/// 预览包默认预览版；已存渠道始终优先。
+final UpdateChannel platformDefaultUpdateChannel =
+    system.isIOS &&
+        const String.fromEnvironment('APP_ENV', defaultValue: 'pre') != 'stable'
+    ? UpdateChannel.pre
+    : UpdateChannel.stable;
+
+UpdateChannel updateChannelFromJson(String? channel) {
+  return UpdateChannel.values.asNameMap()[channel] ??
+      platformDefaultUpdateChannel;
+}
+
+final platformDefaultServiceStatusStyle = system.isIOS
+    ? ServiceStatusStyle.cardThree
+    : ServiceStatusStyle.classic;
+
+ServiceStatusStyle serviceStatusStyleFromJson(String? style) {
+  return ServiceStatusStyle.values.asNameMap()[style] ??
+      platformDefaultServiceStatusStyle;
+}
+
 @freezed
 abstract class Filter with _$Filter {
   const factory Filter({required String label, required String regex}) =
@@ -201,9 +223,13 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(defaultDashboardSwitches)
     @JsonKey(fromJson: dashboardSwitchesFromJson)
     List<DashboardSwitchKind> dashboardSwitches,
-    @Default(StatusCardStyle.bloom) StatusCardStyle statusCardStyle,
+    @Default(StatusCardStyle.formal) StatusCardStyle statusCardStyle,
     @Default(true) bool statusCardExitAddress,
     @Default(false) bool memoryTrend,
+    @Default(false) bool usageRing,
+    @Default(ServiceStatusStyle.classic)
+    @JsonKey(fromJson: serviceStatusStyleFromJson)
+    ServiceStatusStyle serviceStatusStyle,
     @Default(false) bool onlyStatisticsProxy,
     @Default(true) bool trafficStatistics,
     @Default(true) bool showNotificationStopAction,
@@ -216,7 +242,9 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(TabAnimation.fade) TabAnimation tabAnimation,
     @Default(true) bool floatingNavigationBar,
     @Default(true) bool autoCheckUpdate,
-    @Default(UpdateChannel.stable) UpdateChannel updateChannel,
+    @Default(UpdateChannel.stable)
+    @JsonKey(fromJson: updateChannelFromJson)
+    UpdateChannel updateChannel,
     @Default(true) bool sidebarExpanded,
     @Default(0) int acceptedDisclaimerVersion,
     @Default(true) bool minimizeOnExit,
@@ -354,6 +382,8 @@ extension WindowPropsExt on WindowProps {
   Size get size => savedSize ?? defaultWindowSize;
 }
 
+const defaultLoopbackAddress = '10.7.0.1';
+
 @freezed
 abstract class VpnProps with _$VpnProps {
   const factory VpnProps({
@@ -364,6 +394,15 @@ abstract class VpnProps with _$VpnProps {
     @Default(false) bool dnsHijacking,
     @Default('') String inet4Address,
     @Default('') String inet6Address,
+    // iOS system tunnel options (NEVPNProtocol); unused elsewhere.
+    @Default(false) bool iosIncludeAllNetworks,
+    @Default(false) bool iosExcludeLocalNetworks,
+    @Default(false) bool iosExcludeCellularServices,
+    @Default(false) bool iosExcludeApns,
+    @Default(false) bool iosEnforceRoutes,
+    // iOS only: reflect this address to the device for local installers.
+    @Default(false) bool iosLoopbackDevice,
+    @Default(defaultLoopbackAddress) String iosLoopbackAddress,
     @Default(defaultAccessControlProps) AccessControlProps accessControlProps,
   }) = _VpnProps;
 
@@ -399,19 +438,51 @@ abstract class NetworkProps with _$NetworkProps {
       _$NetworkPropsFromJson(json);
 }
 
+const defaultProxiesStyleProps = ProxiesStyleProps();
+
+final platformDefaultProxiesStyleProps = system.isIOS
+    ? defaultProxiesStyleProps.copyWith(
+        iconStyle: ProxiesIconStyle.plain,
+        cardType: ProxyCardType.compact,
+      )
+    : defaultProxiesStyleProps;
+
+ProxiesIconStyle proxiesIconStyleSafeFromJson(Object? iconStyle) {
+  return switch (iconStyle) {
+    'filled' || 'standard' => ProxiesIconStyle.filled,
+    'plain' || 'icon' => ProxiesIconStyle.plain,
+    'hidden' || 'none' => ProxiesIconStyle.hidden,
+    _ => ProxiesIconStyle.filled,
+  };
+}
+
+ProxyCardType proxyCardTypeSafeFromJson(Object? cardType) {
+  return switch (cardType) {
+    'loose' || 'expand' => ProxyCardType.loose,
+    'standard' || 'shrink' => ProxyCardType.standard,
+    'compact' || 'min' => ProxyCardType.compact,
+    _ => ProxyCardType.standard,
+  };
+}
+
 @freezed
 abstract class ProxiesStyleProps with _$ProxiesStyleProps {
   const factory ProxiesStyleProps({
-    @Default(ProxiesType.list) ProxiesType type,
+    @Default(ProxiesType.icons) ProxiesType type,
     @Default(ProxiesSortType.none) ProxiesSortType sortType,
     @Default(ProxiesLayout.standard) ProxiesLayout layout,
-    @Default(ProxiesIconStyle.filled) ProxiesIconStyle iconStyle,
-    @Default(ProxyCardType.standard) ProxyCardType cardType,
+    @Default(ProxiesIconStyle.filled)
+    @JsonKey(fromJson: proxiesIconStyleSafeFromJson)
+    ProxiesIconStyle iconStyle,
+    @Default(ProxyCardType.standard)
+    @JsonKey(fromJson: proxyCardTypeSafeFromJson)
+    ProxyCardType cardType,
     @Default(false) bool hideTimeoutProxies,
   }) = _ProxiesStyleProps;
 
-  factory ProxiesStyleProps.fromJson(Map<String, Object?> json) =>
-      _$ProxiesStylePropsFromJson(json);
+  factory ProxiesStyleProps.fromJson(Map<String, Object?>? json) => json == null
+      ? platformDefaultProxiesStyleProps
+      : _$ProxiesStylePropsFromJson(json);
 }
 
 @freezed
@@ -441,6 +512,9 @@ abstract class ThemeProps with _$ThemeProps {
     // `fontFamily` held the names of a removed enum, which old configs may
     // still carry.
     @JsonKey(name: 'systemFontFamily') String? fontFamily,
+    @Default(true) bool envWatermark,
+    @Default(true) bool envWatermarkFollowTheme,
+    int? envWatermarkColor,
     // Worked out of the rest, for a window that opens before Dart runs.
     int? pageLight,
     int? pageDark,

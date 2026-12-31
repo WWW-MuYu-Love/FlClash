@@ -161,7 +161,7 @@ class ProxiesStyleSetting extends _$ProxiesStyleSetting
   HostTopic<ProxiesStyleProps> get topic => proxiesStyleTopic;
 
   @override
-  ProxiesStyleProps build() => follow(const ProxiesStyleProps());
+  ProxiesStyleProps build() => follow(platformDefaultProxiesStyleProps);
 }
 
 final floatingBarProvider = appSettingProvider.select(

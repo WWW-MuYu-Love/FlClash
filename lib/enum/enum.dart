@@ -212,7 +212,7 @@ enum InterfaceNameMode { clear, follow, custom }
 
 enum RestoreOption { all, onlyProfiles }
 
-enum ProxiesType { tab, list }
+enum ProxiesType { tab, list, icons }
 
 enum ProxiesLayout { loose, standard, tight }
 
@@ -456,7 +456,7 @@ enum DashboardWidget {
   networkSpeed,
   outboundMode,
   vpnButton(
-    platforms: [SupportPlatform.Android],
+    platforms: [SupportPlatform.Android, SupportPlatform.IOS],
     switchKind: DashboardSwitchKind.vpn,
   ),
   networkTakeover(platforms: desktopPlatforms),
@@ -500,7 +500,11 @@ enum DashboardSwitchKind {
 }
 
 /// How [DashboardWidget.currentOutbound] looks: its backdrop and start button.
-enum StatusCardStyle { classic, bloom }
+enum StatusCardStyle { formal, classic, bloom }
+
+/// How the service status card lays its services out: the classic rows, or
+/// mini cards showing three services.
+enum ServiceStatusStyle { classic, cardThree }
 
 enum UsagePeriod { day, week, month }
 
@@ -1185,7 +1189,7 @@ enum TabAnimation { slide, fade }
 
 enum UpdateChannel { stable, pre }
 
-enum LiquidGlassMode { none, standard, ultra }
+enum LiquidGlassMode { none, standard, ultra, native }
 
 enum Language { yaml, javaScript, json, ini, xml, text }
 

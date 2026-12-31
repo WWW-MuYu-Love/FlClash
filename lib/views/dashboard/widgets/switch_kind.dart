@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/mitm.dart';
 import 'package:fl_clash/views/config/tailscale.dart';
@@ -40,8 +44,12 @@ extension DashboardSwitchKindView on DashboardSwitchKind {
         (value: value, status: value ? on() : appLocalizations.disabled);
     switch (this) {
       case DashboardSwitchKind.vpn:
+        // A tunnel extension is the run itself, so the switch shows it;
+        // elsewhere it selects the VPN mode the next run takes.
         return state(
-          ref.watch(vpnSettingProvider.select((s) => s.enable)),
+          ref.watch(coreHostingProvider) is TunnelHosting
+              ? ref.watch(isStartShownProvider)
+              : ref.watch(vpnSettingProvider.select((s) => s.enable)),
           () => appLocalizations.enabled,
         );
       case DashboardSwitchKind.systemProxy:
@@ -90,9 +98,17 @@ extension DashboardSwitchKindView on DashboardSwitchKind {
   void change(WidgetRef ref, bool value) {
     switch (this) {
       case DashboardSwitchKind.vpn:
-        ref
-            .read(vpnSettingProvider.notifier)
-            .update((state) => state.copyWith(enable: value));
+        if (ref.read(coreHostingProvider) is TunnelHosting) {
+          unawaited(
+            globalState.safeRun(
+              () => ref.read(setupActionProvider.notifier).setRunning(value),
+            ),
+          );
+        } else {
+          ref
+              .read(vpnSettingProvider.notifier)
+              .update((state) => state.copyWith(enable: value));
+        }
       case DashboardSwitchKind.systemProxy:
         ref
             .read(networkSettingProvider.notifier)

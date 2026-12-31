@@ -83,7 +83,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -91,7 +92,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -374,6 +377,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Now'**
   String get usageTodayNarrow;
+
+  /// No description provided for @usageUptime.
+  ///
+  /// In en, this message translates to:
+  /// **'Uptime'**
+  String get usageUptime;
+
+  /// No description provided for @usageTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic trend'**
+  String get usageTrend;
+
+  /// No description provided for @usageRankings.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic rankings'**
+  String get usageRankings;
+
+  /// No description provided for @usageRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get usageRefresh;
 
   /// No description provided for @trafficUsage.
   ///
@@ -2289,6 +2316,12 @@ abstract class AppLocalizations {
   /// **'List'**
   String get list;
 
+  /// No description provided for @icons.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards'**
+  String get icons;
+
   /// No description provided for @delay.
   ///
   /// In en, this message translates to:
@@ -2504,6 +2537,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ultra'**
   String get ultra;
+
+  /// No description provided for @native.
+  ///
+  /// In en, this message translates to:
+  /// **'Native'**
+  String get native;
 
   /// No description provided for @loose.
   ///
@@ -3363,6 +3402,36 @@ abstract class AppLocalizations {
   /// **'Memory card settings'**
   String get memoryCardSettings;
 
+  /// No description provided for @serviceStatusCardSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Service status card settings'**
+  String get serviceStatusCardSettings;
+
+  /// No description provided for @usageCardSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic card settings'**
+  String get usageCardSettings;
+
+  /// No description provided for @usageStyleBars.
+  ///
+  /// In en, this message translates to:
+  /// **'Bars'**
+  String get usageStyleBars;
+
+  /// No description provided for @usageStyleRing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring'**
+  String get usageStyleRing;
+
+  /// No description provided for @serviceStyleCardThree.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards · Three'**
+  String get serviceStyleCardThree;
+
   /// No description provided for @memoryDistribution.
   ///
   /// In en, this message translates to:
@@ -3890,6 +3959,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom color'**
   String get customColor;
+
+  /// No description provided for @envWatermark.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment watermark'**
+  String get envWatermark;
+
+  /// No description provided for @envWatermarkFollowTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow theme color'**
+  String get envWatermarkFollowTheme;
 
   /// No description provided for @colorStyle.
   ///
@@ -5564,6 +5645,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep custom addresses outside the fake-ip range.'**
   String get vpnAddressHint;
+
+  /// No description provided for @loopbackDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Local install loopback'**
+  String get loopbackDevice;
+
+  /// No description provided for @loopbackDeviceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Local install loopback lets SideKite, SideInstaller and similar tools reach this device at the loopback address (10.7.0.1 by default) while the VPN is on, without their own loopback VPN. Changes apply after restarting the VPN.'**
+  String get loopbackDeviceDesc;
+
+  /// No description provided for @loopbackAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Loopback address'**
+  String get loopbackAddress;
+
+  /// No description provided for @invalidLoopbackAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid IPv4 address (last part 1-254)'**
+  String get invalidLoopbackAddress;
+
+  /// No description provided for @includeAllNetworks.
+  ///
+  /// In en, this message translates to:
+  /// **'Include all networks'**
+  String get includeAllNetworks;
+
+  /// No description provided for @excludeLocalNetworks.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude local networks'**
+  String get excludeLocalNetworks;
+
+  /// No description provided for @excludeCellularServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude cellular services'**
+  String get excludeCellularServices;
+
+  /// No description provided for @excludeApns.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude APNs'**
+  String get excludeApns;
+
+  /// No description provided for @enforceRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforce routes'**
+  String get enforceRoutes;
+
+  /// No description provided for @iosTunnelOptionsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.'**
+  String get iosTunnelOptionsDesc;
 
   /// No description provided for @vpnAddressSpace4.
   ///
@@ -7761,6 +7902,12 @@ abstract class AppLocalizations {
   /// **'When off, the card shows the run time, profile and outbound mode'**
   String get statusExitAddressDesc;
 
+  /// No description provided for @statusStyleFormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Formal'**
+  String get statusStyleFormal;
+
   /// No description provided for @statusStyleClassic.
   ///
   /// In en, this message translates to:
@@ -9026,6 +9173,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The update has downloaded. Tap to install it.'**
   String get updateReadyTip;
+
+  /// No description provided for @downloadUpdatePackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Download update package'**
+  String get downloadUpdatePackage;
+
+  /// No description provided for @updateReleasePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview {version} · Build {build}'**
+  String updateReleasePreview(String version, String build);
+
+  /// No description provided for @updateReleaseStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable {version} · Build {build}'**
+  String updateReleaseStable(String version, String build);
+
+  /// No description provided for @updateReleasePreviewNoBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview {version}'**
+  String updateReleasePreviewNoBuild(Object version);
+
+  /// No description provided for @updateReleaseStableNoBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable {version}'**
+  String updateReleaseStableNoBuild(Object version);
+
+  /// No description provided for @updateCurrentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Current {version} · Build {build}'**
+  String updateCurrentVersion(String version, String build);
+
+  /// No description provided for @updateCurrentVersionNoBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Current {version}'**
+  String updateCurrentVersionNoBuild(Object version);
+
+  /// No description provided for @shareUpdatePackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share update package'**
+  String get shareUpdatePackage;
+
+  /// No description provided for @updateReadyShareTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The update package has downloaded. Share it to SideKite or Files to install it.'**
+  String get updateReadyShareTip;
+
+  /// No description provided for @updateShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the share sheet. The package is kept; share it again from About.'**
+  String get updateShareFailed;
 
   /// No description provided for @stopUpdateDownloadTip.
   ///

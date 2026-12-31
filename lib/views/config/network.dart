@@ -45,11 +45,13 @@ ConfigToggleItem _vpnToggle({
   required ConfigLabel title,
   required bool Function(VpnProps state) select,
   required _VpnUpdate<bool> update,
+  bool enabled = true,
 }) {
   return ConfigToggleItem(
     title: title,
     selector: vpnSettingProvider.select(select),
     onChanged: _vpnWriter(update),
+    enabled: enabled,
   );
 }
 
@@ -205,6 +207,48 @@ class DNSHijackingItem extends ConsumerWidget {
       title: (l) => l.dnsHijacking,
       select: (state) => state.dnsHijacking,
       update: (state, value) => state.copyWith(dnsHijacking: value),
+    );
+  }
+}
+
+/// The local install loopback peer, edited like the VPN addresses above.
+class _LoopbackAddressItem extends ConsumerWidget {
+  const _LoopbackAddressItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final enabled = ref.watch(
+      vpnSettingProvider.select((s) => s.iosLoopbackDevice),
+    );
+    final address = ref.watch(
+      vpnSettingProvider.select((s) => s.iosLoopbackAddress),
+    );
+    final subtitle = Text(address);
+    if (!enabled) {
+      return Opacity(
+        opacity: 0.38,
+        child: ListItem(title: Text(l.loopbackAddress), subtitle: subtitle),
+      );
+    }
+    return ListItem.input(
+      title: Text(l.loopbackAddress),
+      subtitle: subtitle,
+      dialogTitle: l.loopbackAddress,
+      value: address,
+      resetValue: defaultLoopbackAddress,
+      hintText: defaultLoopbackAddress,
+      keyboardType: TextInputType.url,
+      validator: (text) => isLoopbackPeerAddress(text?.trim() ?? '')
+          ? null
+          : l.invalidLoopbackAddress,
+      onChanged: (text) {
+        final value = text?.trim();
+        if (!context.mounted || value == null || value == address) return;
+        ref
+            .read(vpnSettingProvider.notifier)
+            .update((s) => s.copyWith(iosLoopbackAddress: value));
+      },
     );
   }
 }
@@ -442,6 +486,30 @@ List<Widget> tunItems({String? module}) {
     ),
     const BypassPrivateRouteItem(),
     const RouteAddressItem(),
+    ConfigToggleItem(
+      title: (l) => l.disableIcmpForwarding,
+      selector: patchClashConfigProvider.select(
+        (state) => state.tunOverride.disableIcmpForwarding,
+      ),
+      onChanged: _tunWriter(
+        (state, value) => state.copyWith(
+          tunOverride: state.tunOverride.copyWith(disableIcmpForwarding: value),
+          tunOverrideKeys: {
+            ...state.tunOverrideKeys,
+            TunOverrideKey.disableIcmpForwarding,
+          },
+        ),
+      ),
+    ),
+    _NumberItem(
+      title: (l) => l.udpTimeout,
+      isSeconds: true,
+      select: (state) => state.tunOverride.udpTimeout,
+      update: (state, value) => state.copyWith(
+        tunOverride: state.tunOverride.copyWith(udpTimeout: value),
+        tunOverrideKeys: {...state.tunOverrideKeys, TunOverrideKey.udpTimeout},
+      ),
+    ),
     ConfigListEditItem(
       title: (l) => l.routeExcludeAddress,
       subtitle: module == null ? null : (l) => l.mitmChangeReplacedBy(module),
@@ -493,9 +561,13 @@ class TunSection extends ConsumerWidget {
 
 // mihomo keeps TCP keep-alive off on Android whatever the config says
 // (component/keepalive), and only Linux honours a routing mark.
-List<Widget> outboundItems({required bool isDesktop, required bool isLinux}) {
+List<Widget> outboundItems({
+  required bool isDesktop,
+  required bool isLinux,
+  bool isIOS = false,
+}) {
   return [
-    if (isDesktop) ...[
+    if (isDesktop || isIOS) ...[
       ConfigToggleItem(
         title: (l) => l.disableKeepAlive,
         selector: patchClashConfigProvider.select(
@@ -554,6 +626,16 @@ class VpnSections extends ConsumerWidget {
     final httpProxy = ref
         .watch(hostFeaturesProvider)
         .contains(HostFeature.vpnHttpProxy);
+    // The iOS system tunnel options: the exclusions only apply while
+    // include-all-networks is on (local networks also under
+    // enforce-routes), and the system ignores enforce-routes while
+    // include-all-networks is on, so those rows grey out accordingly.
+    final includeAll = ref.watch(
+      vpnSettingProvider.select((state) => state.iosIncludeAllNetworks),
+    );
+    final enforceRoutes = ref.watch(
+      vpnSettingProvider.select((state) => state.iosEnforceRoutes),
+    );
     return SectionColumn(
       children: [
         if (!system.hasTunnelExtension)
@@ -568,6 +650,48 @@ class VpnSections extends ConsumerWidget {
             const Ipv6Item(),
             const _VpnAddressItem(ipv6: true),
             const DNSHijackingItem(),
+            if (system.isIOS) ...[
+              _vpnToggle(
+                title: (l) => l.includeAllNetworks,
+                select: (state) => state.iosIncludeAllNetworks,
+                update: (state, value) =>
+                    state.copyWith(iosIncludeAllNetworks: value),
+              ),
+              _vpnToggle(
+                title: (l) => l.excludeLocalNetworks,
+                select: (state) => state.iosExcludeLocalNetworks,
+                update: (state, value) =>
+                    state.copyWith(iosExcludeLocalNetworks: value),
+                enabled: includeAll || enforceRoutes,
+              ),
+              _vpnToggle(
+                title: (l) => l.excludeCellularServices,
+                select: (state) => state.iosExcludeCellularServices,
+                update: (state, value) =>
+                    state.copyWith(iosExcludeCellularServices: value),
+                enabled: includeAll,
+              ),
+              _vpnToggle(
+                title: (l) => l.excludeApns,
+                select: (state) => state.iosExcludeApns,
+                update: (state, value) => state.copyWith(iosExcludeApns: value),
+                enabled: includeAll,
+              ),
+              _vpnToggle(
+                title: (l) => l.loopbackDevice,
+                select: (state) => state.iosLoopbackDevice,
+                update: (state, value) =>
+                    state.copyWith(iosLoopbackDevice: value),
+              ),
+              const _LoopbackAddressItem(),
+              _vpnToggle(
+                title: (l) => l.enforceRoutes,
+                select: (state) => state.iosEnforceRoutes,
+                update: (state, value) =>
+                    state.copyWith(iosEnforceRoutes: value),
+                enabled: !includeAll,
+              ),
+            ],
           ],
           footer: [
             if (httpProxy) ...[
@@ -576,6 +700,10 @@ class VpnSections extends ConsumerWidget {
               appLocalizations.bypassDomainDesc,
             ],
             appLocalizations.vpnAddressHint,
+            if (system.isIOS) ...[
+              appLocalizations.iosTunnelOptionsDesc,
+              appLocalizations.loopbackDeviceDesc,
+            ],
           ].join('\n'),
         ),
       ],

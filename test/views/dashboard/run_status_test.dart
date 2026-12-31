@@ -5,6 +5,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/host/ip_quality.dart' show IpInfo;
 import 'package:fl_clash/host/probes.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -65,10 +66,14 @@ class _RecordingSetupAction extends SetupAction {
 }
 
 class _WatchedIps extends OutboundIpProbe {
+  _WatchedIps([this.exit]);
+
+  final ExitEntry? exit;
   final watched = <String>[];
 
   @override
-  Map<String, ExitEntry> build() => const {};
+  Map<String, ExitEntry> build() =>
+      exit == null ? const {} : {routedOutbound: exit!};
 
   @override
   void watch(String target) => watched.add(target);
@@ -104,6 +109,7 @@ void main() {
     bool connected = false,
     StatusCardStyle style = StatusCardStyle.bloom,
     bool exitAddress = false,
+    ExitEntry? exit,
     Map<String, Object?> run = const {},
   }) => ProviderContainer(
     overrides: [
@@ -129,7 +135,7 @@ void main() {
           trafficStatistics: false,
         ),
       ),
-      outboundIpProbeProvider.overrideWith(() => ips = _WatchedIps()),
+      outboundIpProbeProvider.overrideWith(() => ips = _WatchedIps(exit)),
       ipQualityProvider.overrideWith2((_) => ShownQuality(failedQuality)),
       setupActionProvider.overrideWith(() => action = _RecordingSetupAction()),
       _pausedProvider.overrideWithBuild((_, _) => suspended),
@@ -605,16 +611,24 @@ void main() {
   });
 
   group('the status settings', () {
-    testWidgets('default to the bloom style over the exit address', (
+    testWidgets('default to the formal style over the exit address', (
       tester,
     ) async {
-      container = containerWith(exitAddress: true);
+      container = containerWith(
+        style: StatusCardStyle.formal,
+        exitAddress: true,
+        exit: const ExitEntry(
+          state: ProbeState.found,
+          found: IpInfo(ip: '203.0.113.1', countryCode: 'tw'),
+        ),
+      );
       await pumpCard(tester);
 
       expect(find.byType(ExitStatusContent), findsOneWidget);
-      expect(find.byType(BloomStartToggle), findsOneWidget);
+      expect(find.byType(BloomStartToggle), findsNothing);
+      expect(find.text('TW'), findsOneWidget);
       expect(ips!.watched, [routedOutbound]);
-      expect(const AppSettingProps().statusCardStyle, StatusCardStyle.bloom);
+      expect(const AppSettingProps().statusCardStyle, StatusCardStyle.formal);
       expect(const AppSettingProps().statusCardExitAddress, isTrue);
     });
 
@@ -695,6 +709,7 @@ void main() {
         await tester.tap(find.byTooltip('Status card settings'));
         await settle(tester);
         expect(find.byType(StatusSettingsSheet), findsOneWidget);
+        expect(find.bySemanticsLabel('Formal'), findsOneWidget);
 
         await tester.tap(find.bySemanticsLabel('Bloom'));
         await settle(tester);
@@ -710,8 +725,8 @@ void main() {
           container.read(appSettingProvider).statusCardExitAddress,
           isTrue,
         );
-        expect(find.byType(ExitStatusPreview), findsNWidgets(2));
-        // The card behind the sheet looks it up; the two previews do not.
+        expect(find.byType(ExitStatusPreview), findsNWidgets(3));
+        // The card behind the sheet looks it up; the previews do not.
         expect(ips!.watched, [routedOutbound]);
 
         await tester.pumpWidget(const SizedBox.shrink());

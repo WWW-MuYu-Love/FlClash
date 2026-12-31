@@ -8,6 +8,23 @@ import 'package:fl_clash/models/models.dart';
 /// mode is the user's, for the Core of a paused run is in the direct one.
 typedef TunnelOnDemand = ({List<Object?>? rules, Mode mode});
 
+/// The iOS system tunnel options (NEVPNProtocol) the app reads back.
+typedef TunnelSystemOptions = ({
+  bool includeAllNetworks,
+  bool excludeLocalNetworks,
+  bool excludeCellularServices,
+  bool excludeApns,
+  bool enforceRoutes,
+});
+
+const noTunnelSystemOptions = (
+  includeAllNetworks: false,
+  excludeLocalNetworks: false,
+  excludeCellularServices: false,
+  excludeApns: false,
+  enforceRoutes: false,
+);
+
 /// What the extension reads at every start, whoever asked for it. The app is
 /// its only writer.
 final class TunnelStanding {
@@ -30,6 +47,8 @@ final class TunnelStanding {
   /// extension told. Null while MCP is off.
   final String? mcp;
 
+  final TunnelSystemOptions systemTunnel;
+
   TunnelStanding({
     required this.network,
     required this.httpProxyBypass,
@@ -37,6 +56,7 @@ final class TunnelStanding {
     required this.onDemand,
     this.paused,
     this.mcp,
+    this.systemTunnel = noTunnelSystemOptions,
   });
 
   late final Map<String, Object?>? _network = switch (network) {
@@ -50,10 +70,28 @@ final class TunnelStanding {
     },
   };
 
+  // Hashed in while any switch is on, so a change is offered a restart.
   late final String? revision = switch (_network) {
     null => null,
     final network =>
-      sha256.convert(utf8.encode(json.encode(network))).toString(),
+      sha256
+          .convert(
+            utf8.encode(
+              json.encode(network) +
+                  (systemTunnel == noTunnelSystemOptions
+                      ? ''
+                      : json.encode(_systemTunnel)),
+            ),
+          )
+          .toString(),
+  };
+
+  Map<String, Object?> get _systemTunnel => {
+    'includeAllNetworks': systemTunnel.includeAllNetworks,
+    'excludeLocalNetworks': systemTunnel.excludeLocalNetworks,
+    'excludeCellularServices': systemTunnel.excludeCellularServices,
+    'excludeApns': systemTunnel.excludeApns,
+    'enforceRoutes': systemTunnel.enforceRoutes,
   };
 
   Map<String, Object?> toJson() => {
@@ -63,5 +101,6 @@ final class TunnelStanding {
     'onDemand': {'rules': onDemand.rules, 'mode': onDemand.mode.name},
     'paused': ?paused,
     'mcp': ?mcp,
+    'systemTunnel': _systemTunnel,
   };
 }

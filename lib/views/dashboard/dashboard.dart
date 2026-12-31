@@ -318,9 +318,10 @@ class _DesktopDashboard extends ConsumerWidget {
       int index, {
       required double top,
       required String label,
-      bool paired = false,
+      Widget? settings,
       required VoidCallback onPressed,
     }) {
+      final paired = settings != null;
       final cellStart = badgeStart + (column + gap) * index + column;
       return PositionedDirectional(
         top: top - DashboardEditBadge.overhang,
@@ -328,7 +329,7 @@ class _DesktopDashboard extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (paired) const MemorySettingsBadge(),
+            ?settings,
             DashboardEditBadge(
               paired: paired,
               glyph: AppGlyphs.swap,
@@ -365,9 +366,15 @@ class _DesktopDashboard extends ConsumerWidget {
           index,
           top: slotsTop,
           label: slot.label(context),
-          paired:
-              slot == DashboardWidget.memoryInfo &&
-              desktopPlatforms.contains(platform),
+          settings: switch (slot) {
+            DashboardWidget.memoryInfo
+                when desktopPlatforms.contains(platform) =>
+              const MemorySettingsBadge(),
+            DashboardWidget.usageToday => const UsageSettingsBadge(),
+            DashboardWidget.serviceStatus =>
+              const ServiceStatusSettingsBadge(),
+            _ => null,
+          },
           onPressed: () => showDashboardSlotSheet(context, slot: index),
         ),
     ];

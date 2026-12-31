@@ -1,0 +1,112 @@
+# FlClash iOS 预览构建：release-preview 分支手动触发或
+# ios-preview-build-* 标签触发，发布 prerelease 预览包
+# （v<版本>-ios.preview，永不 Latest）。未签名 IPA，SideKite 签名。
+
+name: ios-preview
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'ios-preview-build-*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-preview
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: FlClash iOS (unsigned)
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/release-preview') ||
+      (github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/ios-preview-build-'))
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Verify tag commit is on release-preview
+        if: github.event_name == 'push'
+        run: |
+          git fetch origin release-preview
+          if ! git merge-base --is-ancestor HEAD origin/release-preview; then
+            echo "Tag commit $(git rev-parse HEAD) is not on release-preview"
+            exit 1
+          fi
+
+      - name: Apply the iOS loopback patch to concord
+        run: git -C concord apply ../ios/patches/concord-ios-loopback.patch
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Setup Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
+          xcodebuild -version
+
+      - name: Get Flutter Dependency
+        run: |
+          flutter --version
+          flutter pub get
+
+      - name: Add the iPhone's Rust target
+        working-directory: concord
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-ios
+
+      - name: Package iOS IPA (preview)
+        run: dart tool/package.dart ios --env pre -v
+
+      - name: Collect IPA
+        run: |
+          ls -lh dist/
+          IPA=$(find dist -name '*.ipa' | head -1)
+          test -n "$IPA"
+          cp "$IPA" FlClash-unsigned.ipa
+          ls -lh FlClash-unsigned.ipa
+          unzip -l FlClash-unsigned.ipa | head -30
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlClash-ios-preview
+          path: FlClash-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//')
+          NAME=${VER%%+*}
+          TAG="v${NAME}-ios.preview"
+          echo "发布 $TAG 版本 $VER"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" FlClash-unsigned.ipa --clobber
+            gh release edit "$TAG" --prerelease \
+              --title "FlClash $VER iOS 预览版" \
+              --notes "**Version:** $VER
+          预览版，未签名 IPA，用 SideKite 签名安装。"
+          else
+            gh release create "$TAG" FlClash-unsigned.ipa \
+              --prerelease \
+              --title "FlClash $VER iOS 预览版" \
+              --notes "**Version:** $VER
+          预览版，未签名 IPA，用 SideKite 签名安装。"
+          fi
+          gh release view "$TAG" --json url,assets

@@ -1,9 +1,9 @@
 {
  "dashboardWidgets": [
   "currentOutbound",
+  "vpnButton",
   "networkSpeed",
   "outboundMode",
-  "vpnButton",
   "networkTakeover",
   "intranetIp",
   "serviceStatus",

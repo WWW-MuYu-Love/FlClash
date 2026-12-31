@@ -117,7 +117,7 @@ const profilesStoreKey = PageStorageKey<String>('profiles');
 const resourcesStoreKey = PageStorageKey<String>('resources');
 const usageStoreKey = PageStorageKey<String>('usage');
 
-const defaultPrimaryColor = 0xFFF44847;
+const defaultPrimaryColor = 0xFFFFB7B4;
 
 const maxLogsLength = 1024;
 const maxRequestsLength = 2000;
@@ -131,11 +131,14 @@ const pausedMaxDnsQueriesLength = maxDnsQueriesLength * 2;
 
 const trafficSampleLength = 30;
 
-// The app's own red, then iOS 27's system colors but the deeper blue of
-// earlier iOS, in the order of the macOS accent colors, without the system red
-// that looks the same as the app's.
+// The two pinks first, the first of them the default, then the app's own
+// red and iOS 27's system colors but the deeper blue of earlier iOS, in the
+// order of the macOS accent colors, without the system red that looks the
+// same as the app's.
 const defaultPrimaryColors = [
   defaultPrimaryColor,
+  0xFFFFB1E8,
+  0xFFF44847,
   0xFF007AFF,
   0xFFCB30E0,
   0xFFFF2D55,

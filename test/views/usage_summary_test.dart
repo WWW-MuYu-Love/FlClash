@@ -1,4 +1,7 @@
+import 'package:clock/clock.dart' show clock;
+import 'package:fl_clash/host/generated/host_api.dart';
 import 'package:fl_clash/models/usage.dart';
+import 'package:fl_clash/providers/run.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/usage_period.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
@@ -9,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import '../helpers/shown_run.dart';
 import '../helpers/test_app.dart';
 
 Future<void> _show(
@@ -194,23 +198,55 @@ void main() {
     });
   }
 
-  testWidgets('the wide card keeps its title against its figures as a phone '
-      'does and leaves the spare height under them', (tester) async {
+  testWidgets('the overview and trend are two cards, side by side when '
+      'wide and stacked on a phone', (tester) async {
     await _show(tester, UsagePeriod.day, 0);
-    final phoneGap =
-        tester.getTopLeft(find.byType(UsageFigures)).dy -
-        tester.getTopLeft(find.text('Today')).dy;
-    await _show(tester, UsagePeriod.day, 0, wide: true);
+    expect(find.text('Uptime'), findsOneWidget);
+    expect(find.text('Traffic trend'), findsOneWidget);
+    expect(find.text('Download'), findsWidgets);
+    final phone = tester.getRect(find.byType(UsageSummary));
+    expect(phone.height, 292 + 12 + 266);
+    expect(tester.widget<UsageFigures>(find.byType(UsageFigures)).ringSize, 96);
 
-    final figures = tester.getRect(find.byType(UsageFigures));
-    final split = tester.getRect(find.byType(UsageSplit));
-    final bars = tester.getRect(find.byType(UsageBars));
-    expect(figures.top - tester.getTopLeft(find.text('Today')).dy, phoneGap);
-    expect(split.top - figures.bottom, greaterThan(14));
-    final card = tester.getRect(find.byType(UsageCard));
-    expect(split.bottom, card.bottom - LargeCardInsets.wide.bottom);
-    expect(bars.bottom + 6 + 14, split.bottom);
-    expect(card.height, 278);
+    await _show(tester, UsagePeriod.day, 0, wide: true);
+    final wide = tester.getRect(find.byType(UsageSummary));
+    expect(wide.height, 328);
+    final cards = tester.widgetList<UsageCard>(find.byType(UsageCard)).toList();
+    expect(cards, hasLength(2));
+    final first = tester.getRect(find.byType(UsageCard).first);
+    final second = tester.getRect(find.byType(UsageCard).last);
+    expect(second.left, greaterThan(first.right));
+    expect(first.height, 328);
+    expect(second.height, 328);
+  });
+
+  testWidgets('the uptime counts from when the host says the run began, '
+      'even with no ticker value', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final range = UsageRange(UsagePeriod.day, 0, DateTime(2024, 3, 14));
+    await tester.pumpWidget(
+      TestApp(
+        wrapInProviderScope: true,
+        overrides: [runStateProvider.overrideWith(_StartedRun.new)],
+        child: SingleChildScrollView(
+          child: UsageSummary(
+            range: range,
+            bars: List.filled(range.barCount, const UsageSum()),
+            selected: null,
+            onSelect: (_) {},
+            onOlder: () {},
+            onNewer: () {},
+            wide: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Uptime'), findsOneWidget);
+    expect(find.text('2 hours 5 minutes'), findsOneWidget);
   });
 
   testWidgets('a picked bar is named above its period', (tester) async {
@@ -218,5 +254,16 @@ void main() {
 
     _expectHeader(tester, 'Feb 26 Mon', 'Feb 26 – Mar 3');
     expect(find.text('2 weeks ago'), findsNothing);
+  });
+}
+
+/// A run the host says began two hours and five minutes ago.
+class _StartedRun extends ShownRun {
+  @override
+  RunStatus build() => runWith({
+    'running': true,
+    'started_at': clock.now()
+        .subtract(const Duration(hours: 2, minutes: 5))
+        .millisecondsSinceEpoch,
   });
 }

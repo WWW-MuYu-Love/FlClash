@@ -41,7 +41,9 @@ enum HostFeature {
           vpnHttpProxy,
         }),
         HostKind.tunnelExtension =>
-          isOhos ? const {tailscale} : const {tailscale, vpnHttpProxy},
+          isOhos
+              ? const {tailscale}
+              : const {tailscale, vpnHttpProxy, selfUpdate},
       };
 }
 

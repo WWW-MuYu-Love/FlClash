@@ -89,9 +89,23 @@ pub(super) const APP: &Model = &[
         With(switches),
         r#"["systemProxy", "tun"]"#,
     ),
-    ("statusCardStyle", Word(&["classic", "bloom"]), "\"bloom\""),
+    (
+        "statusCardStyle",
+        Word(&["formal", "classic", "bloom"]),
+        "\"formal\"",
+    ),
     ("statusCardExitAddress", Flag, "true"),
     ("memoryTrend", Flag, "false"),
+    ("usageRing", Flag, "false"),
+    (
+        "serviceStatusStyle",
+        Word(&["classic", "cardThree"]),
+        if cfg!(target_os = "ios") {
+            "\"cardThree\""
+        } else {
+            "\"classic\""
+        },
+    ),
     ("onlyStatisticsProxy", Flag, "false"),
     ("trafficStatistics", Flag, "true"),
     ("showNotificationStopAction", Flag, "true"),
@@ -171,7 +185,7 @@ pub(super) const THEME: &Model = &[
     ("listStyle", Word(&["divided", "segmented"]), "\"divided\""),
     (
         "liquidGlass",
-        Word(&["none", "standard", "ultra"]),
+        Word(&["none", "standard", "ultra", "native"]),
         "\"none\"",
     ),
     (
@@ -180,27 +194,44 @@ pub(super) const THEME: &Model = &[
         EMPTY,
     ),
     ("systemFontFamily", Text, NULL),
+    ("envWatermark", Flag, "true"),
+    ("envWatermarkFollowTheme", Flag, "true"),
+    ("envWatermarkColor", Whole, NULL),
     ("pageLight", Whole, NULL),
     ("pageDark", Whole, NULL),
 ];
 
 /// A theme that is there without a color has none.
-pub(super) const FIRST_THEME: &str = r#"{"primaryColor": 4294199367}"#;
+pub(super) const FIRST_THEME: &str = r#"{"primaryColor": 4294948788}"#;
 
-/// `0xFFF44847` and the seven system colors.
-pub(super) const PRIMARY_COLORS: &str = "[4294199367, 4278221567, 4291506400, 4294913365,
-    4294937896, 4294953984, 4281648985, 4287532691]";
+/// The two pinks, `0xFFF44847` and the seven system colors, as
+/// `defaultPrimaryColors` in `lib/common/constant.dart`.
+pub(super) const PRIMARY_COLORS: &str = "[4294948788, 4294947304, 4294199367, 4278221567,
+    4291506400, 4294913365, 4294937896, 4294953984, 4281648985, 4287532691]";
+
+/// The proxies style a fresh store starts with, as
+/// `platformDefaultProxiesStyleProps` in `lib/models/config.dart`.
+const ICON_STYLE_DEFAULT: &str = if cfg!(target_os = "ios") {
+    "\"plain\""
+} else {
+    "\"filled\""
+};
+const CARD_TYPE_DEFAULT: &str = if cfg!(target_os = "ios") {
+    "\"compact\""
+} else {
+    "\"standard\""
+};
 
 pub(super) const PROXIES: &Model = &[
-    ("type", Word(&["tab", "list"]), "\"list\""),
+    ("type", Word(&["tab", "list", "icons"]), "\"icons\""),
     ("sortType", Word(&["none", "delay", "name"]), "\"none\""),
     (
         "layout",
         Word(&["loose", "standard", "tight"]),
         "\"standard\"",
     ),
-    ("iconStyle", With(icon_style), "\"filled\""),
-    ("cardType", With(card_type), "\"standard\""),
+    ("iconStyle", With(icon_style), ICON_STYLE_DEFAULT),
+    ("cardType", With(card_type), CARD_TYPE_DEFAULT),
     ("hideTimeoutProxies", Flag, "false"),
 ];
 
@@ -221,6 +252,14 @@ pub(super) const VPN: &Model = &[
     ("dnsHijacking", Flag, "false"),
     ("inet4Address", Text, BLANK),
     ("inet6Address", Text, BLANK),
+    // iOS system tunnel options and the local install loopback.
+    ("iosIncludeAllNetworks", Flag, "false"),
+    ("iosExcludeLocalNetworks", Flag, "false"),
+    ("iosExcludeCellularServices", Flag, "false"),
+    ("iosExcludeApns", Flag, "false"),
+    ("iosEnforceRoutes", Flag, "false"),
+    ("iosLoopbackDevice", Flag, "false"),
+    ("iosLoopbackAddress", Text, "\"10.7.0.1\""),
     (
         "accessControlProps",
         Model(&[

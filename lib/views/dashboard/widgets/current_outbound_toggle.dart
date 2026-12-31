@@ -32,10 +32,12 @@ class _StartPress extends ConsumerStatefulWidget {
     required this.running,
     required this.suspended,
     required this.builder,
+    this.enabled = true,
   });
 
   final bool running;
   final bool suspended;
+  final bool enabled;
   final Widget Function(double overlay, BorderSide? ring) builder;
 
   @override
@@ -47,7 +49,9 @@ class _StartPressState extends ConsumerState<_StartPress> {
   var _hovered = false;
   var _focused = false;
 
-  double get _overlay => _focused
+  double get _overlay => !widget.enabled
+      ? 0
+      : _focused
       ? 0.1
       : _hovered
       ? 0.08
@@ -77,13 +81,14 @@ class _StartPressState extends ConsumerState<_StartPress> {
         message: tooltip,
         child: Semantics(
           button: true,
-          enabled: true,
+          enabled: widget.enabled,
           label: tooltip,
           child: PressRegion(
-            onTap: onTap,
+            onTap: widget.enabled ? onTap : null,
             onHover: (value) => setState(() => _hovered = value),
             onFocusChange: (value) => setState(() => _focused = value),
             child: ElasticPress(
+              enabled: widget.enabled,
               child: TweenAnimationBuilder<double>(
                 tween: Tween(end: _overlay),
                 duration: context.motionDuration(_stateDuration),
@@ -161,11 +166,18 @@ class OutboundStartToggle extends StatefulWidget {
     required this.size,
     required this.running,
     required this.suspended,
+    this.formal = false,
+    this.enabled = true,
   });
 
   final double size;
   final bool running;
   final bool suspended;
+
+  /// The formal style's toggle: press-disabled with no profile; colors
+  /// stay the new theme colors.
+  final bool formal;
+  final bool enabled;
 
   @override
   State<OutboundStartToggle> createState() => _OutboundStartToggleState();
@@ -230,6 +242,7 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
     return _StartPress(
       running: widget.running,
       suspended: widget.suspended,
+      enabled: !widget.formal || widget.enabled,
       builder: (overlay, ring) => AnimatedBuilder(
         animation: _progress,
         builder: (_, child) => CustomPaint(

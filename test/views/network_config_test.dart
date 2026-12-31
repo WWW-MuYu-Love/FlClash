@@ -258,7 +258,36 @@ void main() {
       final types = tunItems().map((item) => item.runtimeType);
       expect(types, contains(BypassPrivateRouteItem));
       expect(types, contains(RouteAddressItem));
-      expect(tunItems(), hasLength(5));
+      expect(tunItems(), hasLength(7));
+    });
+
+    testWidgets('ICMP forwarding and the UDP timeout write TUN overrides', (
+      tester,
+    ) async {
+      final items = tunItems();
+      await pumpItem(tester, Column(children: [items[4], items[5]]));
+      final l = currentAppLocalizations;
+      expect(find.text(l.disableIcmpForwarding), findsOneWidget);
+      expect(find.text(l.udpTimeout), findsOneWidget);
+      expect(find.text(l.secondsCount(defaultTunUdpTimeout)), findsOneWidget);
+
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      var config = container.read(patchClashConfigProvider);
+      expect(config.tunOverride.disableIcmpForwarding, isTrue);
+      expect(config.tunOverrideKeys, {TunOverrideKey.disableIcmpForwarding});
+
+      await tester.tap(find.text(l.udpTimeout));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '60');
+      await tester.tap(find.text(l.submit));
+      await tester.pumpAndSettle();
+      config = container.read(patchClashConfigProvider);
+      expect(config.tunOverride.udpTimeout, 60);
+      expect(config.tunOverrideKeys, {
+        TunOverrideKey.disableIcmpForwarding,
+        TunOverrideKey.udpTimeout,
+      });
     });
 
     Widget desktopSection({bool isWindows = false}) =>
@@ -379,6 +408,10 @@ void main() {
 
     test('keep-alive rows stay off Android and the mark is Linux only', () {
       expect(outboundItems(isDesktop: false, isLinux: false), isEmpty);
+      expect(
+        outboundItems(isDesktop: false, isLinux: false, isIOS: true),
+        hasLength(3),
+      );
       expect(outboundItems(isDesktop: true, isLinux: false), hasLength(3));
       expect(outboundItems(isDesktop: true, isLinux: true), hasLength(4));
     });

@@ -26,11 +26,11 @@ _Button _buttonOf(StatusCardStyle style, DashboardDensity density) =>
     switch ((density, style)) {
       (DashboardDensity.standard, _) => (size: 104, slot: 120, end: 22),
       (DashboardDensity.compact, _) => (size: 84, slot: 100, end: 20),
-      (DashboardDensity.mobile, StatusCardStyle.classic) => (
-        size: 88,
-        slot: 88,
-        end: 16,
-      ),
+      (
+        DashboardDensity.mobile,
+        StatusCardStyle.formal || StatusCardStyle.classic,
+      ) =>
+        (size: 88, slot: 88, end: 16),
       (DashboardDensity.mobile, StatusCardStyle.bloom) => (
         size: 100,
         slot: 100,
@@ -88,6 +88,7 @@ class StatusCard extends ConsumerWidget {
     final button = _buttonOf(style, density);
     final shape = AppShape.all(dashboardCardRadius(density));
     final (:enable, :network, :resumed) = ref.watch(_onDemandProvider);
+    final formal = style == StatusCardStyle.formal;
     final header = StatusCardHeader(
       running: running,
       starting: ref.watch(isStartingProvider),
@@ -101,6 +102,7 @@ class StatusCard extends ConsumerWidget {
           child: ClipRSuperellipse(
             borderRadius: AppRadius.all(dashboardCardRadius(density)),
             child: switch (style) {
+              StatusCardStyle.formal ||
               StatusCardStyle.classic => _cookieOf(density, running: open),
               StatusCardStyle.bloom => GlowBackdrop(
                 running: open,
@@ -129,8 +131,16 @@ class StatusCard extends ConsumerWidget {
                   : onDemandRun || !exitAddress
                   ? RunTimeStatusContent(header: header)
                   : preview
-                  ? ExitStatusPreview(header: header, running: active)
-                  : ExitStatusContent(header: header, running: active),
+                  ? ExitStatusPreview(
+                      header: header,
+                      running: active,
+                      formal: formal,
+                    )
+                  : ExitStatusContent(
+                      header: header,
+                      running: active,
+                      formal: formal,
+                    ),
             ),
             Padding(
               padding: EdgeInsetsDirectional.only(end: button.end),
@@ -138,10 +148,15 @@ class StatusCard extends ConsumerWidget {
                 width: button.slot,
                 child: Center(
                   child: switch (style) {
+                    StatusCardStyle.formal ||
                     StatusCardStyle.classic => OutboundStartToggle(
                       size: button.size,
                       running: open,
                       suspended: suspended,
+                      formal: formal,
+                      enabled: ref.watch(
+                        profilesProvider.select((state) => state.isNotEmpty),
+                      ),
                     ),
                     StatusCardStyle.bloom => BloomStartToggle(
                       size: button.size,

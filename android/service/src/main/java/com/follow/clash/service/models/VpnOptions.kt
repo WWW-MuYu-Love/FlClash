@@ -17,4 +17,12 @@ data class VpnOptions(
     val proxyPort: Int = 0,
     val bypassDomain: List<String>,
     val tunnel: TunnelNetwork,
+    // iOS system tunnel options and the local install loopback; unread here.
+    val iosIncludeAllNetworks: Boolean = false,
+    val iosExcludeLocalNetworks: Boolean = false,
+    val iosExcludeCellularServices: Boolean = false,
+    val iosExcludeApns: Boolean = false,
+    val iosEnforceRoutes: Boolean = false,
+    val iosLoopbackDevice: Boolean = false,
+    val iosLoopbackAddress: String = "10.7.0.1",
 )

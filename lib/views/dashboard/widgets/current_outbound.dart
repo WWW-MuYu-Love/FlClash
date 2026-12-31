@@ -19,10 +19,12 @@ class ExitStatusContent extends ConsumerStatefulWidget {
     super.key,
     required this.header,
     required this.running,
+    this.formal = false,
   });
 
   final Widget header;
   final bool running;
+  final bool formal;
 
   @override
   ConsumerState<ExitStatusContent> createState() => _ExitStatusContentState();
@@ -79,6 +81,7 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
       checking: state == ProbeState.asking || qualityLoading,
       quality: quality,
       onRefresh: () => _refresh(ipInfo?.ip),
+      formal: widget.formal,
     );
   }
 }
@@ -93,10 +96,12 @@ class ExitStatusPreview extends StatelessWidget {
     super.key,
     required this.header,
     required this.running,
+    this.formal = false,
   });
 
   final Widget header;
   final bool running;
+  final bool formal;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +115,7 @@ class ExitStatusPreview extends StatelessWidget {
       checking: false,
       quality: null,
       onRefresh: () {},
+      formal: formal,
     );
   }
 }
@@ -125,6 +131,7 @@ class _ExitColumn extends StatelessWidget {
     required this.checking,
     required this.quality,
     required this.onRefresh,
+    this.formal = false,
   });
 
   final Widget header;
@@ -136,6 +143,7 @@ class _ExitColumn extends StatelessWidget {
   final bool checking;
   final IpQuality? quality;
   final VoidCallback onRefresh;
+  final bool formal;
 
   @override
   Widget build(BuildContext context) {
@@ -155,6 +163,7 @@ class _ExitColumn extends StatelessWidget {
         badgeSize: metrics.badgeSize,
         ipStyle: metrics.ip,
         large: !density.isDesktop,
+        formal: formal,
       ),
       footer: _Cells(
         quality: quality,

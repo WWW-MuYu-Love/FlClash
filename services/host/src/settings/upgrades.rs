@@ -7,7 +7,7 @@ use super::app::PRIMARY_COLORS;
 
 pub(crate) const LATEST: i64 = STEPS.len() as i64;
 
-const STEPS: [fn(&mut Json); 9] = [
+const STEPS: [fn(&mut Json); 10] = [
     reset_colors,
     keep_glass_look,
     follow_system_colors,
@@ -17,6 +17,7 @@ const STEPS: [fn(&mut Json); 9] = [
     adopt_bloom_card,
     follow_icon_color,
     drop_system_red,
+    adopt_formal_card,
 ];
 
 pub(crate) fn run(settings: &mut Json, from: i64) {
@@ -49,7 +50,7 @@ fn distinct(colors: impl IntoIterator<Item = i64>) -> Vec<i64> {
 
 fn reset_colors(settings: &mut Json) {
     let theme = theme(settings);
-    theme["primaryColor"] = RED.into();
+    theme["primaryColor"] = 0xFFFF_B7B4i64.into();
     theme["primaryColors"] = serde_json::from_str(PRIMARY_COLORS).expect("a default is JSON");
     theme["colorStyle"] = "vivid".into();
 }
@@ -147,6 +148,12 @@ fn follow_default_color(settings: &mut Json) {
 /// The 0.9.6 pre-releases stored their default, classic, picked or not.
 fn adopt_bloom_card(settings: &mut Json) {
     settings["appSettingProps"]["statusCardStyle"] = "bloom".into();
+}
+
+/// Stored styles carry no mark of a manual pick, so the formal style
+/// becomes everyone's default once; classic and bloom stay selectable.
+fn adopt_formal_card(settings: &mut Json) {
+    settings["appSettingProps"]["statusCardStyle"] = "formal".into();
 }
 
 fn follow_icon_color(settings: &mut Json) {

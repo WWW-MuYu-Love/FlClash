@@ -114,8 +114,10 @@ final class TunnelManager {
         let rules = next.system
         manager.onDemandRules = rules
         manager.isOnDemandEnabled = manager.isOnDemandEnabled && !rules.isEmpty
+        apply(next.systemTunnel, to: manager)
         try await manager.save()
       } else {
+        apply(next.systemTunnel, to: manager)
         try await manager.follow(next)
       }
       followed = next
@@ -170,6 +172,15 @@ final class TunnelManager {
     try await edit.value
   }
 
+  /// A running tunnel takes these on its next restart.
+  @discardableResult
+  private func apply(_ options: SystemTunnelOptions, to manager: NETunnelProviderManager) -> Bool {
+    guard let proto = manager.protocolConfiguration as? NETunnelProviderProtocol else {
+      return false
+    }
+    return options.apply(to: proto)
+  }
+
   private func onDemand() -> OnDemand? {
     directory.flatMap(OnDemand.read)
   }
@@ -186,6 +197,10 @@ final class TunnelManager {
       manager.localizedDescription = name
     }
     let next = onDemand()
+    if let next, apply(next.systemTunnel, to: manager) {
+      // `enable` alone would not save a change of these.
+      try await manager.save()
+    }
     try await manager.enable(next?.system)
     followed = next
     self.manager = manager

@@ -11,7 +11,9 @@ import 'layout.dart';
 import 'style.dart';
 import 'widgets/card.dart';
 import 'widgets/memory_info.dart';
+import 'widgets/service_status.dart';
 import 'widgets/status_card.dart';
+import 'widgets/usage_today.dart';
 
 const _sheetInset = 16.0;
 const _badgeInset = 12.0;
@@ -43,6 +45,30 @@ class MemorySettingsBadge extends StatelessWidget {
     tooltip: context.appLocalizations.memoryCardSettings,
     onPressed: () =>
         showDashboardEditorSheet(context, const _MemorySettingsSheet()),
+  );
+}
+
+class ServiceStatusSettingsBadge extends StatelessWidget {
+  const ServiceStatusSettingsBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => DashboardEditBadge(
+    glyph: AppGlyphs.sliders,
+    tooltip: context.appLocalizations.serviceStatusCardSettings,
+    onPressed: () =>
+        showDashboardEditorSheet(context, const _ServiceStatusSettingsSheet()),
+  );
+}
+
+class UsageSettingsBadge extends StatelessWidget {
+  const UsageSettingsBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => DashboardEditBadge(
+    glyph: AppGlyphs.sliders,
+    tooltip: context.appLocalizations.usageCardSettings,
+    onPressed: () =>
+        showDashboardEditorSheet(context, const _UsageSettingsSheet()),
   );
 }
 
@@ -92,6 +118,8 @@ class StatusSettingsSheet extends ConsumerWidget {
                   height: height,
                   selected: style == selected,
                   label: switch (style) {
+                    StatusCardStyle.formal =>
+                      appLocalizations.statusStyleFormal,
                     StatusCardStyle.classic =>
                       appLocalizations.statusStyleClassic,
                     StatusCardStyle.bloom => appLocalizations.statusStyleBloom,
@@ -155,6 +183,92 @@ class _MemorySettingsSheet extends ConsumerWidget {
   }
 }
 
+class _ServiceStatusSettingsSheet extends ConsumerWidget {
+  const _ServiceStatusSettingsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final selected = ref.watch(
+      appSettingProvider.select((setting) => setting.serviceStatusStyle),
+    );
+    return Scaffold(
+      backgroundColor: DashboardColors.of(context).page,
+      title: l.serviceStatusCardSettings,
+      body: SingleChildScrollView(
+        padding: context.listInsets.page().copyWith(
+          top: context.contentTopPadding,
+          bottom: _sheetInset + context.bottomInset,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: _sheetInset,
+          children: [
+            for (final style in ServiceStatusStyle.values)
+              _StyleOption(
+                height: 118,
+                selected: selected == style,
+                label: switch (style) {
+                  ServiceStatusStyle.classic => l.statusStyleClassic,
+                  ServiceStatusStyle.cardThree => l.serviceStyleCardThree,
+                },
+                onPressed: () => ref
+                    .read(appSettingProvider.notifier)
+                    .update(
+                      (setting) => setting.copyWith(serviceStatusStyle: style),
+                    ),
+                child: ServiceStatusCard(style: style),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _UsageSettingsSheet extends ConsumerWidget {
+  const _UsageSettingsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final selected = ref.watch(
+      appSettingProvider.select((setting) => setting.usageRing),
+    );
+    return Scaffold(
+      backgroundColor: DashboardColors.of(context).page,
+      title: l.usageCardSettings,
+      body: SingleChildScrollView(
+        padding: context.listInsets.page().copyWith(
+          top: context.contentTopPadding,
+          bottom: _sheetInset + context.bottomInset,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: _sheetInset,
+          children: [
+            for (final (ring, title) in [
+              (false, l.usageStyleBars),
+              (true, l.usageStyleRing),
+            ])
+              _StyleOption(
+                height: null,
+                selected: selected == ring,
+                label: title,
+                onPressed: () => ref
+                    .read(appSettingProvider.notifier)
+                    .update((setting) => setting.copyWith(usageRing: ring)),
+                child: UsageTodayCard(ring: ring),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _StyleOption extends StatelessWidget {
   const _StyleOption({
     required this.height,
@@ -174,6 +288,7 @@ class _StyleOption extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     height: height,
     child: Stack(
+      fit: height == null ? StackFit.loose : StackFit.expand,
       children: [
         ExcludeSemantics(
           child: AbsorbPointer(child: RepaintBoundary(child: child)),

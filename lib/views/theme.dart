@@ -36,6 +36,8 @@ class ThemeView extends StatelessWidget {
           const SizedBox(height: infoSectionSpacing),
           const ThemePrimaryColorItem(),
           const SizedBox(height: infoSectionSpacing),
+          const _EnvWatermarkItem(),
+          const SizedBox(height: infoSectionSpacing),
           const _NavigationBarItem(),
           const SizedBox(height: infoSectionSpacing),
           const _TabAnimationItem(),
@@ -152,6 +154,67 @@ class _PureBlackItem extends ConsumerWidget {
             .read(themeSettingProvider.notifier)
             .update((state) => state.copyWith(pureBlack: value));
       },
+    );
+  }
+}
+
+class _EnvWatermarkItem extends ConsumerWidget {
+  const _EnvWatermarkItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final theme = ref.watch(themeSettingProvider);
+    final customColor = theme.envWatermarkColor;
+    final customEnabled = theme.envWatermark && !theme.envWatermarkFollowTheme;
+    return InfoSection(
+      info: Info(label: appLocalizations.envWatermark, glyph: AppGlyphs.layers),
+      child: generateGroup([
+        ConfigToggleItem(
+          title: (l) => l.envWatermark,
+          selector: themeSettingProvider.select((state) => state.envWatermark),
+          onChanged: (ref, value) => ref
+              .read(themeSettingProvider.notifier)
+              .update((state) => state.copyWith(envWatermark: value)),
+        ),
+        ConfigToggleItem(
+          title: (l) => l.envWatermarkFollowTheme,
+          enabled: theme.envWatermark,
+          selector: themeSettingProvider.select(
+            (state) => state.envWatermarkFollowTheme,
+          ),
+          onChanged: (ref, value) => ref
+              .read(themeSettingProvider.notifier)
+              .update(
+                (state) => state.copyWith(envWatermarkFollowTheme: value),
+              ),
+        ),
+        ListItem(
+          title: Text(appLocalizations.customColor),
+          subtitle: Text(
+            '#${((customColor ?? defaultPrimaryColor) & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+          ),
+          trailing: Container(
+            width: 28,
+            height: 28,
+            decoration: ShapeDecoration(
+              color: Color(customColor ?? defaultPrimaryColor),
+              shape: AppShape.full,
+            ),
+          ),
+          onTap: customEnabled
+              ? () => showCustomColorSheet(
+                  context,
+                  Color(customColor ?? defaultPrimaryColor),
+                  (color) => ref
+                      .read(themeSettingProvider.notifier)
+                      .update(
+                        (state) => state.copyWith(envWatermarkColor: color),
+                      ),
+                )
+              : null,
+        ),
+      ]),
     );
   }
 }
@@ -289,6 +352,12 @@ class _LiquidGlassItem extends ConsumerWidget {
           label: appLocalizations.ultra,
           pictogram: preview(true),
         ),
+        if (system.isIOS)
+          PreviewChoice(
+            value: LiquidGlassMode.native,
+            label: appLocalizations.native,
+            pictogram: preview(true),
+          ),
       ],
       onChanged: (value) {
         ref

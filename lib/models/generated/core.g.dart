@@ -486,6 +486,7 @@ TunnelNetwork _$TunnelNetworkFromJson(Map<String, dynamic> json) =>
           .toList(),
       congestionController: json['congestionController'] as String,
       refuseIpv6: json['refuseIpv6'] as bool?,
+      loopbackAddress: json['loopbackAddress'] as String?,
       $type: json['refused'] as String?,
     );
 
@@ -498,6 +499,7 @@ Map<String, dynamic> _$TunnelNetworkToJson(TunnelNetwork instance) =>
       'hijackedDns': instance.hijackedDns,
       'congestionController': instance.congestionController,
       'refuseIpv6': ?instance.refuseIpv6,
+      'loopbackAddress': ?instance.loopbackAddress,
       'refused': instance.$type,
     };
 
@@ -538,6 +540,15 @@ _VpnOptions _$VpnOptionsFromJson(Map<String, dynamic> json) => _VpnOptions(
       .map((e) => e as String)
       .toList(),
   tunnel: VpnTunnel.fromJson(json['tunnel'] as Map<String, dynamic>),
+  iosIncludeAllNetworks: json['iosIncludeAllNetworks'] as bool? ?? false,
+  iosExcludeLocalNetworks: json['iosExcludeLocalNetworks'] as bool? ?? false,
+  iosExcludeCellularServices:
+      json['iosExcludeCellularServices'] as bool? ?? false,
+  iosExcludeApns: json['iosExcludeApns'] as bool? ?? false,
+  iosEnforceRoutes: json['iosEnforceRoutes'] as bool? ?? false,
+  iosLoopbackDevice: json['iosLoopbackDevice'] as bool? ?? false,
+  iosLoopbackAddress:
+      json['iosLoopbackAddress'] as String? ?? defaultLoopbackAddress,
 );
 
 Map<String, dynamic> _$VpnOptionsToJson(_VpnOptions instance) =>
@@ -548,4 +559,11 @@ Map<String, dynamic> _$VpnOptionsToJson(_VpnOptions instance) =>
       'systemProxy': instance.systemProxy,
       'bypassDomain': instance.bypassDomain,
       'tunnel': instance.tunnel,
+      'iosIncludeAllNetworks': instance.iosIncludeAllNetworks,
+      'iosExcludeLocalNetworks': instance.iosExcludeLocalNetworks,
+      'iosExcludeCellularServices': instance.iosExcludeCellularServices,
+      'iosExcludeApns': instance.iosExcludeApns,
+      'iosEnforceRoutes': instance.iosEnforceRoutes,
+      'iosLoopbackDevice': instance.iosLoopbackDevice,
+      'iosLoopbackAddress': instance.iosLoopbackAddress,
     };

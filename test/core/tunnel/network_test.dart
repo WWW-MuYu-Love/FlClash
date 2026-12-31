@@ -129,4 +129,29 @@ void main() {
     expect(revision(network: refusing), isNot(base));
     expect(revision(bypass: ['localhost']), isNot(base));
   });
+
+  test('the system tunnel options are saved and offered a restart', () {
+    final options = _options.copyWith(
+      iosIncludeAllNetworks: true,
+      iosExcludeApns: true,
+      iosLoopbackDevice: true,
+      iosLoopbackAddress: '10.9.0.1',
+    );
+    final made = _made(options);
+    expect(made.toJson()['systemTunnel'], {
+      'includeAllNetworks': true,
+      'excludeLocalNetworks': false,
+      'excludeCellularServices': false,
+      'excludeApns': true,
+      'enforceRoutes': false,
+    });
+    expect(made.revision, isNot(_made(_options).revision));
+    expect(_made(_options).toJson()['systemTunnel'], {
+      'includeAllNetworks': false,
+      'excludeLocalNetworks': false,
+      'excludeCellularServices': false,
+      'excludeApns': false,
+      'enforceRoutes': false,
+    });
+  });
 }

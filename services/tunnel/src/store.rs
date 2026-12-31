@@ -100,6 +100,9 @@ pub(crate) struct Device {
     /// There is one when the system is to be told the Core's port.
     #[serde(default)]
     pub http_proxy: Option<IgnoredAny>,
+    /// The iOS local install loopback peer the Core reflects to.
+    #[serde(default)]
+    pub loopback_address: Option<String>,
 }
 
 #[derive(Deserialize)]

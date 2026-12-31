@@ -18,6 +18,7 @@ export 'function.dart';
 export 'future.dart';
 export 'input_entries.dart';
 export 'input_limits.dart';
+export 'ios_update.dart';
 export 'iterable.dart';
 export 'keyboard.dart';
 export 'l10n_labels.dart';

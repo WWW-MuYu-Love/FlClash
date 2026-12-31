@@ -58,9 +58,14 @@ class AboutView extends ConsumerWidget {
 
   Widget _buildUpdateSection(
     BuildContext context,
+    WidgetRef ref,
     Widget Function(Glyph) buildLeading,
     double? minVerticalPadding,
   ) {
+    final readyTag = switch (ref.watch(appUpdateStateProvider)) {
+      AppUpdateStateReady(:final tag) => tag,
+      _ => null,
+    };
     final appLocalizations = context.appLocalizations;
     return generateSection(
       title: appLocalizations.update,
@@ -85,6 +90,27 @@ class AboutView extends ConsumerWidget {
               .read(appSettingProvider.notifier)
               .update((state) => state.copyWith(updateChannel: value)),
         ),
+        // A downloaded iOS package stays shareable until discarded.
+        if (system.isIOS && readyTag != null)
+          ListItem(
+            leading: buildLeading(AppGlyphs.send),
+            minVerticalPadding: minVerticalPadding,
+            title: Text(appLocalizations.shareUpdatePackage),
+            subtitle: Text(
+              updateReleaseLabel(
+                channel: iosReleaseVersionOfTag(readyTag, preview: true) != null
+                    ? UpdateChannel.pre
+                    : UpdateChannel.stable,
+                version:
+                    iosReleaseVersionOfTag(readyTag, preview: true) ??
+                    iosReleaseVersionOfTag(readyTag, preview: false) ??
+                    readyTag,
+              ),
+            ),
+            onTap: () {
+              unawaited(ref.read(updateActionProvider.notifier).install());
+            },
+          ),
       ],
     );
   }
@@ -186,6 +212,7 @@ class AboutView extends ConsumerWidget {
             const SizedBox(height: 8),
             _buildUpdateSection(
               context,
+              ref,
               buildLeading,
               filledPrefixIcons ? null : _tileVerticalPadding,
             ),

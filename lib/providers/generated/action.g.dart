@@ -814,7 +814,7 @@ final class ResourcesActionProvider
   }
 }
 
-String _$resourcesActionHash() => r'f701daefe0717ccee5123a1074ad59779ace0bfe';
+String _$resourcesActionHash() => r'75764bcf2197d2ab580ebeec675a45b8dd8e0526';
 
 abstract class _$ResourcesAction extends $Notifier<void> {
   void build();
@@ -865,7 +865,7 @@ final class UpdateActionProvider extends $NotifierProvider<UpdateAction, void> {
   }
 }
 
-String _$updateActionHash() => r'4b21112f0f70f5f02a77b714960aa3bcb9670717';
+String _$updateActionHash() => r'c13f4d31c9cda350528eccc4939af7ee7d8d7bda';
 
 abstract class _$UpdateAction extends $Notifier<void> {
   void build();

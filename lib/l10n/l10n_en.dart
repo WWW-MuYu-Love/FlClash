@@ -155,6 +155,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageTodayNarrow => 'Now';
 
   @override
+  String get usageUptime => 'Uptime';
+
+  @override
+  String get usageTrend => 'Traffic trend';
+
+  @override
+  String get usageRankings => 'Traffic rankings';
+
+  @override
+  String get usageRefresh => 'Refresh';
+
+  @override
   String get trafficUsage => 'Traffic usage';
 
   @override
@@ -1215,6 +1227,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get list => 'List';
 
   @override
+  String get icons => 'Cards';
+
+  @override
   String get delay => 'Delay';
 
   @override
@@ -1322,6 +1337,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ultra => 'Ultra';
+
+  @override
+  String get native => 'Native';
 
   @override
   String get loose => 'Loose';
@@ -1781,6 +1799,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memoryCardSettings => 'Memory card settings';
 
   @override
+  String get serviceStatusCardSettings => 'Service status card settings';
+
+  @override
+  String get usageCardSettings => 'Traffic card settings';
+
+  @override
+  String get usageStyleBars => 'Bars';
+
+  @override
+  String get usageStyleRing => 'Ring';
+
+  @override
+  String get serviceStyleCardThree => 'Cards · Three';
+
+  @override
   String get memoryDistribution => 'Breakdown';
 
   @override
@@ -2051,6 +2084,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get customColor => 'Custom color';
+
+  @override
+  String get envWatermark => 'Environment watermark';
+
+  @override
+  String get envWatermarkFollowTheme => 'Follow theme color';
 
   @override
   String get colorStyle => 'Color style';
@@ -3100,6 +3139,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get vpnAddressHint =>
       'Keep custom addresses outside the fake-ip range.';
+
+  @override
+  String get loopbackDevice => 'Local install loopback';
+
+  @override
+  String get loopbackDeviceDesc =>
+      'Local install loopback lets SideKite, SideInstaller and similar tools reach this device at the loopback address (10.7.0.1 by default) while the VPN is on, without their own loopback VPN. Changes apply after restarting the VPN.';
+
+  @override
+  String get loopbackAddress => 'Loopback address';
+
+  @override
+  String get invalidLoopbackAddress =>
+      'Enter a valid IPv4 address (last part 1-254)';
+
+  @override
+  String get includeAllNetworks => 'Include all networks';
+
+  @override
+  String get excludeLocalNetworks => 'Exclude local networks';
+
+  @override
+  String get excludeCellularServices => 'Exclude cellular services';
+
+  @override
+  String get excludeApns => 'Exclude APNs';
+
+  @override
+  String get enforceRoutes => 'Enforce routes';
+
+  @override
+  String get iosTunnelOptionsDesc =>
+      'System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.';
 
   @override
   String get vpnAddressSpace4 => 'IP and DNS (+1) need two usable hosts.';
@@ -4390,6 +4462,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'When off, the card shows the run time, profile and outbound mode';
 
   @override
+  String get statusStyleFormal => 'Formal';
+
+  @override
   String get statusStyleClassic => 'Classic';
 
   @override
@@ -5164,6 +5239,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateReadyTip => 'The update has downloaded. Tap to install it.';
+
+  @override
+  String get downloadUpdatePackage => 'Download update package';
+
+  @override
+  String updateReleasePreview(String version, String build) {
+    return 'Preview $version · Build $build';
+  }
+
+  @override
+  String updateReleaseStable(String version, String build) {
+    return 'Stable $version · Build $build';
+  }
+
+  @override
+  String updateReleasePreviewNoBuild(Object version) {
+    return 'Preview $version';
+  }
+
+  @override
+  String updateReleaseStableNoBuild(Object version) {
+    return 'Stable $version';
+  }
+
+  @override
+  String updateCurrentVersion(String version, String build) {
+    return 'Current $version · Build $build';
+  }
+
+  @override
+  String updateCurrentVersionNoBuild(Object version) {
+    return 'Current $version';
+  }
+
+  @override
+  String get shareUpdatePackage => 'Share update package';
+
+  @override
+  String get updateReadyShareTip =>
+      'The update package has downloaded. Share it to SideKite or Files to install it.';
+
+  @override
+  String get updateShareFailed =>
+      'Could not open the share sheet. The package is kept; share it again from About.';
 
   @override
   String get stopUpdateDownloadTip => 'Stop downloading the update?';

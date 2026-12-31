@@ -126,8 +126,8 @@ void main() {
   });
 
   for (final (size, delayed, visible, settled) in [
-    (const Size(390, 844), false, 5, 10),
-    (const Size(390, 844), true, 5, 10),
+    (const Size(390, 844), false, 5, 5),
+    (const Size(390, 844), true, 5, 5),
     (const Size(390, 420), false, 0, 5),
   ]) {
     hostWidgets(
@@ -175,11 +175,11 @@ void main() {
           await tester.pump();
         }
         expect(summary, findsOneWidget);
-        final rows = find.byType(UsageRankRow, skipOffstage: false);
+        final rows = find.byType(UsageRankingRow, skipOffstage: false);
         final initial = rows.evaluate().toSet();
         expect(initial.length, visible);
         if (visible == 5) {
-          final shown = tester.widgetList<UsageRankRow>(rows);
+          final shown = tester.widgetList<UsageRankingRow>(rows);
           expect(shown.map((row) => row.dimension.name), everyElement('app'));
         }
         final chart = tester.getRect(summary);
@@ -223,8 +223,12 @@ void main() {
     expect(find.text('4 KB'), findsWidgets);
     expect(find.text('50%'), findsOneWidget);
     expect(find.text('browser'), findsOneWidget);
-    expect(find.text('mail.example'), findsOneWidget);
     expect(find.text('Direct'), findsWidgets);
+    await tester.tap(find.text('Domains'));
+    await _settle(tester);
+    expect(find.text('mail.example'), findsOneWidget);
+    await tester.tap(find.text('Apps'));
+    await _settle(tester);
 
     await tester.tap(find.text('Week'));
     await _settle(tester);
@@ -273,19 +277,26 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  for (final (row, shown, hidden) in [
+  for (final (tab, row, shown, hidden) in [
     (
+      'Apps',
       'browser',
       ['browser.example', 'HK', 'App details', '33% of total'],
       ['mail', 'mail.example', '.example', 'a.browser.example'],
     ),
     (
+      'Domains',
       'browser.example',
       ['browser', 'HK', 'a.browser.example', 'Domain details'],
       ['mail', 'Unknown'],
     ),
-    ('HK', ['browser', 'browser.example', 'Unknown', '.example'], ['mail']),
-    ('Unknown', ['.example', 'HK'], ['browser', 'browser.example']),
+    (
+      'Nodes',
+      'HK',
+      ['browser', 'browser.example', 'Unknown', '.example'],
+      ['mail'],
+    ),
+    ('Apps', 'Unknown', ['.example', 'HK'], ['browser', 'browser.example']),
   ]) {
     hostWidgets('a tap on $row opens what passed through it', (tester) async {
       tester.view.physicalSize = const Size(400, 1600);
@@ -305,10 +316,12 @@ void main() {
           child: const UsageView(),
         ),
       );
+      await pumpUntil(tester, () => _shows(find.text(tab)));
+      await tester.tap(find.text(tab));
       await pumpUntil(tester, () => _shows(find.text(row)));
       expect(
         tester.widget<UsageFigures>(find.byType(UsageFigures)).ringSize,
-        76,
+        96,
       );
       await tester.tap(find.text(row));
       final sheet = find.byType(UsageDetailSheet);
@@ -370,6 +383,8 @@ void main() {
     );
     await pumpUntil(tester, () => _shows(find.text('Month')));
     await tester.tap(find.text('Month'));
+    await pumpUntil(tester, () => _shows(find.text('Domains')));
+    await tester.tap(find.text('Domains'));
     await pumpUntil(tester, () => _shows(find.text('old.example')));
     expect(find.text('browser.example'), findsOneWidget);
 
@@ -379,10 +394,11 @@ void main() {
     await pumpUntil(
       tester,
       () =>
-          _shows(find.text('browser')) &&
           _shows(find.text('browser.example')) &&
           !_shows(find.text('old.example')),
     );
+    await tester.tap(find.text('Apps'));
+    await pumpUntil(tester, () => _shows(find.text('browser')));
     await tester.tap(find.text('browser'));
     final sheet = find.byType(UsageDetailSheet);
     Finder inSheet(String text) =>
@@ -427,7 +443,7 @@ void main() {
         child: const UsageView(),
       ),
     );
-    await pumpUntil(tester, () => _shows(find.text('early.example')));
+    await pumpUntil(tester, () => _shows(find.text('browser')));
     await tester.tap(
       find.bySemanticsLabel(
         RegExp('^${DateFormat.MMMd('en').format(noon)} 12:00'),
@@ -477,26 +493,14 @@ void main() {
       await pumpUntil(tester, () => _shows(find.text('chat')));
       await tester.tap(find.text('browser'));
       final sheet = find.byType(UsageDetailSheet);
-      Map<String, UsageRankRow> underneath() => {
+      Map<String, UsageRankingRow> underneath() => {
         for (final element
-            in find.byType(UsageRankRow, skipOffstage: false).evaluate())
-          if (find
-              .descendant(of: sheet, matching: find.byWidget(element.widget))
-              .evaluate()
-              .isEmpty)
-            '${(element.widget as UsageRankRow).dimension.name} '
-                    '${(element.widget as UsageRankRow).rank.name}':
-                element.widget as UsageRankRow,
+            in find.byType(UsageRankingRow, skipOffstage: false).evaluate())
+          '${(element.widget as UsageRankingRow).dimension.name} '
+                  '${(element.widget as UsageRankingRow).rank.name}':
+              element.widget as UsageRankingRow,
       };
-      const expected = {
-        'app browser',
-        'app mail',
-        'app chat',
-        'domain browser.example',
-        'domain mail.example',
-        'domain chat.example',
-        'node HK',
-      };
+      const expected = {'app browser', 'app mail', 'app chat'};
       await pumpUntil(
         tester,
         () =>
@@ -525,24 +529,18 @@ void main() {
           down: 0,
         ),
       ]);
-      bool grew(Map<String, UsageRankRow> rows, String key) =>
+      bool grew(Map<String, UsageRankingRow> rows, String key) =>
           rows[key]?.rank.up == before[key]!.rank.up + 1;
-      await pumpUntil(tester, () {
-        final rows = underneath();
-        return rows.containsKey('node JP') &&
-            grew(rows, 'app mail') &&
-            grew(rows, 'domain mail.example');
-      });
+      await pumpUntil(tester, () => grew(underneath(), 'app mail'));
 
       final after = underneath();
-      expect(after.keys, containsAll(before.keys));
-      expect(after.keys.toSet().difference(before.keys.toSet()), {'node JP'});
+      expect(after.keys.toSet(), before.keys.toSet());
       expect(
         {
           for (final key in before.keys)
             if (!identical(before[key], after[key])) key,
         },
-        {'app mail', 'domain mail.example'},
+        {'app mail'},
       );
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -571,7 +569,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('browser'), findsOneWidget);
-    expect(find.text('browser.example'), findsOneWidget);
+    expect(find.text('Traffic rankings'), findsOneWidget);
     await pumpUntil(tester, () => _shows(find.text('This week')));
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -642,6 +640,8 @@ void main() {
         child: const UsageView(),
       ),
     );
+    await pumpUntil(tester, () => _shows(find.text('Domains')));
+    await tester.tap(find.text('Domains'));
     await pumpUntil(tester, () => _shows(find.text('Other')));
     await tester.tap(find.text('Other'));
     await _settle(tester);

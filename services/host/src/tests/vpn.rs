@@ -362,3 +362,45 @@ fn an_ohos_vpn_starts_without_ipv6_where_its_routes_are_too_many() {
         assert_eq!(made["routes"].as_array().unwrap().len(), count);
     }
 }
+
+#[test]
+fn the_ios_loopback_peer_gets_an_interface_address_and_a_host_route() {
+    // Routes as the private bypass leaves them: 10.0.0.0/8 carved out.
+    let routes = vec!["0.0.0.0/5".to_owned(), "11.0.0.0/8".to_owned()];
+    for (peer, own) in [
+        ("10.7.0.1", "10.7.0.2/24"),
+        ("10.7.0.2", "10.7.0.1/24"),
+        ("192.168.9.254", "192.168.9.1/24"),
+    ] {
+        let vpn = json!({
+            "ipv6": false, "iosLoopbackDevice": true, "iosLoopbackAddress": peer,
+        });
+        let made = vpn::tunnel(&vpn, &json!({}), routes.clone(), "ios");
+        assert_eq!(made["loopbackAddress"], peer, "{peer}");
+        assert_eq!(made["addresses"], json!(["198.18.0.1/30", own]), "{peer}");
+        let taken = made["routes"].as_array().unwrap();
+        assert!(taken.contains(&json!(format!("{peer}/32"))), "{peer}");
+    }
+    // Off, invalid, or not iOS: no peer, no extra address or route.
+    for (vpn, os) in [
+        (
+            json!({"ipv6": false, "iosLoopbackAddress": "10.7.0.1"}),
+            "ios",
+        ),
+        (
+            json!({"ipv6": false, "iosLoopbackDevice": true,
+                   "iosLoopbackAddress": "10.7.0.255"}),
+            "ios",
+        ),
+        (
+            json!({"ipv6": false, "iosLoopbackDevice": true,
+                   "iosLoopbackAddress": "10.7.0.1"}),
+            "android",
+        ),
+    ] {
+        let made = vpn::tunnel(&vpn, &json!({}), routes.clone(), os);
+        assert_eq!(made["loopbackAddress"], Json::Null, "{vpn} {os}");
+        assert_eq!(made["addresses"], json!(["198.18.0.1/30"]), "{vpn} {os}");
+        assert_eq!(made["routes"], json!(routes), "{vpn} {os}");
+    }
+}

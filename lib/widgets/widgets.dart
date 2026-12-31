@@ -1,4 +1,5 @@
 export 'active_polling.dart';
+export 'app_navigation_dock.dart';
 export 'chip_title.dart';
 export 'config_item.dart';
 export 'connected_button_label.dart';

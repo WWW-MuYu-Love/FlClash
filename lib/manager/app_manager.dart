@@ -149,14 +149,16 @@ class AppEnvManager extends ConsumerWidget {
 
   const AppEnvManager({super.key, required this.child});
 
-  String? _bannerMessage({required bool developerBuild}) {
+  String _bannerMessage({required bool developerBuild}) {
     if (developerBuild) {
       return 'DEVELOPER';
     }
-    if (!globalState.isPre) {
-      return null;
+    if (kDebugMode) {
+      return 'DEBUG';
     }
-    return kDebugMode ? 'DEBUG' : globalState.appEnv.toUpperCase();
+    return globalState.appEnv == 'stable'
+        ? 'PRO'
+        : globalState.appEnv.toUpperCase();
   }
 
   @override
@@ -164,12 +166,17 @@ class AppEnvManager extends ConsumerWidget {
     final message = _bannerMessage(
       developerBuild: ref.watch(isDeveloperBuildProvider),
     );
-    if (message == null) {
+    final theme = ref.watch(themeSettingProvider);
+    if (!theme.envWatermark) {
       return child;
     }
+    final color = theme.envWatermarkFollowTheme
+        ? Color(theme.primaryColor ?? defaultPrimaryColor)
+        : Color(theme.envWatermarkColor ?? defaultPrimaryColor);
     return Banner(
       message: message,
       location: BannerLocation.topEnd,
+      color: color,
       child: child,
     );
   }

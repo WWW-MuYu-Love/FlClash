@@ -23,7 +23,10 @@ import 'detail_card.dart';
 import 'empty.dart';
 
 class UsageTodayCard extends ConsumerStatefulWidget {
-  const UsageTodayCard({super.key});
+  const UsageTodayCard({super.key, this.ring});
+
+  /// Overrides the saved style, for the settings preview.
+  final bool? ring;
 
   @override
   ConsumerState<UsageTodayCard> createState() => _UsageTodayCardState();
@@ -68,10 +71,14 @@ class _UsageTodayCardState extends ConsumerState<UsageTodayCard>
       scalesDown: density.isDesktop,
       desktopGap: density.isCompact ? 6 : 8,
       child: density.isDesktop
-          ? (recording ? _Recent(today: _today) : const _CellOff())
+          ? (recording
+                ? _Recent(today: _today, ring: widget.ring)
+                : const _CellOff())
           : SizedBox(
               height: _bodyHeight * DashboardDensityScope.scaleOf(context),
-              child: recording ? _Recent(today: _today) : const _Off(),
+              child: recording
+                  ? _Recent(today: _today, ring: widget.ring)
+                  : const _Off(),
             ),
     );
   }
@@ -159,9 +166,10 @@ class _CellOff extends ConsumerWidget {
 }
 
 class _Recent extends ConsumerStatefulWidget {
-  const _Recent({required this.today});
+  const _Recent({required this.today, this.ring});
 
   final DateTime today;
+  final bool? ring;
 
   @override
   ConsumerState<_Recent> createState() => _RecentState();
@@ -188,6 +196,10 @@ class _RecentState extends ConsumerState<_Recent> {
             onPressed: () => ref.invalidate(recent),
           )
         : null;
+    final ring =
+        widget.ring ??
+        ref.watch(appSettingProvider.select((state) => state.usageRing)) ??
+        false;
     if (density.isDesktop) {
       if (retry != null) {
         return Stack(
@@ -211,7 +223,11 @@ class _RecentState extends ConsumerState<_Recent> {
             const _TotalSkeleton(style: AppTextStyle.title2)
           else
             _Total(sum: days.last),
-          Expanded(child: _CellBars(days: days)),
+          Expanded(
+            child: ring && days != null
+                ? Center(child: UsageRing(sum: days.last, size: 96))
+                : _CellBars(days: days),
+          ),
         ],
       );
     }
@@ -226,7 +242,17 @@ class _RecentState extends ConsumerState<_Recent> {
               ? const _TotalSkeleton(style: AppTextStyle.display)
               : _MobileTotal(sum: days.last),
         ),
-        _Bars(today: widget.today, days: days),
+        if (ring && days != null)
+          Center(
+            child: UsageRing(
+              sum: days.last,
+              size:
+                  _UsageTodayCardState._bodyHeight *
+                  DashboardDensityScope.scaleOf(context),
+            ),
+          )
+        else
+          _Bars(today: widget.today, days: days),
       ],
     );
   }

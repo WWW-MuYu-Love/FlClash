@@ -99,10 +99,14 @@ void main() {
         _sample('app$index', up: 1024 * (index + 1)),
     ]);
     await _pump(tester);
-    await pumpUntil(tester, () => _shows(find.text('All domains')));
 
-    expect(find.text('7'), findsNWidgets(2));
+    expect(find.text('7'), findsOneWidget);
     expect(find.text('All nodes'), findsNothing);
+    await tester.tap(find.text('Domains'));
+    await pumpUntil(tester, () => _shows(find.text('All domains')));
+    expect(find.text('7'), findsOneWidget);
+    await tester.tap(find.text('Apps'));
+    await pumpUntil(tester, () => _shows(find.text('All apps')));
 
     await tester.tap(find.text('All apps'));
     await pumpUntil(
@@ -142,6 +146,7 @@ void main() {
       _sample('mail', domain: 'mail.example'),
     ]);
     await _pump(tester);
+    await tester.tap(find.text('Domains'));
     await pumpUntil(tester, () => _shows(find.text('All domains')));
     await _openAll(tester, find.text('All domains'), 'Domains');
     await pumpUntil(tester, () => _shows(find.text('app0.example')));
@@ -181,7 +186,7 @@ void main() {
         ).overrideWithValue(const AsyncData('Post')),
       ],
     );
-    await pumpUntil(tester, () => _shows(find.text('All nodes')));
+    await pumpUntil(tester, () => _shows(find.text('All apps')));
 
     await _openAll(tester, find.text('All apps'), 'Apps');
     await _search(tester, 'post');
@@ -192,6 +197,8 @@ void main() {
 
     Navigator.of(tester.element(find.byType(UsageAllView))).pop();
     await pumpUntil(tester, () => !_shows(find.byType(UsageAllView)));
+    await tester.tap(find.text('Nodes'));
+    await pumpUntil(tester, () => _shows(find.text('All nodes')));
     await _openAll(tester, find.text('All nodes'), 'Nodes');
     await _search(tester, 'dire');
     await pumpUntil(
@@ -211,6 +218,7 @@ void main() {
       _sample('mail', node: 'DIRECT'),
     ]);
     await _pump(tester, locale: const Locale('zh'), entry: '全部应用');
+    await tester.tap(find.text('节点'));
     await pumpUntil(tester, () => _shows(find.text('全部节点')));
 
     await _openAll(tester, find.text('全部节点'), '节点');
@@ -233,6 +241,7 @@ void main() {
       for (var index = 0; index < 6; index++) _sample('app$index'),
     ]);
     await _pump(tester);
+    await tester.tap(find.text('Domains'));
     await pumpUntil(tester, () => _shows(find.text('All domains')));
     await _openAll(tester, find.text('All domains'), 'Domains');
     await pumpUntil(tester, () => _shows(find.text('app0.example')));

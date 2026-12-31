@@ -262,6 +262,9 @@ impl Extension {
             if !device.congestion_controller.is_empty() {
                 tun["congestionController"] = device.congestion_controller.into();
             }
+            if let Some(peer) = &device.loopback_address {
+                tun["loopbackAddress"] = peer.clone().into();
+            }
             session.call("tun.start", Some(&tun)).await?;
             session.call("engine.start", None::<&()>).await?;
             let mut faults = session.watch("engine.state", json!({})).await?;
