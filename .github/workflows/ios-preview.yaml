@@ -46,6 +46,10 @@ jobs:
       - name: Apply the iOS loopback patch to concord
         run: git -C concord apply ../ios/patches/concord-ios-loopback.patch
 
+      - name: Fetch CA certificates
+        shell: bash
+        run: bash concord/tool/fetch_ca_bundle.sh
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -70,7 +74,17 @@ jobs:
           rustup target add aarch64-apple-ios
 
       - name: Package iOS IPA (preview)
-        run: dart tool/package.dart ios --env pre -v
+        run: |
+          set +e
+          dart tool/package.dart ios --env pre -v > package.log 2>&1
+          CODE=$?
+          tail -100 package.log
+          if [ "$CODE" -ne 0 ]; then
+            grep -n -i -E "error|failed|exception|panic" package.log | tail -30 | while IFS= read -r line; do
+              echo "::error::${line:0:900}"
+            done
+            exit "$CODE"
+          fi
 
       - name: Collect IPA
         run: |
