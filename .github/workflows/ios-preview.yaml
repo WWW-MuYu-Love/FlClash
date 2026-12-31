@@ -76,11 +76,11 @@ jobs:
       - name: Package iOS IPA (preview)
         run: |
           set +e
-          dart tool/package.dart ios --env pre -v > package.log 2>&1
+          dart tool/package.dart ios --env pre --tag v0.9.8-pre.2 -v > package.log 2>&1
           CODE=$?
           tail -100 package.log
           if [ "$CODE" -ne 0 ]; then
-            grep -n -i -E "error|failed|exception|panic" package.log | tail -30 | while IFS= read -r line; do
+            tail -40 package.log | while IFS= read -r line; do
               echo "::error::${line:0:900}"
             done
             exit "$CODE"
