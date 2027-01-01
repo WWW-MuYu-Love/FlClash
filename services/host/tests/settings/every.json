@@ -209,6 +209,7 @@
    "envWatermark": true,
    "envWatermarkFollowTheme": true,
    "envWatermarkColor": null,
+   "appIconFollowAppearance": false,
    "pageLight": null,
    "pageDark": null
   },
@@ -736,6 +737,7 @@
   "themeProps/envWatermark": "{\"1\":false}",
   "themeProps/envWatermarkFollowTheme": "{\"1\":false}",
   "themeProps/envWatermarkColor": "{\"2\":7,\"3\":7}",
+  "themeProps/appIconFollowAppearance": "{\"0\":true}",
   "themeProps/pageLight": "{\"2\":7,\"3\":7}",
   "themeProps/pageDark": "{\"2\":7,\"3\":7}",
   "proxiesStyleProps/type": "{\"77\":\"tab\",\"78\":\"list\"}",
