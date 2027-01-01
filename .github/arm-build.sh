@@ -23,6 +23,19 @@ cd concord || exit 1
 rustup toolchain install || exit 13
 rustup target add aarch64-apple-ios || exit 14
 cd /work/workspace || exit 1
+export IPHONEOS_DEPLOYMENT_TARGET=15.0
+SDK=$(xcrun --sdk iphoneos --show-sdk-path) || exit 17
+echo "SDK=$SDK"
+export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$SDK"
+XCODE_LIBCLANG="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+[ -f "$XCODE_LIBCLANG/libclang.dylib" ] && export LIBCLANG_PATH="$XCODE_LIBCLANG"
+export SDKROOT="$SDK"
+CLANG=$(xcrun --sdk iphoneos --find clang) || exit 18
+export CC_aarch64_apple_ios="$CLANG"
+export CXX_aarch64_apple_ios="$(xcrun --sdk iphoneos --find clang++)"
+export AR_aarch64_apple_ios="$(xcrun --sdk iphoneos --find ar)"
+export CFLAGS_aarch64_apple_ios="--sysroot=$SDK -miphoneos-version-min=15.0"
+export CXXFLAGS_aarch64_apple_ios="$CFLAGS_aarch64_apple_ios"
 echo "=== flutter pub get ==="
 flutter pub get || exit 15
 echo "=== package ios (env=$APP_ENV tag=$RELEASE_TAG) ==="
@@ -32,6 +45,9 @@ CODE=$?
 set -e
 tail -100 package.log
 if [ "$CODE" -ne 0 ]; then
+  grep -E "^error|error\[|panicked|failed to run|No such|not found|could not compile" package.log | head -25 | while IFS= read -r line; do
+    echo "::error::PKG ${line:0:800}"
+  done
   tail -40 package.log | while IFS= read -r line; do
     echo "::error::${line:0:900}"
   done
