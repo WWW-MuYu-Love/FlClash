@@ -68,6 +68,34 @@ double groupOffset({
   return offset;
 }
 
+/// Card style lays folded groups out in row-major pairs and an unfolded
+/// group full width, unlike the column-major list above: a target inside a
+/// folded pair starts at the pair's own top.
+double iconGroupOffset({
+  required List<Group> groups,
+  required String groupName,
+  required bool Function(Group) isUnfolded,
+  required double foldedExtent,
+  required double Function(Group) unfoldedExtentOf,
+}) {
+  var offset = 0.0;
+  var index = 0;
+  while (index < groups.length) {
+    final group = groups[index];
+    if (isUnfolded(group)) {
+      if (group.name == groupName) return offset;
+      offset += unfoldedExtentOf(group);
+      index++;
+    } else {
+      final pair = groups.skip(index).takeWhile((g) => !isUnfolded(g)).take(2);
+      if (pair.any((g) => g.name == groupName)) return offset;
+      offset += foldedExtent;
+      index += pair.length;
+    }
+  }
+  return 0;
+}
+
 double? selectedRowOffset({
   required List<Proxy> proxies,
   required String? selectedProxyName,

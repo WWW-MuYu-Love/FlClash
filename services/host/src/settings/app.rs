@@ -194,7 +194,15 @@ pub(super) const THEME: &Model = &[
         EMPTY,
     ),
     ("systemFontFamily", Text, NULL),
-    ("envWatermark", Flag, "true"),
+    (
+        "envWatermark",
+        Flag,
+        if cfg!(target_os = "ios") {
+            "true"
+        } else {
+            "false"
+        },
+    ),
     ("envWatermarkFollowTheme", Flag, "true"),
     ("envWatermarkColor", Whole, NULL),
     ("pageLight", Whole, NULL),
@@ -211,6 +219,11 @@ pub(super) const PRIMARY_COLORS: &str = "[4294948788, 4294947304, 4294199367, 42
 
 /// The proxies style a fresh store starts with, as
 /// `platformDefaultProxiesStyleProps` in `lib/models/config.dart`.
+const TYPE_DEFAULT: &str = if cfg!(target_os = "ios") {
+    "\"icons\""
+} else {
+    "\"list\""
+};
 const ICON_STYLE_DEFAULT: &str = if cfg!(target_os = "ios") {
     "\"plain\""
 } else {
@@ -228,7 +241,7 @@ const CARD_TYPE_DEFAULT: &str = if cfg!(target_os = "ios") {
 };
 
 pub(super) const PROXIES: &Model = &[
-    ("type", Word(&["tab", "list", "icons"]), "\"icons\""),
+    ("type", Word(&["tab", "list", "icons"]), TYPE_DEFAULT),
     ("sortType", Word(&["none", "delay", "name"]), "\"none\""),
     (
         "layout",
@@ -251,7 +264,15 @@ pub(super) const WINDOW: &Model = &[
 
 pub(super) const VPN: &Model = &[
     ("enable", Flag, "true"),
-    ("systemProxy", Flag, "false"),
+    (
+        "systemProxy",
+        Flag,
+        if cfg!(target_os = "ios") {
+            "false"
+        } else {
+            "true"
+        },
+    ),
     ("ipv6", Flag, "false"),
     ("allowBypass", Flag, "true"),
     ("dnsHijacking", Flag, "false"),

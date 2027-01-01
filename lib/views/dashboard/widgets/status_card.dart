@@ -154,9 +154,16 @@ class StatusCard extends ConsumerWidget {
                       running: open,
                       suspended: suspended,
                       formal: formal,
-                      enabled: ref.watch(
-                        profilesProvider.select((state) => state.isNotEmpty),
-                      ),
+                      // No profile only blocks starting; a running tunnel
+                      // must stay stoppable after its profiles are deleted.
+                      enabled:
+                          running ||
+                          suspended ||
+                          ref.watch(
+                            profilesProvider.select(
+                              (state) => state.isNotEmpty,
+                            ),
+                          ),
                     ),
                     StatusCardStyle.bloom => BloomStartToggle(
                       size: button.size,

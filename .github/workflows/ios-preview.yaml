@@ -79,7 +79,9 @@ jobs:
       - name: Package iOS IPA (preview)
         run: |
           set +e
-          dart tool/package.dart ios --env pre --tag v0.9.8-pre.2 -v > package.log 2>&1
+          VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//')
+          NAME=${VER%%+*}
+          dart tool/package.dart ios --env pre --tag "v${NAME}-pre.2" -v > package.log 2>&1
           CODE=$?
           tail -100 package.log
           if [ "$CODE" -ne 0 ]; then

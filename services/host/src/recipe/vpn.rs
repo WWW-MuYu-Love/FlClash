@@ -33,10 +33,19 @@ pub(crate) fn options(
     let (vpn, network) = (settings.vpn(), settings.network());
     let tun = settings.patch().group("tun");
     let bypass = owned(&network["bypassDomain"]);
-    let bypass = match bypasses(modules) {
+    let mut bypass = match bypasses(modules) {
         Some(edit) => edited(bypass, &edit),
         None => bypass,
     };
+    // The loopback peer must reach the tunnel: the system proxy bypasses
+    // it, and exclude-local-networks (a system-level exclusion the host
+    // route cannot carve back) gives way while the loopback is on.
+    let loopback = loopback_active(vpn.json(), &host.os);
+    if let Some(peer) = loopback {
+        if vpn["systemProxy"] == true && !bypass.iter().any(|host| host == &peer.to_string()) {
+            bypass.push(peer.to_string());
+        }
+    }
     // Android's `setHttpProxy` cannot carry credentials, so a port that asks
     // for them is left to the TUN.
     let has_open_port = credentials(settings).is_empty();
@@ -49,7 +58,7 @@ pub(crate) fn options(
         "bypassDomain": bypass,
         "tunnel": tunnel(vpn.json(), tun.json(), routes, &host.os),
         "iosIncludeAllNetworks": vpn["iosIncludeAllNetworks"] == true,
-        "iosExcludeLocalNetworks": vpn["iosExcludeLocalNetworks"] == true,
+        "iosExcludeLocalNetworks": vpn["iosExcludeLocalNetworks"] == true && loopback.is_none(),
         "iosExcludeCellularServices": vpn["iosExcludeCellularServices"] == true,
         "iosExcludeApns": vpn["iosExcludeApns"] == true,
         "iosEnforceRoutes": vpn["iosEnforceRoutes"] == true,
@@ -103,9 +112,18 @@ pub(crate) fn tunnel(vpn: &Json, tun: &Json, mut routes: Vec<String>, os: &str) 
         addresses.push(IPV6_ADDRESS.to_owned());
     }
     // The host route carves the peer out of excluded ranges already subtracted.
-    let loopback = (os == "ios" && vpn["iosLoopbackDevice"] == true)
-        .then(|| loopback_peer(vpn["iosLoopbackAddress"].as_str().unwrap_or_default()))
-        .flatten();
+    // A peer inside the tunnel's own address space, or equal to a DNS
+    // server, would collide with the interface, so it is dropped.
+    let loopback = loopback_active(vpn, os).filter(|peer| {
+        let value = u128::from(u32::from(*peer));
+        let peer_net = (value & !0xff, value | 0xff);
+        !servers.iter().any(|server| server == &peer.to_string())
+            && !addresses.iter().any(|address| {
+                parse(address).is_some_and(|(family, range)| {
+                    family == 32 && range.0 <= peer_net.1 && peer_net.0 <= range.1
+                })
+            })
+    });
     if let Some(peer) = loopback {
         addresses.push(interface_beside(peer, &addresses));
         let host_route = format!("{peer}/32");
@@ -138,12 +156,23 @@ pub(crate) fn tunnel(vpn: &Json, tun: &Json, mut routes: Vec<String>, os: &str) 
     tunnel
 }
 
+fn loopback_active(vpn: &Json, os: &str) -> Option<Ipv4Addr> {
+    (os == "ios" && vpn["iosLoopbackDevice"] == true)
+        .then(|| loopback_peer(vpn["iosLoopbackAddress"].as_str().unwrap_or_default()))
+        .flatten()
+}
+
+/// Only RFC 1918 space: reflecting a public address, the tunnel's own
+/// 198.18.0.0/15 benchmark range or a DNS server would hijack that
+/// address's traffic into this device.
 fn loopback_peer(text: &str) -> Option<Ipv4Addr> {
     let peer: Ipv4Addr = text.trim().parse().ok()?;
-    let [first, .., last] = peer.octets();
+    let [first, second, _, last] = peer.octets();
     let plain = text.trim() == peer.to_string();
-    (plain && (1..=223).contains(&first) && first != 127 && (1..=254).contains(&last))
-        .then_some(peer)
+    let private = first == 10
+        || (first == 172 && (16..=31).contains(&second))
+        || (first == 192 && second == 168);
+    (plain && private && (1..=254).contains(&last)).then_some(peer)
 }
 
 /// Another host of the peer's /24: .2 beside a .1 peer, else .1, then .3.

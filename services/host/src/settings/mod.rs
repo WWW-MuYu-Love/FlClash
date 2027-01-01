@@ -383,7 +383,15 @@ pub(crate) const SETTINGS: &Model = &[
     (
         "networkProps",
         Model(&[
-            ("systemProxy", Flag, "false"),
+            (
+                "systemProxy",
+                Flag,
+                if cfg!(target_os = "ios") {
+                    "false"
+                } else {
+                    "true"
+                },
+            ),
             ("bypassDomain", Texts, app::BYPASSED),
             ("pacMode", Flag, "false"),
             ("pacScript", Text, app::PAC_SCRIPT),

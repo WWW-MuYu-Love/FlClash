@@ -74,6 +74,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
   double _gap = 0;
   double _headerHeight = 0;
   bool _iconMode = false;
+  List<Group> _shownGroups = const [];
   ProxyFolder _folder = ProxyFolder.all;
 
   ScrollController get _controller => _controllers.putIfAbsent(
@@ -116,18 +117,31 @@ class _GroupListState extends ConsumerState<_GroupList> {
     final state = ref.read(proxiesListStateProvider);
     final rowExtent = getRowExtent(state.proxyCardType);
     final headerExtent = _headerHeight + _gap;
+    // Measure the groups actually shown (folder filter applied), not all.
+    final shown = _shownGroups.any((group) => group.name == groupName)
+        ? _shownGroups
+        : widget.groups;
+    double unfoldedExtent(Group group, int columns) {
+      final rowCount = (group.all.length + columns - 1) ~/ columns;
+      return headerExtent + _rowsExtent(rowCount, rowExtent);
+    }
+
+    if (_iconMode) {
+      return iconGroupOffset(
+        groups: shown,
+        groupName: groupName,
+        isUnfolded: (group) => state.currentUnfoldSet.contains(group.name),
+        foldedExtent: headerExtent,
+        unfoldedExtentOf: (group) => unfoldedExtent(group, _fullColumns),
+      );
+    }
     return groupOffset(
-      groups: widget.groups,
+      groups: shown,
       groupName: groupName,
       groupColumns: _groupColumns,
-      extentOf: (group) {
-        if (!state.currentUnfoldSet.contains(group.name)) {
-          return headerExtent;
-        }
-        final columns = _iconMode ? _fullColumns : _columns;
-        final rowCount = (group.all.length + columns - 1) ~/ columns;
-        return headerExtent + _rowsExtent(rowCount, rowExtent);
-      },
+      extentOf: (group) => state.currentUnfoldSet.contains(group.name)
+          ? unfoldedExtent(group, _columns)
+          : headerExtent,
     );
   }
 
@@ -136,10 +150,9 @@ class _GroupListState extends ConsumerState<_GroupList> {
     final offset = _getGroupOffset(groupName);
     scrollToMakeVisible(
       _controller,
-      containerHeight: max(
-        _controller.position.viewportDimension - context.contentTopPadding,
-        0,
-      ),
+      // The top inset and folder bar sit outside the scroll view now, so
+      // the viewport already is the visible height.
+      containerHeight: _controller.position.viewportDimension,
       pixels: pixels,
       start: offset,
       end: offset + _headerHeight,
@@ -229,6 +242,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
         _gap = gap;
         _headerHeight = headerHeight;
         _iconMode = iconMode;
+        _shownGroups = shownGroups;
         Widget buildGroup(Group group, {bool fullWidth = false}) {
           final groupColumnsCount = fullWidth ? fullColumns : columns;
           final fillsDelay = fillsProxyDelay(

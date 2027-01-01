@@ -189,11 +189,25 @@ Map<String, ({Proxy proxy, Group group})> _leafNodeEntries({
   required Set<String> groupNames,
 }) {
   final entries = <String, ({Proxy proxy, Group group})>{};
+  final ranks = <String, int>{};
+  // A flat card acts on the group it is bound to, so bind each node to the
+  // group where a tap actually selects it: a manual group of plain nodes
+  // first, then any manual group, then a computed group (a tap pins the
+  // node there), and only last a group that cannot be picked at all.
+  int rankOf(Group group) => switch (group.type) {
+    GroupType.Selector => groupIsNodeOnly(group, groupNames) ? 0 : 1,
+    GroupType.URLTest || GroupType.Fallback || GroupType.Smart => 2,
+    GroupType.LoadBalance || GroupType.Relay => 3,
+  };
   for (final group in groups) {
+    final rank = rankOf(group);
     for (final proxy in group.all) {
       if (groupNames.contains(proxy.name)) continue;
       if (_builtinOutbounds.contains(proxy.name)) continue;
-      entries.putIfAbsent(proxy.name, () => (proxy: proxy, group: group));
+      if (rank < (ranks[proxy.name] ?? 1 << 30)) {
+        ranks[proxy.name] = rank;
+        entries[proxy.name] = (proxy: proxy, group: group);
+      }
     }
   }
   return entries;

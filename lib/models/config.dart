@@ -236,6 +236,26 @@ final platformDefaultServiceStatusStyle = system.isIOS
     ? ServiceStatusStyle.cardThree
     : ServiceStatusStyle.classic;
 
+/// Only iOS starts with the system proxy off; every other platform keeps
+/// the author's default.
+final platformDefaultSystemProxy = !system.isIOS;
+
+/// The environment watermark is an iOS preview marker, not a desktop or
+/// Android default.
+final platformDefaultEnvWatermark = system.isIOS;
+
+/// The generated reader substitutes const field defaults for absent keys
+/// before fromJson callbacks can run, so platform defaults are filled in
+/// as JSON values first. Stored values always win.
+Map<String, Object?> _platformJson(
+  Map<String, Object?> json,
+  Map<String, Object?> defaults,
+) => {
+  ...defaults,
+  for (final entry in json.entries)
+    if (entry.value != null) entry.key: entry.value,
+};
+
 ServiceStatusStyle serviceStatusStyleFromJson(String? style) {
   return ServiceStatusStyle.values.asNameMap()[style] ??
       platformDefaultServiceStatusStyle;
@@ -305,7 +325,15 @@ abstract class AppSettingProps with _$AppSettingProps {
   }) = _AppSettingProps;
 
   factory AppSettingProps.fromJson(Map<String, Object?> json) =>
-      _$AppSettingPropsFromJson(json);
+      _$AppSettingPropsFromJson(
+        _platformJson(json, {
+          'dashboardWidgets': [
+            for (final widget in platformDefaultDashboardWidgets) widget.name,
+          ],
+          'serviceStatusStyle': platformDefaultServiceStatusStyle.name,
+          'updateChannel': platformDefaultUpdateChannel.name,
+        }),
+      );
 }
 
 @freezed
@@ -427,7 +455,7 @@ const defaultLoopbackAddress = '10.7.0.1';
 abstract class VpnProps with _$VpnProps {
   const factory VpnProps({
     @Default(true) bool enable,
-    @Default(false) bool systemProxy,
+    @Default(true) bool systemProxy,
     @Default(false) bool ipv6,
     @Default(true) bool allowBypass,
     @Default(false) bool dnsHijacking,
@@ -445,8 +473,9 @@ abstract class VpnProps with _$VpnProps {
     @Default(defaultAccessControlProps) AccessControlProps accessControlProps,
   }) = _VpnProps;
 
-  factory VpnProps.fromJson(Map<String, Object?> json) =>
-      _$VpnPropsFromJson(json);
+  factory VpnProps.fromJson(Map<String, Object?> json) => _$VpnPropsFromJson(
+    _platformJson(json, {'systemProxy': platformDefaultSystemProxy}),
+  );
 }
 
 @freezed
@@ -464,7 +493,7 @@ abstract class AuthenticationProps with _$AuthenticationProps {
 @freezed
 abstract class NetworkProps with _$NetworkProps {
   const factory NetworkProps({
-    @Default(false) bool systemProxy,
+    @Default(true) bool systemProxy,
     @Default(defaultBypassDomain) List<String> bypassDomain,
     @Default(false) bool pacMode,
     @Default(defaultPacScript) String pacScript,
@@ -474,13 +503,16 @@ abstract class NetworkProps with _$NetworkProps {
   }) = _NetworkProps;
 
   factory NetworkProps.fromJson(Map<String, Object?> json) =>
-      _$NetworkPropsFromJson(json);
+      _$NetworkPropsFromJson(
+        _platformJson(json, {'systemProxy': platformDefaultSystemProxy}),
+      );
 }
 
 const defaultProxiesStyleProps = ProxiesStyleProps();
 
 final platformDefaultProxiesStyleProps = system.isIOS
     ? defaultProxiesStyleProps.copyWith(
+        type: ProxiesType.icons,
         layout: ProxiesLayout.tight,
         iconStyle: ProxiesIconStyle.plain,
         cardType: ProxyCardType.compact,
@@ -492,7 +524,7 @@ ProxiesIconStyle proxiesIconStyleSafeFromJson(Object? iconStyle) {
     'filled' || 'standard' => ProxiesIconStyle.filled,
     'plain' || 'icon' => ProxiesIconStyle.plain,
     'hidden' || 'none' => ProxiesIconStyle.hidden,
-    _ => ProxiesIconStyle.filled,
+    _ => platformDefaultProxiesStyleProps.iconStyle,
   };
 }
 
@@ -501,14 +533,14 @@ ProxyCardType proxyCardTypeSafeFromJson(Object? cardType) {
     'loose' || 'expand' => ProxyCardType.loose,
     'standard' || 'shrink' => ProxyCardType.standard,
     'compact' || 'min' => ProxyCardType.compact,
-    _ => ProxyCardType.standard,
+    _ => platformDefaultProxiesStyleProps.cardType,
   };
 }
 
 @freezed
 abstract class ProxiesStyleProps with _$ProxiesStyleProps {
   const factory ProxiesStyleProps({
-    @Default(ProxiesType.icons) ProxiesType type,
+    @Default(ProxiesType.list) ProxiesType type,
     @Default(ProxiesSortType.none) ProxiesSortType sortType,
     @Default(ProxiesLayout.standard) ProxiesLayout layout,
     @Default(ProxiesIconStyle.filled)
@@ -522,7 +554,14 @@ abstract class ProxiesStyleProps with _$ProxiesStyleProps {
 
   factory ProxiesStyleProps.fromJson(Map<String, Object?>? json) => json == null
       ? platformDefaultProxiesStyleProps
-      : _$ProxiesStylePropsFromJson(json);
+      : _$ProxiesStylePropsFromJson(
+          _platformJson(json, {
+            'type': platformDefaultProxiesStyleProps.type.name,
+            'layout': platformDefaultProxiesStyleProps.layout.name,
+            'iconStyle': platformDefaultProxiesStyleProps.iconStyle.name,
+            'cardType': platformDefaultProxiesStyleProps.cardType.name,
+          }),
+        );
 }
 
 @freezed
@@ -554,7 +593,7 @@ abstract class ThemeProps with _$ThemeProps {
     // `fontFamily` held the names of a removed enum, which old configs may
     // still carry.
     @JsonKey(name: 'systemFontFamily') String? fontFamily,
-    @Default(true) bool envWatermark,
+    @Default(false) bool envWatermark,
     @Default(true) bool envWatermarkFollowTheme,
     int? envWatermarkColor,
     // Worked out of the rest, for a window that opens before Dart runs.
@@ -563,7 +602,9 @@ abstract class ThemeProps with _$ThemeProps {
   }) = _ThemeProps;
 
   factory ThemeProps.fromJson(Map<String, Object?> json) =>
-      _$ThemePropsFromJson(json);
+      _$ThemePropsFromJson(
+        _platformJson(json, {'envWatermark': platformDefaultEnvWatermark}),
+      );
 }
 
 @freezed

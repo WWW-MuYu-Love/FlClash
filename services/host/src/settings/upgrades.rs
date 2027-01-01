@@ -25,6 +25,13 @@ pub(crate) fn run(settings: &mut Json, from: i64) {
     for step in STEPS.iter().skip(done) {
         step(settings);
     }
+    // Upgrading from before the bloom step, that step just forced bloom
+    // over whatever was stored; the formal default is what such an old
+    // store should land on. A store that already passed the bloom step
+    // may hold a manual pick, which the formal step leaves alone.
+    if done < 7 && settings["appSettingProps"]["statusCardStyle"] == "bloom" {
+        settings["appSettingProps"]["statusCardStyle"] = "formal".into();
+    }
 }
 
 const RED: i64 = 0xFFF4_4847;
@@ -150,11 +157,10 @@ fn adopt_bloom_card(settings: &mut Json) {
     settings["appSettingProps"]["statusCardStyle"] = "bloom".into();
 }
 
-/// Stored styles carry no mark of a manual pick, so the formal style
-/// becomes everyone's default once; classic and bloom stay selectable.
-fn adopt_formal_card(settings: &mut Json) {
-    settings["appSettingProps"]["statusCardStyle"] = "formal".into();
-}
+/// Formal is the fresh-install default (see the model), but a stored
+/// style may be a manual pick, so this step leaves it alone. The step
+/// stays so the upgrade version keeps its meaning.
+fn adopt_formal_card(_settings: &mut Json) {}
 
 fn follow_icon_color(settings: &mut Json) {
     recolor(settings, |color| match color {

@@ -397,10 +397,34 @@ fn the_ios_loopback_peer_gets_an_interface_address_and_a_host_route() {
                    "iosLoopbackAddress": "10.7.0.1"}),
             "android",
         ),
+        // Public and benchmark-range peers would hijack that traffic.
+        (
+            json!({"ipv6": false, "iosLoopbackDevice": true,
+                   "iosLoopbackAddress": "8.8.8.8"}),
+            "ios",
+        ),
+        (
+            json!({"ipv6": false, "iosLoopbackDevice": true,
+                   "iosLoopbackAddress": "198.18.0.2"}),
+            "ios",
+        ),
     ] {
         let made = vpn::tunnel(&vpn, &json!({}), routes.clone(), os);
         assert_eq!(made["loopbackAddress"], Json::Null, "{vpn} {os}");
         assert_eq!(made["addresses"], json!(["198.18.0.1/30"]), "{vpn} {os}");
         assert_eq!(made["routes"], json!(routes), "{vpn} {os}");
     }
+}
+
+#[test]
+fn a_loopback_peer_inside_the_tunnel_space_is_dropped() {
+    let routes = vec!["0.0.0.0/0".to_owned()];
+    // The interface itself is 10.7.0.1/30, so a peer in its /24 collides.
+    let vpn = json!({
+        "ipv6": false, "inet4Address": "10.7.0.1/30",
+        "iosLoopbackDevice": true, "iosLoopbackAddress": "10.7.0.5",
+    });
+    let made = vpn::tunnel(&vpn, &json!({}), routes, "ios");
+    assert_eq!(made["loopbackAddress"], Json::Null);
+    assert_eq!(made["addresses"], json!(["10.7.0.1/30"]));
 }

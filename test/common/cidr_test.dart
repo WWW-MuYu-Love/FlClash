@@ -48,8 +48,14 @@ void main() {
     },
   );
 
-  test('a loopback peer is a plain IPv4 host address', () {
-    for (final value in ['10.7.0.1', '10.7.0.2', '192.168.1.254', '8.8.8.8']) {
+  test('a loopback peer is a private IPv4 host address', () {
+    for (final value in [
+      '10.7.0.1',
+      '10.7.0.2',
+      '172.16.0.1',
+      '172.31.255.254',
+      '192.168.1.254',
+    ]) {
       expect(isLoopbackPeerAddress(value), isTrue, reason: value);
     }
     for (final value in [
@@ -60,6 +66,15 @@ void main() {
       '10.7.0.255',
       '010.7.0.1',
       '127.0.0.1',
+      // Public, benchmark, CGNAT and link-local space would hijack
+      // that address's traffic into this device.
+      '8.8.8.8',
+      '198.18.0.1',
+      '198.18.0.2',
+      '100.64.0.1',
+      '169.254.1.1',
+      '172.32.0.1',
+      '192.167.1.1',
       '224.0.0.1',
       '0.0.0.1',
       '10.7.0.256',

@@ -63,9 +63,11 @@ BigInt _number(Uint8List bytes) => bytes.fold<BigInt>(
   (value, byte) => (value << 8) | BigInt.from(byte),
 );
 
-/// The iOS local install loopback peer: a plain IPv4 host address, so the
-/// interface can take another host of its /24. The network and broadcast
-/// ends, loopback itself and multicast cannot be reflected to.
+/// The iOS local install loopback peer: a private IPv4 host address, so
+/// the interface can take another host of its /24. Only RFC 1918 space is
+/// accepted: reflecting a public address, the tunnel's own 198.18.0.0/15
+/// benchmark range or a DNS server would hijack that address's traffic.
+/// The network and broadcast ends of the /24 cannot be reflected to.
 bool isLoopbackPeerAddress(String value) {
   final octets = value.split('.');
   if (octets.length != 4 ||
@@ -74,9 +76,12 @@ bool isLoopbackPeerAddress(String value) {
       )) {
     return false;
   }
-  final first = int.parse(octets.first);
-  final last = int.parse(octets.last);
-  return first >= 1 && first <= 223 && first != 127 && last >= 1 && last <= 254;
+  final parts = [for (final octet in octets) int.parse(octet)];
+  final private =
+      parts[0] == 10 ||
+      (parts[0] == 172 && parts[1] >= 16 && parts[1] <= 31) ||
+      (parts[0] == 192 && parts[1] == 168);
+  return private && parts[3] >= 1 && parts[3] <= 254;
 }
 
 enum VpnAddressError { invalid, noRoom }

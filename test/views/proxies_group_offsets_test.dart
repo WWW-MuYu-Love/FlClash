@@ -52,6 +52,27 @@ void main() {
     }
   });
 
+  test('card style offsets follow folded pairs and unfolded rows', () {
+    final groups = ['a', 'b', 'c', 'd', 'e'].map(_group).toList();
+    double offset(String name, Set<String> unfolded) => iconGroupOffset(
+      groups: groups,
+      groupName: name,
+      isUnfolded: (group) => unfolded.contains(group.name),
+      foldedExtent: 100,
+      unfoldedExtentOf: (_) => 300,
+    );
+    // All folded: pairs (a,b), (c,d), (e).
+    expect(offset('a', {}), 0);
+    expect(offset('b', {}), 0);
+    expect(offset('c', {}), 100);
+    expect(offset('e', {}), 200);
+    // b unfolded: pair (a), row b, pair (c,d), pair (e).
+    expect(offset('b', {'b'}), 100);
+    expect(offset('c', {'b'}), 400);
+    expect(offset('e', {'b'}), 500);
+    expect(offset('missing', {}), 0);
+  });
+
   test('proxyIndexFinder and selectedRowOffset track reordered proxies', () {
     final reordered = EqualUnmodifiableListView<Proxy>(const [
       Proxy(name: 'n3', type: 'ss'),

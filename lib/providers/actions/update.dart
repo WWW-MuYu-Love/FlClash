@@ -67,8 +67,15 @@ class UpdateAction extends _$UpdateAction {
   /// restores a downloaded package, so About can share it again.
   Future<void> _settleIos() {
     return _iosSettled ??= () async {
+      // Only a fresh install takes the preview default: the formal and
+      // preview builds share data, so a stored stable channel from a
+      // formal install that was actually used (disclaimer accepted or a
+      // profile present) is a choice, never flipped.
+      final settings = ref.read(appSettingProvider);
       if (platformDefaultUpdateChannel == UpdateChannel.pre &&
-          ref.read(appSettingProvider).updateChannel == UpdateChannel.stable &&
+          settings.updateChannel == UpdateChannel.stable &&
+          settings.acceptedDisclaimerVersion == 0 &&
+          ref.read(profilesProvider).isEmpty &&
           await claimIosUpdateChannelDefault()) {
         ref
             .read(appSettingProvider.notifier)

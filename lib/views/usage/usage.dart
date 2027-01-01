@@ -32,6 +32,7 @@ typedef _Shown = ({
   List<UsageSum> bars,
   List<(UsageDimension, UsageTop)> tops,
   List<UsageRuleHit> ruleHits,
+  bool ruleHitsFailed,
 });
 
 void showUsageSheet(BuildContext context) {
@@ -138,21 +139,26 @@ class _UsageViewState extends ConsumerState<UsageView>
     final from = day ?? range.from;
     final to = day ?? range.to;
     final bars = ref.watch(usageBarsProvider(range));
-    final ruleHits = ref.watch(usageRuleHitsProvider(from, to));
+    // The table layout never shows rule hits, so it must not read them.
+    final ruleHits = mobile ? ref.watch(usageRuleHitsProvider(from, to)) : null;
     final tops = [
       if (mobile)
         for (final dimension in ref.watch(usageDimensionsProvider))
           (dimension, ref.watch(usageTopProvider(dimension, from, to))),
     ];
+    // A rule-hits failure only empties its own card; the rest of the page
+    // still reads, and the card offers its own retry.
+    final ruleHitsFailed =
+        ruleHits != null && ruleHits.hasError && !ruleHits.hasValue;
     if ([
       bars,
-      ruleHits,
       for (final (_, top) in tops) top,
     ].any((read) => read.hasError && !read.hasValue)) {
       return (null, true);
     }
     if (bars.value case final bars?
-        when tops.every((top) => top.$2.hasValue) && ruleHits.hasValue) {
+        when tops.every((top) => top.$2.hasValue) &&
+            (ruleHits == null || ruleHits.hasValue || ruleHitsFailed)) {
       _shown = (
         range: range,
         selected: _selected,
@@ -162,7 +168,8 @@ class _UsageViewState extends ConsumerState<UsageView>
         tops: [
           for (final (dimension, top) in tops) (dimension, top.requireValue),
         ],
-        ruleHits: ruleHits.requireValue,
+        ruleHits: ruleHits?.value ?? const [],
+        ruleHitsFailed: ruleHitsFailed,
       );
     }
     return (_shown, false);
@@ -244,6 +251,8 @@ class _UsageViewState extends ConsumerState<UsageView>
         ...overview,
         _RuleHits(
           hits: shown.ruleHits,
+          failed: shown.ruleHitsFailed,
+          onRetry: () => ref.invalidate(usageRuleHitsProvider),
           scope: scope,
           range: shown.range,
           from: shown.from,
@@ -367,6 +376,7 @@ class _UsageViewState extends ConsumerState<UsageView>
                 onPressed: () {
                   ref.invalidate(usageBarsProvider);
                   ref.invalidate(usageTopProvider);
+                  ref.invalidate(usageRuleHitsProvider);
                 },
               ),
             )
@@ -401,6 +411,8 @@ class _UsageViewState extends ConsumerState<UsageView>
 class _RuleHits extends StatelessWidget {
   const _RuleHits({
     required this.hits,
+    required this.failed,
+    required this.onRetry,
     required this.scope,
     required this.range,
     required this.from,
@@ -408,6 +420,8 @@ class _RuleHits extends StatelessWidget {
   });
 
   final List<UsageRuleHit> hits;
+  final bool failed;
+  final VoidCallback onRetry;
   final String scope;
   final UsageRange range;
   final int from;
@@ -420,7 +434,34 @@ class _RuleHits extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListHeader(title: context.appLocalizations.usageRuleHits),
-        if (hits.isEmpty)
+        if (failed)
+          SizedBox(
+            height: 116,
+            child: Card(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.appLocalizations.readFailed,
+                      style: AppTextStyle.subheadline
+                          .of(context)
+                          .copyWith(
+                            color: context.colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    TonalButton(
+                      size: TonalButtonSize.bar,
+                      label: context.appLocalizations.retry,
+                      onPressed: onRetry,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else if (hits.isEmpty)
           SizedBox(
             height: 116,
             child: Card(

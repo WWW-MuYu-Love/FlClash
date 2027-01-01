@@ -378,9 +378,10 @@ Future<bool> shareUpdatePackage(String path) async {
 
 const _channelDefaultedKey = 'ios_update_channel_defaulted';
 
-/// True once: iOS showed no update section before, so a stored stable
-/// channel is the host default, never a choice, and may be defaulted
-/// to preview. A later choice of stable stands.
+/// True once. The caller only claims this for a fresh install (no
+/// disclaimer accepted, no profiles), so a stable channel chosen in the
+/// formal build, which shares this data, is never flipped. A later
+/// choice of stable stands.
 Future<bool> claimIosUpdateChannelDefault() async {
   try {
     final preferences = await SharedPreferences.getInstance();

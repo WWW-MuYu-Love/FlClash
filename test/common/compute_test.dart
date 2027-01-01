@@ -569,4 +569,43 @@ void main() {
       );
     });
   });
+
+  group('flatLeafNodes', () {
+    test('binds a node to a group where a tap selects it', () {
+      const node = Proxy(name: 'node-a', type: 'ss');
+      const other = Proxy(name: 'node-b', type: 'ss');
+      final groups = [
+        const Group(
+          name: 'balanced',
+          type: GroupType.LoadBalance,
+          all: [node, other],
+        ),
+        const Group(name: 'auto', type: GroupType.URLTest, all: [node]),
+        const Group(
+          name: 'manual',
+          type: GroupType.Selector,
+          all: [node, other],
+        ),
+      ];
+      final flat = flatLeafNodes(
+        groups: groups,
+        groupNames: {'balanced', 'auto', 'manual'},
+      );
+      expect(flat.map((entry) => entry.proxy.name), ['node-a', 'node-b']);
+      expect(flat.map((entry) => entry.group.name), ['manual', 'manual']);
+    });
+
+    test('falls back to a computed group over an unpickable one', () {
+      const node = Proxy(name: 'node-a', type: 'ss');
+      final groups = [
+        const Group(name: 'balanced', type: GroupType.LoadBalance, all: [node]),
+        const Group(name: 'auto', type: GroupType.URLTest, all: [node]),
+      ];
+      final flat = flatLeafNodes(
+        groups: groups,
+        groupNames: {'balanced', 'auto'},
+      );
+      expect(flat.single.group.name, 'auto');
+    });
+  });
 }

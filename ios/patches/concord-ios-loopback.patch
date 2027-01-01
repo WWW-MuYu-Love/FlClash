@@ -140,7 +140,7 @@ diff --git a/crates/tun/src/device/mod.rs b/crates/tun/src/device/mod.rs
 index c56acee4..c69ac48a 100644
 --- a/crates/tun/src/device/mod.rs
 +++ b/crates/tun/src/device/mod.rs
-@@ -369,3 +369,225 @@ mod tests {
+@@ -369,3 +369,261 @@ mod tests {
          assert!(!exists(), "the interface outlived its keeper");
      }
  }
@@ -152,10 +152,15 @@ index c56acee4..c69ac48a 100644
 +/// address, and its replies route back through the device to be
 +/// swapped again. Dialling the service at 127.0.0.1 instead is
 +/// rejected as a local-origin connection.
++/// Bounds on reflected packets waiting for the device: the extension's
++/// memory is tight, and a dropped reflection is just a TCP retransmit.
++const MAX_PENDING_PACKETS: usize = 256;
++const MAX_PENDING_BYTES: usize = 256 * 1024;
++
 +pub struct Reflect<D> {
 +    inner: D,
 +    peer: Option<std::net::IpAddr>,
-+    pending: std::sync::Mutex<std::collections::VecDeque<Vec<u8>>>,
++    pending: std::sync::Mutex<(std::collections::VecDeque<Vec<u8>>, usize)>,
 +}
 +
 +impl<D> Reflect<D> {
@@ -163,7 +168,7 @@ index c56acee4..c69ac48a 100644
 +        Reflect {
 +            inner,
 +            peer,
-+            pending: std::sync::Mutex::new(std::collections::VecDeque::new()),
++            pending: std::sync::Mutex::new((std::collections::VecDeque::new(), 0)),
 +        }
 +    }
 +
@@ -189,12 +194,29 @@ index c56acee4..c69ac48a 100644
 +    }
 +}
 +
++impl<D> Reflect<D> {
++    fn enqueue(&self, packet: Vec<u8>) {
++        let mut pending = self.pending.lock().unwrap();
++        if pending.0.len() >= MAX_PENDING_PACKETS
++            || pending.1 + packet.len() > MAX_PENDING_BYTES
++        {
++            return;
++        }
++        pending.1 += packet.len();
++        pending.0.push_back(packet);
++    }
++}
++
 +impl<D: Device> Reflect<D> {
 +    fn flush(&self, cx: &mut Context<'_>) {
 +        loop {
 +            let packet = {
 +                let mut pending = self.pending.lock().unwrap();
-+                pending.pop_front()
++                let packet = pending.0.pop_front();
++                if let Some(packet) = &packet {
++                    pending.1 -= packet.len();
++                }
++                packet
 +            };
 +            let Some(packet) = packet else {
 +                return;
@@ -202,7 +224,9 @@ index c56acee4..c69ac48a 100644
 +            match self.inner.poll_send(cx, &packet) {
 +                Poll::Ready(_) => {}
 +                Poll::Pending => {
-+                    self.pending.lock().unwrap().push_front(packet);
++                    let mut pending = self.pending.lock().unwrap();
++                    pending.1 += packet.len();
++                    pending.0.push_front(packet);
 +                    return;
 +                }
 +            }
@@ -219,7 +243,7 @@ index c56acee4..c69ac48a 100644
 +            self.flush(cx);
 +            let len = ready!(self.inner.poll_recv(cx, buf))?;
 +            if let Some(packet) = self.reflected(&buf[..len]) {
-+                self.pending.lock().unwrap().push_back(packet);
++                self.enqueue(packet);
 +                continue;
 +            }
 +            return Poll::Ready(Ok(len));
@@ -232,6 +256,7 @@ index c56acee4..c69ac48a 100644
 +    }
 +
 +    fn poll_try_send_tcp(&self, cx: &mut Context<'_>, packet: &[u8]) -> Poll<io::Result<usize>> {
++        self.flush(cx);
 +        self.inner.poll_try_send_tcp(cx, packet)
 +    }
 +
@@ -315,7 +340,7 @@ index c56acee4..c69ac48a 100644
 +                let start = index * stride + offset;
 +                let packet = &buf[start..start + lens[index]];
 +                if let Some(reflected) = self.reflected(packet) {
-+                    self.pending.lock().unwrap().push_back(reflected);
++                    self.enqueue(reflected);
 +                } else {
 +                    if kept != index {
 +                        buf.copy_within(index * stride..(index + 1) * stride, kept * stride);
@@ -364,6 +389,17 @@ index c56acee4..c69ac48a 100644
 +        assert_eq!(&reflected[20..24], &packet[20..24]);
 +        packet[16..20].copy_from_slice(&[8, 8, 8, 8]);
 +        assert!(reflect.reflected(&packet).is_none());
++    }
++
++    #[test]
++    fn the_pending_queue_is_bounded() {
++        let reflect = Reflect::new((), Some(IpAddr::V4(Ipv4Addr::new(10, 7, 0, 1))));
++        for _ in 0..300 {
++            reflect.enqueue(vec![0u8; 64]);
++        }
++        let pending = reflect.pending.lock().unwrap();
++        assert_eq!(pending.0.len(), super::MAX_PENDING_PACKETS);
++        assert_eq!(pending.1, super::MAX_PENDING_PACKETS * 64);
 +    }
 +}
 diff --git a/crates/tun/src/runner.rs b/crates/tun/src/runner.rs

@@ -217,6 +217,12 @@ class _AppIconViewState extends State<AppIconView> {
   }
 
   Future<void> _selectPreview(bool dark) async {
+    // The light peach preview is the primary icon itself, so picking it
+    // returns to the default instead of setting its alternate twin.
+    if (!dark && _previewIndex == 0) {
+      await _selectName(null);
+      return;
+    }
     await _selectName(
       dark
           ? appIconThemeDarkOptions[_previewIndex].name
@@ -321,12 +327,12 @@ extension on _AppIconViewState {
                 const SizedBox(width: 28),
                 _IconPreview(
                   asset: appIconThemeDarkOptions[_previewIndex].asset,
+                  // The primary icon is the light peach one; in dark mode
+                  // it is not the dark alternate, so it stays unmarked.
                   selected:
                       _loaded &&
                       _previewDark &&
-                      (appIconThemeDarkOptions[_previewIndex].name ==
-                              _current ||
-                          (_current == null && _previewIndex == 0)),
+                      appIconThemeDarkOptions[_previewIndex].name == _current,
                   onTap: () => unawaited(_selectPreview(true)),
                 ),
               ],

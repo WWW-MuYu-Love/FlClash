@@ -40,7 +40,13 @@ TunnelStanding standingOf(
   httpProxyBypass:
       options.systemProxy &&
           get(hostFeaturesProvider).contains(HostFeature.vpnHttpProxy)
-      ? options.bypassDomain
+      ? [
+          ...options.bypassDomain,
+          // The loopback peer must reach the tunnel, not the proxy.
+          if (options.iosLoopbackDevice &&
+              !options.bypassDomain.contains(options.iosLoopbackAddress))
+            options.iosLoopbackAddress,
+        ]
       : null,
   statistics: get(
     appSettingProvider.select((state) => state.trafficStatistics),
@@ -57,7 +63,10 @@ TunnelStanding standingOf(
   mcp: system.hasTunnelExtension ? get(mcpHandedStateProvider) : null,
   systemTunnel: (
     includeAllNetworks: options.iosIncludeAllNetworks,
-    excludeLocalNetworks: options.iosExcludeLocalNetworks,
+    // Exclude-local-networks is a system-level exclusion the loopback
+    // host route cannot carve back, so the loopback wins while it is on.
+    excludeLocalNetworks:
+        options.iosExcludeLocalNetworks && !options.iosLoopbackDevice,
     excludeCellularServices: options.iosExcludeCellularServices,
     excludeApns: options.iosExcludeApns,
     enforceRoutes: options.iosEnforceRoutes,
