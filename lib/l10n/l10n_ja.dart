@@ -262,6 +262,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get otherApps => 'その他のアプリ';
 
   @override
+  String get fallbackRule => 'フォールバック';
+
+  @override
   String get about => 'アプリについて';
 
   @override

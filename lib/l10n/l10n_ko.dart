@@ -262,6 +262,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get otherApps => '기타 앱';
 
   @override
+  String get fallbackRule => '폴백';
+
+  @override
   String get about => '정보';
 
   @override

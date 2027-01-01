@@ -70,7 +70,7 @@ String usageShownName(
   if (name.isEmpty) {
     return switch (dimension) {
       UsageDimension.app => l.otherApps,
-      UsageDimension.rule => 'Match',
+      UsageDimension.rule => l.fallbackRule,
       _ => l.other,
     };
   }

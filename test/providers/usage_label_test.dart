@@ -27,6 +27,6 @@ void main() {
       'love.muyu.flclash',
     );
     expect(usageShownName(l, UsageDimension.app, ''), '其他应用');
-    expect(usageShownName(l, UsageDimension.rule, ''), 'Match');
+    expect(usageShownName(l, UsageDimension.rule, ''), '兜底');
   });
 }

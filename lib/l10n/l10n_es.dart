@@ -263,6 +263,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get otherApps => 'Otras aplicaciones';
 
   @override
+  String get fallbackRule => 'Reserva';
+
+  @override
   String get about => 'Acerca de';
 
   @override

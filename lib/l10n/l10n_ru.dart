@@ -263,6 +263,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get otherApps => 'Другие приложения';
 
   @override
+  String get fallbackRule => 'Резерв';
+
+  @override
   String get about => 'О программе';
 
   @override
