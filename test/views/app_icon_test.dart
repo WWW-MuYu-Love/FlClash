@@ -32,12 +32,12 @@ void main() {
           name: name,
           brightness: brightness,
         );
-    expect(selected('AppIconThemePeach', Brightness.light), isTrue);
-    expect(selected('AppIconThemePeachDark', Brightness.light), isFalse);
-    expect(selected('AppIconThemePeach', Brightness.dark), isFalse);
-    expect(selected('AppIconThemePeachDark', Brightness.dark), isTrue);
+    expect(selected('AppIconThemeLightPink', Brightness.light), isTrue);
+    expect(selected('AppIconThemeLightPinkDark', Brightness.light), isFalse);
+    expect(selected('AppIconThemeLightPink', Brightness.dark), isFalse);
+    expect(selected('AppIconThemeLightPinkDark', Brightness.dark), isTrue);
     expect(
-      selected('AppIconThemePeachDark', Brightness.dark, known: false),
+      selected('AppIconThemeLightPinkDark', Brightness.dark, known: false),
       isFalse,
     );
   });

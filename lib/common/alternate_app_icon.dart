@@ -137,7 +137,7 @@ class AlternateAppIcon {
     // The primary icon already is the light pink (light and dark), so a
     // fresh install needs no switch to the identical alternate; that
     // switch only earned the system's icon-changed alert on first launch.
-    if (current == null && themeIconNames[index] == 'AppIconThemePeach') {
+    if (current == null && themeIconNames[index] == 'AppIconThemeLightPink') {
       return;
     }
     final base = themeIconNames[index];
