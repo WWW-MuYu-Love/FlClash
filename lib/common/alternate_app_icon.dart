@@ -15,8 +15,7 @@ class AlternateAppIcon {
 
   /// The theme colors with a pre-rendered icon each, in picker order:
   /// `defaultPrimaryColors` as the theme page lists them, the default
-  /// pink first. Both pinks take the primary icon's light-pink plate,
-  /// the nearest pre-rendered one.
+  /// peach first; the primary icon is that peach.
   static const themeColors = defaultPrimaryColors;
 
   /// The classic named icons, in picker order.
@@ -134,10 +133,10 @@ class AlternateAppIcon {
         }
       }
     }
-    // The primary icon already is the light pink (light and dark), so a
+    // The primary icon already is the peach (light and dark), so a
     // fresh install needs no switch to the identical alternate; that
     // switch only earned the system's icon-changed alert on first launch.
-    if (current == null && themeIconNames[index] == 'AppIconThemeLightPink') {
+    if (current == null && themeIconNames[index] == 'AppIconThemePeach') {
       return;
     }
     final base = themeIconNames[index];
