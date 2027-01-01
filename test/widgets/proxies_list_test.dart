@@ -606,4 +606,73 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('G0', findRichText: true), findsWidgets);
   });
+
+  testWidgets('card swipe reveals the next folder beside the current', (
+    tester,
+  ) async {
+    await pumpList(
+      tester,
+      unfoldSet: const {},
+      groups: [
+        Group(
+          type: GroupType.Selector,
+          name: 'S',
+          all: const [
+            Proxy(name: 'G1', type: 'ss'),
+            Proxy(name: 'G2', type: 'ss'),
+          ],
+        ),
+        _group('G1', 3),
+        _group('G2', 3),
+      ],
+    );
+    container
+        .read(proxiesStyleSettingProvider.notifier)
+        .update((state) => state.copyWith(type: ProxiesType.icons));
+    await tester.pumpAndSettle();
+    expect(find.text('S', findRichText: true), findsOneWidget);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(ProxiesListView)),
+    );
+    await gesture.moveBy(const Offset(-200, 0));
+    await tester.pump();
+    // The strategy folder rides in beside the all folder mid-drag, as the
+    // tab style's pages do, instead of leaving a blank band.
+    expect(find.text('S', findRichText: true), findsNWidgets(2));
+    expect(find.text('G1', findRichText: true), findsWidgets);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('S', findRichText: true), findsOneWidget);
+    expect(find.text('G1', findRichText: true), findsNothing);
+  });
+
+  testWidgets('layout and size switch cross-fades in place', (tester) async {
+    await pumpList(tester);
+    container
+        .read(proxiesStyleSettingProvider.notifier)
+        .update((state) => state.copyWith(type: ProxiesType.icons));
+    await tester.pumpAndSettle();
+
+    container
+        .read(proxiesStyleSettingProvider.notifier)
+        .update(
+          (state) => state.copyWith(
+            layout: ProxiesLayout.loose,
+            cardType: ProxyCardType.loose,
+          ),
+        );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      find.descendant(
+        of: find.byType(ProxiesListView),
+        matching: find.byType(FadeTransition),
+      ),
+      findsWidgets,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('G0', findRichText: true), findsWidgets);
+  });
 }
