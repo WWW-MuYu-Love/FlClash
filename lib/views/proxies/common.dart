@@ -1,5 +1,7 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
@@ -14,6 +16,13 @@ int getGroupColumns(ViewMode mode, double width, double gap) {
       ? 1
       : ((width + gap) / (minWidth + gap)).floor().clamp(1, maxColumns);
 }
+
+/// Fits `Shadowsocks` beside a filled four-digit delay.
+const _filledDelayMinWidth = 160.0;
+
+bool fillsProxyDelay(double width, int columns) =>
+    (width - proxyGridSpacing * (columns - 1)) / columns >=
+    _filledDelayMinWidth;
 
 double get listHeaderHeight {
   final measure = globalState.measure;
@@ -57,6 +66,34 @@ double groupOffset({
     offset += extentOf(groups[i]);
   }
   return offset;
+}
+
+/// Card style lays folded groups out in row-major pairs and an unfolded
+/// group full width, unlike the column-major list above: a target inside a
+/// folded pair starts at the pair's own top.
+double iconGroupOffset({
+  required List<Group> groups,
+  required String groupName,
+  required bool Function(Group) isUnfolded,
+  required double foldedExtent,
+  required double Function(Group) unfoldedExtentOf,
+}) {
+  var offset = 0.0;
+  var index = 0;
+  while (index < groups.length) {
+    final group = groups[index];
+    if (isUnfolded(group)) {
+      if (group.name == groupName) return offset;
+      offset += unfoldedExtentOf(group);
+      index++;
+    } else {
+      final pair = groups.skip(index).takeWhile((g) => !isUnfolded(g)).take(2);
+      if (pair.any((g) => g.name == groupName)) return offset;
+      offset += foldedExtent;
+      index += pair.length;
+    }
+  }
+  return 0;
 }
 
 double? selectedRowOffset({
@@ -137,4 +174,19 @@ void animateScrollTo(ScrollController controller, double offset) {
     duration: const Duration(milliseconds: 300),
     curve: Curves.easeOutCubic,
   );
+}
+
+/// Only a config that cannot be made is called wrong; anything else is told as
+/// it is elsewhere.
+(String, String?) groupsFailureTexts(
+  Object failure,
+  AppLocalizations appLocalizations,
+) {
+  final message = userFacingErrorMessage(failure, appLocalizations);
+  return switch (failure) {
+    CoreMethodException(:final code)
+        when code == 'rejected' || code.startsWith('compose_') =>
+      (appLocalizations.configInvalid, message),
+    _ => (message, null),
+  };
 }

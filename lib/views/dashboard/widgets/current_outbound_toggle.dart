@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show clampDouble, lerpDouble;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -36,16 +38,16 @@ class _StartPress extends ConsumerStatefulWidget {
   final bool running;
   final bool suspended;
   final bool enabled;
-  final Widget Function(double overlay, BorderSide? ring, bool pressed) builder;
+  final Widget Function(double overlay, BorderSide? ring) builder;
 
   @override
   ConsumerState<_StartPress> createState() => _StartPressState();
 }
 
 class _StartPressState extends ConsumerState<_StartPress> {
+  final _buttonKey = GlobalKey();
   var _hovered = false;
   var _focused = false;
-  var _pressed = false;
 
   double get _overlay => !widget.enabled
       ? 0
@@ -59,46 +61,108 @@ class _StartPressState extends ConsumerState<_StartPress> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
+    final paused = widget.suspended;
     final ring = _focused
-        ? focusRingSide(colorScheme, fill: colorScheme.primary, standsOff: true)
+        ? focusRingSide(
+            colorScheme,
+            fill: paused ? null : colorScheme.primary,
+            standsOff: true,
+          )
         : null;
-    final requested =
-        ref.watch(androidServiceViewProvider.select((s) => s.last?.wanted)) ??
-        widget.running;
-    final tooltip = widget.suspended
+    final tooltip = paused
         ? appLocalizations.suspended
-        : requested
+        : widget.running
         ? appLocalizations.stop
         : appLocalizations.start;
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        enabled: widget.enabled,
-        label: tooltip,
-        child: PressRegion(
-          onTap: widget.enabled
-              ? () {
-                  Haptics.impact();
-                  ref.read(commonActionProvider.notifier).toggleRunning();
-                }
-              : null,
-          onHover: (value) => setState(() => _hovered = value),
-          onPressChange: (value) => setState(() => _pressed = value),
-          onFocusChange: (value) => setState(() => _focused = value),
-          child: ElasticPress(
-            enabled: widget.enabled,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: _overlay),
-              duration: context.motionDuration(_stateDuration),
-              builder: (_, overlay, _) =>
-                  widget.builder(overlay, ring, _pressed),
+    // Keeps its focus as the menu's anchor comes and goes around it.
+    Widget button(VoidCallback onTap) => KeyedSubtree(
+      key: _buttonKey,
+      child: Tooltip(
+        message: tooltip,
+        child: Semantics(
+          button: true,
+          enabled: widget.enabled,
+          label: tooltip,
+          child: PressRegion(
+            onTap: widget.enabled ? onTap : null,
+            onHover: (value) => setState(() => _hovered = value),
+            onFocusChange: (value) => setState(() => _focused = value),
+            child: ElasticPress(
+              enabled: widget.enabled,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: _overlay),
+                duration: context.motionDuration(_stateDuration),
+                builder: (_, overlay, _) => widget.builder(overlay, ring),
+              ),
             ),
           ),
         ),
       ),
     );
+    if (!paused) {
+      return button(
+        () => ref.read(commonActionProvider.notifier).toggleRunning(),
+      );
+    }
+    return PopupAnchor(
+      bare: true,
+      targetBuilder: button,
+      popupBuilder: (_) => const _PausedMenu(),
+    );
   }
+}
+
+class _PausedMenu extends ConsumerWidget {
+  const _PausedMenu();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final canResume = ref.watch(
+      runStateProvider.select((state) => state.canResume),
+    );
+    final action = ref.read(setupActionProvider.notifier);
+    ref.listen(runPausedProvider, (_, paused) {
+      if (!paused && ModalRoute.isCurrentOf(context) == true) {
+        Navigator.of(context).pop();
+      }
+    });
+    return PopupMenu(
+      items: [
+        if (canResume)
+          PopupMenuItem(
+            label: appLocalizations.resumeHere,
+            onPressed: () =>
+                unawaited(globalState.safeRun(() => action.resume(on: true))),
+          ),
+        PopupMenuItem(
+          label: appLocalizations.stop,
+          onPressed: () =>
+              unawaited(globalState.safeRun(() => action.setRunning(false))),
+        ),
+      ],
+    );
+  }
+}
+
+({Color fill, Color ink}) _colorsOf(
+  BuildContext context, {
+  required bool suspended,
+  bool enabled = true,
+}) {
+  final colorScheme = context.colorScheme;
+  if (!enabled) {
+    return (
+      fill: colorScheme.onSurface.opacity12,
+      ink: colorScheme.onSurface.opacity38,
+    );
+  }
+  return suspended
+      ? (
+          fill: SurfaceLevel.inset.colorOf(colorScheme),
+          ink: colorScheme.onSurface,
+        )
+      : (fill: colorScheme.primary, ink: colorScheme.onPrimary);
 }
 
 /// A circle with a play glyph while stopped that grows the cookie-9 of a
@@ -109,17 +173,12 @@ class OutboundStartToggle extends StatefulWidget {
     required this.size,
     required this.running,
     required this.suspended,
-    this.formal = false,
     this.enabled = true,
   });
 
   final double size;
   final bool running;
   final bool suspended;
-
-  /// The formal style's toggle: press-disabled with no profile; colors
-  /// stay the new theme colors.
-  final bool formal;
   final bool enabled;
 
   @override
@@ -158,18 +217,17 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final size = widget.size;
-    final enabled = !widget.formal || widget.enabled;
-    // Colors stay the new theme colors in every style; the formal style
-    // only changes the flag badge and layout, never the palette.
-    final fill = colorScheme.primary;
-    final ink = colorScheme.onPrimary;
-    const glass = false;
+    final (:fill, :ink) = _colorsOf(
+      context,
+      suspended: widget.suspended,
+      enabled: widget.enabled,
+    );
     final glyph = SizedBox.square(
       dimension: size,
       child: Center(
         child: widget.suspended
             ? GlyphIcon(
-                AppGlyphs.wifiOff,
+                AppGlyphs.onDemandPaused,
                 size: size * 0.34,
                 color: ink,
                 fill: 1,
@@ -190,30 +248,20 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
     return _StartPress(
       running: widget.running,
       suspended: widget.suspended,
-      enabled: enabled,
-      builder: (overlay, ring, pressed) => AnimatedBuilder(
+      enabled: widget.enabled,
+      builder: (overlay, ring) => AnimatedBuilder(
         animation: _progress,
-        builder: (_, child) {
-          final color = Color.alphaBlend(ink.withValues(alpha: overlay), fill);
-          return CustomPaint(
-            painter: _MorphPainter(
-              progress: _progress.value,
-              color: glass ? null : color,
-              shadow: colorScheme.primary.withValues(alpha: 0.3),
-              ring: ring,
-            ),
-            child: glass
-                ? ClipPath(
-                    clipper: _MorphClipper(_progress.value),
-                    child: LiquidGlass(
-                      style: LiquidGlassStyle.tinted(colorScheme, color),
-                      pressed: pressed,
-                      child: child,
-                    ),
-                  )
-                : child,
-          );
-        },
+        builder: (_, child) => CustomPaint(
+          painter: _MorphPainter(
+            progress: _progress.value,
+            color: Color.alphaBlend(ink.withValues(alpha: overlay), fill),
+            shadow: widget.suspended || !widget.enabled
+                ? Colors.transparent
+                : colorScheme.primary.withValues(alpha: 0.3),
+            ring: ring,
+          ),
+          child: child,
+        ),
         child: glyph,
       ),
     );
@@ -232,16 +280,13 @@ class _MorphPainter extends CustomPainter {
   static const _shadowBlur = 14.0;
 
   final double progress;
-
-  /// Null leaves the inside to glass; the shadow is cast only outside it.
-  final Color? color;
+  final Color color;
   final Color shadow;
   final BorderSide? ring;
 
   @override
   void paint(Canvas canvas, Size size) {
     final path = _morphPath(progress);
-    final color = this.color;
     canvas
       ..save()
       ..translate(size.width / 2, size.height / 2)
@@ -249,16 +294,8 @@ class _MorphPainter extends CustomPainter {
       ..scale(size.width, size.height)
       ..translate(-0.5, -0.5);
     if (shadow.a > 0) {
-      canvas.save();
-      if (color == null) {
-        canvas.clipPath(
-          Path()
-            ..fillType = PathFillType.evenOdd
-            ..addRect(const Rect.fromLTRB(-1, -1, 2, 2))
-            ..addPath(path, Offset.zero),
-        );
-      }
       canvas
+        ..save()
         ..translate(
           _shadowOffset.dx / size.width,
           _shadowOffset.dy / size.height,
@@ -274,9 +311,7 @@ class _MorphPainter extends CustomPainter {
         )
         ..restore();
     }
-    if (color != null) {
-      canvas.drawPath(path, Paint()..color = color);
-    }
+    canvas.drawPath(path, Paint()..color = color);
     if (ring case final ring?) {
       strokeUnitShape(canvas, path, size.width, ring);
     }
@@ -289,26 +324,6 @@ class _MorphPainter extends CustomPainter {
       oldDelegate.color != color ||
       oldDelegate.shadow != shadow ||
       oldDelegate.ring != ring;
-}
-
-class _MorphClipper extends CustomClipper<Path> {
-  const _MorphClipper(this.progress);
-
-  final double progress;
-
-  @override
-  Path getClip(Size size) {
-    final transform =
-        Matrix4.translationValues(size.width / 2, size.height / 2, 0)
-          ..rotateZ(_morphTurn(progress))
-          ..scaleByDouble(size.width, size.height, 1, 1)
-          ..translateByDouble(-0.5, -0.5, 0, 1);
-    return _morphPath(progress).transform(transform.storage);
-  }
-
-  @override
-  bool shouldReclip(_MorphClipper oldClipper) =>
-      oldClipper.progress != progress;
 }
 
 const _bloomSpan = Duration(milliseconds: 500);
@@ -383,16 +398,14 @@ class _BloomStartToggleState extends State<BloomStartToggle>
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
     final card = DashboardColors.of(context).card;
-    final primary = colorScheme.primary;
-    final ink = colorScheme.onPrimary;
+    final (:fill, :ink) = _colorsOf(context, suspended: widget.suspended);
     final size = widget.size;
-    final glyph = widget.suspended ? AppGlyphs.wifiOff : AppGlyphs.power;
+    final glyph = widget.suspended ? AppGlyphs.onDemandPaused : AppGlyphs.power;
     return _StartPress(
       running: widget.running,
       suspended: widget.suspended,
-      builder: (overlay, ring, _) => AnimatedBuilder(
+      builder: (overlay, ring) => AnimatedBuilder(
         animation: _controller,
         builder: (_, _) {
           final time = _controller.value;
@@ -401,7 +414,7 @@ class _BloomStartToggleState extends State<BloomStartToggle>
             painter: _BloomPainter(
               cookie: _layerAt(time),
               disc: disc,
-              color: Color.alphaBlend(ink.withValues(alpha: overlay), primary),
+              color: Color.alphaBlend(ink.withValues(alpha: overlay), fill),
               discColor: card,
               ring: ring,
             ),
@@ -413,7 +426,7 @@ class _BloomStartToggleState extends State<BloomStartToggle>
                   size: size * _glyphShare,
                   color: Color.lerp(
                     ink,
-                    primary,
+                    fill,
                     clampDouble(disc / _glyphOnDisc, 0, 1),
                   ),
                   fill: 1,

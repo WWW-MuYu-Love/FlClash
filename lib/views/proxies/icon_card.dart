@@ -64,10 +64,10 @@ double groupIconCardHeightOf(
       _bottomRowHeight;
 }
 
-/// The formal card style's group header: name and brand icon on top, the
-/// type and availability share under it, and the current pick with its
-/// delay pill along the bottom. Tapping the card folds the group, tapping
-/// the pill tests it.
+/// The card style's group header: name and brand icon on top, the type and
+/// availability share under it, and the current pick with its delay pill
+/// along the bottom. Tapping the card folds the group, tapping the pill
+/// tests it.
 class GroupIconCard extends ConsumerWidget {
   const GroupIconCard({
     super.key,
@@ -88,7 +88,7 @@ class GroupIconCard extends ConsumerWidget {
   final double floating;
   final double lift;
   final VoidCallback onChange;
-  final VoidCallback onDelayTest;
+  final VoidCallback? onDelayTest;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -106,7 +106,7 @@ class GroupIconCard extends ConsumerWidget {
           top: radius,
           bottom: unfolded ? radius * floating : radius,
         ),
-        shadows: lift == 0 ? null : _floatingShadows(colorScheme, lift),
+        shadows: lift == 0 ? null : pinnedHeaderShadows(colorScheme, lift),
       ),
       child: Padding(
         padding: const EdgeInsets.all(4),
@@ -115,7 +115,6 @@ class GroupIconCard extends ConsumerWidget {
           level: SurfaceLevel.values[level.index - 1],
           child: Card(
             enterActionsOnRight: true,
-            enterAnimated: false,
             radius: radius - 4,
             onPressed: onChange,
             child: Padding(
@@ -165,22 +164,6 @@ class GroupIconCard extends ConsumerWidget {
   }
 }
 
-List<BoxShadow> _floatingShadows(ColorScheme colorScheme, double lift) {
-  final strength = colorScheme.brightness == Brightness.dark ? 3.0 : 1.0;
-  return [
-    BoxShadow(
-      color: colorScheme.shadow.withValues(alpha: 0.08 * strength * lift),
-      blurRadius: 16,
-      offset: const Offset(0, 4),
-    ),
-    BoxShadow(
-      color: colorScheme.shadow.withValues(alpha: 0.04 * strength * lift),
-      blurRadius: 3,
-      offset: const Offset(0, 1),
-    ),
-  ];
-}
-
 /// The group brand icon as the icon style renders it: a raised tile, the
 /// bare icon, or nothing.
 class _GroupBrandIcon extends StatelessWidget {
@@ -198,36 +181,18 @@ class _GroupBrandIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = IconTheme.merge(
-      data: IconThemeData(
-        size: size - _brandIconTileShrink.ap(context),
-        color: context.colorScheme.onSurfaceVariant,
-      ),
-      child: CommonTargetIcon(src: src, fallback: GroupMonogram(name)),
-    );
     return switch (iconStyle) {
-      ProxiesIconStyle.filled => SizedBox.square(
-        dimension: size,
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: context.raisedSurfaceLevel.colorOf(context.colorScheme),
-            shape: AppShape.all(
-              AppCorner.xl.ap(context) - _brandIconTileShrink,
-            ),
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(_brandIconTilePadding.ap(context)),
-            child: icon,
-          ),
-        ),
+      ProxiesIconStyle.filled => MarkWell(
+        src: src,
+        name: name,
+        size: size,
+        padding: _brandIconTilePadding.ap(context),
+        shape: AppShape.all(AppCorner.xl.ap(context) - _brandIconTileShrink),
       ),
       ProxiesIconStyle.plain => SizedBox.square(
         dimension: size,
         child: IconTheme.merge(
-          data: IconThemeData(
-            size: size,
-            color: context.colorScheme.primary,
-          ),
+          data: IconThemeData(size: size, color: context.colorScheme.primary),
           child: CommonTargetIcon(src: src, fallback: GroupMonogram(name)),
         ),
       ),
@@ -246,13 +211,17 @@ class _GroupAvailability extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final delayMap = ref.watch(delayDataSourceProvider);
     final defaultTestUrl = ref.watch(realTestUrlProvider());
-    final delays =
-        delayMap[group.testUrl.takeFirstValid([defaultTestUrl])] ?? const {};
-    final available = group.all
-        .where((proxy) => (delays[proxy.name] ?? 0) > 0)
-        .length;
+    final testUrl = group.testUrl.takeFirstValid([defaultTestUrl]);
+    final available = ref.watch(
+      delayDataSourceProvider.select(
+        (delayMap) => group.all
+            .where(
+              (proxy) => ((delayMap[testUrl] ?? const {})[proxy.name] ?? 0) > 0,
+            )
+            .length,
+      ),
+    );
     return Text(
       '${group.type.name.toUpperCase()} · $available/${group.all.length}',
       maxLines: 1,
@@ -271,7 +240,7 @@ class _GroupBottomRow extends ConsumerWidget {
 
   final Group group;
   final ProxiesIconStyle iconStyle;
-  final VoidCallback onDelayTest;
+  final VoidCallback? onDelayTest;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -334,10 +303,7 @@ class _SelectedProxy extends ConsumerWidget {
         GlyphIcon(AppGlyphs.checkCircle, size: _nowIconSize, color: muted),
         const SizedBox(width: _nowGap),
         if (icon.isNotEmpty) ...[
-          SizedBox.square(
-            dimension: 16,
-            child: CommonTargetIcon(src: icon),
-          ),
+          SizedBox.square(dimension: 16, child: CommonTargetIcon(src: icon)),
           const SizedBox(width: _nowGap),
         ],
         Flexible(
@@ -359,7 +325,7 @@ class _SelectedDelay extends ConsumerWidget {
   const _SelectedDelay({required this.group, required this.onDelayTest});
 
   final Group group;
-  final VoidCallback onDelayTest;
+  final VoidCallback? onDelayTest;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

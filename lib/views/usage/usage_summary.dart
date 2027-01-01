@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart' show clock;
+
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/database/usage.dart';
+import 'package:fl_clash/models/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/usage_period.dart';
 import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/providers/run.dart';
 import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/percent_ring.dart';
@@ -121,22 +124,26 @@ class UsageFigures extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: secondary,
                 ),
-              Text.rich(
-                TextSpan(
-                  text: total.value,
-                  style: DashboardText.figure(context, style),
-                  children: [
-                    TextSpan(
-                      text: ' ${total.unit}',
-                      style: AppTextStyle.subheadline
-                          .of(context)
-                          .copyWith(
-                            color: context.colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                  ],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text.rich(
+                  TextSpan(
+                    text: total.value,
+                    style: DashboardText.figure(context, style),
+                    children: [
+                      TextSpan(
+                        text: ' ${total.unit}',
+                        style: AppTextStyle.subheadline
+                            .of(context)
+                            .copyWith(
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
                 ),
-                maxLines: 1,
               ),
               Wrap(
                 spacing: 8,
@@ -219,6 +226,7 @@ class UsageBar extends StatelessWidget {
     required this.proxy,
     required this.direct,
     this.emptyHeight = 0,
+    this.emptyColor,
   });
 
   final UsageSum sum;
@@ -230,10 +238,11 @@ class UsageBar extends StatelessWidget {
 
   /// How much of an hour or day with no traffic is still drawn.
   final double emptyHeight;
+  final Color? emptyColor;
 
   @override
   Widget build(BuildContext context) {
-    final track = DashboardColors.of(context).track;
+    final track = emptyColor ?? DashboardColors.of(context).track;
     final total = sum.total == 0
         ? emptyHeight
         : math.max(3.0, height * sum.total / peak);
@@ -314,6 +323,9 @@ class UsageSummary extends StatelessWidget {
     final overview = _OverviewCard(
       sum: sum,
       wide: wide,
+      // The run's uptime belongs to the current period alone; beside a
+      // picked or past period it would read as that period's.
+      current: range.offset == 0 && selected == null,
       header: _Header(
         range: range,
         selected: selected,
@@ -328,14 +340,14 @@ class UsageSummary extends StatelessWidget {
       onSelect: onSelect,
       wide: wide,
     );
-    // Fixed heights: the sheet must not measure these cards.
+    // Least heights, not fixed ones: larger text grows the cards instead
+    // of overflowing them.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (wide)
-          SizedBox(
-            height: 328,
+          IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: _blockSpacing,
@@ -346,9 +358,9 @@ class UsageSummary extends StatelessWidget {
             ),
           )
         else ...[
-          SizedBox(height: 292, child: overview),
+          overview,
           const SizedBox(height: _blockSpacing),
-          SizedBox(height: 266, child: trend),
+          trend,
         ],
       ],
     );
@@ -388,7 +400,14 @@ class _CardTitle extends StatelessWidget {
             style: AppTextStyle.headline.of(context),
           ),
         ),
-        ?trailing,
+        if (trailing != null)
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: trailing,
+            ),
+          ),
       ],
     );
   }
@@ -398,11 +417,13 @@ class _OverviewCard extends StatelessWidget {
   const _OverviewCard({
     required this.sum,
     required this.wide,
+    required this.current,
     required this.header,
   });
 
   final UsageSum sum;
   final bool wide;
+  final bool current;
   final Widget header;
 
   @override
@@ -410,44 +431,74 @@ class _OverviewCard extends StatelessWidget {
     final l = context.appLocalizations;
     return UsageCard(
       padding: wide ? LargeCardInsets.wide : LargeCardInsets.narrow,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
-        children: [
-          SizedBox(height: 44, child: header),
-          UsageFigures(sum: sum, caption: l.totalTraffic, ringSize: 96),
-          const Spacer(),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
-              children: [
-                const Expanded(child: _UptimeBox()),
-                Expanded(child: _SplitBox(sum: sum)),
-              ],
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: wide ? 288 : 256),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          spacing: 14,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: header,
             ),
-          ),
-        ],
+            UsageFigures(sum: sum, caption: l.totalTraffic, ringSize: 96),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
+                children: [
+                  Expanded(child: _UptimeBox(current: current)),
+                  Expanded(child: _SplitBox(sum: sum)),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
+/// The run's elapsed time, read from when the host says it began as well as
+/// from the ticker: a ticker that never started would otherwise leave this
+/// at zero for a run that has been up for hours.
 class _UptimeBox extends ConsumerWidget {
-  const _UptimeBox();
+  const _UptimeBox({required this.current});
+
+  final bool current;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
-    final runTime = ref.watch(runTimeProvider);
-    final minutes = runTime == null ? 0 : runTime ~/ 60000;
-    final figure = minutes >= 60
-        ? '${minutes ~/ 60} ${l.hours} ${minutes % 60} ${l.minutes}'
-        : '$minutes ${l.minutes}';
-    return FigureCard(
-      glyph: AppGlyphs.clock,
-      label: l.usageUptime,
-      figure: figure,
+    final ticked = ref.watch(runTimeProvider);
+    final startedAt = ref.watch(
+      runStateProvider.select((run) => run.startedAt),
+    );
+    final sinceStart = startedAt == null
+        ? 0
+        : clock.now().difference(startedAt).inMilliseconds;
+    return ValueListenableBuilder<int?>(
+      valueListenable: lastRunElapsed,
+      builder: (context, last, _) {
+        final elapsed = ticked == null && startedAt == null
+            ? last ?? 0
+            : math.max(ticked ?? 0, math.max(0, sinceStart));
+        final minutes = elapsed ~/ 60000;
+        final figure =
+            !current || (ticked == null && startedAt == null && last == null)
+            ? '—'
+            : minutes >= 60
+            ? '${minutes ~/ 60} ${l.hours} ${minutes % 60} ${l.minutes}'
+            : minutes >= 1
+            ? '$minutes ${l.minutes}'
+            : '${elapsed ~/ 1000} ${l.seconds}';
+        return FigureCard(
+          glyph: AppGlyphs.clock,
+          label: l.usageUptime,
+          figure: figure,
+        );
+      },
     );
   }
 }
@@ -491,12 +542,17 @@ class _SplitBox extends StatelessWidget {
                       style: context.listCaptionStyle,
                     ),
                   ),
-                  Text(
-                    dashboardTraffic(value),
-                    maxLines: 1,
-                    style: AppTextStyle.headline
-                        .of(context, emphasized: true)
-                        .toTabular,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        dashboardTraffic(value),
+                        maxLines: 1,
+                        style: AppTextStyle.headline
+                            .of(context, emphasized: true)
+                            .toTabular,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -528,33 +584,37 @@ class _TrendCard extends StatelessWidget {
     final colors = DashboardColors.of(context);
     return UsageCard(
       padding: wide ? LargeCardInsets.wide : LargeCardInsets.narrow,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
-        children: [
-          _CardTitle(
-            glyph: AppGlyphs.speed,
-            title: l.usageTrend,
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 12,
-              children: [
-                _LegendDot(
-                  color: context.colorScheme.primary,
-                  label: l.download,
-                ),
-                _LegendDot(color: colors.series2, label: l.upload),
-              ],
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: wide ? 288 : 230),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          spacing: 14,
+          children: [
+            _CardTitle(
+              glyph: AppGlyphs.speed,
+              title: l.usageTrend,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 12,
+                children: [
+                  _LegendDot(
+                    color: context.colorScheme.primary,
+                    label: l.download,
+                  ),
+                  _LegendDot(color: colors.series2, label: l.upload),
+                ],
+              ),
             ),
-          ),
-          _Chart(
-            range: range,
-            bars: bars,
-            selected: selected,
-            onSelect: onSelect,
-            wide: wide,
-          ),
-        ],
+            _Chart(
+              range: range,
+              bars: bars,
+              selected: selected,
+              onSelect: onSelect,
+              wide: wide,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -576,7 +636,7 @@ class _LegendDot extends StatelessWidget {
           decoration: ShapeDecoration(color: color, shape: AppShape.circle),
           child: const SizedBox.square(dimension: 8),
         ),
-        Text(label, style: _secondary(context)),
+        Text(label, maxLines: 1, style: _secondary(context)),
       ],
     );
   }
@@ -744,7 +804,7 @@ class _AxisLabel extends StatelessWidget {
     };
     // Wider than its bar on purpose: only every few bars carry one.
     return SizedBox(
-      height: 14,
+      height: math.max(14, 14 * MediaQuery.textScalerOf(context).scale(1)),
       child: OverflowBox(
         minWidth: 0,
         maxWidth: 40,
@@ -762,7 +822,7 @@ class _AxisLabel extends StatelessWidget {
 }
 
 class UsageRing extends StatefulWidget {
-  const UsageRing({required this.sum, required this.size});
+  const UsageRing({super.key, required this.sum, required this.size});
 
   final UsageSum sum;
   final double size;

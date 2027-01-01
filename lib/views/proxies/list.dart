@@ -6,25 +6,28 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
 import 'common.dart';
+import 'group_actions.dart';
 import 'icon_card.dart';
+import 'landing_dialog.dart';
+import 'path_mark.dart';
 import 'unfold.dart';
 
 const _headerInset = 10.0;
 const _headerButtonInset = 4.0;
-const _liftDistance = 16.0;
+const _lastRowGrowth = _headerInset - proxyGridSpacing;
 const _folderBarHeight = 40.0;
 const _folderPillIconGap = 2.0;
 const _folderPillCountGap = 1.0;
 const _folderPillIconSize = 14.0;
 const _flatNodeColumns = 2;
-const _lastRowGrowth = _headerInset - proxyGridSpacing;
 
-class ProxiesListView extends ConsumerWidget {
+class ProxiesListView extends LiveConsumerWidget {
   const ProxiesListView({super.key});
 
   @override
@@ -60,30 +63,27 @@ class _GroupList extends ConsumerStatefulWidget {
 }
 
 class _GroupListState extends ConsumerState<_GroupList> {
-  late final ScrollController _controller;
+  // One controller per switch key: the outgoing list keeps its own while
+  // the incoming one slides over it, as in the formal build.
+  final Map<Object, ScrollController> _controllers = {};
+  Object _switchKey = ProxyFolder.all;
+  int _folderDirection = 1;
   int _columns = 1;
+  int _fullColumns = 1;
   int _groupColumns = 1;
   double _gap = 0;
   double _headerHeight = 0;
-  ProxyFolder _folder = ProxyFolder.all;
-  int _folderDirection = 1;
-  final Map<ProxyFolder, ScrollController> _folderControllers = {};
+  bool _iconMode = false;
   List<Group> _shownGroups = const [];
+  ProxyFolder _folder = ProxyFolder.all;
 
-  @override
-  void initState() {
-    super.initState();
-    _controller = sheetScrollController(context);
-  }
+  ScrollController get _controller => _controllers.putIfAbsent(
+    _switchKey,
+    () => sheetScrollController(context),
+  );
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    for (final controller in _folderControllers.values) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
+  ScrollController _controllerFor(Object key) =>
+      _controllers.putIfAbsent(key, () => sheetScrollController(context));
 
   void _changeFolder(ProxyFolder folder) {
     if (folder == _folder) {
@@ -95,61 +95,85 @@ class _GroupListState extends ConsumerState<_GroupList> {
     });
   }
 
-  ScrollController _folderController(ProxyFolder folder) {
-    return _folderControllers.putIfAbsent(
-      folder,
-      () => sheetScrollController(context),
-    );
-  }
-
-  ScrollController get _activeController {
-    final iconMode =
-        ref.read(proxiesStyleSettingProvider).type == ProxiesType.icons;
-    return iconMode ? _folderController(_folder) : _controller;
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
   }
 
   void _handleChange(String groupName) {
-    _autoScrollToGroup(groupName);
+    if (!_iconMode) {
+      _autoScrollToGroup(groupName);
+      _toggleGroup(groupName);
+      return;
+    }
+    // Re-pairing moves the toggled top by a row; measure after layout.
+    final pixels = _controller.hasClients ? _controller.position.pixels : null;
+    _toggleGroup(groupName);
+    if (pixels == null) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _autoScrollToGroup(groupName, pixels: pixels);
+      }
+    });
+  }
+
+  void _toggleGroup(String groupName) {
     final unfolded = Set.of(ref.read(unfoldSetProvider))
       ..addOrRemove(groupName);
     ref.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet(unfolded);
   }
 
   double _getGroupOffset(String groupName) {
-    if (!_activeController.hasClients ||
-        _activeController.position.maxScrollExtent == 0) {
+    if (!_controller.hasClients || _controller.position.maxScrollExtent == 0) {
       return 0;
     }
     final state = ref.read(proxiesListStateProvider);
     final rowExtent = getRowExtent(state.proxyCardType);
     final headerExtent = _headerHeight + _gap;
+    // Measure the groups actually shown (folder filter applied), not all.
+    final shown = _shownGroups.any((group) => group.name == groupName)
+        ? _shownGroups
+        : widget.groups;
+    double unfoldedExtent(Group group, int columns) {
+      final rowCount = (group.all.length + columns - 1) ~/ columns;
+      return headerExtent + _rowsExtent(rowCount, rowExtent);
+    }
+
+    if (_iconMode) {
+      return iconGroupOffset(
+        groups: shown,
+        groupName: groupName,
+        isUnfolded: (group) => state.currentUnfoldSet.contains(group.name),
+        foldedExtent: headerExtent,
+        unfoldedExtentOf: (group) => unfoldedExtent(group, _fullColumns),
+      );
+    }
     return groupOffset(
-      groups: _shownGroups.isEmpty ? widget.groups : _shownGroups,
+      groups: shown,
       groupName: groupName,
       groupColumns: _groupColumns,
-      extentOf: (group) {
-        if (!state.currentUnfoldSet.contains(group.name)) {
-          return headerExtent;
-        }
-        final rowCount = (group.all.length + _columns - 1) ~/ _columns;
-        return headerExtent + _rowsExtent(rowCount, rowExtent);
-      },
+      extentOf: (group) => state.currentUnfoldSet.contains(group.name)
+          ? unfoldedExtent(group, _columns)
+          : headerExtent,
     );
   }
 
-  void _autoScrollToGroup(String groupName) {
-    if (!_activeController.hasClients) {
+  void _autoScrollToGroup(String groupName, {double? pixels}) {
+    if (!_controller.hasClients) {
       return;
     }
-    final pixels = _activeController.position.pixels;
     final offset = _getGroupOffset(groupName);
     scrollToMakeVisible(
-      _activeController,
-      containerHeight: max(
-        _activeController.position.viewportDimension - context.contentTopPadding,
-        0,
-      ),
-      pixels: pixels,
+      _controller,
+      // The top inset and folder bar sit outside the scroll view now, so
+      // the viewport already is the visible height.
+      containerHeight: _controller.position.viewportDimension,
+      pixels: pixels ?? _controller.position.pixels,
       start: offset,
       end: offset + _headerHeight,
     );
@@ -159,13 +183,13 @@ class _GroupListState extends ConsumerState<_GroupList> {
     final rowOffset = selectedRowOffset(
       proxies: group.all,
       selectedProxyName: ref.read(selectedProxyNameProvider(group.name)),
-      columns: _columns,
+      columns: _iconMode ? _fullColumns : _columns,
       rowExtent: getRowExtent(ref.read(proxiesListStateProvider).proxyCardType),
     );
     if (rowOffset == null) {
       return;
     }
-    animateScrollTo(_activeController, _getGroupOffset(group.name) + rowOffset);
+    animateScrollTo(_controller, _getGroupOffset(group.name) + rowOffset);
   }
 
   @override
@@ -192,10 +216,19 @@ class _GroupListState extends ConsumerState<_GroupList> {
     final groupNames = {for (final group in allGroups) group.name};
     final folder = iconMode ? _folder : ProxyFolder.all;
     final shownGroups = filterGroupsByFolder(groups, folder, groupNames);
+    final sortType = ref.watch(
+      proxiesStyleSettingProvider.select((state) => state.sortType),
+    );
     final flatNodes = folder == ProxyFolder.leafNodes
-        ? flatLeafNodes(groups: groups, groupNames: groupNames)
+        ? sortFlatLeafNodes(
+            flatLeafNodes(groups: groups, groupNames: groupNames),
+            sortType: sortType,
+            delayMap: sortType == ProxiesSortType.delay
+                ? ref.watch(delaysAtLastTestBatchProvider)
+                : const {},
+            defaultTestUrl: ref.watch(realTestUrlProvider()),
+          )
         : const <({Proxy proxy, Group group})>[];
-    _shownGroups = shownGroups;
     final mobile = ViewScope.isMobileOf(context);
     // Pulling tests what the folder shows, as the tab style tests its group;
     // the flat node folder tests the groups its nodes belong to.
@@ -226,34 +259,56 @@ class _GroupListState extends ConsumerState<_GroupList> {
             ? 2
             : getGroupColumns(viewMode, width, gap);
         final groupWidth = (width - gap * (groupColumns - 1)) / groupColumns;
-        final columns = getProxiesColumns(
-          max(groupWidth - _headerInset * 2, 0),
-          proxiesLayout,
-        );
-        final fullColumns = getProxiesColumns(
-          max(width - _headerInset * 2, 0),
-          proxiesLayout,
-        );
+        final gridWidth = max(groupWidth - _headerInset * 2, 0.0);
+        final columns = getProxiesColumns(gridWidth, proxiesLayout);
+        final fullGridWidth = max(width - _headerInset * 2, 0.0);
+        final fullColumns = getProxiesColumns(fullGridWidth, proxiesLayout);
         final headerHeight = iconMode
             ? groupIconCardHeightOf(cardType, iconStyle)
             : listHeaderHeight;
         _columns = columns;
+        _fullColumns = fullColumns;
         _groupColumns = groupColumns;
         _gap = gap;
         _headerHeight = headerHeight;
-        Widget buildGroup(Group group, {bool fullWidth = false}) =>
-            _GroupSliver(
-              key: _GroupSliverKey(group.name),
+        _iconMode = iconMode;
+        _shownGroups = shownGroups;
+        Widget buildGroup(Group group, {bool fullWidth = false}) {
+          final groupColumnsCount = fullWidth ? fullColumns : columns;
+          final fillsDelay = fillsProxyDelay(
+            fullWidth ? fullGridWidth : gridWidth,
+            groupColumnsCount,
+          );
+          return MemoBuilder(
+            key: _GroupSliverKey(group.name),
+            inputs: [
+              group,
+              groupColumnsCount,
+              cardType,
+              fillsDelay,
+              gap,
+              getRowExtent(cardType),
+              headerHeight,
+              iconMode,
+              iconStyle,
+              sortType,
+            ],
+            builder: (_) => _GroupSliver(
               group: group,
-              columns: fullWidth ? fullColumns : columns,
+              columns: groupColumnsCount,
               cardType: cardType,
+              fillsDelay: fillsDelay,
               gap: gap,
               iconMode: iconMode,
               headerHeight: headerHeight,
               iconStyle: iconStyle,
+              sortType: sortType,
               onChange: _handleChange,
               onScrollToSelected: _scrollToGroupSelected,
-            );
+            ),
+          );
+        }
+
         // Card style pairs folded groups two to a row; an unfolded group
         // takes the full width so its nodes get the whole grid.
         List<Widget> buildIconSegments() {
@@ -266,45 +321,24 @@ class _GroupListState extends ConsumerState<_GroupList> {
             final pair = folded;
             folded = [];
             slivers.add(
-              pair.length == 1
-                  ? SliverCrossAxisGroup(
-                      slivers: [
-                        SliverCrossAxisExpanded(
-                          flex: 1,
-                          sliver: SliverMainAxisGroup(
-                            slivers: [buildGroup(pair.single)],
-                          ),
-                        ),
-                        SliverConstrainedCrossAxis(
-                          maxExtent: gap,
-                          sliver: const SliverToBoxAdapter(),
-                        ),
-                        const SliverCrossAxisExpanded(
-                          flex: 1,
-                          sliver: SliverToBoxAdapter(),
-                        ),
-                      ],
-                    )
-                  : SliverCrossAxisGroup(
-                      slivers: [
-                        SliverCrossAxisExpanded(
-                          flex: 1,
-                          sliver: SliverMainAxisGroup(
-                            slivers: [buildGroup(pair[0])],
-                          ),
-                        ),
-                        SliverConstrainedCrossAxis(
-                          maxExtent: gap,
-                          sliver: const SliverToBoxAdapter(),
-                        ),
-                        SliverCrossAxisExpanded(
-                          flex: 1,
-                          sliver: SliverMainAxisGroup(
-                            slivers: [buildGroup(pair[1])],
-                          ),
-                        ),
-                      ],
-                    ),
+              SliverCrossAxisGroup(
+                slivers: [
+                  SliverCrossAxisExpanded(
+                    flex: 1,
+                    sliver: SliverMainAxisGroup(slivers: [buildGroup(pair[0])]),
+                  ),
+                  SliverConstrainedCrossAxis(
+                    maxExtent: gap,
+                    sliver: const SliverToBoxAdapter(),
+                  ),
+                  SliverCrossAxisExpanded(
+                    flex: 1,
+                    sliver: pair.length == 1
+                        ? const SliverToBoxAdapter()
+                        : SliverMainAxisGroup(slivers: [buildGroup(pair[1])]),
+                  ),
+                ],
+              ),
             );
           }
 
@@ -322,6 +356,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
           flushFolded();
           return slivers;
         }
+
         Widget buildFlatNodes() => SliverPadding(
           padding: EdgeInsets.symmetric(horizontal: margin),
           sliver: SliverGrid.builder(
@@ -341,30 +376,54 @@ class _GroupListState extends ConsumerState<_GroupList> {
                 key: ValueKey('flat.${entry.proxy.name}'),
                 proxy: entry.proxy,
                 groupName: entry.group.name,
+                fillsDelay: true,
               );
             },
           ),
         );
         Widget buildList({
           required List<Widget> slivers,
-          ScrollController? controller,
-          Key? key,
+          required ScrollController controller,
         }) => ArrivalCacheExtentBuilder(
-              builder: (cacheExtent) => CustomScrollView(
-                key: key ?? proxiesListStoreKey,
-                controller: controller ?? _controller,
-                scrollCacheExtent: cacheExtent,
-                slivers: slivers,
-              ),
-            );
-        if (iconMode) {
-          final folderController = _folderController(folder);
-          return Column(
-            children: [
-              ColoredBox(
-                color: context.surfaceLevel.colorOf(context.colorScheme),
-                child: SizedBox(height: context.contentTopPadding),
-              ),
+          builder: (cacheExtent) => RefreshScrollView(
+            glyph: AppGlyphs.bolt,
+            label: context.appLocalizations.delayTest,
+            refreshingLabel: context.appLocalizations.testingDelay,
+            refreshing: mobile && refreshBusy,
+            bounces: mobile,
+            onRefresh: mobile && ref.watch(coreHasConfigProvider)
+                ? () {
+                    HapticFeedback.selectionClick();
+                    final action = ref.read(proxiesActionProvider.notifier);
+                    return Future.wait([
+                      for (final group in refreshGroups)
+                        action.delayTestPageGroup(
+                          group.name,
+                          matchSearch: false,
+                        ),
+                    ]);
+                  }
+                : null,
+            semanticChildCount: folder == ProxyFolder.leafNodes
+                ? flatNodes.length
+                : shownGroups.length,
+            key: proxiesListStoreKey,
+            controller: controller,
+            scrollCacheExtent: cacheExtent,
+            padding: EdgeInsets.zero,
+            sliver: SliverMainAxisGroup(slivers: slivers),
+          ),
+        );
+        final switchKey = (iconMode, folder, proxiesLayout, cardType);
+        _switchKey = switchKey;
+        final controller = _controllerFor(switchKey);
+        // The top inset and folder bar sit outside the scroll view, as in
+        // the formal build; pinned inside it, a pull drags them down with
+        // the refresh row and leaves a blank band above the cards.
+        return Column(
+          children: [
+            SizedBox(height: context.contentTopPadding),
+            if (iconMode)
               SizedBox(
                 height: _folderBarHeight + gap,
                 child: _FolderBar(
@@ -373,157 +432,88 @@ class _GroupListState extends ConsumerState<_GroupList> {
                   onChange: _changeFolder,
                 ),
               ),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: context.motionDuration(commonDuration),
-                  switchInCurve: Curves.ease,
-                  switchOutCurve: Curves.ease,
-                  layoutBuilder: (currentChild, previousChildren) => Stack(
-                    alignment: Alignment.topCenter,
-                    children: [...previousChildren, ?currentChild],
-                  ),
-                  transitionBuilder: (child, animation) {
-                    final isCurrent = child.key == ValueKey(folder);
-                    final begin = Offset(
-                      (isCurrent ? _folderDirection : -_folderDirection)
-                          .toDouble(),
-                      0,
-                    );
-                    return SlideTransition(
-                      position: Tween<Offset>(
-                        begin: begin,
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    );
-                  },
-                  child: Scrollbar(
-                    key: ValueKey(folder),
-                    controller: folderController,
-                    thumbVisibility: true,
-                    child: ArrivalCacheExtentBuilder(
-                      builder: (cacheExtent) => RefreshScrollView(
-                        glyph: AppGlyphs.bolt,
-                        label: context.appLocalizations.delayTest,
-                        refreshingLabel:
-                            context.appLocalizations.testingDelay,
-                        refreshing: mobile && refreshBusy,
-                        onRefresh: mobile
-                            ? () {
-                                Haptics.selectionClick();
-                                return ref
-                                    .read(proxiesActionProvider.notifier)
-                                    .delayTestGroups(refreshGroups);
-                              }
-                            : null,
-                        semanticChildCount: folder == ProxyFolder.leafNodes
-                            ? flatNodes.length
-                            : shownGroups.length,
-                        key: ValueKey('folder.${folder.name}'),
-                        controller: folderController,
-                        scrollCacheExtent: cacheExtent,
-                        padding: EdgeInsets.zero,
-                        sliver: SliverMainAxisGroup(
-                          slivers: [
-                            if (folder == ProxyFolder.leafNodes)
-                              buildFlatNodes()
-                            else
-                              SliverPadding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: margin,
-                                ),
-                                sliver: SliverMainAxisGroup(
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: context.motionDuration(commonDuration),
+                switchInCurve: Curves.ease,
+                switchOutCurve: Curves.ease,
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [...previousChildren, ?currentChild],
+                ),
+                transitionBuilder: (child, animation) {
+                  final isCurrent = child.key == ValueKey(switchKey);
+                  final begin = Offset(
+                    (isCurrent ? _folderDirection : -_folderDirection)
+                        .toDouble(),
+                    0,
+                  );
+                  return SlideTransition(
+                    position: Tween<Offset>(
+                      begin: begin,
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  );
+                },
+                child: Scrollbar(
+                  key: ValueKey(switchKey),
+                  controller: controller,
+                  thumbVisibility: true,
+                  child: buildList(
+                    controller: controller,
+                    slivers: [
+                      if (folder == ProxyFolder.leafNodes)
+                        buildFlatNodes()
+                      else
+                        SliverPadding(
+                          padding: EdgeInsets.symmetric(horizontal: margin),
+                          sliver: iconMode
+                              ? SliverMainAxisGroup(
                                   slivers: buildIconSegments(),
+                                )
+                              : groupColumns == 1
+                              ? SliverMainAxisGroup(
+                                  slivers: shownGroups.map(buildGroup).toList(),
+                                )
+                              : SliverCrossAxisGroup(
+                                  slivers: [
+                                    for (
+                                      var column = 0;
+                                      column < groupColumns;
+                                      column++
+                                    ) ...[
+                                      if (column > 0)
+                                        SliverConstrainedCrossAxis(
+                                          maxExtent: gap,
+                                          sliver: const SliverToBoxAdapter(),
+                                        ),
+                                      SliverCrossAxisExpanded(
+                                        flex: 1,
+                                        sliver: SliverMainAxisGroup(
+                                          slivers: [
+                                            for (
+                                              var index = column;
+                                              index < shownGroups.length;
+                                              index += groupColumns
+                                            )
+                                              buildGroup(shownGroups[index]),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                              ),
-                            SliverToBoxAdapter(
-                              child: SizedBox(
-                                height: 16 + context.bottomInset,
-                              ),
-                            ),
-                          ],
                         ),
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: 16 + context.bottomInset),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          );
-        }
-        return Scrollbar(
-          controller: _controller,
-          thumbVisibility: true,
-          child: buildList(
-            slivers: [
-              PinnedHeaderSliver(
-                child: iconMode
-                    ? ColoredBox(
-                        color: context.surfaceLevel.colorOf(
-                          context.colorScheme,
-                        ),
-                        child: SizedBox(height: context.contentTopPadding),
-                      )
-                    : SizedBox(height: context.contentTopPadding),
-              ),
-              if (iconMode)
-                PinnedHeaderSliver(
-                  child: SizedBox(
-                    height: _folderBarHeight + gap,
-                    child: _FolderBar(
-                      folder: _folder,
-                      counts: folderCounts,
-                      onChange: (folder) => setState(() => _folder = folder),
-                    ),
-                  ),
-                ),
-              if (folder == ProxyFolder.leafNodes)
-                buildFlatNodes()
-              else
-                SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: margin),
-                sliver: iconMode
-                    ? SliverMainAxisGroup(slivers: buildIconSegments())
-                    : groupColumns == 1
-                    ? SliverMainAxisGroup(
-                        slivers: shownGroups
-                            .map((group) => buildGroup(group))
-                            .toList(),
-                      )
-                    : SliverCrossAxisGroup(
-                        slivers: [
-                          for (
-                            var column = 0;
-                            column < groupColumns;
-                            column++
-                          ) ...[
-                            if (column > 0)
-                              SliverConstrainedCrossAxis(
-                                maxExtent: gap,
-                                sliver: const SliverToBoxAdapter(),
-                              ),
-                            SliverCrossAxisExpanded(
-                              flex: 1,
-                              sliver: SliverMainAxisGroup(
-                                slivers: [
-                                  for (
-                                    var index = column;
-                                    index < shownGroups.length;
-                                    index += groupColumns
-                                  )
-                                    buildGroup(shownGroups[index]),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(height: 16 + context.bottomInset),
-              ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
@@ -542,14 +532,15 @@ class _GroupSliverKey extends ValueKey<String> {
 /// inputs that shape it are equal.
 class _GroupSliver extends ConsumerStatefulWidget {
   const _GroupSliver({
-    super.key,
     required this.group,
     required this.columns,
     required this.cardType,
+    required this.fillsDelay,
     required this.gap,
     required this.iconMode,
     required this.headerHeight,
     required this.iconStyle,
+    required this.sortType,
     required this.onChange,
     required this.onScrollToSelected,
   });
@@ -557,10 +548,12 @@ class _GroupSliver extends ConsumerStatefulWidget {
   final Group group;
   final int columns;
   final ProxyCardType cardType;
+  final bool fillsDelay;
   final double gap;
   final bool iconMode;
   final double headerHeight;
   final ProxiesIconStyle iconStyle;
+  final ProxiesSortType sortType;
   final void Function(String groupName) onChange;
   final ValueChanged<Group> onScrollToSelected;
 
@@ -608,6 +601,8 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     if (widget.group != oldWidget.group ||
         widget.columns != oldWidget.columns ||
         widget.cardType != oldWidget.cardType ||
+        widget.fillsDelay != oldWidget.fillsDelay ||
+        widget.sortType != oldWidget.sortType ||
         widget.iconMode != oldWidget.iconMode) {
       _rows = null;
     }
@@ -616,8 +611,16 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
   Widget _buildCard(Proxy proxy) {
     final group = widget.group;
     final cardType = widget.cardType;
+    final fillsDelay = widget.fillsDelay;
     return MemoBuilder(
-      inputs: [proxy, group.name, group.type, group.testUrl, cardType],
+      inputs: [
+        proxy,
+        group.name,
+        group.type,
+        group.testUrl,
+        cardType,
+        fillsDelay,
+      ],
       builder: (context) => SurfaceScope(
         level: context.raisedSurfaceLevel,
         child: Padding(
@@ -626,6 +629,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
             key: ValueKey('${group.name}.${proxy.name}'),
             testUrl: group.testUrl,
             type: cardType,
+            fillsDelay: fillsDelay,
             groupType: group.type,
             proxy: proxy,
             groupName: group.name,
@@ -645,7 +649,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
       sliver: SliverGrid(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,
-          crossAxisSpacing: 8,
+          crossAxisSpacing: proxyGridSpacing,
           mainAxisExtent: extent,
         ),
         delegate: SliverChildBuilderDelegate(
@@ -728,14 +732,15 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
               floating: floating,
               lift: lift,
               onChange: () => widget.onChange(groupName),
-              onDelayTest: () {
-                ref
-                    .read(proxiesActionProvider.notifier)
-                    .delayTestPageGroup(groupName);
-              },
+              onDelayTest: ref.watch(coreHasConfigProvider)
+                  ? () {
+                      ref
+                          .read(proxiesActionProvider.notifier)
+                          .delayTestPageGroup(groupName);
+                    }
+                  : null,
             )
           : ListHeader(
-              enterAnimated: false,
               floating: floating,
               lift: lift,
               onScrollToSelected: widget.onScrollToSelected,
@@ -750,14 +755,11 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     return _buildGroup(isExpand, buildHeader, rows);
   }
 
-  /// The cover keeps scrolled rows from showing around the pinned top corners.
   Widget _buildGroup(
     bool isExpand,
     Widget Function({double floating, double lift}) buildHeader,
     Widget? rows,
   ) {
-    double fraction(double distance) =>
-        (distance / _liftDistance).clamp(0.0, 1.0);
     Widget withHeader(Widget child) => SliverPadding(
       padding: EdgeInsets.only(bottom: widget.gap),
       sliver: SliverMainAxisGroup(
@@ -774,7 +776,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     final groupExtent =
         widget.headerHeight +
         (coversRows ? _rowsExtent(rowCount, getRowExtent(widget.cardType)) : 0);
-    (double, double, double, Color)? headerState;
+    (double, double, double)? headerState;
     Widget? group;
     return SliverLayoutBuilder(
       builder: (context, constraints) {
@@ -787,10 +789,9 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
         final state = beyondCache
             ? null
             : (
-                fraction(under),
-                fraction(min(under, rowsExtent - under)),
+                pinnedHeaderLift(under),
+                pinnedHeaderLift(min(under, rowsExtent - under)),
                 isExpand ? constraints.overlap : 0.0,
-                context.surfaceLevel.colorOf(context.colorScheme),
               );
         if (group != null && state == headerState) {
           return group!;
@@ -803,22 +804,13 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
                   padding: EdgeInsets.only(bottom: groupExtent + widget.gap),
                 );
         }
-        final (floating, lift, cover, pageColor) = state;
+        final (floating, lift, cover) = state;
         return group = withHeader(
           RepaintBoundary(
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                if (coversRows)
-                  Positioned(
-                    top: -cover,
-                    left: 0,
-                    right: 0,
-                    height: cover + widget.headerHeight / 2,
-                    child: ColoredBox(color: pageColor),
-                  ),
-                buildHeader(floating: floating, lift: lift),
-              ],
+            child: PinnedHeaderCover(
+              above: cover,
+              depth: coversRows ? widget.headerHeight / 2 : 0,
+              child: buildHeader(floating: floating, lift: lift),
             ),
           ),
         );
@@ -837,8 +829,6 @@ class ListHeader extends ConsumerWidget {
   /// Whether the rows have settled under the header, squaring its bottom.
   final bool unfolded;
 
-  final bool enterAnimated;
-
   /// How far the group's own rows have scrolled under the pinned header, as a
   /// fraction of the distance that rounds its bottom corners.
   final double floating;
@@ -850,7 +840,6 @@ class ListHeader extends ConsumerWidget {
 
   const ListHeader({
     super.key,
-    this.enterAnimated = true,
     this.floating = 0,
     this.lift = 0,
     required this.group,
@@ -867,6 +856,7 @@ class ListHeader extends ConsumerWidget {
     final isDelayTesting = ref.watch(
       delayTestingGroupsProvider.select((state) => state.contains(groupName)),
     );
+    final status = ref.watch(ownPathStatusProvider(groupName, isGroup: true));
     final colorScheme = context.colorScheme;
     final level = floating > 0
         ? SurfaceLevel.floatingOf(colorScheme)
@@ -874,7 +864,6 @@ class ListHeader extends ConsumerWidget {
     final radius = AppCorner.xl.ap(context);
     final card = Card(
       enterActionsOnRight: true,
-      enterAnimated: enterAnimated,
       key: key,
       radius: radius - _headerButtonInset,
       fill: const Color(0x00000000),
@@ -891,17 +880,22 @@ class ListHeader extends ConsumerWidget {
                 ],
               ),
             ),
-            _GroupActions(
+            GroupActions(
               isExpand: isExpand,
               unfold: unfold,
               isDelayTesting: isDelayTesting,
               groupType: group.type.name,
+              path: status == null
+                  ? null
+                  : _PathChip(group: group, status: status),
               onScrollToSelected: () => onScrollToSelected(group),
-              onDelayTest: () {
-                ref
-                    .read(proxiesActionProvider.notifier)
-                    .delayTestPageGroup(groupName);
-              },
+              onDelayTest: ref.watch(coreHasConfigProvider)
+                  ? () {
+                      ref
+                          .read(proxiesActionProvider.notifier)
+                          .delayTestPageGroup(groupName);
+                    }
+                  : null,
               onToggle: () {
                 onChange(groupName);
               },
@@ -920,7 +914,7 @@ class ListHeader extends ConsumerWidget {
           top: radius,
           bottom: unfolded ? radius * floating : radius,
         ),
-        shadows: lift == 0 ? null : _floatingShadows(colorScheme, lift),
+        shadows: lift == 0 ? null : pinnedHeaderShadows(colorScheme, lift),
       ),
       child: Padding(
         padding: const EdgeInsets.all(_headerButtonInset),
@@ -932,22 +926,6 @@ class ListHeader extends ConsumerWidget {
       ),
     );
   }
-}
-
-List<BoxShadow> _floatingShadows(ColorScheme colorScheme, double lift) {
-  final strength = colorScheme.brightness == Brightness.dark ? 3.0 : 1.0;
-  return [
-    BoxShadow(
-      color: colorScheme.shadow.withValues(alpha: 0.08 * strength * lift),
-      blurRadius: 16,
-      offset: const Offset(0, 4),
-    ),
-    BoxShadow(
-      color: colorScheme.shadow.withValues(alpha: 0.04 * strength * lift),
-      blurRadius: 3,
-      offset: const Offset(0, 1),
-    ),
-  ];
 }
 
 class _GroupIcon extends ConsumerWidget {
@@ -966,31 +944,12 @@ class _GroupIcon extends ConsumerWidget {
         builder: (_, constraints) {
           return Container(
             margin: const EdgeInsets.only(right: 12),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: Container(
-                height: constraints.maxHeight,
-                width: constraints.maxWidth,
-                alignment: Alignment.center,
-                padding: EdgeInsets.all(6.ap(context)),
-                decoration: ShapeDecoration(
-                  color: context.raisedSurfaceLevel.colorOf(
-                    context.colorScheme,
-                  ),
-                  shape: AppShape.all(AppCorner.xl.ap(context) - _headerInset),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: IconTheme.merge(
-                  data: IconThemeData(
-                    size: constraints.maxHeight - 12.ap(context),
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                  child: CommonTargetIcon(
-                    src: src,
-                    fallback: GroupMonogram(name),
-                  ),
-                ),
-              ),
+            child: MarkWell(
+              src: src,
+              name: name,
+              size: constraints.maxHeight,
+              padding: 6.ap(context),
+              shape: AppShape.all(AppCorner.xl.ap(context) - _headerInset),
             ),
           );
         },
@@ -1062,71 +1021,38 @@ class _SelectedProxyName extends ConsumerWidget {
   }
 }
 
-class _GroupActions extends StatelessWidget {
-  const _GroupActions({
-    required this.isExpand,
-    required this.unfold,
-    required this.isDelayTesting,
-    required this.groupType,
-    required this.onScrollToSelected,
-    required this.onDelayTest,
-    required this.onToggle,
-  });
+class _PathChip extends StatelessWidget {
+  const _PathChip({required this.group, required this.status});
 
-  final bool isExpand;
-  final Animation<double> unfold;
-  final bool isDelayTesting;
-  final String groupType;
-  final VoidCallback onScrollToSelected;
-  final VoidCallback onDelayTest;
-  final VoidCallback onToggle;
+  final Group group;
+  final PathStatus status;
 
   @override
   Widget build(BuildContext context) {
-    return TonalButtonTheme(
-      size: TonalButtonSize.compact,
-      child: Row(
-        children: [
-          if (isExpand)
-            TonalButtonGroup(
-              size: TonalButtonSize.compact,
-              children: [
-                IconButton(
-                  tooltip: context.appLocalizations.scrollToSelected,
-                  onPressed: onScrollToSelected,
-                  iconSize: 19,
-                  icon: const GlyphIcon(AppGlyphs.locate),
-                ),
-                IconButton(
-                  tooltip: context.appLocalizations.delayTest,
-                  onPressed: isDelayTesting ? null : onDelayTest,
-                  icon: isDelayTesting
-                      ? const ActivityIndicator(size: 24)
-                      : const GlyphIcon(AppGlyphs.bolt),
-                ),
-              ],
-            )
-          else
+    final color = status.colorOf(context.colorScheme);
+    final label = status.labelOf(group.name, context.appLocalizations);
+    return Tooltip(
+      message: label,
+      child: PressSurface(
+        fill: color.withValues(alpha: 0.12),
+        shape: AppShape.full,
+        inkColor: color,
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        tapTarget: PathMark.size,
+        onPressed: () => showLandingDialog(group.name, isGroup: true),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            GlyphIcon(AppGlyphs.send, size: 14, fill: 1, color: color),
             Text(
-              groupType,
+              group.type.name,
               style: AppTextStyle.caption1
                   .of(context, emphasized: true)
-                  .toLight,
+                  .copyWith(color: color),
             ),
-          const SizedBox(width: 6),
-          ElasticPress(
-            child: IconButton(
-              tooltip: isExpand
-                  ? context.appLocalizations.showLess
-                  : context.appLocalizations.showMore,
-              onPressed: onToggle,
-              icon: RotationTransition(
-                turns: unfold.drive(UnfoldMotion.chevronTurns),
-                child: const GlyphIcon(Glyphs.caretDown, fill: 1),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1146,73 +1072,60 @@ class _FolderBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    return ColoredBox(
-      color: context.surfaceLevel.colorOf(context.colorScheme),
-      child: Column(
-        children: [
-          SizedBox(
-            width: double.infinity,
-            height: _folderBarHeight,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SizedBox(
-                      width: constraints.maxWidth,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _FolderPill(
-                              label: appLocalizations.proxyFolderAll,
-                              count: counts.all,
-                              glyph: AppGlyphs.dashboard,
-                              selected: folder == ProxyFolder.all,
-                              onTap: () => onChange(ProxyFolder.all),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _FolderPill(
-                              label: appLocalizations.proxyFolderStrategy,
-                              count: counts.strategy,
-                              glyph: AppGlyphs.layers,
-                              selected: folder == ProxyFolder.strategy,
-                              onTap: () => onChange(ProxyFolder.strategy),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _FolderPill(
-                              label: appLocalizations.proxyFolderNodes,
-                              count: counts.nodes,
-                              glyph: AppGlyphs.nodeGroup,
-                              selected: folder == ProxyFolder.nodes,
-                              onTap: () => onChange(ProxyFolder.nodes),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _FolderPill(
-                              label: appLocalizations.proxyFolderLeafNodes,
-                              count: counts.leafNodes,
-                              glyph: AppGlyphs.devices,
-                              selected: folder == ProxyFolder.leafNodes,
-                              onTap: () => onChange(ProxyFolder.leafNodes),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
+    return Column(
+      children: [
+        SizedBox(
+          width: double.infinity,
+          height: _folderBarHeight,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _FolderPill(
+                    label: appLocalizations.proxyFolderAll,
+                    count: counts.all,
+                    glyph: AppGlyphs.dashboard,
+                    selected: folder == ProxyFolder.all,
+                    onTap: () => onChange(ProxyFolder.all),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _FolderPill(
+                    label: appLocalizations.proxyFolderStrategy,
+                    count: counts.strategy,
+                    glyph: AppGlyphs.layers,
+                    selected: folder == ProxyFolder.strategy,
+                    onTap: () => onChange(ProxyFolder.strategy),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _FolderPill(
+                    label: appLocalizations.proxyFolderNodes,
+                    count: counts.nodes,
+                    glyph: AppGlyphs.nodeGroup,
+                    selected: folder == ProxyFolder.nodes,
+                    onTap: () => onChange(ProxyFolder.nodes),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _FolderPill(
+                    label: appLocalizations.proxyFolderLeafNodes,
+                    count: counts.leafNodes,
+                    glyph: AppGlyphs.devices,
+                    selected: folder == ProxyFolder.leafNodes,
+                    onTap: () => onChange(ProxyFolder.leafNodes),
+                  ),
+                ),
+              ],
             ),
           ),
-          const Spacer(),
-        ],
-      ),
+        ),
+        const Spacer(),
+      ],
     );
   }
 }
@@ -1256,11 +1169,7 @@ class _FolderPill extends StatelessWidget {
                         ? colorScheme.onPrimary
                         : colorScheme.onSurfaceVariant,
                   ),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ),
           const SizedBox(width: _folderPillCountGap),

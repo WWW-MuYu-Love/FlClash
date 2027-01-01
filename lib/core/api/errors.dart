@@ -27,21 +27,27 @@ class CoreMethodException implements Exception {
     );
   }
 
-  bool get isCoreUnavailable => const {
-    'transport_disconnected',
-    'transport_error',
-    'core_unavailable',
-    'session_superseded',
-  }.contains(code);
-
-  /// Answered before `core.init` ran; retry, never a banner.
-  bool get isCoreNotReady =>
-      message.contains('engine is not initialized') ||
-      message.contains('core.init has not run');
+  bool get isCoreUnavailable =>
+      const {
+        'transport_disconnected',
+        'transport_error',
+        'core_unavailable',
+      }.contains(code) ||
+      switch (details) {
+        {'kind': 'unavailable', 'target': 'core'} ||
+        {'kind': 'conflict', 'state': 'session_ended'} => true,
+        _ => false,
+      };
 
   String get kind => switch (details) {
     {'kind': final String kind} => kind,
     _ => code,
+  };
+
+  /// Of the HTTP answer that was refused.
+  int? get status => switch (details) {
+    {'status': final int status} => status,
+    _ => null,
   };
 
   /// The message with where in the profile or recipe its issues are, which
@@ -62,33 +68,14 @@ class CoreMethodException implements Exception {
   String toString() => 'CoreMethodException($code, $message, $details)';
 }
 
-/// A Core that never answered, as opposed to one that answered with an error.
-bool isUnansweredCoreError(Object? error) => switch (error) {
-  TimeoutException() => true,
-  CoreMethodException(:final isCoreUnavailable) => isCoreUnavailable,
-  _ => false,
-};
-
 LogLevel coreFailureLogLevel(Object? error) {
-  if (error is TimeoutException || error is CoreNotRunningException) {
+  if (error is TimeoutException) {
     return LogLevel.debug;
   }
   if (error is! CoreMethodException) {
     return LogLevel.warning;
   }
-  return error.isCoreUnavailable ||
-          error.isCoreNotReady ||
-          error.code == 'cancelled'
+  return error.isCoreUnavailable || error.code == 'cancelled'
       ? LogLevel.debug
       : LogLevel.warning;
-}
-
-/// The tunnel is off, so the extension Core is not running and there is
-/// nothing to dial. As in the formal release this is a quiet state, not
-/// an error to banner.
-class CoreNotRunningException implements Exception {
-  const CoreNotRunningException();
-
-  @override
-  String toString() => 'CoreNotRunningException: the tunnel is not running';
 }

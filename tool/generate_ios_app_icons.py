@@ -10,6 +10,11 @@ same-family gradient and a soft shadow. Rendered at 4096 and downscaled
 to 1024, then palette-quantized so each icon stays small in the bundle.
 The primary icon is the pink variant, with a dark appearance variant
 for iOS 18 so the system swaps it with the appearance, no alert.
+
+The CFBundleIcons declaration in ios/Runner/Info.plist is written from
+the same lists below, never by hand: a full run rewrites it after
+rendering, --plist-only rewrites only it, and --check fails when it has
+drifted. Neither flag needs the imaging libraries.
 """
 
 import colorsys
@@ -17,11 +22,9 @@ import json
 import os
 import sys
 
-import numpy as np
-from PIL import Image, ImageFilter
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "ios/Runner/Assets.xcassets")
+INFO_PLIST = os.path.join(ROOT, "ios/Runner/Info.plist")
 PREVIEWS = os.path.join(ROOT, "assets/images")
 GLYPH = os.path.join(ROOT, "tool/app_icon_glyph_mask.png")
 SIZE = 1024
@@ -35,18 +38,76 @@ NAMED_COLORS = {
     "AppIconMono": 0x6E6E73,
 }
 
-# The theme page palette (defaultPrimaryColors in lib/common/constant.dart).
+# The theme page palette, in defaultPrimaryColors order
+# (lib/common/constant.dart); the picker and the plist follow it too.
 THEME_COLORS = {
+    "AppIconThemePeach": 0xFFB7B4,
     "AppIconThemeLightPink": 0xFFB1E8,
-    "AppIconThemeBlue": 0x007AFF,
     "AppIconThemeRed": 0xF44847,
+    "AppIconThemeBlue": 0x007AFF,
+    "AppIconThemeMagenta": 0xCB30E0,
     "AppIconThemePink": 0xFF2D55,
     "AppIconThemeOrange": 0xFF8D28,
     "AppIconThemeYellow": 0xFFCC00,
     "AppIconThemeGreen": 0x34C759,
-    "AppIconThemeMagenta": 0xCB30E0,
     "AppIconThemeGray": 0x8E8E93,
 }
+
+
+def alternate_icon_names():
+    """Every alternate icon, in Info.plist declaration order."""
+    theme = list(THEME_COLORS)
+    return list(NAMED_COLORS) + theme + [f"{name}Dark" for name in theme]
+
+
+def _icon_entry(name, indent):
+    pad = "\t" * indent
+    return (
+        f"{pad}<key>{name}</key>\n"
+        f"{pad}<dict>\n"
+        f"{pad}\t<key>CFBundleIconFiles</key>\n"
+        f"{pad}\t<array>\n"
+        f"{pad}\t\t<string>{name}</string>\n"
+        f"{pad}\t</array>\n"
+        f"{pad}\t<key>UIPrerenderedIcon</key>\n"
+        f"{pad}\t<false/>\n"
+        f"{pad}</dict>\n"
+    )
+
+
+def _icons_block(key):
+    alternates = "".join(
+        _icon_entry(name, 3) for name in alternate_icon_names())
+    return (
+        f"\t<key>{key}</key>\n"
+        "\t<dict>\n"
+        "\t\t<key>CFBundleAlternateIcons</key>\n"
+        "\t\t<dict>\n"
+        f"{alternates}"
+        "\t\t</dict>\n"
+        + _icon_entry("CFBundlePrimaryIcon", 2).replace(
+            "<string>CFBundlePrimaryIcon</string>", "<string>AppIcon</string>")
+        + "\t</dict>\n"
+    )
+
+
+def sync_info_plist(check=False):
+    """Rewrite both CFBundleIcons blocks; return True when already in sync."""
+    with open(INFO_PLIST) as f:
+        text = f.read()
+    start = text.index("\t<key>CFBundleIcons</key>\n")
+    end = text.index("\t<key>CFBundleInfoDictionaryVersion</key>\n")
+    blocks = _icons_block("CFBundleIcons") + _icons_block("CFBundleIcons~ipad")
+    if text[start:end] == blocks:
+        return True
+    if check:
+        print("Info.plist icon declaration is out of sync; run "
+              "tool/generate_ios_app_icons.py --plist-only", file=sys.stderr)
+        return False
+    with open(INFO_PLIST, "w") as f:
+        f.write(text[:start] + blocks + text[end:])
+    print(f"Info.plist: {len(alternate_icon_names())} alternate icons declared")
+    return True
 
 
 
@@ -191,11 +252,22 @@ def save_icon(name, image, preview=False, dark_image=None):
     return os.path.getsize(path)
 
 
-def main():
+def main(argv):
+    if argv == ["--check"]:
+        return 0 if sync_info_plist(check=True) else 1
+    if argv == ["--plist-only"]:
+        sync_info_plist()
+        return 0
+    if argv:
+        print(__doc__, file=sys.stderr)
+        return 2
+    global np, Image, ImageFilter
+    import numpy as np
+    from PIL import Image, ImageFilter
     mask = glyph_mask(SIZE * SS)
     total = 0
     count = 0
-    pink = THEME_COLORS["AppIconThemeLightPink"]
+    pink = THEME_COLORS["AppIconThemePeach"]
     size = save_icon("AppIcon", render(pink, mask), True,
                      dark_image=render(pink, mask, dark=True))
     total += size
@@ -211,7 +283,9 @@ def main():
         count += 1
         print(f"{name}: {size // 1024} KB")
     print(f"{count} icons, {total / 1024 / 1024:.2f} MB total")
+    sync_info_plist()
+    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

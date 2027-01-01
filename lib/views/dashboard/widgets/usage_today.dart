@@ -2,9 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/database/usage.dart';
-import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/models/usage.dart';
+import 'package:fl_clash/models/usage_period.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -17,69 +16,70 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:prism_ui/shapes/shapes.dart' show MaterialShapes;
 
 import 'card.dart';
+import 'detail_card.dart';
+import 'empty.dart';
 
-class UsageTodayCard extends ConsumerWidget {
+class UsageTodayCard extends ConsumerStatefulWidget {
   const UsageTodayCard({super.key, this.ring});
 
   /// Overrides the saved style, for the settings preview.
   final bool? ring;
 
-  static const _bodyHeight = 122.0;
+  @override
+  ConsumerState<UsageTodayCard> createState() => _UsageTodayCardState();
+}
+
+class _UsageTodayCardState extends ConsumerState<UsageTodayCard>
+    with WidgetsBindingObserver, ActivePollingMixin<UsageTodayCard> {
+  static const _bodyHeight = 66.0;
+
+  var _today = currentDay();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Duration get pollInterval => const Duration(minutes: 1);
+
+  @override
+  Future<void> poll(PollGuard isCurrent) async {
+    final today = currentDay();
+    if (today != _today) {
+      setState(() => _today = today);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.appLocalizations;
     final recording = ref.watch(
       appSettingProvider.select((state) => state.trafficStatistics),
     );
     final density = DashboardDensityScope.of(context);
-    void open() => showUsageSheet(context);
-    if (density.isDesktop) {
-      return DashboardCard(
-        semanticLabel: l.trafficUsage,
-        onTap: open,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: density.isCompact ? 6 : 8,
-          children: [
-            DashboardCardHeader(
-              glyph: AppGlyphs.dataUsage,
-              title: l.trafficUsage,
-              scalesDown: true,
-              trailing: [
-                DashboardIconButton(
-                  glyph: AppGlyphs.chevronForward,
-                  tooltip: l.details(l.trafficUsage),
-                  onPressed: open,
-                ),
-              ],
+    return dashboardDetailCard(
+      context,
+      glyph: AppGlyphs.dataUsage,
+      title: l.trafficUsage,
+      leading: [
+        if (recording &&
+            ref.watch(
+              usageRecentProvider(_today).select((state) => state.hasError),
+            ))
+          DashboardChip(label: l.readFailed, tone: DashboardChipTone.error),
+      ],
+      onTap: () => showUsageSheet(context),
+      scalesDown: density.isDesktop,
+      desktopGap: density.isCompact ? 6 : 8,
+      child: density.isDesktop
+          ? (recording
+                ? _Recent(today: _today, ring: widget.ring)
+                : const _CellOff())
+          : SizedBox(
+              height: _bodyHeight * DashboardDensityScope.scaleOf(context),
+              child: recording
+                  ? _Recent(today: _today, ring: widget.ring)
+                  : const _Off(),
             ),
-            Expanded(child: recording ? _Recent(ring: ring) : const _CellOff()),
-          ],
-        ),
-      );
-    }
-    return DashboardCard(
-      semanticLabel: l.trafficUsage,
-      onTap: open,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        spacing: 12,
-        children: [
-          DashboardCardHeader(
-            glyph: AppGlyphs.dataUsage,
-            title: l.trafficUsage,
-            chevron: true,
-          ),
-          SizedBox(
-            height: _bodyHeight * DashboardDensityScope.scaleOf(context),
-            child: recording ? _Recent(ring: ring) : const _Off(),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -166,8 +166,9 @@ class _CellOff extends ConsumerWidget {
 }
 
 class _Recent extends ConsumerStatefulWidget {
-  const _Recent({this.ring});
+  const _Recent({required this.today, this.ring});
 
+  final DateTime today;
   final bool? ring;
 
   @override
@@ -184,31 +185,48 @@ class _RecentState extends ConsumerState<_Recent> {
 
   @override
   Widget build(BuildContext context) {
-    final l = context.appLocalizations;
-    final state = ref.watch(usageRecentProvider);
-    if (state.hasError) {
-      return Text(l.error, style: DashboardText.label(context));
-    }
-    final recent = state.value;
-    if (recent == null) {
-      return const SizedBox.shrink();
-    }
-    final today = recent.days.last;
+    final recent = usageRecentProvider(widget.today);
+    final state = ref.watch(recent);
+    final days = state.hasError ? null : state.value;
     final density = DashboardDensityScope.of(context);
+    final retrySize = density.isCompact ? 44.0 : 52.0;
+    final retry = state.hasError
+        ? DashboardRetryBadge(
+            size: retrySize,
+            onPressed: () => ref.invalidate(recent),
+          )
+        : null;
     final ring =
         widget.ring ??
         ref.watch(appSettingProvider.select((state) => state.usageRing)) ??
         false;
     if (density.isDesktop) {
+      if (retry != null) {
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            const Positioned.fill(top: 6, child: _CellBars(days: null)),
+            ShapeBadge(
+              shape: MaterialShapes.cookie9Sided,
+              color: DashboardColors.of(context).card,
+              size: retrySize + 12,
+            ),
+            retry,
+          ],
+        );
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: density.isCompact ? 12 : 16,
         children: [
-          _Total(sum: today),
+          if (days == null)
+            const _TotalSkeleton(style: AppTextStyle.title2)
+          else
+            _Total(sum: days.last),
           Expanded(
-            child: ring
-                ? Center(child: UsageRing(sum: today, size: 96))
-                : _CellBars(days: recent.days),
+            child: ring && days != null
+                ? Center(child: UsageRing(sum: days.last, size: 96))
+                : _CellBars(days: days),
           ),
         ],
       );
@@ -217,129 +235,80 @@ class _RecentState extends ConsumerState<_Recent> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
-        Expanded(child: _MobileTotal(sum: today)),
-        if (ring)
-          Center(child: UsageRing(sum: today, size: 110))
+        Expanded(
+          child: retry != null
+              ? Align(alignment: AlignmentDirectional.centerStart, child: retry)
+              : days == null
+              ? const _TotalSkeleton(style: AppTextStyle.display)
+              : _MobileTotal(sum: days.last),
+        ),
+        if (ring && days != null)
+          Center(
+            child: UsageRing(
+              sum: days.last,
+              size:
+                  _UsageTodayCardState._bodyHeight *
+                  DashboardDensityScope.scaleOf(context),
+            ),
+          )
         else
-          _Bars(recent: recent),
+          _Bars(today: widget.today, days: days),
       ],
     );
   }
 }
 
-class _MobileTotal extends ConsumerWidget {
+class _TotalSkeleton extends StatelessWidget {
+  const _TotalSkeleton({required this.style});
+
+  final AppTextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      heightFactor: 1,
+      child: SkeletonText(
+        width: 72,
+        style: DashboardText.figure(context, style),
+      ),
+    );
+  }
+}
+
+/// Stands for a week that is not known, each day drawn at full height.
+final _unknownWeek = List.filled(7, const UsageSum());
+
+class _MobileTotal extends StatelessWidget {
   const _MobileTotal({required this.sum});
 
   final UsageSum sum;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.appLocalizations;
-    final colorScheme = context.colorScheme;
-    final colors = DashboardColors.of(context);
-    final runTime = ref.watch(runTimeProvider);
-    final minutes = runTime == null ? 0 : runTime ~/ 60000;
-    final uptime = minutes >= 60
-        ? '${minutes ~/ 60} ${l.hours} ${minutes % 60} ${l.minutes}'
-        : '$minutes ${l.minutes}';
+  Widget build(BuildContext context) {
+    final total = sum.total.traffic;
     return Column(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          sum.total.traffic.show,
-          maxLines: 1,
-          style: DashboardText.figure(context, AppTextStyle.title2),
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            _Pill(label: '↓ ${sum.down.traffic.show}'),
-            _Pill(label: '↑ ${sum.up.traffic.show}'),
-          ],
-        ),
-        Wrap(
-          spacing: 12,
-          runSpacing: 4,
-          children: [
-            _SplitGroup(
-              color: colorScheme.primary,
-              label: l.usageProxy,
-              value: sum.proxy.traffic.show,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text.rich(
+            TextSpan(
+              text: total.value,
+              style: DashboardText.figure(context, AppTextStyle.display),
+              children: [
+                TextSpan(
+                  text: ' ${total.unit}',
+                  style: DashboardText.unit(context),
+                ),
+              ],
             ),
-            _SplitGroup(
-              color: colors.series2,
-              label: l.direct,
-              value: sum.direct.traffic.show,
-            ),
-          ],
+            maxLines: 1,
+          ),
         ),
-        Row(
-          children: [
-            GlyphIcon(
-              AppGlyphs.clock,
-              size: 14,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                '${l.usageUptime} $uptime',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DashboardText.label(context),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: ShapeDecoration(
-        color: DashboardColors.of(context).tone,
-        shape: AppShape.full,
-      ),
-      child: Text(label, maxLines: 1, style: DashboardText.label(context)),
-    );
-  }
-}
-
-class _SplitGroup extends StatelessWidget {
-  const _SplitGroup({
-    required this.color,
-    required this.label,
-    required this.value,
-  });
-
-  final Color color;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: ShapeDecoration(color: color, shape: AppShape.full),
-        ),
-        const SizedBox(width: 4),
-        Text(label, style: DashboardText.label(context)),
-        const SizedBox(width: 4),
-        Text(value, style: DashboardText.label(context)),
+        const _TodayTag(),
       ],
     );
   }
@@ -417,13 +386,16 @@ class _CellBars extends StatelessWidget {
   static const _spacing = 6.0;
   static const _maxBarWidth = 28.0;
 
-  final List<UsageSum> days;
+  final List<UsageSum>? days;
 
   @override
   Widget build(BuildContext context) {
+    final known = this.days;
+    final days = known ?? _unknownWeek;
     final peak = days.fold(0, (value, day) => math.max(value, day.total));
     final proxy = context.colorScheme.primary;
-    final direct = DashboardColors.of(context).series2;
+    final colors = DashboardColors.of(context);
+    final direct = colors.series2;
     return LayoutBuilder(
       builder: (context, constraints) => Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -438,7 +410,8 @@ class _CellBars extends StatelessWidget {
                 maxWidth: _maxBarWidth,
                 proxy: proxy,
                 direct: direct,
-                emptyHeight: 3,
+                emptyHeight: known == null ? constraints.maxHeight : 3,
+                emptyColor: known == null ? colors.tone : null,
               ),
             ),
         ],
@@ -448,23 +421,26 @@ class _CellBars extends StatelessWidget {
 }
 
 class _Bars extends StatelessWidget {
-  const _Bars({required this.recent});
+  const _Bars({required this.today, required this.days});
 
   static const _width = 12.0;
   static const _spacing = 6.0;
   static const _labelGap = 5.0;
 
-  final UsageRecent recent;
+  final DateTime today;
+  final List<UsageSum>? days;
 
   @override
   Widget build(BuildContext context) {
-    final (:today, :days) = recent;
+    final known = this.days;
+    final days = known ?? _unknownWeek;
     final peak = days.fold(0, (value, day) => math.max(value, day.total));
     final locale = Localizations.localeOf(context).toString();
     final weekday = DateFormat('ccccc', locale);
     final scale = DashboardDensityScope.scaleOf(context);
     final colorScheme = context.colorScheme;
-    final direct = DashboardColors.of(context).series2;
+    final colors = DashboardColors.of(context);
+    final direct = colors.series2;
     final labelHeight =
         AppTextStyle.caption2.leading * scale + _TodayTag.verticalPadding * 2;
     final style = AppTextStyle.caption2
@@ -495,7 +471,8 @@ class _Bars extends StatelessWidget {
                       maxWidth: _width,
                       proxy: colorScheme.primary,
                       direct: direct,
-                      emptyHeight: 3,
+                      emptyHeight: known == null ? barHeight : 3,
+                      emptyColor: known == null ? colors.tone : null,
                     ),
                     SizedBox(
                       height: labelHeight,

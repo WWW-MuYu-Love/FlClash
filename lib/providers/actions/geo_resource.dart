@@ -2,209 +2,43 @@ part of '../action.dart';
 
 @Riverpod(keepAlive: true)
 class GeoResourceAction extends _$GeoResourceAction {
-  /// Whether each manual update announces a success; a failure always shows.
-  final _manualUpdates = <GeoResource, bool>{};
-  final _operations = <GeoResource, int>{};
-
-  /// Updates the in-app Core is fetching, so a tunnel stop does not
-  /// forget them and an app Core stop does.
-  final _fromAppCore = <GeoResource>{};
-
-  StreamSubscription<List<CoreEventDto>>? _appCoreEvents;
-  var _appCoreFeedWanted = false;
-
-  CoreController get _core => ref.read(coreHandlerProvider);
-
-  /// Tunnel off but the resident in-app Core is running:
-  /// geo updates go to it, as MITM management already does.
-  bool get _useAppCore => mitmUsesAppCore(ref);
+  /// Those the user asked for, whose rows look the same where nothing was new.
+  final _asked = <GeoResource>{};
 
   @override
   void build() {
     ref.listen(coreStatusProvider, (_, next) {
       if (next != CoreStatus.connected) {
-        _forgetWhere((geoResource) => !_fromAppCore.contains(geoResource));
+        forgetUpdates();
       }
-      _syncAppCoreFeed();
     });
-    ref.listen(appCoreRunningProvider, (_, _) => _syncAppCoreFeed());
-    ref.onDispose(() => unawaited(_appCoreEvents?.cancel()));
-    _syncAppCoreFeed();
-  }
-
-  void _forgetWhere(bool Function(GeoResource geoResource) test) {
-    for (final geoResource in List.of(_operations.keys)) {
-      if (test(geoResource)) {
-        _stopUpdating(geoResource);
-        _manualUpdates.remove(geoResource);
-        _fromAppCore.remove(geoResource);
-      }
-    }
-  }
-
-  void _syncAppCoreFeed() {
-    _appCoreFeedWanted = _useAppCore;
-    if (!_appCoreFeedWanted) {
-      unawaited(_appCoreEvents?.cancel());
-      _appCoreEvents = null;
-      _forgetWhere(_fromAppCore.contains);
-      return;
-    }
-    unawaited(_openAppCoreFeed());
-  }
-
-  Future<void> _openAppCoreFeed() async {
-    if (_appCoreEvents != null) {
-      return;
-    }
-    final CoreApi api;
-    try {
-      api = await _core.appCoreApi;
-    } catch (error) {
-      commonPrint.log(
-        'app core geo feed: ${compactError(error)}',
-        logLevel: coreFailureLogLevel(error),
-      );
-      return;
-    }
-    if (!_appCoreFeedWanted || _appCoreEvents != null || !ref.mounted) {
-      return;
-    }
-    StreamSubscription<List<CoreEventDto>>? subscription;
-    subscription = api.watchEvents().listen(
-      (events) {
-        for (final event in events) {
-          if (event case ResourceUpdateEvent(
-            kind: ResourceKind.geo,
-            :final name,
-            :final phase,
-            :final error,
-          )) {
-            handleCoreUpdate(name, phase, error, fromAppCore: true);
-          }
-        }
-      },
-      onError: (Object error) {
-        commonPrint.log(
-          'app core geo feed: ${compactError(error)}',
-          logLevel: coreFailureLogLevel(error),
-        );
-        if (_appCoreEvents == subscription) {
-          _appCoreEvents = null;
-          _forgetWhere(_fromAppCore.contains);
-        }
-      },
-      onDone: () {
-        if (_appCoreEvents == subscription) {
-          _appCoreEvents = null;
-          _forgetWhere(_fromAppCore.contains);
-        }
-      },
-    );
-    _appCoreEvents = subscription;
-  }
-
-  int _startUpdating(GeoResource geoResource) {
-    return _operations.putIfAbsent(
-      geoResource,
-      () => ref
-          .read(updatingKeysProvider.notifier)
-          .start(geoResource.updatingKey, scope: UpdatingScope.core),
-    );
-  }
-
-  void _stopUpdating(GeoResource geoResource, [int? operation]) {
-    final current = _operations[geoResource];
-    if (current == null || (operation != null && current != operation)) {
-      return;
-    }
-    _operations.remove(geoResource);
-    ref
-        .read(updatingKeysProvider.notifier)
-        .stop(geoResource.updatingKey, current);
   }
 
   /// Completes once the Core has accepted the update, not once it finishes.
-  /// Completion arrives as a resource update through [handleCoreUpdate];
-  /// callers that need it watch [isUpdatingProvider] for the key to clear.
-  /// A request the Core turns down leaves an update already running as it
-  /// was.
-  Future<void> updateGeoResource(
-    GeoResource geoResource, {
-    bool announceSuccess = true,
-  }) async {
-    final running = _operations.containsKey(geoResource);
-    final previous = _manualUpdates[geoResource];
-    _manualUpdates[geoResource] = announceSuccess;
-    final operation = _startUpdating(geoResource);
-    final useAppCore = _useAppCore;
-    if (useAppCore) {
-      _fromAppCore.add(geoResource);
-      _appCoreFeedWanted = true;
-      // The completion event must not be missed.
-      await _openAppCoreFeed();
-    }
+  /// Callers that need its end watch [isUpdatingProvider] for the key to clear.
+  Future<void> updateGeoResource(GeoResource geoResource) async {
+    final isFirst = _asked.add(geoResource);
     try {
-      final api = useAppCore ? await _core.appCoreApi : _core.api;
-      await api.updateGeo(geoResource.name);
+      await host.client.updateResource(ResourceGeo(id: geoResource.name));
     } catch (_) {
-      if (previous != null) {
-        _manualUpdates[geoResource] = previous;
-      } else {
-        _manualUpdates.remove(geoResource);
-      }
-      if (!running) {
-        _fromAppCore.remove(geoResource);
-        _stopUpdating(geoResource, operation);
+      if (isFirst) {
+        _asked.remove(geoResource);
       }
       rethrow;
     }
   }
 
-  /// A fetch the Core cut short for a newer config or its shutdown ends
-  /// without a banner: nothing failed that the user could act on.
-  void handleCoreUpdate(
-    String geoType,
-    ResourcePhase phase,
-    String error, {
-    bool fromAppCore = false,
-  }) {
-    final geoResource = GeoResource.fromJson(geoType.toLowerCase());
-    final updating = phase == ResourcePhase.updating;
-    final announceSuccess = updating
-        ? null
-        : _manualUpdates.remove(geoResource);
-    if (phase == ResourcePhase.failed) {
-      if (announceSuccess != null && error != resourceSuperseded) {
-        dialogs.showBanner(error, level: BannerLevel.error);
-      }
-    } else if (announceSuccess == true) {
-      final l10n = currentAppLocalizations;
-      final message = phase == ResourcePhase.unchanged
-          ? l10n.geoSkipped(geoResource.name)
-          : l10n.geoUpdated(geoResource.name);
-      dialogs.showBanner(message);
+  void handleCoreUpdate(String geoType, ResourcePhase phase) {
+    if (phase == ResourcePhase.updating) {
+      return;
     }
-    if (updating) {
-      if (fromAppCore) {
-        _fromAppCore.add(geoResource);
-      }
-      _startUpdating(geoResource);
-    } else {
-      _fromAppCore.remove(geoResource);
-      _stopUpdating(geoResource);
+    final geoResource = GeoResource.fromJson(geoType.toLowerCase());
+    if (_asked.remove(geoResource) && phase == ResourcePhase.unchanged) {
+      dialogs.showBanner(currentAppLocalizations.geoSkipped(geoResource.name));
     }
   }
 
-  /// An update whose end was among the events lost can be asked about
-  /// nowhere, so its key would never clear; it is let go and may run again.
-  void forgetUpdates() {
-    for (final geoResource in List.of(_operations.keys)) {
-      _stopUpdating(geoResource);
-    }
-    _manualUpdates.clear();
-    _fromAppCore.clear();
-  }
+  void forgetUpdates() => _asked.clear();
 
   void updateGeoResourceUrl(GeoResource geoResource, String newUrl) {
     if (!newUrl.isUrl) {

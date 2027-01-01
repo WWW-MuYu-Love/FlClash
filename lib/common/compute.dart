@@ -3,6 +3,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:freezed_annotation/freezed_annotation.dart'
     show EqualUnmodifiableListView;
 
+import 'constant.dart';
 import 'proxy_index.dart';
 import 'string.dart';
 
@@ -78,29 +79,27 @@ List<Group> computeHideTimeout({
   required Map<String, String> selectedMap,
   required String defaultTestUrl,
 }) {
-  if (delayMap.isEmpty) {
-    return groups;
-  }
   List<Group>? updated;
   for (var g = 0; g < groups.length; g++) {
     final group = groups[g];
     final delays = delayMap[group.testUrl.takeFirstValid([defaultTestUrl])];
-    if (delays == null || delays.isEmpty) {
-      updated?.add(group);
-      continue;
-    }
     final proxies = group.all;
     String? selectedName;
     List<Proxy>? visible;
     for (var i = 0; i < proxies.length; i++) {
       final proxy = proxies[i];
-      final delay = delays[proxy.name];
-      if (delay == null || delay > 0) {
+      final delay = delays?[proxy.name];
+      if (proxy.unavailable == null && (delay == null || delay > 0)) {
         visible?.add(proxy);
         continue;
       }
-      selectedName ??= (allGroups.getGroup(group.name) ?? group)
-          .getCurrentSelectedName(selectedMap[group.name] ?? '');
+      if (selectedName == null) {
+        // Without a Core a computed group has only its pin.
+        final pinned = selectedMap[group.name] ?? '';
+        selectedName = (allGroups.getGroup(group.name) ?? group)
+            .getCurrentSelectedName(pinned)
+            .takeFirstValid([pinned]);
+      }
       // A group's delay is its pick's, and hiding it would take away the only
       // way to choose the group where the mode does not show it on its own.
       if (proxy.name == selectedName ||
@@ -155,6 +154,11 @@ SelectedProxyState computeRealSelectedProxyState(
   );
 }
 
+extension SelectedProxyStateExt on SelectedProxyState {
+  /// The URL its delays are tested with and kept under.
+  String testUrlOr(String fallback) => testUrl.takeFirstValid([fallback]);
+}
+
 String delayTestKey(String testUrl, String proxyName) {
   return '$testUrl\u0000$proxyName';
 }
@@ -165,15 +169,16 @@ DelayState computeProxyDelayState({
   required List<Group> groups,
   required Map<String, String> selectedMap,
   required DelayMap delayMap,
+  Set<String> unavailable = const {},
 }) {
   final state = computeRealSelectedProxyState(
     proxyName,
     groups: groups,
     selectedMap: selectedMap,
   );
-  final currentDelayMap =
-      delayMap[state.testUrl.takeFirstValid([testUrl])] ?? {};
-  final delay = currentDelayMap[state.proxyName];
+  final delay = unavailable.contains(state.proxyName)
+      ? delayTimedOutValue
+      : delayMap[state.testUrlOr(testUrl)]?[state.proxyName];
   return DelayState(delay: delay ?? 0, group: state.group);
 }
 
@@ -184,11 +189,25 @@ Map<String, ({Proxy proxy, Group group})> _leafNodeEntries({
   required Set<String> groupNames,
 }) {
   final entries = <String, ({Proxy proxy, Group group})>{};
+  final ranks = <String, int>{};
+  // A flat card acts on the group it is bound to, so bind each node to the
+  // group where a tap actually selects it: a manual group of plain nodes
+  // first, then any manual group, then a computed group (a tap pins the
+  // node there), and only last a group that cannot be picked at all.
+  int rankOf(Group group) => switch (group.type) {
+    GroupType.Selector => groupIsNodeOnly(group, groupNames) ? 0 : 1,
+    GroupType.URLTest || GroupType.Fallback || GroupType.Smart => 2,
+    GroupType.LoadBalance || GroupType.Relay => 3,
+  };
   for (final group in groups) {
+    final rank = rankOf(group);
     for (final proxy in group.all) {
       if (groupNames.contains(proxy.name)) continue;
       if (_builtinOutbounds.contains(proxy.name)) continue;
-      entries.putIfAbsent(proxy.name, () => (proxy: proxy, group: group));
+      if (rank < (ranks[proxy.name] ?? 1 << 30)) {
+        ranks[proxy.name] = rank;
+        entries[proxy.name] = (proxy: proxy, group: group);
+      }
     }
   }
   return entries;
@@ -203,6 +222,44 @@ List<({Proxy proxy, Group group})> flatLeafNodes({
   required List<Group> groups,
   required Set<String> groupNames,
 }) => _leafNodeEntries(groups: groups, groupNames: groupNames).values.toList();
+
+/// The flat node folder follows the same sort as an unfolded group in the
+/// list style; without it, switching the sort there changed nothing.
+List<({Proxy proxy, Group group})> sortFlatLeafNodes(
+  List<({Proxy proxy, Group group})> entries, {
+  required ProxiesSortType sortType,
+  required DelayMap delayMap,
+  required String defaultTestUrl,
+}) {
+  return switch (sortType) {
+    ProxiesSortType.none => entries,
+    ProxiesSortType.name => [
+      for (final proxy in fastSortProxiesByName([
+        for (final entry in entries) entry.proxy,
+      ]))
+        entries.firstWhere((entry) => entry.proxy.name == proxy.name),
+    ],
+    ProxiesSortType.delay =>
+      [...entries]..sort((a, b) {
+        int rank(({Proxy proxy, Group group}) entry) {
+          final delay = entry.proxy.unavailable != null
+              ? delayTimedOutValue
+              : delayMap[entry.group.testUrl.takeFirstValid([
+                      defaultTestUrl,
+                    ])]?[entry.proxy.name] ??
+                    0;
+          return switch (delay) {
+            > 0 => delay,
+            0 => 1 << 30,
+            delayTimedOutValue => (1 << 30) + 1,
+            _ => (1 << 30) + 2,
+          };
+        }
+
+        return rank(a).compareTo(rank(b));
+      }),
+  };
+}
 
 bool groupIsNodeOnly(Group group, Set<String> groupNames) {
   if (group.all.isEmpty) return false;

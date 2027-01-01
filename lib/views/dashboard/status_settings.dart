@@ -72,93 +72,6 @@ class UsageSettingsBadge extends StatelessWidget {
   );
 }
 
-class _UsageSettingsSheet extends ConsumerWidget {
-  const _UsageSettingsSheet();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.appLocalizations;
-    final selected = ref.watch(
-      appSettingProvider.select((setting) => setting.usageRing),
-    );
-    return Scaffold(
-      backgroundColor: DashboardColors.of(context).page,
-      title: l.usageCardSettings,
-      body: SingleChildScrollView(
-        padding: context.listInsets.page().copyWith(
-          top: context.contentTopPadding,
-          bottom: _sheetInset + context.bottomInset,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          spacing: _sheetInset,
-          children: [
-            for (final (ring, title) in [
-              (false, l.usageStyleBars),
-              (true, l.usageStyleRing),
-            ])
-              _StyleOption(
-                height: null,
-                selected: selected == ring,
-                label: title,
-                onPressed: () => ref
-                    .read(appSettingProvider.notifier)
-                    .update((setting) => setting.copyWith(usageRing: ring)),
-                child: UsageTodayCard(ring: ring),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ServiceStatusSettingsSheet extends ConsumerWidget {
-  const _ServiceStatusSettingsSheet();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.appLocalizations;
-    final selected = ref.watch(
-      appSettingProvider.select((setting) => setting.serviceStatusStyle),
-    );
-    return Scaffold(
-      backgroundColor: DashboardColors.of(context).page,
-      title: l.serviceStatusCardSettings,
-      body: SingleChildScrollView(
-        padding: context.listInsets.page().copyWith(
-          top: context.contentTopPadding,
-          bottom: _sheetInset + context.bottomInset,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          spacing: _sheetInset,
-          children: [
-            for (final style in ServiceStatusStyle.values)
-              _StyleOption(
-                height: 118,
-                selected: selected == style,
-                label: switch (style) {
-                  ServiceStatusStyle.classic => l.statusStyleClassic,
-                  ServiceStatusStyle.cardThree => l.serviceStyleCardThree,
-                },
-                onPressed: () => ref
-                    .read(appSettingProvider.notifier)
-                    .update(
-                      (setting) =>
-                          setting.copyWith(serviceStatusStyle: style),
-                    ),
-                child: ServiceStatusCard(style: style),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class StatusSettingsSheet extends ConsumerWidget {
   const StatusSettingsSheet({super.key});
 
@@ -262,6 +175,92 @@ class _MemorySettingsSheet extends ConsumerWidget {
                     .read(appSettingProvider.notifier)
                     .update((setting) => setting.copyWith(memoryTrend: trend)),
                 child: MemoryStylePreview(trend: trend, title: title),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ServiceStatusSettingsSheet extends ConsumerWidget {
+  const _ServiceStatusSettingsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final selected = ref.watch(
+      appSettingProvider.select((setting) => setting.serviceStatusStyle),
+    );
+    return Scaffold(
+      backgroundColor: DashboardColors.of(context).page,
+      title: l.serviceStatusCardSettings,
+      body: SingleChildScrollView(
+        padding: context.listInsets.page().copyWith(
+          top: context.contentTopPadding,
+          bottom: _sheetInset + context.bottomInset,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: _sheetInset,
+          children: [
+            for (final style in ServiceStatusStyle.values)
+              _StyleOption(
+                height: 118,
+                selected: selected == style,
+                label: switch (style) {
+                  ServiceStatusStyle.classic => l.statusStyleClassic,
+                  ServiceStatusStyle.cardThree => l.serviceStyleCardThree,
+                },
+                onPressed: () => ref
+                    .read(appSettingProvider.notifier)
+                    .update(
+                      (setting) => setting.copyWith(serviceStatusStyle: style),
+                    ),
+                child: ServiceStatusCard(style: style),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _UsageSettingsSheet extends ConsumerWidget {
+  const _UsageSettingsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final selected = ref.watch(
+      appSettingProvider.select((setting) => setting.usageRing),
+    );
+    return Scaffold(
+      backgroundColor: DashboardColors.of(context).page,
+      title: l.usageCardSettings,
+      body: SingleChildScrollView(
+        padding: context.listInsets.page().copyWith(
+          top: context.contentTopPadding,
+          bottom: _sheetInset + context.bottomInset,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: _sheetInset,
+          children: [
+            for (final (ring, title) in [
+              (false, l.usageStyleBars),
+              (true, l.usageStyleRing),
+            ])
+              _StyleOption(
+                height: null,
+                selected: selected == ring,
+                label: title,
+                onPressed: () => ref
+                    .read(appSettingProvider.notifier)
+                    .update((setting) => setting.copyWith(usageRing: ring)),
+                child: UsageTodayCard(ring: ring),
               ),
           ],
         ),

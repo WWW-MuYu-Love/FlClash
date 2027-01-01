@@ -1,5 +1,7 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/database/usage.dart';
+import 'package:fl_clash/core/error_message.dart';
+import 'package:fl_clash/host/generated/host_api.dart';
+import 'package:fl_clash/models/usage.dart';
 import 'package:fl_clash/models/usage_period.dart';
 import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
@@ -41,8 +43,8 @@ String usageDimensionTitle(BuildContext context, UsageDimension dimension) {
     UsageDimension.host => l.usageHosts,
     UsageDimension.node => l.usageNodes,
     UsageDimension.policy => l.strategy,
-    UsageDimension.rule => l.usageRuleHits,
     UsageDimension.profile => l.profile,
+    UsageDimension.rule => l.usageRuleHits,
   };
 }
 
@@ -78,15 +80,15 @@ class UsageDetailSheet extends ConsumerWidget {
         UsageDimension.domain || UsageDimension.host => l.usageDomainDetail,
         UsageDimension.node => l.usageNodeDetail,
         UsageDimension.policy => l.usagePolicyDetail,
-        UsageDimension.rule => l.usageRuleDetail,
         UsageDimension.profile => l.usageProfileDetail,
+        UsageDimension.rule => l.usageRuleDetail,
       },
       child: NullStatusSwitcher(
         isLoading: detail == null && error == null,
         child: error != null
             ? NullStatus(
                 label: l.error,
-                description: '$error',
+                description: userFacingErrorMessage(error, l),
                 illustration: NullStatusIllustration.error,
               )
             : detail == null
@@ -180,12 +182,7 @@ class _Head extends ConsumerWidget {
           : null,
       title: shown,
       subtitle: RecordLabelLine(
-        text: dimension == UsageDimension.app &&
-                shown != name &&
-                name.isNotEmpty &&
-                name != 'Runner'
-            ? name
-            : '',
+        text: dimension == UsageDimension.app && shown != name ? name : '',
         labels: [
           RecordLabel(label: context.appLocalizations.usageShare(share)),
         ],

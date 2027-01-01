@@ -35,9 +35,16 @@ void main() {
     ]);
   });
 
-  test('names the Rust target triple of the iOS target', () {
-    expect(const Target(OS.iOS, Architecture.arm64).triple,
-        'aarch64-apple-ios');
+  test('tells the simulator from the phone', () {
+    String triple(IOSSdk sdk) =>
+        rustTriple(OS.iOS, Architecture.arm64, iosSdk: sdk);
+
+    expect(triple(IOSSdk.iPhoneOS), 'aarch64-apple-ios');
+    expect(triple(IOSSdk.iPhoneSimulator), 'aarch64-apple-ios-sim');
+    expect(
+      () => rustTriple(OS.iOS, Architecture.x64),
+      throwsA(isA<BuildException>()),
+    );
   });
 
   test('rejects an architecture without a Core', () {

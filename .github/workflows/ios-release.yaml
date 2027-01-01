@@ -1,0 +1,135 @@
+# FlClash iOS 正式构建：main 分支手动触发或
+# ios-build-* 标签触发，发布正式包
+# （v<版本>-ios，Latest）。未签名 IPA，SideKite 签名。
+
+name: ios-release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'ios-build-*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: FlClash iOS (unsigned)
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main') ||
+      (github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/ios-build-'))
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Verify tag commit is on main
+        if: github.event_name == 'push'
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "Tag commit $(git rev-parse HEAD) is not on main"
+            exit 1
+          fi
+
+      - name: Apply the concord patches
+        run: bash tool/apply_concord_patches.sh ios
+
+      - name: Fetch CA certificates
+        shell: bash
+        run: bash concord/tool/fetch_ca_bundle.sh
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Setup Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
+          xcodebuild -version
+
+      - name: Get Flutter Dependency
+        run: |
+          flutter --version
+          flutter pub get
+
+      - name: Add the iPhone's Rust target
+        working-directory: concord
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-ios
+
+      - name: Package iOS IPA (stable)
+        run: |
+          set +e
+          VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//')
+          NAME=${VER%%+*}
+          dart tool/package.dart ios --env stable --tag "v${NAME}-ios" -v > package.log 2>&1
+          CODE=$?
+          tail -100 package.log
+          if [ "$CODE" -ne 0 ]; then
+            tail -40 package.log | while IFS= read -r line; do
+              echo "::error::${line:0:900}"
+            done
+            exit "$CODE"
+          fi
+
+      - name: Collect IPA
+        run: |
+          ls -lh dist/
+          IPA=$(find dist -name '*.ipa' | head -1)
+          test -n "$IPA"
+          cp "$IPA" FlClash-unsigned.ipa
+          VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//')
+          NAME=${VER%%+*}
+          # The in-app updater refuses a package it cannot verify.
+          shasum -a 256 FlClash-unsigned.ipa > "FlClash-${NAME}-ios-SHA256SUMS"
+          cat "FlClash-${NAME}-ios-SHA256SUMS"
+          ls -lh FlClash-unsigned.ipa
+          unzip -l FlClash-unsigned.ipa | head -30
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlClash-ios-release
+          path: |
+            FlClash-unsigned.ipa
+            FlClash-*-ios-SHA256SUMS
+          if-no-files-found: error
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//')
+          NAME=${VER%%+*}
+          TAG="v${NAME}-ios"
+          echo "发布 $TAG 版本 $VER"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" FlClash-unsigned.ipa "FlClash-${NAME}-ios-SHA256SUMS" --clobber
+            gh release edit "$TAG" --latest \
+              --title "FlClash $VER iOS 正式版" \
+              --notes "**Version:** $VER
+          正式版，未签名 IPA，用 SideKite 签名安装。"
+          else
+            gh release create "$TAG" FlClash-unsigned.ipa "FlClash-${NAME}-ios-SHA256SUMS" \
+              --latest \
+              --title "FlClash $VER iOS 正式版" \
+              --notes "**Version:** $VER
+          正式版，未签名 IPA，用 SideKite 签名安装。"
+          fi
+          gh release view "$TAG" --json url,assets

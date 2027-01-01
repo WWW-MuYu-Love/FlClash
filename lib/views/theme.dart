@@ -1,8 +1,5 @@
-import 'dart:async';
-
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -13,7 +10,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app_icon.dart';
 import 'font_family.dart';
 import 'theme_color.dart';
+import 'theme_choice.dart';
 import 'theme_preview.dart';
+import 'theme_section.dart';
 import 'theme_text_scale.dart';
 
 class ThemeView extends StatelessWidget {
@@ -50,7 +49,7 @@ class ThemeView extends StatelessWidget {
             _SidebarBlurItem(),
             SizedBox(height: infoSectionSpacing),
           ],
-          const _FilledPrefixIconsItem(),
+          const _ListStyleItem(),
           const SizedBox(height: infoSectionSpacing),
           const _FontFamilyItem(),
           const SizedBox(height: infoSectionSpacing),
@@ -74,8 +73,8 @@ class _ThemeModeItem extends ConsumerWidget {
     final themeMode = ref.watch(
       themeSettingProvider.select((state) => state.themeMode),
     );
-    final floatingBar = ref.watch(themeFloatingBarProvider);
-    final liquidGlass = ref.watch(themeLiquidGlassProvider);
+    final floatingBar = ref.watch(floatingBarProvider);
+    final liquidGlass = ref.watch(hasLiquidGlassProvider);
     final light = MiniScreen(
       colorScheme: ref.watch(genColorSchemeProvider(Brightness.light)),
       floatingBar: floatingBar,
@@ -126,8 +125,8 @@ class _PureBlackItem extends ConsumerWidget {
     final pureBlack = ref.watch(
       themeSettingProvider.select((state) => state.pureBlack),
     );
-    final floatingBar = ref.watch(themeFloatingBarProvider);
-    final liquidGlass = ref.watch(themeLiquidGlassProvider);
+    final floatingBar = ref.watch(floatingBarProvider);
+    final liquidGlass = ref.watch(hasLiquidGlassProvider);
     Widget preview(bool pureBlack) => MiniScreenThumb(
       screen: MiniScreen(
         colorScheme: ref.watch(
@@ -173,71 +172,54 @@ class _EnvWatermarkItem extends ConsumerWidget {
     final theme = ref.watch(themeSettingProvider);
     final customColor = theme.envWatermarkColor;
     final customEnabled = theme.envWatermark && !theme.envWatermarkFollowTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InfoHeader(
-          info: Info(
-            label: appLocalizations.envWatermark,
-            glyph: AppGlyphs.layers,
+    return InfoSection(
+      info: Info(label: appLocalizations.envWatermark, glyph: AppGlyphs.layers),
+      child: generateGroup([
+        ConfigToggleItem(
+          title: (l) => l.envWatermark,
+          selector: themeSettingProvider.select((state) => state.envWatermark),
+          onChanged: (ref, value) => ref
+              .read(themeSettingProvider.notifier)
+              .update((state) => state.copyWith(envWatermark: value)),
+        ),
+        ConfigToggleItem(
+          title: (l) => l.envWatermarkFollowTheme,
+          enabled: theme.envWatermark,
+          selector: themeSettingProvider.select(
+            (state) => state.envWatermarkFollowTheme,
           ),
+          onChanged: (ref, value) => ref
+              .read(themeSettingProvider.notifier)
+              .update(
+                (state) => state.copyWith(envWatermarkFollowTheme: value),
+              ),
         ),
-        Padding(
-          padding: context.listInsets.page(top: infoSectionContentGap),
-          child: generateGroup([
-            ConfigToggleItem(
-              title: (l) => l.envWatermark,
-              selector: themeSettingProvider.select(
-                (state) => state.envWatermark,
-              ),
-              onChanged: (ref, value) => ref
-                  .read(themeSettingProvider.notifier)
-                  .update((state) => state.copyWith(envWatermark: value)),
+        ListItem(
+          title: Text(appLocalizations.customColor),
+          subtitle: Text(
+            '#${((customColor ?? defaultPrimaryColor) & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+          ),
+          trailing: Container(
+            width: 28,
+            height: 28,
+            decoration: ShapeDecoration(
+              color: Color(customColor ?? defaultPrimaryColor),
+              shape: AppShape.full,
             ),
-            ConfigToggleItem(
-              title: (l) => l.envWatermarkFollowTheme,
-              enabled: theme.envWatermark,
-              selector: themeSettingProvider.select(
-                (state) => state.envWatermarkFollowTheme,
-              ),
-              onChanged: (ref, value) => ref
-                  .read(themeSettingProvider.notifier)
-                  .update(
-                    (state) => state.copyWith(envWatermarkFollowTheme: value),
-                  ),
-            ),
-            ListItem(
-              title: Text(appLocalizations.customColor),
-              subtitle: Text(
-                '#${((customColor ?? defaultThemeColor) & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
-              ),
-              trailing: Container(
-                width: 28,
-                height: 28,
-                decoration: ShapeDecoration(
-                  color: customColor != null
-                      ? Color(customColor)
-                      : const Color(defaultThemeColor),
-                  shape: AppShape.full,
-                ),
-              ),
-              onTap: customEnabled
-                  ? () => showCustomColorSheet(
-                      context,
-                      customColor != null
-                          ? Color(customColor)
-                          : const Color(defaultThemeColor),
-                      (color) => ref
-                          .read(themeSettingProvider.notifier)
-                          .update(
-                            (state) => state.copyWith(envWatermarkColor: color),
-                          ),
-                    )
-                  : null,
-            ),
-          ]),
+          ),
+          onTap: customEnabled
+              ? () => showCustomColorSheet(
+                  context,
+                  Color(customColor ?? defaultPrimaryColor),
+                  (color) => ref
+                      .read(themeSettingProvider.notifier)
+                      .update(
+                        (state) => state.copyWith(envWatermarkColor: color),
+                      ),
+                )
+              : null,
         ),
-      ],
+      ]),
     );
   }
 }
@@ -248,13 +230,13 @@ class _NavigationBarItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
-    final floatingBar = ref.watch(themeFloatingBarProvider);
-    final liquidGlass = ref.watch(themeLiquidGlassProvider);
+    final floatingBar = ref.watch(floatingBarProvider);
+    final liquidGlass = ref.watch(hasLiquidGlassProvider);
     final colorScheme = context.colorScheme;
     return PreviewChoiceGroup<bool>(
       info: Info(
         label: appLocalizations.navigationBarStyle,
-        glyph: AppGlyphs.appsList,
+        glyph: AppGlyphs.navigationBar,
       ),
       value: floatingBar,
       choices: [
@@ -295,8 +277,8 @@ class _TabAnimationItem extends ConsumerWidget {
     final tabAnimation = ref.watch(
       appSettingProvider.select((state) => state.tabAnimation),
     );
-    final floatingBar = ref.watch(themeFloatingBarProvider);
-    final liquidGlass = ref.watch(themeLiquidGlassProvider);
+    final floatingBar = ref.watch(floatingBarProvider);
+    final liquidGlass = ref.watch(hasLiquidGlassProvider);
     final colorScheme = context.colorScheme;
     Widget switching(TabAnimation tabAnimation) => MiniScreenThumb(
       screen: MiniScreen(
@@ -397,61 +379,65 @@ class _SidebarBlurItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InfoHeader(
-          info: Info(label: appLocalizations.sidebar, glyph: AppGlyphs.blur),
+    return InfoSection(
+      info: Info(label: appLocalizations.sidebar, glyph: AppGlyphs.sidebar(0)),
+      child: generateGroup([
+        ConfigToggleItem(
+          title: (l) => l.backgroundBlur,
+          selector: themeSettingProvider.select((state) => state.sidebarBlur),
+          onChanged: (ref, value) => ref
+              .read(themeSettingProvider.notifier)
+              .update((state) => state.copyWith(sidebarBlur: value)),
         ),
-        Padding(
-          padding: context.listInsets.page(top: infoSectionContentGap),
-          child: generateGroup([
-            ConfigToggleItem(
-              title: (l) => l.backgroundBlur,
-              selector: themeSettingProvider.select(
-                (state) => state.sidebarBlur,
-              ),
-              onChanged: (ref, value) => ref
-                  .read(themeSettingProvider.notifier)
-                  .update((state) => state.copyWith(sidebarBlur: value)),
-            ),
-          ]),
-        ),
-      ],
+      ]),
     );
   }
 }
 
-class _FilledPrefixIconsItem extends StatelessWidget {
-  const _FilledPrefixIconsItem();
+class _ListStyleItem extends ConsumerWidget {
+  const _ListStyleItem();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InfoHeader(
-          info: Info(
-            label: appLocalizations.listIcons,
-            glyph: AppGlyphs.iconTile,
-          ),
-        ),
-        Padding(
-          padding: context.listInsets.page(top: infoSectionContentGap),
-          child: generateGroup([
-            ConfigToggleItem(
-              title: (l) => l.filledIcons,
-              selector: themeSettingProvider.select(
-                (state) => state.filledPrefixIcons,
-              ),
-              onChanged: (ref, value) => ref
-                  .read(themeSettingProvider.notifier)
-                  .update((state) => state.copyWith(filledPrefixIcons: value)),
+    final listStyle = ref.watch(
+      themeSettingProvider.select((state) => state.listStyle),
+    );
+    final colorScheme = context.colorScheme;
+    PreviewChoice<ListStyle> choice(ListStyle style, String label) =>
+        PreviewChoice(
+          value: style,
+          label: label,
+          pictogram: MiniScreenThumb(
+            screen: MiniListScreen(
+              colorScheme: colorScheme,
+              segmented: style == ListStyle.segmented,
             ),
-          ]),
-        ),
+          ),
+        );
+    return PreviewChoiceGroup<ListStyle>(
+      info: Info(label: appLocalizations.list, glyph: AppGlyphs.appsList),
+      value: listStyle,
+      choices: [
+        choice(ListStyle.divided, appLocalizations.dividedList),
+        choice(ListStyle.segmented, appLocalizations.spacedList),
       ],
+      onChanged: (value) {
+        ref
+            .read(themeSettingProvider.notifier)
+            .update((state) => state.copyWith(listStyle: value));
+      },
+      footer: generateGroup([
+        ConfigToggleItem(
+          title: (l) => l.filledIcons,
+          selector: themeSettingProvider.select(
+            (state) => state.filledPrefixIcons,
+          ),
+          onChanged: (ref, value) => ref
+              .read(themeSettingProvider.notifier)
+              .update((state) => state.copyWith(filledPrefixIcons: value)),
+        ),
+      ]),
     );
   }
 }
@@ -502,86 +488,39 @@ class _FontFamilyItem extends ConsumerWidget {
     final cardColor = context.raisedSurfaceLevel.colorOf(colorScheme);
     Widget card(VoidCallback onTap) => PressSurface(
       fill: cardColor,
-      shape: AppShape.lg,
+      shape: AppShape.all(AppCorner.listGroup),
       childFills: true,
       clipsChild: true,
       onPressed: onTap,
       child: preview,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InfoHeader(
-          info: Info(label: appLocalizations.fontFamily, glyph: AppGlyphs.font),
-        ),
-        Padding(
-          padding: context.listInsets.page(top: infoSectionContentGap),
-          child: context.isMobileView
-              ? OpenContainer<void>(
-                  closedShape: AppShape.lg,
-                  closedBuilder: (_, open) => card(open),
-                  openBuilder: (_, _) => const FontFamilyView(),
-                )
-              : card(
-                  () => showNestedSheet<void>(
-                    context,
-                    builder: (_) => const FontFamilyView(),
-                  ),
-                ),
-        ),
-      ],
+    return InfoSection(
+      info: Info(label: appLocalizations.fontFamily, glyph: AppGlyphs.font),
+      child: context.isMobileView
+          ? OpenContainer<void>(
+              closedShape: AppShape.all(AppCorner.listGroup),
+              closedBuilder: (_, open) => card(open),
+              openBuilder: (_, _) => const FontFamilyView(),
+            )
+          : card(
+              () => showNestedSheet<void>(
+                context,
+                builder: (_) => const FontFamilyView(),
+              ),
+            ),
     );
   }
 }
 
-class _AppIconItem extends ConsumerStatefulWidget {
+class _AppIconItem extends StatelessWidget {
   const _AppIconItem();
 
   @override
-  ConsumerState<_AppIconItem> createState() => _AppIconItemState();
-}
-
-class _AppIconItemState extends ConsumerState<_AppIconItem> {
-  String? _current;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  Future<void> _load() async {
-    final (ok, name) = await iosServiceChannel.alternateIconName();
-    if (!mounted || !ok) {
-      return;
-    }
-    setState(() => _current = name);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InfoHeader(
-          info: Info(
-            label: appLocalizations.appIcon,
-            glyph: AppGlyphs.iconTile,
-          ),
-        ),
-        Padding(
-          padding: context.listInsets.page(top: infoSectionContentGap),
-          child: generateGroup([
-            ListItem.open(
-              title: Text(appLocalizations.appIcon),
-              subtitle: Text(appIconLabel(appLocalizations, _current)),
-              widget: const AppIconView(),
-              onChanged: (_) => unawaited(_load()),
-            ),
-          ]),
-        ),
-      ],
+    final texts = AppIconTexts.of(context);
+    return InfoSection(
+      info: Info(label: texts.title, glyph: AppGlyphs.iconTile),
+      child: generateGroup([const AppIconItem()]),
     );
   }
 }

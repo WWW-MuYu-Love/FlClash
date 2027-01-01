@@ -29,7 +29,7 @@ class AppNavigationDock extends StatelessWidget {
 
   final bool native;
   final EdgeInsets strip;
-  final List<NavigationDockDestination> destinations;
+  final List<NavigationDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
@@ -108,7 +108,9 @@ Future<void> _renderIcon(_IconKey key) async {
     final image = await picture.toImage(side.ceil(), side.ceil());
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      _icons[key] = data!.buffer.asUint8List();
+      // An unencodable icon leaves its title standing alone rather than
+      // taking the bar down with it.
+      _icons[key] = data?.buffer.asUint8List() ?? Uint8List(0);
     } finally {
       image.dispose();
     }
@@ -126,7 +128,7 @@ class _NativeTabBar extends StatefulWidget {
   });
 
   final bool onLeft;
-  final List<NavigationDockDestination> destinations;
+  final List<NavigationDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
@@ -219,8 +221,8 @@ class _NativeTabBarState extends State<_NativeTabBar> {
     if (channel == null || state == null) return;
     final sent = _sent;
     _sent = state;
-    if (_sameItems(sent?['items'], state['items'])) {
-      state['items'] = sent!['items'];
+    if (sent != null && _sameItems(sent['items'], state['items'])) {
+      state['items'] = sent['items'];
     }
     final changed = {
       for (final MapEntry(:key, :value) in state.entries)

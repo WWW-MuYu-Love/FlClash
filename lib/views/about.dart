@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/host/app_update.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -15,22 +16,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class Contributor {
   final String avatar;
   final String name;
-  final String? role;
 
-  const Contributor({required this.avatar, required this.name, this.role});
+  const Contributor({required this.avatar, required this.name});
 }
 
 class AboutView extends ConsumerWidget {
+  static const _tileVerticalPadding = 11.0;
+
   const AboutView({super.key});
 
   static const _contributors = [
     Contributor(avatar: 'assets/images/avatar/june2.jpg', name: 'June2'),
     Contributor(avatar: 'assets/images/avatar/arue.jpg', name: 'Arue'),
-    Contributor(
-      avatar: 'assets/images/avatar/muyu.jpg',
-      name: 'MuYu',
-      role: 'iOS端移植',
-    ),
   ];
 
   Future<void> _checkUpdate(BuildContext context, WidgetRef ref) async {
@@ -56,6 +53,72 @@ class AboutView extends ConsumerWidget {
       onTap: () {
         dialogs.openUrl(url);
       },
+    );
+  }
+
+  Widget _buildUpdateSection(
+    BuildContext context,
+    WidgetRef ref,
+    Widget Function(Glyph) buildLeading,
+    double? minVerticalPadding,
+  ) {
+    final readyTag = switch (ref.watch(appUpdateStateProvider)) {
+      AppUpdateStateReady(:final tag) => tag,
+      _ => null,
+    };
+    final appLocalizations = context.appLocalizations;
+    return generateSection(
+      title: appLocalizations.update,
+      items: [
+        ConfigToggleItem(
+          leading: buildLeading(AppGlyphs.autoCheckUpdate),
+          minVerticalPadding: minVerticalPadding,
+          title: (l) => l.autoCheckUpdate,
+          selector: appSettingProvider.select((state) => state.autoCheckUpdate),
+          onChanged: (ref, value) => ref
+              .read(appSettingProvider.notifier)
+              .update((state) => state.copyWith(autoCheckUpdate: value)),
+        ),
+        ConfigOptionsItem<UpdateChannel>(
+          leading: buildLeading(AppGlyphs.updateChannel),
+          minVerticalPadding: minVerticalPadding,
+          title: (l) => l.updateChannel,
+          options: UpdateChannel.values,
+          textBuilder: (channel) => channel.label,
+          selector: appSettingProvider.select((state) => state.updateChannel),
+          onChanged: (ref, value) {
+            // A hand-picked channel stands across builds; until then
+            // it follows the build's default.
+            if (system.isIOS) {
+              unawaited(markIosUpdateChannelChosen());
+            }
+            ref
+                .read(appSettingProvider.notifier)
+                .update((state) => state.copyWith(updateChannel: value));
+          },
+        ),
+        // A downloaded iOS package stays shareable until discarded.
+        if (system.isIOS && readyTag != null)
+          ListItem(
+            leading: buildLeading(AppGlyphs.send),
+            minVerticalPadding: minVerticalPadding,
+            title: Text(appLocalizations.shareUpdatePackage),
+            subtitle: Text(
+              updateReleaseLabel(
+                channel: iosReleaseVersionOfTag(readyTag, preview: true) != null
+                    ? UpdateChannel.pre
+                    : UpdateChannel.stable,
+                version:
+                    iosReleaseVersionOfTag(readyTag, preview: true) ??
+                    iosReleaseVersionOfTag(readyTag, preview: false) ??
+                    readyTag,
+              ),
+            ),
+            onTap: () {
+              unawaited(ref.read(updateActionProvider.notifier).install());
+            },
+          ),
+      ],
     );
   }
 
@@ -86,12 +149,6 @@ class AboutView extends ConsumerWidget {
           label: 'github.com/chen08209/prism_ui',
         ),
         _buildLinkItem(
-          leading: buildLeading(AppGlyphs.devices),
-          title: 'iOS项目',
-          url: 'https://github.com/WWW-MuYu-Love/FlClash',
-          label: 'github.com/WWW-MuYu-Love/FlClash',
-        ),
-        _buildLinkItem(
           leading: buildLeading(AppGlyphs.send),
           title: 'Telegram',
           url: 'https://t.me/FlClash',
@@ -105,19 +162,9 @@ class AboutView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final isLoading = ref.watch(
-      appUpdateStateProvider.select((state) => state is UpdateChecking),
-    );
-    final readyUpdate = ref.watch(
-      appUpdateStateProvider.select(
-        (state) => state is UpdateReady ? state : null,
-      ),
+      appUpdateStateProvider.select((state) => state is AppUpdateStateChecking),
     );
     final filledPrefixIcons = ListLeadingStyle.maybeOf(context)?.toneOf != null;
-    final badgeRowHeight = filledPrefixIcons
-        ? null
-        : MeasureScope.of(
-            context,
-          ).listTwoLineRowHeight(ListTextScope.of(context));
 
     Widget buildLeading(Glyph glyph) {
       if (filledPrefixIcons) return GlyphIcon(glyph);
@@ -144,6 +191,9 @@ class AboutView extends ConsumerWidget {
       );
     }
 
+    final selfUpdate = ref
+        .watch(hostFeaturesProvider)
+        .contains(HostFeature.selfUpdate);
     return Scaffold(
       isLoading: isLoading,
       title: appLocalizations.about,
@@ -154,9 +204,7 @@ class AboutView extends ConsumerWidget {
         ),
         children: [
           _AboutHero(
-            onCheckUpdate: () {
-              _checkUpdate(context, ref);
-            },
+            onCheckUpdate: selfUpdate ? () => _checkUpdate(context, ref) : null,
             onEnterDeveloperMode: () {
               ref
                   .read(appSettingProvider.notifier)
@@ -167,69 +215,15 @@ class AboutView extends ConsumerWidget {
               );
             },
           ),
-          const SizedBox(height: 8),
-          generateSection(
-            title: appLocalizations.update,
-            items: [
-              ConfigToggleItem(
-                leading: buildLeading(AppGlyphs.autoCheckUpdate),
-                minHeight: badgeRowHeight,
-                title: (l) => l.autoCheckUpdate,
-                selector: appSettingProvider.select(
-                  (state) => state.autoCheckUpdate,
-                ),
-                onChanged: (ref, value) => ref
-                    .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(autoCheckUpdate: value)),
-              ),
-              ConfigOptionsItem<UpdateChannel>(
-                leading: buildLeading(AppGlyphs.updateChannel),
-                minHeight: badgeRowHeight,
-                title: (l) => l.updateChannel,
-                options: UpdateChannel.values,
-                textBuilder: (channel) => channel.label,
-                selector: appSettingProvider.select(
-                  (state) => state.updateChannel,
-                ),
-                onChanged: (ref, value) => ref
-                    .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(updateChannel: value)),
-              ),
-              // A downloaded iOS package stays shareable until discarded.
-              if (system.isIOS && readyUpdate != null)
-                ListItem(
-                  leading: buildLeading(AppGlyphs.send),
-                  title: Text(appLocalizations.shareUpdatePackage),
-                  subtitle: Text(
-                    updateReleaseLabel(
-                      channel:
-                          iosReleaseVersionOfTag(
-                                readyUpdate.tag,
-                                preview: true,
-                              ) !=
-                              null
-                          ? UpdateChannel.pre
-                          : UpdateChannel.stable,
-                      version:
-                          iosReleaseVersionOfTag(
-                            readyUpdate.tag,
-                            preview: true,
-                          ) ??
-                          iosReleaseVersionOfTag(
-                            readyUpdate.tag,
-                            preview: false,
-                          ) ??
-                          readyUpdate.tag,
-                    ),
-                  ),
-                  onTap: () {
-                    unawaited(
-                      ref.read(updateActionProvider.notifier).install(),
-                    );
-                  },
-                ),
-            ],
-          ),
+          if (selfUpdate) ...[
+            const SizedBox(height: 8),
+            _buildUpdateSection(
+              context,
+              ref,
+              buildLeading,
+              filledPrefixIcons ? null : _tileVerticalPadding,
+            ),
+          ],
           _buildMoreSection(context, buildLeading),
           generateSection(
             title: appLocalizations.otherContributors,
@@ -252,9 +246,7 @@ class AboutView extends ConsumerWidget {
                     ),
                   ),
                   title: Text(contributor.name),
-                  subtitle: Text(
-                    contributor.role ?? appLocalizations.appIconDesign,
-                  ),
+                  subtitle: Text(appLocalizations.appIconDesign),
                 ),
             ],
           ),
@@ -265,7 +257,7 @@ class AboutView extends ConsumerWidget {
 }
 
 class _AboutHero extends StatelessWidget {
-  final VoidCallback onCheckUpdate;
+  final VoidCallback? onCheckUpdate;
   final VoidCallback onEnterDeveloperMode;
 
   const _AboutHero({
@@ -335,13 +327,15 @@ class _AboutHero extends StatelessWidget {
                   .copyWith(color: colorScheme.onSurfaceVariant, height: 1.5),
             ),
           ),
-          const SizedBox(height: 20),
-          TonalButton(
-            size: TonalButtonSize.bar,
-            glyph: AppGlyphs.sync,
-            label: appLocalizations.checkUpdate,
-            onPressed: onCheckUpdate,
-          ),
+          if (onCheckUpdate != null) ...[
+            const SizedBox(height: 20),
+            TonalButton(
+              size: TonalButtonSize.bar,
+              glyph: AppGlyphs.sync,
+              label: appLocalizations.checkUpdate,
+              onPressed: onCheckUpdate,
+            ),
+          ],
         ],
       ),
     );

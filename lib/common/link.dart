@@ -1,13 +1,15 @@
 import 'dart:async';
-import 'dart:io';
 
+import 'package:bridge/link.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:native/link.dart';
+import 'package:system/system.dart';
 
-import 'constant.dart';
-import 'protocol.dart';
+import 'mitm_module_file.dart';
 import 'string.dart';
+import 'system.dart';
+
+/// `SCHEMES` in `services/host/src/desktop/links/mod.rs`.
+const protocolSchemes = ['clash', 'clashmeta', 'flclash'];
 
 String? profileUrlFromQrCodes(Iterable<String?> values) {
   for (final value in values) {
@@ -46,44 +48,6 @@ String? _installConfigUrl(Uri uri) {
   return url;
 }
 
-const _linkChannel = MethodChannel('$packageName/link');
-
-/// The links the platform hands the app: Android's MainActivity, and the
-/// same channel on iOS. The plugin holds those that come before `takeLinks`
-/// and pushes the rest, holding again any nobody takes.
-@visibleForTesting
-Stream<Uri> androidLinks([MethodChannel channel = _linkChannel]) {
-  late final StreamController<Uri> controller;
-  void add(Object? link) {
-    final uri = link is String ? Uri.tryParse(link) : null;
-    if (uri != null) {
-      controller.add(uri);
-    }
-  }
-
-  controller = StreamController<Uri>(
-    onListen: () async {
-      channel.setMethodCallHandler((call) async {
-        if (call.method != 'link') {
-          throw MissingPluginException();
-        }
-        add(call.arguments);
-      });
-      try {
-        final pending = await channel.invokeListMethod<String>('takeLinks');
-        pending?.forEach(add);
-      } on MissingPluginException {
-        // No native link plugin on this platform yet: no links arrive.
-      }
-    },
-    onCancel: () {
-      channel.setMethodCallHandler(null);
-      return controller.close();
-    },
-  );
-  return controller.stream;
-}
-
 class LinkManager {
   static LinkManager? _instance;
   StreamSubscription? subscription;
@@ -91,19 +55,26 @@ class LinkManager {
   LinkManager._internal();
 
   @visibleForTesting
-  Stream<Uri> Function() uriLinkStream = () =>
-      Platform.isAndroid || Platform.isIOS ? androidLinks() : desktopLinks();
+  Stream<Uri> Function() uriLinkStream = () => switch (system.hostKind) {
+    HostKind.android || HostKind.tunnelExtension => openedLinks(),
+    HostKind.desktop => desktopLinks(),
+  };
 
   Future<void> initAppLinksListen(
     Function(String url) installConfigCallBack,
+    Function(String url) installModuleCallBack,
   ) async {
     destroy();
     subscription = uriLinkStream().listen((uri) {
-      _handle(uri, installConfigCallBack);
+      _handle(uri, installConfigCallBack, installModuleCallBack);
     });
   }
 
-  void _handle(Uri uri, Function(String url) installConfigCallBack) {
+  void _handle(
+    Uri uri,
+    Function(String url) installConfigCallBack,
+    Function(String url) installModuleCallBack,
+  ) {
     if (!protocolSchemes.contains(uri.scheme)) {
       return;
     }
@@ -111,6 +82,11 @@ class LinkManager {
     final url = _installConfigUrl(uri);
     if (url != null) {
       installConfigCallBack(url);
+      return;
+    }
+    final moduleUrl = mitmModuleUrls('$uri').firstOrNull;
+    if (moduleUrl != null) {
+      installModuleCallBack(moduleUrl);
     }
   }
 

@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/system_dns.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/host/app_host.dart';
+import 'package:fl_clash/host/generated/host_api.dart' show HostApi;
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/plugins/ios_service.dart';
 import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -34,19 +34,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     scheduleMicrotask(() {
       if (mounted) {
         _updateVisible(WidgetsBinding.instance.lifecycleState);
-        // The connectivity stream never fires on iOS, so without this
-        // the intranet IP stays unset there.
-        unawaited(ref.read(systemActionProvider.notifier).updateLocalIp());
-      }
-    });
-    ref.listenManual(
-      appSettingProvider.select((state) => state.hapticFeedback),
-      (_, next) => Haptics.enabled = next,
-      fireImmediately: true,
-    );
-    ref.listenManual(configProvider, (prev, next) {
-      if (prev != next) {
-        ref.read(storeActionProvider.notifier).savePreferencesDebounce();
+        unawaited(ref.read(systemActionProvider.notifier).readLocalIp());
       }
     });
     ref.listenManual(groupsProvider, (prev, next) {
@@ -66,61 +54,26 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         ref.read(proxiesActionProvider.notifier).updateGroupsDebounce();
       }
     });
-    ref.listenManual(suspendProvider, (prev, next) {
-      if (prev != next) {
-        ref.read(setupActionProvider.notifier).syncSuspend();
-      }
-    });
+    if (system.hasTunnelExtension) {
+      // For what MCP can do only while the app is open.
+      ref.listenManual(appVisibleProvider, (_, shown) {
+        final told = host.client.send(HostApi.uiShown(shown: shown));
+        unawaited(
+          told.onError<Object>(
+            (error, _) => commonPrint.log(
+              'The host does not know whether it is seen: '
+              '${compactError(error)}',
+              logLevel: LogLevel.warning,
+            ),
+          ),
+        );
+      }, fireImmediately: true);
+    }
     ref.listenManual(ignoredInboundsProvider, (_, next) {
       if (next != null) {
         _showIgnoredInbounds(next);
       }
     });
-    if (system.isIOS) {
-      // Follow theme color and light/dark with the home-screen icon. iOS
-      // confirms every alternate-icon switch with its own alert, so this
-      // only fires on a real change while the app is in front; a change
-      // made in the background is caught up on resume below.
-      ref.listenManual(currentBrightnessProvider, (prev, next) {
-        if (prev == null || prev == next) {
-          return;
-        }
-        _syncAppIcon();
-      });
-      ref.listenManual(
-        themeSettingProvider.select((state) => state.primaryColor),
-        (prev, next) {
-          if (prev != next) {
-            _syncAppIcon();
-          }
-        },
-      );
-      ref.listenManual(
-        themeSettingProvider.select((state) => state.appIconFollowAppearance),
-        (prev, next) {
-          if (next && prev == false) {
-            _syncAppIcon();
-          }
-        },
-      );
-    }
-    if (system.isMacOS && !developerBuild) {
-      unawaited(restoreLegacySystemDns());
-    }
-  }
-
-  void _syncAppIcon() {
-    if (!system.isIOS ||
-        !ref.read(themeSettingProvider).appIconFollowAppearance ||
-        !ref.read(appVisibleProvider)) {
-      return;
-    }
-    unawaited(
-      iosServiceChannel.syncAlternateIconTheme(
-        primaryColor: ref.read(themeSettingProvider).primaryColor,
-        brightness: ref.read(currentBrightnessProvider),
-      ),
-    );
   }
 
   @override
@@ -158,9 +111,14 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   @override
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
     _updateVisible(state);
+    if (state == AppLifecycleState.paused) {
+      unawaited(ref.read(systemActionProvider.notifier).saveSettings());
+    }
     if (state == AppLifecycleState.resumed) {
-      _syncAppIcon();
-      unawaited(ref.read(systemActionProvider.notifier).updateLocalIp());
+      // Where the Core runs in an extension, nothing tells the app of a network.
+      if (system.hasTunnelExtension) {
+        unawaited(ref.read(systemActionProvider.notifier).updateLocalIp());
+      }
       unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
       // A certificate removed meanwhile stops decryption before the next start.
       if (ref.read(patchClashConfigProvider).mitm.enable) {
@@ -170,7 +128,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         if (!mounted) {
           return;
         }
-        ref.read(routeTrackerProvider.notifier).markResumed();
+        ref.read(watchedProbesProvider).resumed();
       });
     }
   }
@@ -191,7 +149,7 @@ class AppEnvManager extends ConsumerWidget {
 
   const AppEnvManager({super.key, required this.child});
 
-  String? _bannerMessage({required bool developerBuild}) {
+  String _bannerMessage({required bool developerBuild}) {
     if (developerBuild) {
       return 'DEVELOPER';
     }
@@ -209,14 +167,12 @@ class AppEnvManager extends ConsumerWidget {
       developerBuild: ref.watch(isDeveloperBuildProvider),
     );
     final theme = ref.watch(themeSettingProvider);
-    if (message == null || !theme.envWatermark) {
+    if (!theme.envWatermark) {
       return child;
     }
     final color = theme.envWatermarkFollowTheme
-        ? Color(theme.primaryColor ?? defaultThemeColor)
-        : theme.envWatermarkColor != null
-        ? Color(theme.envWatermarkColor!)
-        : const Color(defaultThemeColor);
+        ? Color(theme.primaryColor ?? defaultPrimaryColor)
+        : Color(theme.envWatermarkColor ?? defaultPrimaryColor);
     return Banner(
       message: message,
       location: BannerLocation.topEnd,
@@ -249,7 +205,7 @@ class _Sidebar extends ConsumerWidget {
     return NavigationSidebar(
       destinations: [
         for (final item in items)
-          SidebarDestination(glyph: item.glyph, label: item.label.label),
+          NavigationDestination(glyph: item.glyph, label: item.label.label),
       ],
       selectedIndex: currentIndex,
       expanded: canExpand && sidebarExpanded,
@@ -297,7 +253,14 @@ class _SidePaddingRemoved extends StatelessWidget {
 class AppSidebarContainer extends ConsumerWidget {
   final Widget child;
 
-  const AppSidebarContainer({super.key, required this.child});
+  /// The native tab bar holds the navigation in the sidebar's place.
+  final bool hideSidebar;
+
+  const AppSidebarContainer({
+    super.key,
+    required this.child,
+    this.hideSidebar = false,
+  });
 
   void _updateSideBarWidth(WidgetRef ref, double contentWidth) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -337,7 +300,7 @@ class AppSidebarContainer extends ConsumerWidget {
       _handleToPage(ref, navigationItems[index].label);
     }
 
-    final hasSidebar = viewMode != ViewMode.mobile;
+    final hasSidebar = viewMode != ViewMode.mobile && !hideSidebar;
     final isLtr = Directionality.of(context) == TextDirection.ltr;
     return Container(
       color: backdropOpacity != null ? Colors.transparent : page,

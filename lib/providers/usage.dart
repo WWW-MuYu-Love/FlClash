@@ -1,23 +1,45 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:fl_clash/common/app_localizations.dart';
-import 'package:fl_clash/common/print.dart';
+import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/search.dart';
-import 'package:fl_clash/database/usage.dart';
+import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/host/app_host.dart';
+import 'package:fl_clash/host/generated/host_api.dart';
+import 'package:fl_clash/host/state_queries.dart';
+import 'package:fl_clash/models/usage.dart';
 import 'package:fl_clash/models/usage_period.dart';
 import 'package:fl_clash/l10n/l10n.dart';
-import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:system/system.dart' show installedApps;
 
 part 'generated/usage.g.dart';
 
 const _topCount = 5;
 
 const usageAllLimit = 2000;
+
+/// The host that cannot tell which app a connection is of has none to rank.
+@riverpod
+List<UsageDimension> usageDimensions(Ref ref) => [
+  UsageDimension.policy,
+  UsageDimension.node,
+  UsageDimension.domain,
+  UsageDimension.profile,
+  // HarmonyOS records no app for a connection, so it has none to rank;
+  // the iOS tunnel does.
+  if (!system.isOhos) UsageDimension.app,
+];
+
+@riverpod
+Stream<List<UsageRuleHit>> usageRuleHits(Ref ref, int from, int to) {
+  return host.watchUsage(() => host.client.usageRuleHits(from, to, limit: 20));
+}
 
 /// A label with nothing to show is no label, so the package name stands.
 @visibleForTesting
@@ -33,7 +55,7 @@ Future<String?> appLabel(Ref ref, String name) async {
     return null;
   }
   try {
-    return usableLabel(await app?.getPackageLabel(name));
+    return usableLabel(await installedApps?.label(name));
   } on PlatformException {
     return null;
   }
@@ -46,53 +68,31 @@ String usageShownName(
   String? label,
 }) {
   if (name.isEmpty) {
-    return dimension == UsageDimension.app ? l.usageOtherApps : l.other;
+    return dimension == UsageDimension.app ? l.unknown : l.other;
   }
-  // The iOS host process is Runner; unattributed traffic is the empty name
-  // above. Both read as what they are, stored values untouched.
-  if (dimension == UsageDimension.app && name == 'Runner') {
-    return 'FlClash';
-  }
-  if ((dimension == UsageDimension.node ||
-          dimension == UsageDimension.policy) &&
-      name == 'DIRECT') {
+  if (dimension == UsageDimension.node && name == 'DIRECT') {
     return l.direct;
+  }
+  if (dimension == UsageDimension.app && ownBundleIds.contains(name)) {
+    return appName;
   }
   return label ?? name;
 }
 
 typedef UsageTop = ({List<UsageRank> rows, int count});
 
-/// [read] now and after every stored batch, one read at a time.
-Stream<T> _watched<T>(Future<T> Function() read) {
-  StreamSubscription<void>? updates;
-  late final StreamController<void> changes;
-  changes = StreamController<void>(
-    onListen: () {
-      updates = usageDatabase.tableUpdates().listen((_) => changes.add(null));
-      changes.add(null);
-    },
-    onCancel: () {
-      final cancelled = updates?.cancel();
-      unawaited(changes.close());
-      return cancelled;
-    },
-  );
-  return changes.stream.asyncMap((_) => read());
-}
-
 /// One sum for each bar of [range].
 @riverpod
 Stream<List<UsageSum>> usageBars(Ref ref, UsageRange range) {
-  return _watched(() async {
+  return host.watchUsage(() async {
     if (range.period == UsagePeriod.day) {
-      final hours = await usageDatabase.hours(range.from);
+      final hours = await host.client.usageHours(range.from);
       return [
         for (var hour = 0; hour < range.barCount; hour++)
           hours[hour] ?? const UsageSum(),
       ];
     }
-    final days = await usageDatabase.days(range.from, range.to);
+    final days = await host.client.usageDays(range.from, range.to);
     return [
       for (var index = 0; index < range.barCount; index++)
         days[usageDay(range.dateOfBar(index))] ?? const UsageSum(),
@@ -102,8 +102,8 @@ Stream<List<UsageSum>> usageBars(Ref ref, UsageRange range) {
 
 @riverpod
 Stream<UsageTop> usageTop(Ref ref, UsageDimension dimension, int from, int to) {
-  return _watched(() async {
-    final rows = await usageDatabase.ranking(
+  return host.watchUsage(() async {
+    final rows = await host.client.usageRanking(
       dimension,
       from,
       to,
@@ -111,9 +111,24 @@ Stream<UsageTop> usageTop(Ref ref, UsageDimension dimension, int from, int to) {
     );
     final count = rows.length < _topCount
         ? rows.length
-        : await usageDatabase.nameCount(dimension, from, to);
+        : await host.client.usageNameCount(dimension, from, to);
     return (rows: rows, count: count);
   });
+}
+
+/// How many names each ranking of [from] to [to] has.
+@riverpod
+Stream<Map<UsageDimension, int>> usageCounts(Ref ref, int from, int to) {
+  final dimensions = ref.watch(usageDimensionsProvider);
+  return host.watchUsage(
+    () async => Map.fromIterables(
+      dimensions,
+      await Future.wait([
+        for (final dimension in dimensions)
+          host.client.usageNameCount(dimension, from, to),
+      ]),
+    ),
+  );
 }
 
 typedef UsageDetail = ({
@@ -123,29 +138,20 @@ typedef UsageDetail = ({
   List<(UsageDimension, List<UsageRank>)> parts,
 });
 
-List<UsageDimension> usageDetailDimensions(
-  UsageDimension dimension,
-) => switch (dimension) {
-  UsageDimension.app => const [UsageDimension.domain, UsageDimension.node],
-  UsageDimension.domain => const [
-    UsageDimension.app,
-    UsageDimension.host,
-    UsageDimension.node,
-  ],
-  UsageDimension.host ||
-  UsageDimension.node => const [UsageDimension.app, UsageDimension.domain],
-  UsageDimension.policy => const [UsageDimension.node, UsageDimension.domain],
-  UsageDimension.rule => const [UsageDimension.domain, UsageDimension.policy],
-  UsageDimension.profile => const [
-    UsageDimension.policy,
-    UsageDimension.domain,
-  ],
-};
-
-@riverpod
-Stream<List<UsageRuleHit>> usageRuleHits(Ref ref, int from, int to) {
-  return _watched(() => usageDatabase.ruleHits(from, to, limit: 20));
-}
+List<UsageDimension> usageDetailDimensions(UsageDimension dimension) =>
+    switch (dimension) {
+      UsageDimension.app => const [UsageDimension.domain, UsageDimension.node],
+      UsageDimension.domain => const [
+        UsageDimension.app,
+        UsageDimension.host,
+        UsageDimension.node,
+      ],
+      UsageDimension.host ||
+      UsageDimension.node => const [UsageDimension.app, UsageDimension.domain],
+      UsageDimension.policy ||
+      UsageDimension.profile ||
+      UsageDimension.rule => const [UsageDimension.domain, UsageDimension.node],
+    };
 
 UsageSum usageSumOf(Iterable<UsageSum> sums) =>
     sums.fold(const UsageSum(), (total, sum) => total + sum);
@@ -161,18 +167,25 @@ Stream<UsageDetail> usageDetail(
   int from,
   int to,
 ) {
-  final item = (dimension: dimension, name: name);
-  return _watched(() async {
-    final (days, all, parts) = await (
-      usageDatabase.daysOf(item, range.from, range.to),
-      usageDatabase.days(from, to),
-      [
+  final item = UsageItem(dimension: dimension, name: name);
+  final namesApps = ref
+      .watch(usageDimensionsProvider)
+      .contains(UsageDimension.app);
+  return host.watchUsage(() async {
+    final reads = (
+      host.client.usageDays(range.from, range.to, within: item),
+      host.client.usageDays(from, to),
+      Future.wait([
         for (final other in usageDetailDimensions(dimension))
-          usageDatabase
-              .ranking(other, from, to, within: item, limit: _topCount)
-              .then((rows) => (other, rows)),
-      ].wait,
-    ).wait;
+          if (namesApps || other != UsageDimension.app)
+            host.client
+                .usageRanking(other, from, to, within: item, limit: _topCount)
+                .then((rows) => (other, rows)),
+      ]),
+    );
+    // Fails with the error itself, which the wait of a record wraps.
+    await Future.wait<void>([reads.$1, reads.$2, reads.$3]);
+    final (days, all, parts) = (await reads.$1, await reads.$2, await reads.$3);
     final sum = usageSumOf([
       for (final MapEntry(:key, :value) in days.entries)
         if (key >= from && key <= to) value,
@@ -202,8 +215,8 @@ Stream<UsageDetail> usageDetail(
 
 @riverpod
 Stream<UsageSum> usageTotal(Ref ref, int from, int to) {
-  return _watched(
-    () async => usageSumOf((await usageDatabase.days(from, to)).values),
+  return host.watchUsage(
+    () async => usageSumOf((await host.client.usageDays(from, to)).values),
   );
 }
 
@@ -220,16 +233,20 @@ Stream<List<UsageRank>> usageNames(
   UsageDimension dimension,
   int from,
   int to,
-  String query,
-) {
+  String query, {
+  UsageOrder order = UsageOrder.total,
+  bool ascending = false,
+}) {
   final terms = SearchQuery(query).terms;
-  return _watched(
-    () => usageDatabase.ranking(
+  return host.watchUsage(
+    () => host.client.usageRanking(
       dimension,
       from,
       to,
       terms: terms,
       limit: dimension == UsageDimension.domain ? usageAllLimit + 1 : null,
+      order: order,
+      ascending: ascending,
     ),
   );
 }
@@ -240,36 +257,48 @@ AsyncValue<UsageAll> usageAll(
   UsageDimension dimension,
   int from,
   int to,
-  String query,
-) {
+  String query, {
+  UsageOrder order = UsageOrder.total,
+  bool ascending = false,
+}) {
   final search = SearchQuery(query);
   final inDatabase = dimension == UsageDimension.domain || search.isEmpty;
+  String shownName(UsageRank row) => usageShownName(
+    currentAppLocalizations,
+    dimension,
+    row.name,
+    label: dimension == UsageDimension.app && row.name.isNotEmpty
+        ? ref.watch(appLabelProvider(row.name)).value
+        : null,
+  );
   final names = ref.watch(
     usageNamesProvider(
       dimension,
       from,
       to,
       dimension == UsageDimension.domain ? search.terms.join(' ') : '',
+      order: order,
+      ascending: ascending,
     ),
   );
   return names.whenData((rows) {
-    final kept = inDatabase
+    var kept = inDatabase
         ? rows
         : [
             for (final row in rows)
-              if (search.matches([
-                row.name,
-                usageShownName(
-                  currentAppLocalizations,
-                  dimension,
-                  row.name,
-                  label: dimension == UsageDimension.app && row.name.isNotEmpty
-                      ? ref.watch(appLabelProvider(row.name)).value
-                      : null,
-                ),
-              ]))
-                row,
+              if (search.matches([row.name, shownName(row)])) row,
           ];
+    // The database knows no label, nor what a translation calls a node.
+    if (order == UsageOrder.name && dimension != UsageDimension.domain) {
+      final names = {for (final row in kept) row: shownName(row).toLowerCase()};
+      final direction = ascending ? 1 : -1;
+      kept = kept.sorted((a, b) {
+        if (a.name.isEmpty || b.name.isEmpty) {
+          return a.name.isEmpty ? 1 : -1;
+        }
+        return direction * names[a]!.compareTo(names[b]!);
+      });
+    }
     return (
       rows: kept.length > usageAllLimit ? kept.sublist(0, usageAllLimit) : kept,
       more: kept.length > usageAllLimit,
@@ -277,42 +306,26 @@ AsyncValue<UsageAll> usageAll(
   });
 }
 
-typedef UsageRecent = ({DateTime today, List<UsageSum> days});
-
-/// Today is taken at each read, so a write after midnight starts a new day.
-/// A failed read shows zeroes on the dashboard card and logs the cause; the
-/// next stored batch reads again.
+/// The seven days up to [today].
 @riverpod
-Stream<UsageRecent> usageRecent(Ref ref) {
-  return _watched(() async {
-    final now = DateTime.now();
-    final dates = [
-      for (var back = 6; back >= 0; back--)
-        DateTime(now.year, now.month, now.day - back),
-    ];
-    try {
-      final days = await usageDatabase.days(
-        usageDay(dates.first),
-        usageDay(dates.last),
-      );
-      return (
-        today: dates.last,
-        days: [
-          for (final date in dates) days[usageDay(date)] ?? const UsageSum(),
-        ],
-      );
-    } catch (error) {
-      commonPrint.log(
-        'usage recent read failed: ${compactError(error)}',
-        logLevel: LogLevel.error,
-      );
-      return (
-        today: dates.last,
-        days: [for (final _ in dates) const UsageSum()],
-      );
-    }
+Stream<List<UsageSum>> usageRecent(Ref ref, DateTime today) {
+  final dates = [
+    for (var back = 6; back >= 0; back--)
+      DateTime(today.year, today.month, today.day - back),
+  ];
+  return host.watchUsage(() async {
+    final days = await host.client.usageDays(
+      usageDay(dates.first),
+      usageDay(dates.last),
+    );
+    return [for (final date in dates) days[usageDay(date)] ?? const UsageSum()];
   });
 }
 
 @riverpod
-Stream<bool> usageRecorded(Ref ref) => _watched(() => usageDatabase.recorded());
+Stream<McpCalls> mcpCalls(Ref ref) =>
+    host.watchUsage(() => host.client.send(HostApi.mcpCalls()));
+
+@riverpod
+Stream<bool> usageRecorded(Ref ref) =>
+    host.watchUsage(() => host.client.usageRecorded());

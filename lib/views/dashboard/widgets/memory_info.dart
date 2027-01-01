@@ -1,31 +1,31 @@
 import 'dart:collection';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:clock/clock.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/host/run.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
-import 'package:fl_clash/providers/route_state.dart';
-import 'package:fl_clash/providers/state.dart';
-import 'package:fl_clash/state.dart';
+import 'package:fl_clash/providers/run.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:prism_ui/line_chart.dart'
-    show ChartMotion, chartStroke, monotonePath;
+import 'package:prism_ui/line_chart.dart' show chartStroke, monotonePath;
 
 import 'card.dart';
+import 'detail_card.dart';
 import 'traffic_beat.dart';
 
 part 'memory_detail.dart';
@@ -38,11 +38,12 @@ class MemorySnapshot {
 
   final int app;
 
-  /// Extension (or desktop) Core process RSS.
+  /// Null with no Core in a process of its own, and zero when the system gave
+  /// no figure for the one that runs.
   final int? coreTotal;
   final CoreMemoryStats? core;
 
-  int get total => app + (coreTotal ?? 0);
+  int? get total => coreTotal == 0 ? null : app + (coreTotal ?? 0);
 
   @override
   bool operator ==(Object other) =>
@@ -75,25 +76,15 @@ Future<MemorySnapshot> _readSnapshot(
   StatsView view,
   bool coreInProcess,
 ) async {
-  final rss = ProcessInfo.currentRss;
+  final rss = await ref.read(systemActionProvider.notifier).readAppMemory();
   final coreConnected = ref.read(coreStatusProvider) == CoreStatus.connected;
-  // Tunnel off on iOS, the resident in-app Core is the source; its memory
-  // already sits inside the app RSS, so it adds no separate segment.
-  final fromAppCore = usesAppCoreValues(
-    tunnelConnected: coreConnected,
-    appCoreRunning: ref.read(appCoreRunningProvider),
-  );
-  final handler = ref.read(coreHandlerProvider);
-  final core =
-      (coreConnected || fromAppCore) &&
-          (view == StatsView.detail || (!coreInProcess && !fromAppCore))
-      ? await (fromAppCore ? await handler.appCoreApi : handler.api)
-            .getMemoryStats(view: view)
+  final core = coreConnected && (view == StatsView.detail || !coreInProcess)
+      ? await ref.read(coreHandlerProvider).api.stats(view: view)
       : null;
   return MemorySnapshot.resolve(
     rss: rss,
     core: core,
-    coreInProcess: coreInProcess || fromAppCore,
+    coreInProcess: coreInProcess,
   );
 }
 
@@ -189,7 +180,8 @@ class _MemoryInfoState extends ConsumerState<MemoryInfo>
   bool get showTrend =>
       _coreInProcess || ref.read(appSettingProvider).memoryTrend;
 
-  bool get _coreInProcess => widget.coreInProcess ?? system.isAndroid;
+  bool get _coreInProcess =>
+      widget.coreInProcess ?? !ref.read(separateCoreProvider);
 
   @override
   bool get canPoll => super.canPoll && !_detailOpen;
@@ -251,49 +243,20 @@ class _MemoryInfoState extends ConsumerState<MemoryInfo>
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final density = DashboardDensityScope.of(context);
-    final mobile = !density.isDesktop;
     if (!_coreInProcess) {
       ref.listen(appSettingProvider.select((s) => s.memoryTrend), (_, _) {
         reschedulePoll();
         setState(() {});
       });
     }
-    final summary = _MemorySummary(trend: showTrend, density: density);
-    return DashboardCard(
-      semanticLabel: appLocalizations.memoryInfo,
+    return dashboardDetailCard(
+      context,
+      glyph: AppGlyphs.memory,
+      title: appLocalizations.memoryInfo,
       onTap: _showDetail,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: mobile ? MainAxisSize.min : MainAxisSize.max,
-        children: [
-          DashboardCardHeader(
-            glyph: AppGlyphs.memory,
-            title: appLocalizations.memoryInfo,
-            chevron: mobile,
-            trailing: [
-              if (!mobile)
-                Transform.translate(
-                  offset: const Offset(8, 0),
-                  child: DashboardIconButton(
-                    glyph: AppGlyphs.chevronForward,
-                    tooltip: appLocalizations.details(
-                      appLocalizations.memoryInfo,
-                    ),
-                    onPressed: _showDetail,
-                  ),
-                ),
-            ],
-          ),
-          SizedBox(
-            height: mobile
-                ? 12
-                : density.isCompact
-                ? 4
-                : 6,
-          ),
-          if (mobile) summary else Expanded(child: summary),
-        ],
-      ),
+      desktopGap: density.isCompact ? 4 : 6,
+      desktopTrailingGap: 16,
+      child: _MemorySummary(trend: showTrend, density: density),
     );
   }
 }
@@ -305,13 +268,14 @@ List<_MemoryPart> _memoryParts(
   MemorySnapshot? memory,
   CoreStatus status,
 ) {
-  final colors = DashboardColors.of(context);
+  final core = memory?.coreTotal;
   return [
     (bytes: memory?.app, color: context.colorScheme.primary),
-    if (memory == null
-        ? status == CoreStatus.connected
-        : memory.coreTotal != null)
-      (bytes: memory?.coreTotal, color: colors.series2),
+    if (memory == null ? status == CoreStatus.connected : core != null)
+      (
+        bytes: core == 0 ? null : core,
+        color: DashboardColors.of(context).series2,
+      ),
   ];
 }
 
@@ -319,7 +283,8 @@ Widget _memoryBar(List<_MemoryPart> parts) => SizedBox(
   width: double.infinity,
   child: ProportionBar(
     segments: [
-      for (final part in parts) (value: part.bytes ?? 0, color: part.color),
+      if (parts.every((part) => part.bytes != null))
+        for (final part in parts) (value: part.bytes!, color: part.color),
     ],
   ),
 );
@@ -338,7 +303,7 @@ class _MemorySummary extends ConsumerWidget {
         : _memoryParts(context, memory, ref.watch(coreStatusProvider));
     final mobile = !density.isDesktop;
     final compact = density.isCompact;
-    final total = memory?.total.traffic;
+    final total = memory?.total?.traffic;
     final figure = mobile ? AppTextStyle.title1 : AppTextStyle.title2;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,7 +362,6 @@ class _MemoryLegend extends StatelessWidget {
   Widget build(BuildContext context) {
     const dot = 8.0;
     final l = context.appLocalizations;
-    final bold = MediaQuery.boldTextOf(context);
     final spacing = TextStyle(
       letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
       wordSpacing: MediaQuery.maybeWordSpacingOverrideOf(context),
@@ -408,9 +372,8 @@ class _MemoryLegend extends StatelessWidget {
         .toTabular
         .merge(spacing);
     final measure = MeasureScope.of(context);
-    double width(String text, TextStyle style) => bold
-        ? EmojiText.widthOf(context, text, style)
-        : measure.computeTextSize(Text(text, style: style)).width;
+    double width(String text, TextStyle style) =>
+        measure.computeTextSize(Text(text, style: style)).width;
 
     // Some fonts ignore tnum, and shaping digits separately misses pair spacing.
     var digit = '0';

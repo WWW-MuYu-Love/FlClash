@@ -93,8 +93,7 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
     if (widget.style == null) _syncShown(shown.toSet(), shownCount);
     final state = ref.watch(serviceStatusProvider);
     final services = [
-      for (final target in shown)
-        ServiceStatusEntry(target, state.entryOf(target)),
+      for (final target in shown) ServiceStatusEntry(target, state[target.id]),
     ];
     final problems = services.where((service) => service.abnormal).length;
     final verdict = problems > 0
@@ -110,12 +109,14 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
         : null;
     Future<void> openSheet() => showServiceStatusSheet(context);
     final scale = DashboardDensityScope.scaleOf(context);
+    final expand = !mobile && style == ServiceStatusStyle.cardThree;
     final grid = _ServiceGrid(
       services: services,
       columns: style == ServiceStatusStyle.classic
           ? widget.columns
           : shownCount,
       fill: !mobile && style == ServiceStatusStyle.classic,
+      expand: expand,
       cellHeight:
           (mobile
               ? 44
@@ -146,7 +147,7 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
                     children: [
                       if (!stacked)
                         _CheckAllButton(
-                          loading: shown.any(state.isLoading),
+                          loading: shown.any(state.isChecking),
                           onPressed: () => _services.refresh(shown),
                         ),
                       DashboardIconButton(
@@ -160,8 +161,13 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
               if (widget.style != null) const SizedBox(width: 32),
             ],
           ),
-          if (mobile) const SizedBox(height: 12) else const Spacer(),
-          grid,
+          if (expand) ...[
+            const SizedBox(height: 12),
+            Expanded(child: grid),
+          ] else ...[
+            if (mobile) const SizedBox(height: 12) else const Spacer(),
+            grid,
+          ],
         ],
       ),
     );
@@ -173,6 +179,7 @@ class _ServiceGrid extends StatelessWidget {
     required this.services,
     required this.columns,
     required this.fill,
+    this.expand = false,
     required this.cellHeight,
     required this.gap,
   });
@@ -182,11 +189,34 @@ class _ServiceGrid extends StatelessWidget {
 
   /// Holds two rows on a fixed-height card, a single row growing into tiles.
   final bool fill;
+
+  /// One row of tiles stretched over the height it is given.
+  final bool expand;
   final double cellHeight;
   final double gap;
 
   @override
   Widget build(BuildContext context) {
+    if (expand) {
+      return LayoutBuilder(
+        builder: (context, constraints) => Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: gap,
+          children: [
+            for (final service in services)
+              Expanded(
+                child: _ServiceCell(
+                  service: service,
+                  height: constraints.maxHeight < cellHeight * 2 + gap
+                      ? constraints.maxHeight
+                      : cellHeight * 2 + gap,
+                  tile: true,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
     if (fill && services.length <= columns) {
       return SizedBox(
         height: cellHeight * 2 + gap,

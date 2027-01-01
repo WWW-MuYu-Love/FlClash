@@ -31,7 +31,7 @@ void main() {
       final groups = [
         const Group(
           name: 'auto',
-          type: GroupType.URLTest,
+          type: GroupType.Selector,
           all: [
             Proxy(name: 'proxy-a', type: 'ss'),
             Proxy(name: 'proxy-b', type: 'ss'),
@@ -62,7 +62,7 @@ void main() {
         ),
         const Group(
           name: 'group-b',
-          type: GroupType.URLTest,
+          type: GroupType.Selector,
           testUrl: 'http://test-b.com',
           all: [Proxy(name: 'proxy-leaf', type: 'ss')],
         ),
@@ -141,7 +141,7 @@ void main() {
       final groups = [
         const Group(
           name: 'auto',
-          type: GroupType.URLTest,
+          type: GroupType.Selector,
           all: [Proxy(name: 'proxy-a', type: 'ss')],
         ),
       ];
@@ -174,7 +174,7 @@ void main() {
       final groups = [
         const Group(
           name: 'auto',
-          type: GroupType.URLTest,
+          type: GroupType.Selector,
           testUrl: 'http://group-test.com',
           all: [Proxy(name: 'proxy-a', type: 'ss')],
         ),
@@ -196,7 +196,7 @@ void main() {
       final groups = [
         const Group(
           name: 'auto',
-          type: GroupType.URLTest,
+          type: GroupType.Selector,
           all: [Proxy(name: 'proxy-a', type: 'ss')],
         ),
       ];
@@ -308,14 +308,18 @@ void main() {
       expect(group.getCurrentSelectedName('proxy-input'), 'proxy-fast');
     });
 
-    test('URLTest group falls back to proxyName when now is null', () {
-      const group = Group(name: 'auto', type: GroupType.URLTest);
-      expect(group.getCurrentSelectedName('proxy-input'), 'proxy-input');
-    });
-
-    test('URLTest group returns empty when both now and proxyName empty', () {
-      const group = Group(name: 'auto', type: GroupType.URLTest);
-      expect(group.getCurrentSelectedName(''), '');
+    test('URLTest group without a now marks its pin, else its first', () {
+      const group = Group(
+        name: 'auto',
+        type: GroupType.URLTest,
+        all: [
+          Proxy(name: 'DIRECT', type: 'Direct'),
+          Proxy(name: 'REJECT', type: 'Reject'),
+        ],
+      );
+      expect(group.getCurrentSelectedName('REJECT'), 'REJECT');
+      expect(group.getCurrentSelectedName(''), 'DIRECT');
+      expect(group.getCurrentSelectedName('proxy-gone'), 'DIRECT');
     });
 
     test('Selector group returns proxyName when non-empty', () {
@@ -417,6 +421,23 @@ void main() {
       ]);
     });
 
+    test('keeps the pin of a group that has no pick without a Core', () {
+      final auto = group.copyWith(name: 'auto', type: GroupType.URLTest);
+      final delayMap = {
+        defaultTestUrl: {'slow': -1},
+      };
+      List<String> shown(Group group) => [
+        for (final proxy in hide(
+          groups: [group],
+          delayMap: delayMap,
+          selectedMap: {'auto': 'slow'},
+        ).single.all)
+          proxy.name,
+      ];
+      expect(shown(auto), ['fast', 'slow', 'untested']);
+      expect(shown(auto.copyWith(now: 'fast')), ['fast', 'untested']);
+    });
+
     test('keeps built-in adapters a delay probe cannot reach', () {
       const withBuiltins = Group(
         name: 'sel',
@@ -467,6 +488,39 @@ void main() {
         },
       );
       expect(groups.first.all.map((proxy) => proxy.name), ['nested']);
+    });
+
+    test('drops an unavailable proxy untested unless it is selected', () {
+      final groups = [
+        group.copyWith(
+          all: [
+            ...group.all,
+            const Proxy(name: 'bad', type: 'ss', unavailable: 'why'),
+          ],
+        ),
+      ];
+      for (final delayMap in <DelayMap>[
+        {},
+        {
+          defaultTestUrl: {'fast': 120},
+        },
+      ]) {
+        List<String> shown(Map<String, String> selectedMap) => [
+          for (final proxy in hide(
+            groups: groups,
+            delayMap: delayMap,
+            selectedMap: selectedMap,
+          ).single.all)
+            proxy.name,
+        ];
+        expect(shown(const {}), ['fast', 'slow', 'untested']);
+        expect(shown(const {'sel': 'bad'}), [
+          'fast',
+          'slow',
+          'untested',
+          'bad',
+        ]);
+      }
     });
 
     test("reads a group's own test url", () {
@@ -521,6 +575,70 @@ void main() {
         ),
         same(input),
       );
+    });
+  });
+
+  group('flatLeafNodes', () {
+    test('binds a node to a group where a tap selects it', () {
+      const node = Proxy(name: 'node-a', type: 'ss');
+      const other = Proxy(name: 'node-b', type: 'ss');
+      final groups = [
+        const Group(
+          name: 'balanced',
+          type: GroupType.LoadBalance,
+          all: [node, other],
+        ),
+        const Group(name: 'auto', type: GroupType.URLTest, all: [node]),
+        const Group(
+          name: 'manual',
+          type: GroupType.Selector,
+          all: [node, other],
+        ),
+      ];
+      final flat = flatLeafNodes(
+        groups: groups,
+        groupNames: {'balanced', 'auto', 'manual'},
+      );
+      expect(flat.map((entry) => entry.proxy.name), ['node-a', 'node-b']);
+      expect(flat.map((entry) => entry.group.name), ['manual', 'manual']);
+    });
+
+    test('sorts flat nodes by name and delay like the list style', () {
+      const group = Group(
+        name: 'manual',
+        type: GroupType.Selector,
+        testUrl: 'https://test.example',
+        all: [
+          Proxy(name: 'node-b', type: 'ss'),
+          Proxy(name: 'node-a', type: 'ss'),
+          Proxy(name: 'node-c', type: 'ss'),
+        ],
+      );
+      final flat = flatLeafNodes(groups: [group], groupNames: {'manual'});
+      List<String> names(ProxiesSortType sortType) => sortFlatLeafNodes(
+        flat,
+        sortType: sortType,
+        delayMap: {
+          'https://test.example': {'node-a': 300, 'node-b': 100},
+        },
+        defaultTestUrl: '',
+      ).map((entry) => entry.proxy.name).toList();
+      expect(names(ProxiesSortType.none), ['node-b', 'node-a', 'node-c']);
+      expect(names(ProxiesSortType.name), ['node-a', 'node-b', 'node-c']);
+      expect(names(ProxiesSortType.delay), ['node-b', 'node-a', 'node-c']);
+    });
+
+    test('falls back to a computed group over an unpickable one', () {
+      const node = Proxy(name: 'node-a', type: 'ss');
+      final groups = [
+        const Group(name: 'balanced', type: GroupType.LoadBalance, all: [node]),
+        const Group(name: 'auto', type: GroupType.URLTest, all: [node]),
+      ];
+      final flat = flatLeafNodes(
+        groups: groups,
+        groupNames: {'balanced', 'auto'},
+      );
+      expect(flat.single.group.name, 'auto');
     });
   });
 }

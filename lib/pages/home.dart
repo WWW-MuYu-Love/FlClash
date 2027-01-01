@@ -6,13 +6,11 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prism_ui/prism_ui.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -27,8 +25,10 @@ class HomePage extends ConsumerWidget {
     if (!hasViewSize) {
       return ColoredBox(color: SurfaceLevel.page.colorOf(context.colorScheme));
     }
+    final nativeBar = _nativeBarOf(ref);
     return HomeBackScopeContainer(
       child: AppSidebarContainer(
+        hideSidebar: _replacesSidebarOf(context, ref, nativeBar),
         child: _HomeShell(
           child: Consumer(
             builder: (_, ref, _) {
@@ -52,6 +52,17 @@ class HomePage extends ConsumerWidget {
   }
 }
 
+bool _nativeBarOf(WidgetRef ref) =>
+    system.isIOS &&
+    ref.watch(themeSettingProvider.select((state) => state.liquidGlass)) ==
+        LiquidGlassMode.native;
+
+/// Wide only: in the mobile view a pushed page hides the bottom bar.
+bool _replacesSidebarOf(BuildContext context, WidgetRef ref, bool native) =>
+    native &&
+    !ref.watch(isMobileViewProvider) &&
+    AppNavigationDock.replacesSidebar(context, native: native);
+
 bool _usesRootNavigator(WidgetRef ref, PageLabel label) {
   final mobile = ref.watch(isMobileViewProvider);
   return ref.watch(
@@ -73,17 +84,24 @@ class _HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(navigationStateProvider);
-    final showBar = _usesRootNavigator(ref, state.pageLabel);
     final navigationItems = state.navigationItems;
-    final liquidGlass = ref.watch(
-      themeSettingProvider.select((state) => state.liquidGlass),
-    );
-    final nativeBar = system.isIOS && liquidGlass == LiquidGlassMode.native;
-    final floating =
-        nativeBar ||
-        ref.watch(
-          appSettingProvider.select((state) => state.floatingNavigationBar),
-        );
+    final destinations = [
+      for (final item in navigationItems)
+        NavigationDestination(glyph: item.glyph, label: item.label.label),
+    ];
+    final nativeBar = _nativeBarOf(ref);
+    final strip = AppNavigationDock.stripOf(context, native: nativeBar);
+    final beside = strip != EdgeInsets.zero;
+    final showBar =
+        _usesRootNavigator(ref, state.pageLabel) ||
+        _replacesSidebarOf(context, ref, nativeBar);
+    final floating = ref.watch(floatingBarProvider);
+    // A side strip stands beside the content, not over it.
+    final overlayBar = floating || beside;
+    void onSelected(int index) {
+      _handleToPage(navigationItems[index].label, ref);
+    }
+
     return Surface(
       color: SurfaceLevel.page.colorOf(context.colorScheme),
       child: Column(
@@ -95,10 +113,13 @@ class _HomeShell extends ConsumerWidget {
                   child: FocusTraversalGroup(
                     policy: PageTraversalPolicy(),
                     child: BottomInsetScope(
-                      inset: showBar && floating
+                      inset: showBar && floating && !beside
                           ? NavigationDock.insetOf(context)
                           : 0,
-                      child: _BodyPadding(hasBottomBar: showBar, child: child),
+                      child: _BodyPadding(
+                        hasBottomBar: showBar && !beside,
+                        child: child,
+                      ),
                     ),
                   ),
                 ),
@@ -107,22 +128,15 @@ class _HomeShell extends ConsumerWidget {
                   end: 0,
                   bottom: 0,
                   child: AnimatedVisibility.bottomNavigation(
-                    visible: showBar && floating,
+                    visible: showBar && overlayBar,
                     child: BarItemPresence.held(
                       child: _NavigationPadding(
                         child: AppNavigationDock(
                           native: nativeBar,
-                          destinations: [
-                            for (final item in navigationItems)
-                              NavigationDockDestination(
-                                glyph: item.glyph,
-                                label: item.label.label,
-                              ),
-                          ],
+                          strip: strip,
+                          destinations: destinations,
                           selectedIndex: state.currentIndex,
-                          onSelected: (index) {
-                            _handleToPage(navigationItems[index].label, ref);
-                          },
+                          onSelected: onSelected,
                         ),
                       ),
                     ),
@@ -132,24 +146,20 @@ class _HomeShell extends ConsumerWidget {
             ),
           ),
           AnimatedVisibility.bottomNavigation(
-            visible: showBar && !floating,
+            visible: showBar && !overlayBar,
             child: _NavigationPadding(
-              child: NavigationBar(
-                destinations: [
-                  for (final (index, item) in navigationItems.indexed)
-                    NavigationDestination(
-                      icon: AnimatedGlyph(
-                        glyph: item.glyph,
-                        filled: index == state.currentIndex,
-                      ),
-                      label: item.label.label,
+              child: nativeBar
+                  ? AppNavigationDock(
+                      native: true,
+                      destinations: destinations,
+                      selectedIndex: state.currentIndex,
+                      onSelected: onSelected,
+                    )
+                  : NavigationBar(
+                      destinations: destinations,
+                      selectedIndex: state.currentIndex,
+                      onDestinationSelected: onSelected,
                     ),
-                ],
-                selectedIndex: state.currentIndex,
-                onDestinationSelected: (index) {
-                  _handleToPage(navigationItems[index].label, ref);
-                },
-              ),
             ),
           ),
         ],
@@ -242,7 +252,14 @@ class _NavigationPageState extends ConsumerState<_NavigationPage> {
     // The global key lives here, not on the view: the same view also opens as
     // a pushed page, which may overlap a pop of itself.
     final scopedView = PageFocusScope(
-      child: KeyedSubtree(key: GlobalObjectKey(item.label), child: widget.view),
+      // Within the page's route, which has a storage of its own.
+      child: PageStorage(
+        bucket: ref.read(keptScrollsProvider),
+        child: KeyedSubtree(
+          key: GlobalObjectKey(item.label),
+          child: widget.view,
+        ),
+      ),
     );
     final keptView = KeepScope(
       key: ValueKey(item.label),
@@ -294,6 +311,7 @@ class _HomePageView extends ConsumerStatefulWidget {
 class _HomePageViewState extends ConsumerState<_HomePageView> {
   late PageController _pageController;
   final _switching = ValueNotifier(false);
+  int? _arriving;
 
   List<int>? _order;
   int _slide = 0;
@@ -370,6 +388,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       _pageController.jumpToPage(adjacent);
     }
     final fade = tabAnimation == TabAnimation.fade;
+    _arriving = index;
     _switching.value = true;
     await _pageController.animateToPage(
       index,
@@ -405,33 +424,37 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
         (state) => state.tabAnimation == TabAnimation.fade,
       ),
     );
-    return PageView.builder(
-      controller: _pageController,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: itemCount,
-      findChildIndexCallback: (key) {
-        if (key is! ValueKey<PageLabel>) {
-          return null;
-        }
-        final index = widget.navigationItems.indexWhere(
-          (item) => item.label == key.value,
-        );
-        if (index == -1) {
-          return null;
-        }
-        return _order?.indexOf(index) ?? index;
-      },
-      itemBuilder: (context, index) {
-        final page = widget.pageBuilder(context, _order?[index] ?? index);
-        return _FadeTabPage(
-          key: page.key,
-          controller: _pageController,
-          switching: _switching,
-          position: index,
-          enabled: fade,
-          child: page,
-        );
-      },
+    return PageSwitchScope(
+      switching: _switching,
+      child: PageView.builder(
+        controller: _pageController,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: itemCount,
+        findChildIndexCallback: (key) {
+          if (key is! ValueKey<PageLabel>) {
+            return null;
+          }
+          final index = widget.navigationItems.indexWhere(
+            (item) => item.label == key.value,
+          );
+          if (index == -1) {
+            return null;
+          }
+          return _order?.indexOf(index) ?? index;
+        },
+        itemBuilder: (context, index) {
+          final page = widget.pageBuilder(context, _order?[index] ?? index);
+          return _FadeTabPage(
+            key: page.key,
+            controller: _pageController,
+            switching: _switching,
+            arrives: () => _arriving == index,
+            position: index,
+            enabled: fade,
+            child: page,
+          );
+        },
+      ),
     );
   }
 }
@@ -446,6 +469,7 @@ class _FadeTabPage extends StatefulWidget {
     super.key,
     required this.controller,
     required this.switching,
+    required this.arrives,
     required this.position,
     required this.enabled,
     required this.child,
@@ -455,6 +479,7 @@ class _FadeTabPage extends StatefulWidget {
 
   /// While set, the page at rest also draws from its snapshot.
   final ValueListenable<bool> switching;
+  final ValueGetter<bool> arrives;
   final int position;
   final bool enabled;
   final Widget child;
@@ -537,6 +562,8 @@ class FadeSnapshotPainter extends SnapshotPainter {
 class _FadeTabPageState extends State<_FadeTabPage> {
   final _snapshot = SnapshotController();
   final _painter = FadeSnapshotPainter();
+  final _turning = <Object>{};
+  var _live = false;
 
   @override
   void dispose() {
@@ -566,8 +593,12 @@ class _FadeTabPageState extends State<_FadeTabPage> {
       animation: Listenable.merge([widget.controller, widget.switching]),
       builder: (_, child) {
         final offset = _delta;
+        final switching = widget.switching.value;
+        _live = switching && widget.arrives() && (_live || _turning.isNotEmpty);
         _snapshot.allowSnapshotting =
-            widget.switching.value || offset.abs() > _restingDelta;
+            !_live &&
+            offset.abs() < 1 &&
+            (switching || offset.abs() > _restingDelta);
         final delta = widget.enabled ? offset : 0.0;
         _painter.opacity = 1 - delta.abs();
         return FractionalTranslation(
@@ -582,7 +613,7 @@ class _FadeTabPageState extends State<_FadeTabPage> {
         autoresize: true,
         child: LiquidGlassHost(
           enabled: LiquidGlassScope.of(context),
-          child: widget.child,
+          child: ProgressScope(turning: _turning, child: widget.child),
         ),
       ),
     );

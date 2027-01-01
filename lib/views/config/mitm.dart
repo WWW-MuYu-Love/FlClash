@@ -1,15 +1,12 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/mitm.dart';
-import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/views/config/mitm_hosts.dart';
 import 'package:fl_clash/views/config/mitm_certificate.dart';
 import 'package:fl_clash/views/config/mitm_modules.dart';
@@ -108,49 +105,32 @@ class MitmSection extends StatelessWidget {
   }
 }
 
+Future<void> setMitmEnabled(WidgetRef ref, bool value) async {
+  final config = ref.read(patchClashConfigProvider.notifier);
+  if (value) {
+    final appLocalizations = ref.context.appLocalizations;
+    final ca = ref.read(mitmCaProvider.notifier);
+    final res = await dialogs.showMessage(
+      title: appLocalizations.httpsDecryption,
+      message: TextSpan(text: appLocalizations.mitmEnableTip),
+    );
+    if (res != true) {
+      return;
+    }
+    if (!await ensureMitmCertificate(
+      ca,
+      appLocalizations.generateCertificate,
+    )) {
+      return;
+    }
+  }
+  config.update(
+    (state) => state.copyWith(mitm: state.mitm.copyWith(enable: value)),
+  );
+}
+
 class MitmEnableItem extends ConsumerWidget {
   const MitmEnableItem({super.key});
-
-  Future<void> _handleChanged(
-    BuildContext context,
-    WidgetRef ref,
-    bool value,
-  ) async {
-    final config = ref.read(patchClashConfigProvider.notifier);
-    if (value) {
-      final appLocalizations = context.appLocalizations;
-      if (system.isIOS &&
-          ref.read(coreStatusProvider) != CoreStatus.connected &&
-          !mitmUsesAppCoreValues(
-            tunnelConnected: false,
-            appCoreRunning: ref.read(appCoreRunningProvider),
-          ) &&
-          ref.read(mitmCaProvider).value == null) {
-        dialogs.showBanner(
-          appLocalizations.tunnelOffMitmCertificateTip,
-          level: BannerLevel.error,
-        );
-        return;
-      }
-      final ca = ref.read(mitmCaProvider.notifier);
-      final res = await dialogs.showMessage(
-        title: appLocalizations.httpsDecryption,
-        message: TextSpan(text: appLocalizations.mitmEnableTip),
-      );
-      if (res != true) {
-        return;
-      }
-      if (!await ensureMitmCertificate(
-        ca,
-        appLocalizations.generateCertificate,
-      )) {
-        return;
-      }
-    }
-    config.update(
-      (state) => state.copyWith(mitm: state.mitm.copyWith(enable: value)),
-    );
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -161,9 +141,22 @@ class MitmEnableItem extends ConsumerWidget {
       leading: const GlyphIcon(AppGlyphs.lockOpen),
       title: Text(context.appLocalizations.httpsDecryption),
       value: enable,
-      onChanged: (value) => _handleChanged(context, ref, value),
+      onChanged: (value) => setMitmEnabled(ref, value),
     );
   }
+}
+
+/// How many hostnames the user wrote, and how many of them the Core skips.
+String watchMitmHostnameCount(WidgetRef ref, AppLocalizations l) {
+  final count = ref.watch(
+    patchClashConfigProvider.select((state) => state.mitm.hostname.length),
+  );
+  final invalid = ref.watch(mitmHostnameIssuesProvider).value?.length ?? 0;
+  return switch ((count, invalid)) {
+    (0, _) => l.none,
+    (_, 0) => l.itemsCount(count),
+    _ => l.invalidOfCount(invalid, count),
+  };
 }
 
 class MitmHostnameItem extends ConsumerWidget {
@@ -172,25 +165,17 @@ class MitmHostnameItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
-    final count = ref.watch(
-      patchClashConfigProvider.select((state) => state.mitm.hostname.length),
-    );
-    final invalid = ref.watch(mitmHostnameIssuesProvider).value?.length ?? 0;
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.target),
       title: Text(appLocalizations.hostname),
-      subtitle: Text(switch ((count, invalid)) {
-        (0, _) => appLocalizations.none,
-        (_, 0) => appLocalizations.itemsCount(count),
-        _ => appLocalizations.invalidOfCount(invalid, count),
-      }),
-      widget: const _MitmHostnameView(),
+      subtitle: Text(watchMitmHostnameCount(ref, appLocalizations)),
+      widget: const MitmHostnameView(),
     );
   }
 }
 
-class _MitmHostnameView extends ConsumerWidget {
-  const _MitmHostnameView();
+class MitmHostnameView extends ConsumerWidget {
+  const MitmHostnameView({super.key});
 
   List<String> _linesOf(WidgetRef ref) =>
       ref.read(patchClashConfigProvider).mitm.hostname;

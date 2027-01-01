@@ -2,11 +2,11 @@ import 'package:fl_clash/core/service_probe.dart' show routedOutbound;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/ip_quality.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/providers/routed_probe.dart';
+import 'package:fl_clash/host/ip_quality.dart' show IpInfo;
+import 'package:fl_clash/host/probes.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
@@ -29,6 +29,8 @@ import 'package:prism_ui/prism_ui.dart';
 
 import '../../helpers/glyph_finders.dart';
 import '../../helpers/host_scaffold.dart';
+import '../../helpers/shown_quality.dart';
+import '../../helpers/shown_run.dart';
 import '../../helpers/test_app.dart';
 import '../../helpers/test_profiles.dart';
 
@@ -40,28 +42,41 @@ const _profile = Profile(
 const _other = Profile(id: 2, label: 'Work', autoUpdateDuration: Duration.zero);
 const _cardBounds = Key('card bounds');
 
+class _Paused extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  set value(bool value) => state = value;
+}
+
+final _pausedProvider = NotifierProvider<_Paused, bool>(_Paused.new);
+
 class _RecordingSetupAction extends SetupAction {
   final requests = <bool>[];
+  final resumes = <bool>[];
 
   @override
-  Future<bool> setRunning(bool running, {bool initialize = false}) {
+  Future<void> resume({required bool on}) async => resumes.add(on);
+
+  @override
+  Future<void> setRunning(bool running) async {
     requests.add(running);
-    ref.read(runTimeProvider.notifier).value = running ? 1 : null;
-    return Future.value(true);
+    ref.container.showRunTime(running ? 1 : null);
   }
 }
 
 class _WatchedIps extends OutboundIpProbe {
+  _WatchedIps([this.exit]);
+
+  final ExitEntry? exit;
   final watched = <String>[];
 
   @override
-  RoutedProbeState<String, IpInfo> build() => const RoutedProbeState({});
+  Map<String, ExitEntry> build() =>
+      exit == null ? const {} : {routedOutbound: exit!};
 
   @override
   void watch(String target) => watched.add(target);
-
-  @override
-  void unwatch(String target) {}
 }
 
 Widget _card(DashboardDensity density) {
@@ -94,8 +109,17 @@ void main() {
     bool connected = false,
     StatusCardStyle style = StatusCardStyle.bloom,
     bool exitAddress = false,
+    ExitEntry? exit,
+    Map<String, Object?> run = const {},
   }) => ProviderContainer(
     overrides: [
+      runStateProvider.overrideWithBuild(
+        (_, _) => runWith({'running': runTime != null, ...run}),
+      ),
+      if (run.isNotEmpty)
+        onDemandSettingProvider.overrideWithBuild(
+          (_, _) => const OnDemand(enable: true),
+        ),
       initProvider.overrideWithBuild((_, _) => true),
       if (connected)
         coreStatusProvider.overrideWithBuild((_, _) => CoreStatus.connected),
@@ -111,10 +135,11 @@ void main() {
           trafficStatistics: false,
         ),
       ),
-      outboundIpProbeProvider.overrideWith(() => ips = _WatchedIps()),
-      ipQualityProvider.overrideWith((_, _) async => throw StateError('')),
+      outboundIpProbeProvider.overrideWith(() => ips = _WatchedIps(exit)),
+      ipQualityProvider.overrideWith2((_) => ShownQuality(failedQuality)),
       setupActionProvider.overrideWith(() => action = _RecordingSetupAction()),
-      suspendProvider.overrideWithValue(suspended),
+      _pausedProvider.overrideWithBuild((_, _) => suspended),
+      suspendProvider.overrideWith((ref) => ref.watch(_pausedProvider)),
     ],
   );
 
@@ -161,83 +186,30 @@ void main() {
   Color glyphColor(WidgetTester tester, Glyph glyph) =>
       tester.widget<GlyphIcon>(find.byGlyph(glyph)).color!;
 
-  testWidgets(
-    'animation leaves semantics and time alone and replay leaves the card idle',
-    (tester) async {
-      container = containerWith(connected: true);
-      final view = container.read(androidServiceViewProvider.notifier);
-      void display(int seq, bool wanted) => view.display(
-        ServiceObservation.fromSnapshot(1, {
-          'seq': seq,
-          'intent': 1,
-          'wanted': wanted,
-          'paused': false,
-          'settled': !wanted,
-        }),
-      );
-      display(1, false);
-      await pumpCard(tester);
-      view.animate(true);
-      await tester.pump();
-      expect(
-        tester.widget<BloomStartToggle>(find.byType(BloomStartToggle)).running,
-        isTrue,
-      );
-      expect(find.byTooltip('Start'), findsOneWidget);
-      expect(container.read(runTimeProvider), isNull);
-      display(2, true);
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Stop'), findsOneWidget);
-      expect(container.read(runTimeProvider), isNull);
-      final header = tester.widget<StatusCardHeader>(
-        find.byType(StatusCardHeader),
-      );
-      final card = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(_cardBounds),
-      );
-      card.debugResetMetrics();
-      for (var seq = 3; seq < 13; seq++) {
-        display(seq, true);
-        await tester.pump();
-        expect(
-          tester.widget<StatusCardHeader>(find.byType(StatusCardHeader)),
-          same(header),
-        );
-      }
-      expect(card.debugSymmetricPaintCount, 0);
-      expect(card.debugAsymmetricPaintCount, 0);
-      expect(tester.binding.hasScheduledFrame, isFalse);
-      display(13, false);
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<BloomStartToggle>(find.byType(BloomStartToggle)).running,
-        isFalse,
-      );
-    },
-  );
+  Future<void> network(WidgetTester tester, {required bool pauses}) async {
+    container.read(_pausedProvider.notifier).value = pauses;
+    await tester.pumpAndSettle();
+  }
 
   for (final style in StatusCardStyle.values) {
     for (final paused in [false, true]) {
       testWidgets(
         '$style stops a disconnected service even when paused=$paused',
         (tester) async {
-          container = containerWith(style: style);
+          container = containerWith(
+            style: style,
+            runTime: 1,
+            suspended: paused,
+          );
           container.read(coreStatusProvider.notifier).value =
               CoreStatus.disconnected;
-          container
-              .read(androidServiceViewProvider.notifier)
-              .display(
-                ServiceObservation.fromSnapshot(1, {
-                  'seq': 1,
-                  'intent': 1,
-                  'wanted': true,
-                  'paused': paused,
-                  'settled': paused,
-                }),
-              );
           await pumpCard(tester);
-          await tester.tap(find.byTooltip(paused ? 'Suspended…' : 'Stop'));
+          await tester.tap(find.byTooltip(paused ? 'Paused' : 'Stop'));
           await tester.pumpAndSettle();
+          if (paused) {
+            await tester.tap(find.text('Stop'));
+            await tester.pumpAndSettle();
+          }
           expect(action.requests, [false]);
         },
       );
@@ -263,7 +235,7 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
 
     glow.debugResetMetrics();
-    container.read(runTimeProvider.notifier).value = 5000;
+    container.showRunTime(5000);
     await tester.pump();
 
     expect(find.text('00:00:05'), findsOneWidget);
@@ -317,7 +289,7 @@ void main() {
           tester.widget<Text>(find.text(text)).style!.color;
       expect(figureColor('00:00:00'), context.colorScheme.onSurfaceVariant);
 
-      container.read(runTimeProvider.notifier).value = 61000;
+      container.showRunTime(61000);
       await tester.pumpAndSettle();
       expect(figureColor('00:01:01'), context.colorScheme.onSurface);
       expect(find.text('Running'), findsOneWidget);
@@ -434,7 +406,7 @@ void main() {
       container = containerWith();
       await pumpCard(tester, reduceMotion: true);
 
-      container.read(runTimeProvider.notifier).value = 1;
+      container.showRunTime(1);
       await tester.pump();
       await tester.pump();
 
@@ -442,9 +414,7 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
 
-    testWidgets('a suspended tunnel shows the Wi-Fi off glyph on its disc', (
-      tester,
-    ) async {
+    testWidgets('a paused run shows its own glyph on the disc', (tester) async {
       container = containerWith(suspended: true, runTime: 1);
       await pumpCard(tester);
       await tester.pumpAndSettle();
@@ -455,12 +425,139 @@ void main() {
           .suspended;
       expect(find.byTooltip(suspended), findsOneWidget);
       expect(find.text(suspended), findsOneWidget);
-      expect(find.byGlyph(AppGlyphs.wifiOff), findsOneWidget);
+      expect(find.byGlyph(AppGlyphs.onDemandPaused), findsOneWidget);
       expect(find.byGlyph(AppGlyphs.power), findsNothing);
     });
   });
 
+  testWidgets('the menu of a paused run leaves as it goes on', (tester) async {
+    container = containerWith(runTime: 1, suspended: true);
+    await pumpCard(tester);
+    await tester.tap(find.byTooltip('Paused'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stop'), findsOneWidget);
+
+    await network(tester, pauses: false);
+
+    expect(find.text('Stop'), findsNothing);
+    expect(find.byType(StatusCard), findsOneWidget);
+    expect(action.requests, isEmpty);
+  });
+
+  for (final ssid in ['Home', null]) {
+    testWidgets('a paused run ${ssid == null ? 'only stops' : 'can go on'} in '
+        'a Wi-Fi ${ssid == null ? 'without' : 'with'} a name', (tester) async {
+      container = containerWith(
+        runTime: 1,
+        suspended: true,
+        run: {
+          'network': {'kind': 'wifi', 'ssid': ssid},
+          'can_resume': ssid != null,
+        },
+      );
+      await pumpCard(tester);
+      expect(find.text(['On demand', ?ssid].join(' · ')), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Paused'));
+      await tester.pumpAndSettle();
+      final goOn = find.text('Keep running here');
+      if (ssid == null) {
+        expect(goOn, findsNothing);
+        await tester.tap(find.text('Stop'));
+      } else {
+        await tester.tap(goOn);
+      }
+      await tester.pumpAndSettle();
+
+      expect(action.resumes, [if (ssid != null) true]);
+      expect(action.requests, [if (ssid == null) false]);
+    });
+  }
+
+  for (final exitAddress in [false, true]) {
+    testWidgets('the phone card is as tall whatever the network decides, '
+        '${exitAddress ? 'with' : 'without'} the exit address', (tester) async {
+      final heights = <double>{};
+      for (final (runTime, suspended, resumed) in [
+        (null, false, false),
+        (1, false, false),
+        (1, true, false),
+        (1, false, true),
+      ]) {
+        container = containerWith(
+          runTime: runTime,
+          suspended: suspended,
+          exitAddress: exitAddress,
+          run: {
+            'network': {'kind': 'wifi', 'ssid': 'Home' * 8},
+            'resumed': resumed,
+          },
+        );
+        await pumpCard(tester);
+        await tester.pump(const Duration(seconds: 1));
+        final rule = suspended ? 'On demand' : 'On demand again once you leave';
+        final shown = suspended || resumed ? 1 : 0;
+        expect(find.text('$rule · ${'Home' * 8}'), findsExactly(shown));
+        expect(find.text('Status'), findsOneWidget);
+        heights.add(tester.getSize(find.byKey(_cardBounds)).height);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+        container.dispose();
+      }
+      expect(heights, hasLength(1));
+    });
+  }
+
   group('a focused start button', () {
+    for (final style in StatusCardStyle.values) {
+      testWidgets('keeps its focus as the network pauses the run and has it go '
+          'on, as ${style.name}', (tester) async {
+        container = containerWith(style: style, runTime: 1);
+        await pumpCard(tester);
+        final button = find.byType(
+          style == StatusCardStyle.bloom
+              ? BloomStartToggle
+              : OutboundStartToggle,
+        );
+        FocusNode node() => Focus.of(
+          tester.element(
+            find
+                .descendant(
+                  of: button,
+                  matching: find.byType(TweenAnimationBuilder<double>),
+                )
+                .first,
+          ),
+        );
+        final focused = node()..requestFocus();
+        await tester.pumpAndSettle();
+
+        for (final pauses in [true, false]) {
+          await network(tester, pauses: pauses);
+
+          expect(node(), same(focused));
+          expect(focused.hasPrimaryFocus, isTrue);
+        }
+
+        focused.unfocus();
+        await tester.pumpAndSettle();
+        final dynamic painter = tester
+            .widget<CustomPaint>(
+              find
+                  .descendant(
+                    of: button,
+                    matching: find.byWidgetPredicate(
+                      (widget) =>
+                          widget is CustomPaint && widget.painter != null,
+                    ),
+                  )
+                  .first,
+            )
+            .painter;
+        expect(painter.ring, isNull);
+      });
+    }
+
     for (final style in StatusCardStyle.values) {
       for (final running in [false, true]) {
         testWidgets('rings itself in onSurface as ${style.name}, '
@@ -514,16 +611,24 @@ void main() {
   });
 
   group('the status settings', () {
-    testWidgets('default to the bloom style over the exit address', (
+    testWidgets('default to the formal style over the exit address', (
       tester,
     ) async {
-      container = containerWith(exitAddress: true);
+      container = containerWith(
+        style: StatusCardStyle.formal,
+        exitAddress: true,
+        exit: const ExitEntry(
+          state: ProbeState.found,
+          found: IpInfo(ip: '203.0.113.1', countryCode: 'tw'),
+        ),
+      );
       await pumpCard(tester);
 
       expect(find.byType(ExitStatusContent), findsOneWidget);
-      expect(find.byType(BloomStartToggle), findsOneWidget);
+      expect(find.byType(BloomStartToggle), findsNothing);
+      expect(find.text('TW'), findsOneWidget);
       expect(ips!.watched, [routedOutbound]);
-      expect(const AppSettingProps().statusCardStyle, StatusCardStyle.bloom);
+      expect(const AppSettingProps().statusCardStyle, StatusCardStyle.formal);
       expect(const AppSettingProps().statusCardExitAddress, isTrue);
     });
 
@@ -604,6 +709,7 @@ void main() {
         await tester.tap(find.byTooltip('Status card settings'));
         await settle(tester);
         expect(find.byType(StatusSettingsSheet), findsOneWidget);
+        expect(find.bySemanticsLabel('Formal'), findsOneWidget);
 
         await tester.tap(find.bySemanticsLabel('Bloom'));
         await settle(tester);
@@ -619,8 +725,8 @@ void main() {
           container.read(appSettingProvider).statusCardExitAddress,
           isTrue,
         );
-        expect(find.byType(ExitStatusPreview), findsNWidgets(2));
-        // The card behind the sheet looks it up; the two previews do not.
+        expect(find.byType(ExitStatusPreview), findsNWidgets(3));
+        // The card behind the sheet looks it up; the previews do not.
         expect(ips!.watched, [routedOutbound]);
 
         await tester.pumpWidget(const SizedBox.shrink());

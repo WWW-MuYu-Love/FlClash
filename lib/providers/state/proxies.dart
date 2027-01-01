@@ -8,10 +8,29 @@ GroupsState currentGroupsState(Ref ref) {
   final groups = ref.watch(groupsProvider);
   return GroupsState(
     value: EqualUnmodifiableListView<Group>([
-      for (final group in _shownGroups(mode, groups)) _withoutSelection(group),
+      for (final group in _shownGroups(mode, groups))
+        _unselected[group] ??= _withoutSelection(group),
     ]),
   );
 }
+
+/// Any listing has at least GLOBAL, so none at all have not been listed yet.
+@riverpod
+bool groupsKnown(Ref ref) {
+  final isInit = ref.watch(initProvider);
+  final hasFailed = ref.watch(groupsFailureProvider.select((it) => it != null));
+  final hasSome = ref.watch(groupsProvider.select((it) => it.isNotEmpty));
+  return isInit && (hasSome || hasFailed);
+}
+
+/// Whether a Core can test nodes and take what is uploaded.
+@riverpod
+bool coreHasConfig(Ref ref) {
+  return ref.watch(runStateProvider.select((run) => run.hasConfig));
+}
+
+// A group that did not change arrives as the same object.
+final _unselected = Expando<Group>();
 
 Iterable<Group> _shownGroups(Mode mode, List<Group> groups) => switch (mode) {
   Mode.direct => const <Group>[],
@@ -41,34 +60,6 @@ Group _withoutSelection(Group group) {
 }
 
 bool _hasSelection(Proxy proxy) => proxy.now?.isNotEmpty ?? false;
-
-@riverpod
-ProxyState proxyState(Ref ref) {
-  final suspend = ref.watch(suspendProvider);
-  final isStart = ref.watch(runTimeProvider.select((state) => state != null));
-  final systemProxySelector = ref.watch(
-    networkSettingProvider.select(
-      (state) => SystemProxySelectorState(
-        systemProxy: state.systemProxy,
-        bypassDomain: state.bypassDomain,
-        pacScript: state.pacMode ? state.pacScript : null,
-      ),
-    ),
-  );
-  final mixedPort = ref.watch(
-    patchClashConfigProvider.select((state) => state.mixedPort),
-  );
-  final moduleBypass = ref.watch(mitmModuleNetworkProvider).value?.bypassDomain;
-  return ProxyState(
-    isStart: suspend ? false : isStart,
-    systemProxy: systemProxySelector.systemProxy,
-    bassDomain:
-        moduleBypass?.applyTo(systemProxySelector.bypassDomain) ??
-        systemProxySelector.bypassDomain,
-    port: mixedPort,
-    pacScript: systemProxySelector.pacScript,
-  );
-}
 
 /// Watching the delay map instead would drop nodes one probe at a time, and
 /// reading it on any other rebuild would drop them whenever something
@@ -159,32 +150,32 @@ ProxiesTabState proxiesTabState(Ref ref) {
 }
 
 @riverpod
-bool isStart(Ref ref) {
-  final state = ref.watch(
-    androidServiceViewProvider.select(
-      (s) => s.last == null ? null : (s.last!.wanted, s.last!.manualStop),
-    ),
-  );
-  if (state != null) return state.$1 && !state.$2;
-  return ref.watch(runTimeProvider.select((state) => state != null));
-}
+bool isStart(Ref ref) =>
+    ref.watch(runStateProvider.select((run) => run.running));
+
+/// [isStart], but as soon as a start or a stop is asked of the system.
+@riverpod
+bool isStartShown(Ref ref) =>
+    ref.watch(runStateProvider.select((run) => run.pendingRun)) ??
+    ref.watch(isStartProvider);
 
 @riverpod
-ProxiesTabControllerState proxiesTabControllerState(Ref ref) {
-  return ref.watch(
-    proxiesTabStateProvider.select(
-      (state) => ProxiesTabControllerState(
-        groupNames: state.groups.map((group) => group.name).toList(),
-        currentGroupName: state.currentGroupName,
-      ),
-    ),
-  );
-}
+bool isStarting(Ref ref) =>
+    ref.watch(isStartShownProvider) && !ref.watch(isStartProvider);
+
+@riverpod
+bool runPaused(Ref ref) =>
+    ref.watch(isStartProvider) && ref.watch(suspendProvider);
+
+/// Started and not paused.
+@riverpod
+bool runActive(Ref ref) =>
+    ref.watch(isStartProvider) && !ref.watch(suspendProvider);
 
 @riverpod
 bool currentGroupDelayTesting(Ref ref) {
   final currentGroupName = ref.watch(
-    proxiesTabControllerStateProvider.select((state) => state.currentGroupName),
+    currentProfileProvider.select((state) => state?.currentGroupName),
   );
   return ref.watch(
     delayTestingGroupsProvider.select(
@@ -203,15 +194,34 @@ String realTestUrl(Ref ref, [String? testUrl]) {
 
 @riverpod
 int? delay(Ref ref, {required String proxyName, String? testUrl}) {
-  final currentTestUrl = ref.watch(realTestUrlProvider(testUrl));
-  final proxyState = ref.watch(realSelectedProxyStateProvider(proxyName));
-  final effectiveTestUrl = proxyState.testUrl.takeFirstValid([currentTestUrl]);
-  final effectiveProxyName = proxyState.proxyName;
+  final fallback = ref.watch(realTestUrlProvider(testUrl));
+  final proxy = ref.watch(realSelectedProxyStateProvider(proxyName));
+  final url = proxy.testUrlOr(fallback);
   return ref.watch(
-    delayDataSourceProvider.select(
-      (state) => state[effectiveTestUrl]?[effectiveProxyName],
-    ),
+    delayDataSourceProvider.select((state) => state[url]?[proxy.proxyName]),
   );
+}
+
+/// The node [proxyName] leads to if it cannot be used, null for one that can.
+@riverpod
+Proxy? unavailableNode(Ref ref, String proxyName) {
+  final node = ref.watch(
+    realSelectedProxyStateProvider(
+      proxyName,
+    ).select((state) => state.proxyName),
+  );
+  return ref.watch(
+    listedProxiesProvider.select((listed) {
+      final proxy = listed[node];
+      return proxy?.unavailable == null ? null : proxy;
+    }),
+  );
+}
+
+String _delayTestOf(Ref ref, String proxyName, String? testUrl) {
+  final fallback = ref.watch(realTestUrlProvider(testUrl));
+  final proxy = ref.watch(realSelectedProxyStateProvider(proxyName));
+  return delayTestKey(proxy.testUrlOr(fallback), proxy.proxyName);
 }
 
 @riverpod
@@ -220,11 +230,33 @@ DelayTestPhase? delayTestPhase(
   required String proxyName,
   String? testUrl,
 }) {
-  final currentTestUrl = ref.watch(realTestUrlProvider(testUrl));
-  final proxyState = ref.watch(realSelectedProxyStateProvider(proxyName));
-  final effectiveTestUrl = proxyState.testUrl.takeFirstValid([currentTestUrl]);
-  final key = delayTestKey(effectiveTestUrl, proxyState.proxyName);
+  final key = _delayTestOf(ref, proxyName, testUrl);
   return ref.watch(pendingDelayTestsProvider.select((state) => state[key]));
+}
+
+@riverpod
+Map<String, String> groupPicks(Ref ref) {
+  final groups = ref.watch(groupsProvider);
+  final selectedMap = ref.watch(selectedMapProvider);
+  return {
+    for (final group in groups)
+      group.name: computeRealSelectedProxyState(
+        group.name,
+        groups: groups,
+        selectedMap: selectedMap,
+      ).proxyName,
+  };
+}
+
+/// The [groupPicks] that [delay] was measured with.
+@riverpod
+Map<String, String>? delayPicks(
+  Ref ref, {
+  required String proxyName,
+  String? testUrl,
+}) {
+  final key = _delayTestOf(ref, proxyName, testUrl);
+  return ref.watch(testedPicksProvider.select((state) => state[key]));
 }
 
 @riverpod
@@ -284,41 +316,3 @@ String? selectedProxyName(Ref ref, String groupName) {
   );
   return (isProxies: isProxies, sortNum: sortNum, sortType: sortType);
 }
-
-/// iOS in-app Core (tool Core) intent. It is resident by default so
-/// the pages keep their data source with the tunnel off, excluded
-/// Wi-Fi included.
-final appCoreRunningProvider = NotifierProvider<AppCoreRunning, bool>(
-  AppCoreRunning.new,
-);
-
-class AppCoreRunning extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  set value(bool next) => state = next;
-}
-
-/// iOS master run intent, driven by the status card's play button.
-/// With VPN mode on it owns the tunnel ([isStart]); with VPN mode
-/// off the run is the resident in-app Core's proxy listeners alone.
-final iosRunIntentProvider = NotifierProvider<IosRunIntent, bool>(
-  IosRunIntent.new,
-);
-
-class IosRunIntent extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  set value(bool next) => state = next;
-}
-
-final servicePausedProvider = Provider<bool>(
-  (ref) =>
-      ref.watch(
-        androidServiceViewProvider.select(
-          (s) => s.last == null ? null : s.last!.paused && !s.last!.manualStop,
-        ),
-      ) ??
-      ref.watch(suspendProvider),
-);

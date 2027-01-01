@@ -17,6 +17,7 @@ extension PageLabelL10n on PageLabel {
       PageLabel.resources => appLocalizations.resources,
       PageLabel.dns => appLocalizations.dnsQueries,
       PageLabel.usage => appLocalizations.trafficUsage,
+      PageLabel.lookup => appLocalizations.lookup,
     };
   }
 }
@@ -29,41 +30,6 @@ extension UpdateChannelL10n on UpdateChannel {
       UpdateChannel.pre => appLocalizations.updateChannelPre,
     };
   }
-}
-
-/// Date-stamped build numbers (`2026122129`) read as their tail (`2129`).
-String shortBuildNumber(int build) =>
-    build > 9999 ? '${build % 10000}'.padLeft(4, '0') : '$build';
-
-/// A release named for people (`预览版 0.9.7 · 构建 2129`), not by its tag.
-String updateReleaseLabel({
-  required UpdateChannel channel,
-  required String version,
-  int build = 0,
-}) {
-  final appLocalizations = currentAppLocalizations;
-  return switch ((channel, build > 0)) {
-    (UpdateChannel.pre, true) => appLocalizations.updateReleasePreview(
-      version,
-      shortBuildNumber(build),
-    ),
-    (UpdateChannel.pre, false) => appLocalizations.updateReleasePreviewNoBuild(
-      version,
-    ),
-    (UpdateChannel.stable, true) => appLocalizations.updateReleaseStable(
-      version,
-      shortBuildNumber(build),
-    ),
-    (UpdateChannel.stable, false) =>
-      appLocalizations.updateReleaseStableNoBuild(version),
-  };
-}
-
-String updateCurrentVersionLabel({required String version, int build = 0}) {
-  final appLocalizations = currentAppLocalizations;
-  return build > 0
-      ? appLocalizations.updateCurrentVersion(version, shortBuildNumber(build))
-      : appLocalizations.updateCurrentVersionNoBuild(version);
 }
 
 extension DnsQueryInitiatorL10n on DnsQueryInitiator {
@@ -149,12 +115,20 @@ extension MitmListL10n on MitmList {
   }
 }
 
-extension RestoreStrategyL10n on RestoreStrategy {
+extension RestoreOptionL10n on RestoreOption {
   String get label {
     final appLocalizations = currentAppLocalizations;
     return switch (this) {
-      RestoreStrategy.compatible => appLocalizations.restoreStrategyCompatible,
-      RestoreStrategy.override => appLocalizations.restoreStrategyOverride,
+      RestoreOption.all => appLocalizations.restoreAll,
+      RestoreOption.onlyProfiles => appLocalizations.restoreOnlyProfiles,
+    };
+  }
+
+  String get desc {
+    final appLocalizations = currentAppLocalizations;
+    return switch (this) {
+      RestoreOption.all => appLocalizations.restoreAllDesc,
+      RestoreOption.onlyProfiles => appLocalizations.restoreOnlyProfilesDesc,
     };
   }
 }
@@ -201,6 +175,41 @@ extension ConnectionFailureKindL10n on ConnectionFailureKind {
   }
 }
 
+extension DecryptionOutcomeL10n on DecryptionOutcome {
+  String get label {
+    final appLocalizations = currentAppLocalizations;
+    return switch (this) {
+      DecryptionOutcome.decrypted => appLocalizations.connectionsDecrypted,
+      DecryptionOutcome.relayed => appLocalizations.connectionsUndecrypted,
+      DecryptionOutcome.failed => appLocalizations.connectionsDecryptionFailed,
+    };
+  }
+}
+
+extension UndecryptedReasonL10n on UndecryptedReason {
+  String get tip {
+    final appLocalizations = currentAppLocalizations;
+    return switch (this) {
+      UndecryptedReason.pressure => appLocalizations.undecryptedMemory,
+      UndecryptedReason.sessions => appLocalizations.undecryptedSessions,
+      UndecryptedReason.untrusted => appLocalizations.undecryptedUntrusted,
+      UndecryptedReason.silent => appLocalizations.undecryptedSilent,
+      UndecryptedReason.serverFirst ||
+      UndecryptedReason.foreign ||
+      UndecryptedReason.malformed => appLocalizations.undecryptedNotHttp,
+      UndecryptedReason.protocol => appLocalizations.undecryptedProtocol,
+      UndecryptedReason.unlisted => appLocalizations.undecryptedUnlisted,
+      UndecryptedReason.cut => appLocalizations.undecryptedCut,
+      UndecryptedReason.unaccepted => appLocalizations.undecryptedUnaccepted,
+      UndecryptedReason.refused =>
+        appLocalizations.mitmClientRefusedCertificate,
+      UndecryptedReason.unfinished => appLocalizations.undecryptedUnfinished,
+      UndecryptedReason.unsigned => appLocalizations.undecryptedUnsigned,
+      UndecryptedReason.other => appLocalizations.undecryptedOther,
+    };
+  }
+}
+
 extension ConnectionEndReasonL10n on ConnectionEndReason {
   /// Null for [ConnectionEndReason.failed], which the failure itself names.
   String? get label {
@@ -236,17 +245,6 @@ extension RecordFacetKindL10n on RecordFacetKind {
   }
 }
 
-extension ServiceFailureL10n on ServiceFailure {
-  String get label {
-    final appLocalizations = currentAppLocalizations;
-    return switch (this) {
-      ServiceFailure.vpnPermission => appLocalizations.vpnPermissionNotGranted,
-      ServiceFailure.service => appLocalizations.vpnServiceStartFailed,
-      ServiceFailure.tun => appLocalizations.disconnected,
-    };
-  }
-}
-
 extension TailnetPhaseL10n on TailnetPhase {
   String get label {
     final appLocalizations = currentAppLocalizations;
@@ -263,26 +261,19 @@ extension TailnetPhaseL10n on TailnetPhase {
   }
 }
 
-extension OnDemandInterfaceActionL10n on OnDemandInterfaceAction {
-  String get label {
-    final appLocalizations = currentAppLocalizations;
-    return switch (this) {
-      OnDemandInterfaceAction.off => appLocalizations.onDemandActionOff,
-      OnDemandInterfaceAction.connect => appLocalizations.onDemandActionConnect,
-      OnDemandInterfaceAction.disconnect =>
-        appLocalizations.onDemandActionDisconnect,
-    };
-  }
-}
+const _shownSkipped = 8;
+const _shownSkippedLength = 80;
 
-extension OnDemandDomainActionL10n on OnDemandDomainAction {
-  String get label {
-    final appLocalizations = currentAppLocalizations;
-    return switch (this) {
-      OnDemandDomainAction.connectIfNeeded =>
-        appLocalizations.onDemandConnectIfNeeded,
-      OnDemandDomainAction.neverConnect =>
-        appLocalizations.onDemandNeverConnect,
-    };
-  }
+String skippedImportText(List<String> skipped) {
+  final shown = [
+    for (final item in skipped.take(_shownSkipped))
+      item.length > _shownSkippedLength
+          ? '${item.characters.take(_shownSkippedLength)}…'
+          : item,
+    if (skipped.length > _shownSkipped) '…',
+  ];
+  return currentAppLocalizations.customImportSkipped(
+    skipped.length,
+    shown.join('\n'),
+  );
 }

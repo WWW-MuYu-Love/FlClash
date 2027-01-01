@@ -8,6 +8,135 @@ part of '../usage.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The host that cannot tell which app a connection is of has none to rank.
+
+@ProviderFor(usageDimensions)
+final usageDimensionsProvider = UsageDimensionsProvider._();
+
+/// The host that cannot tell which app a connection is of has none to rank.
+
+final class UsageDimensionsProvider
+    extends
+        $FunctionalProvider<
+          List<UsageDimension>,
+          List<UsageDimension>,
+          List<UsageDimension>
+        >
+    with $Provider<List<UsageDimension>> {
+  /// The host that cannot tell which app a connection is of has none to rank.
+  UsageDimensionsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'usageDimensionsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$usageDimensionsHash();
+
+  @$internal
+  @override
+  $ProviderElement<List<UsageDimension>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  List<UsageDimension> create(Ref ref) {
+    return usageDimensions(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<UsageDimension> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<UsageDimension>>(value),
+    );
+  }
+}
+
+String _$usageDimensionsHash() => r'f33dfd273da95794369c6d1978f69995602df34e';
+
+@ProviderFor(usageRuleHits)
+final usageRuleHitsProvider = UsageRuleHitsFamily._();
+
+final class UsageRuleHitsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<UsageRuleHit>>,
+          List<UsageRuleHit>,
+          Stream<List<UsageRuleHit>>
+        >
+    with
+        $FutureModifier<List<UsageRuleHit>>,
+        $StreamProvider<List<UsageRuleHit>> {
+  UsageRuleHitsProvider._({
+    required UsageRuleHitsFamily super.from,
+    required (int, int) super.argument,
+  }) : super(
+         retry: null,
+         name: r'usageRuleHitsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$usageRuleHitsHash();
+
+  @override
+  String toString() {
+    return r'usageRuleHitsProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<UsageRuleHit>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<UsageRuleHit>> create(Ref ref) {
+    final argument = this.argument as (int, int);
+    return usageRuleHits(ref, argument.$1, argument.$2);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UsageRuleHitsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$usageRuleHitsHash() => r'0095a2f1c6ca9e50e567898fb526e6d6115a2e4a';
+
+final class UsageRuleHitsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<UsageRuleHit>>, (int, int)> {
+  UsageRuleHitsFamily._()
+    : super(
+        retry: null,
+        name: r'usageRuleHitsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  UsageRuleHitsProvider call(int from, int to) =>
+      UsageRuleHitsProvider._(argument: (from, to), from: this);
+
+  @override
+  String toString() => r'usageRuleHitsProvider';
+}
+
 /// Only Android records an app by package name, which has a label to show.
 
 @ProviderFor(appLabel)
@@ -62,7 +191,7 @@ final class AppLabelProvider
   }
 }
 
-String _$appLabelHash() => r'78ba3331e61912d29337709a7f436c621f06ec13';
+String _$appLabelHash() => r'1dccdbaed80131fb48498461da064a9e51ec37e9';
 
 /// Only Android records an app by package name, which has a label to show.
 
@@ -146,7 +275,7 @@ final class UsageBarsProvider
   }
 }
 
-String _$usageBarsHash() => r'819839d369aecbca4d1e6d4c884314f11b20297f';
+String _$usageBarsHash() => r'6b6fba5c84a0b21573336e91b75fa7a3fb40e9e0';
 
 /// One sum for each bar of [range].
 
@@ -220,7 +349,7 @@ final class UsageTopProvider
   }
 }
 
-String _$usageTopHash() => r'18d3f5158da1a33651c8123bb00fc5425bba7799';
+String _$usageTopHash() => r'3214a538e41694623539c2ed03cad4bf35df28ce';
 
 final class UsageTopFamily extends $Family
     with
@@ -244,55 +373,60 @@ final class UsageTopFamily extends $Family
   String toString() => r'usageTopProvider';
 }
 
-@ProviderFor(usageRuleHits)
-final usageRuleHitsProvider = UsageRuleHitsFamily._();
+/// How many names each ranking of [from] to [to] has.
 
-final class UsageRuleHitsProvider
+@ProviderFor(usageCounts)
+final usageCountsProvider = UsageCountsFamily._();
+
+/// How many names each ranking of [from] to [to] has.
+
+final class UsageCountsProvider
     extends
         $FunctionalProvider<
-          AsyncValue<List<UsageRuleHit>>,
-          List<UsageRuleHit>,
-          Stream<List<UsageRuleHit>>
+          AsyncValue<Map<UsageDimension, int>>,
+          Map<UsageDimension, int>,
+          Stream<Map<UsageDimension, int>>
         >
     with
-        $FutureModifier<List<UsageRuleHit>>,
-        $StreamProvider<List<UsageRuleHit>> {
-  UsageRuleHitsProvider._({
-    required UsageRuleHitsFamily super.from,
+        $FutureModifier<Map<UsageDimension, int>>,
+        $StreamProvider<Map<UsageDimension, int>> {
+  /// How many names each ranking of [from] to [to] has.
+  UsageCountsProvider._({
+    required UsageCountsFamily super.from,
     required (int, int) super.argument,
   }) : super(
          retry: null,
-         name: r'usageRuleHitsProvider',
+         name: r'usageCountsProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$usageRuleHitsHash();
+  String debugGetCreateSourceHash() => _$usageCountsHash();
 
   @override
   String toString() {
-    return r'usageRuleHitsProvider'
+    return r'usageCountsProvider'
         ''
         '$argument';
   }
 
   @$internal
   @override
-  $StreamProviderElement<List<UsageRuleHit>> $createElement(
+  $StreamProviderElement<Map<UsageDimension, int>> $createElement(
     $ProviderPointer pointer,
   ) => $StreamProviderElement(pointer);
 
   @override
-  Stream<List<UsageRuleHit>> create(Ref ref) {
+  Stream<Map<UsageDimension, int>> create(Ref ref) {
     final argument = this.argument as (int, int);
-    return usageRuleHits(ref, argument.$1, argument.$2);
+    return usageCounts(ref, argument.$1, argument.$2);
   }
 
   @override
   bool operator ==(Object other) {
-    return other is UsageRuleHitsProvider && other.argument == argument;
+    return other is UsageCountsProvider && other.argument == argument;
   }
 
   @override
@@ -301,24 +435,32 @@ final class UsageRuleHitsProvider
   }
 }
 
-String _$usageRuleHitsHash() => r'f66f375378d6d7f1c519301d56ded88d3a226b52';
+String _$usageCountsHash() => r'77e200391a6573faca7c8e4fda456c5ca1151921';
 
-final class UsageRuleHitsFamily extends $Family
-    with $FunctionalFamilyOverride<Stream<List<UsageRuleHit>>, (int, int)> {
-  UsageRuleHitsFamily._()
+/// How many names each ranking of [from] to [to] has.
+
+final class UsageCountsFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          Stream<Map<UsageDimension, int>>,
+          (int, int)
+        > {
+  UsageCountsFamily._()
     : super(
         retry: null,
-        name: r'usageRuleHitsProvider',
+        name: r'usageCountsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  UsageRuleHitsProvider call(int from, int to) =>
-      UsageRuleHitsProvider._(argument: (from, to), from: this);
+  /// How many names each ranking of [from] to [to] has.
+
+  UsageCountsProvider call(int from, int to) =>
+      UsageCountsProvider._(argument: (from, to), from: this);
 
   @override
-  String toString() => r'usageRuleHitsProvider';
+  String toString() => r'usageCountsProvider';
 }
 
 /// The numbers and rankings are of [from] to [to], one day of [range] or all
@@ -392,7 +534,7 @@ final class UsageDetailProvider
   }
 }
 
-String _$usageDetailHash() => r'2906529ef22024b8fcfe805ec8d20e87ed3f0c67';
+String _$usageDetailHash() => r'486522e71214b74243de986a59e5827450aae375';
 
 /// The numbers and rankings are of [from] to [to], one day of [range] or all
 /// of it; the bars are always the whole range, which a day's has none of.
@@ -480,7 +622,7 @@ final class UsageTotalProvider
   }
 }
 
-String _$usageTotalHash() => r'ae1c28f898fa75c45cb5d0242ffbab8a2007f28c';
+String _$usageTotalHash() => r'baf2001994e314979f84e2aa7e9de1c073aeed3c';
 
 final class UsageTotalFamily extends $Family
     with $FunctionalFamilyOverride<Stream<UsageSum>, (int, int)> {
@@ -524,7 +666,15 @@ final class UsageNamesProvider
   /// A failed read stands as an error until the next stored batch reads again.
   UsageNamesProvider._({
     required UsageNamesFamily super.from,
-    required (UsageDimension, int, int, String) super.argument,
+    required (
+      UsageDimension,
+      int,
+      int,
+      String, {
+      UsageOrder order,
+      bool ascending,
+    })
+    super.argument,
   }) : super(
          retry: _noRetry,
          name: r'usageNamesProvider',
@@ -551,8 +701,25 @@ final class UsageNamesProvider
 
   @override
   Stream<List<UsageRank>> create(Ref ref) {
-    final argument = this.argument as (UsageDimension, int, int, String);
-    return usageNames(ref, argument.$1, argument.$2, argument.$3, argument.$4);
+    final argument =
+        this.argument
+            as (
+              UsageDimension,
+              int,
+              int,
+              String, {
+              UsageOrder order,
+              bool ascending,
+            });
+    return usageNames(
+      ref,
+      argument.$1,
+      argument.$2,
+      argument.$3,
+      argument.$4,
+      order: argument.order,
+      ascending: argument.ascending,
+    );
   }
 
   @override
@@ -566,7 +733,7 @@ final class UsageNamesProvider
   }
 }
 
-String _$usageNamesHash() => r'bf36eb758bef205f47ef1722e33dd0d79085d657';
+String _$usageNamesHash() => r'ccdd7bf9225514c9974d2ef54ba795e0211312b9';
 
 /// Domains are searched in the database, which keeps their many names off the
 /// UI isolate; apps and nodes are few, and are searched by how they are shown.
@@ -576,7 +743,7 @@ final class UsageNamesFamily extends $Family
     with
         $FunctionalFamilyOverride<
           Stream<List<UsageRank>>,
-          (UsageDimension, int, int, String)
+          (UsageDimension, int, int, String, {UsageOrder order, bool ascending})
         > {
   UsageNamesFamily._()
     : super(
@@ -595,8 +762,13 @@ final class UsageNamesFamily extends $Family
     UsageDimension dimension,
     int from,
     int to,
-    String query,
-  ) => UsageNamesProvider._(argument: (dimension, from, to, query), from: this);
+    String query, {
+    UsageOrder order = UsageOrder.total,
+    bool ascending = false,
+  }) => UsageNamesProvider._(
+    argument: (dimension, from, to, query, order: order, ascending: ascending),
+    from: this,
+  );
 
   @override
   String toString() => r'usageNamesProvider';
@@ -615,7 +787,15 @@ final class UsageAllProvider
     with $Provider<AsyncValue<UsageAll>> {
   UsageAllProvider._({
     required UsageAllFamily super.from,
-    required (UsageDimension, int, int, String) super.argument,
+    required (
+      UsageDimension,
+      int,
+      int,
+      String, {
+      UsageOrder order,
+      bool ascending,
+    })
+    super.argument,
   }) : super(
          retry: null,
          name: r'usageAllProvider',
@@ -642,8 +822,25 @@ final class UsageAllProvider
 
   @override
   AsyncValue<UsageAll> create(Ref ref) {
-    final argument = this.argument as (UsageDimension, int, int, String);
-    return usageAll(ref, argument.$1, argument.$2, argument.$3, argument.$4);
+    final argument =
+        this.argument
+            as (
+              UsageDimension,
+              int,
+              int,
+              String, {
+              UsageOrder order,
+              bool ascending,
+            });
+    return usageAll(
+      ref,
+      argument.$1,
+      argument.$2,
+      argument.$3,
+      argument.$4,
+      order: argument.order,
+      ascending: argument.ascending,
+    );
   }
 
   /// {@macro riverpod.override_with_value}
@@ -665,13 +862,13 @@ final class UsageAllProvider
   }
 }
 
-String _$usageAllHash() => r'f30b28ced38d3c662f8dbfbd0eb4439833808c95';
+String _$usageAllHash() => r'30526881f44d503320b2c04227934e28e4689573';
 
 final class UsageAllFamily extends $Family
     with
         $FunctionalFamilyOverride<
           AsyncValue<UsageAll>,
-          (UsageDimension, int, int, String)
+          (UsageDimension, int, int, String, {UsageOrder order, bool ascending})
         > {
   UsageAllFamily._()
     : super(
@@ -686,56 +883,135 @@ final class UsageAllFamily extends $Family
     UsageDimension dimension,
     int from,
     int to,
-    String query,
-  ) => UsageAllProvider._(argument: (dimension, from, to, query), from: this);
+    String query, {
+    UsageOrder order = UsageOrder.total,
+    bool ascending = false,
+  }) => UsageAllProvider._(
+    argument: (dimension, from, to, query, order: order, ascending: ascending),
+    from: this,
+  );
 
   @override
   String toString() => r'usageAllProvider';
 }
 
-/// Today is taken at each read, so a write after midnight starts a new day.
+/// The seven days up to [today].
 
 @ProviderFor(usageRecent)
-final usageRecentProvider = UsageRecentProvider._();
+final usageRecentProvider = UsageRecentFamily._();
 
-/// Today is taken at each read, so a write after midnight starts a new day.
+/// The seven days up to [today].
 
 final class UsageRecentProvider
     extends
         $FunctionalProvider<
-          AsyncValue<UsageRecent>,
-          UsageRecent,
-          Stream<UsageRecent>
+          AsyncValue<List<UsageSum>>,
+          List<UsageSum>,
+          Stream<List<UsageSum>>
         >
-    with $FutureModifier<UsageRecent>, $StreamProvider<UsageRecent> {
-  /// Today is taken at each read, so a write after midnight starts a new day.
-  UsageRecentProvider._()
+    with $FutureModifier<List<UsageSum>>, $StreamProvider<List<UsageSum>> {
+  /// The seven days up to [today].
+  UsageRecentProvider._({
+    required UsageRecentFamily super.from,
+    required DateTime super.argument,
+  }) : super(
+         retry: null,
+         name: r'usageRecentProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$usageRecentHash();
+
+  @override
+  String toString() {
+    return r'usageRecentProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<UsageSum>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<UsageSum>> create(Ref ref) {
+    final argument = this.argument as DateTime;
+    return usageRecent(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UsageRecentProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$usageRecentHash() => r'd9520f2b337525cea86bc546b29738d610880377';
+
+/// The seven days up to [today].
+
+final class UsageRecentFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<UsageSum>>, DateTime> {
+  UsageRecentFamily._()
+    : super(
+        retry: null,
+        name: r'usageRecentProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The seven days up to [today].
+
+  UsageRecentProvider call(DateTime today) =>
+      UsageRecentProvider._(argument: today, from: this);
+
+  @override
+  String toString() => r'usageRecentProvider';
+}
+
+@ProviderFor(mcpCalls)
+final mcpCallsProvider = McpCallsProvider._();
+
+final class McpCallsProvider
+    extends
+        $FunctionalProvider<AsyncValue<McpCalls>, McpCalls, Stream<McpCalls>>
+    with $FutureModifier<McpCalls>, $StreamProvider<McpCalls> {
+  McpCallsProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'usageRecentProvider',
+        name: r'mcpCallsProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$usageRecentHash();
+  String debugGetCreateSourceHash() => _$mcpCallsHash();
 
   @$internal
   @override
-  $StreamProviderElement<UsageRecent> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<McpCalls> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
-  Stream<UsageRecent> create(Ref ref) {
-    return usageRecent(ref);
+  Stream<McpCalls> create(Ref ref) {
+    return mcpCalls(ref);
   }
 }
 
-String _$usageRecentHash() => r'230776eea8f0658f6fcd343a2b6e32dfefd322bb';
+String _$mcpCallsHash() => r'3ac1b6d30ba891a58fdac3ca2c100a35e09234e5';
 
 @ProviderFor(usageRecorded)
 final usageRecordedProvider = UsageRecordedProvider._();
@@ -768,4 +1044,4 @@ final class UsageRecordedProvider
   }
 }
 
-String _$usageRecordedHash() => r'3296ad19de461b2c4fdabab21a063b66a258f3c9';
+String _$usageRecordedHash() => r'3b27aceedff155c49e7541b18ce830ef8ea6cfc2';

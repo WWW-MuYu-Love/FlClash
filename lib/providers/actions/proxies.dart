@@ -1,33 +1,18 @@
 part of '../action.dart';
 
-class _DelayTestTarget {
-  const _DelayTestTarget({
-    required this.proxyName,
-    required this.testUrl,
-    required this.key,
-  });
+/// Thousands of nodes that all time out take longer than any other call.
+const _delaysTestedWithin = Duration(hours: 1);
 
-  final String proxyName;
-  final String testUrl;
-  final String key;
-}
-
-typedef _DelayTestBatch = ({List<Proxy> proxies, String? testUrl});
-
-/// The tests queued or running, shared by every request until all have settled.
-class _DelayWindow {
-  final TaskPool pool = TaskPool(maxConcurrentDelayTests);
-  final Map<String, Future<void>> probes = {};
-  final Completer<void> cancelled = Completer<void>();
-}
+typedef _RunMark = ({
+  CoreStatus core,
+  int session,
+  int applies,
+  int configEdits,
+});
 
 @Riverpod(keepAlive: true)
 class ProxiesAction extends _$ProxiesAction {
   CoreController get _core => ref.read(coreHandlerProvider);
-
-  _DelayWindow? _delayWindow;
-
-  final Map<String, String> _pendingSelectedRollback = {};
 
   Future<void>? _groupBuild;
 
@@ -36,71 +21,65 @@ class ProxiesAction extends _$ProxiesAction {
   /// Outlives a failed watch, so that the next reload reopens it.
   StreamSubscription<ProxyUpdate>? _groupsFeed;
 
-  Future<void>? _groupsFeedOpening;
-
   Completer<void> _groupsSnapshot = Completer<void>()..complete();
 
   @override
   void build() {
-    ref.onDispose(() => _delayWindow?.cancelled.complete());
-    ref.onDispose(closeGroupsFeed);
-    ref.listen(coreStatusProvider, (_, next) {
-      if (next != CoreStatus.connected && !_useAppCore) {
-        cancelDelayTests();
+    ref.onDispose(_closeGroupsFeed);
+    ref.listen(runStateProvider.select(_markOf), (_, _) => _reopenIfFailed());
+    final tests = host.client
+        .open(delaysWatch)
+        .listen(_showDelayTests, onError: _logDelayTests);
+    ref.onDispose(tests.cancel);
+  }
+
+  void _showDelayTests(
+    WatchFrame<List<DelayTestChange>, DelayTestChange> frame,
+  ) {
+    final pending = ref.read(pendingDelayTestsProvider.notifier);
+    if (frame.snapshot != null) {
+      pending.clear();
+    }
+    final delays = <Delay>[];
+    var isSettled = false;
+    for (final change in [...?frame.snapshot, ...frame.events]) {
+      switch (change) {
+        case DelayTestChangeQueued(:final url, :final proxies):
+          pending.queue(proxies.map((proxy) => delayTestKey(url, proxy)));
+        case DelayTestChangeRunning(:final url, :final proxy):
+          pending.start(delayTestKey(url, proxy));
+        case DelayTestChangeDone(:final url, :final proxy, :final delay):
+          if (delay != null) {
+            delays.add(Delay(url: url, name: proxy, value: delay));
+          }
+          pending.finish(delayTestKey(url, proxy));
+        case DelayTestChangeCleared():
+          delays.clear();
+          pending.clear();
+        case DelayTestChangeSettled():
+          isSettled = true;
       }
-      syncGroupsFeed();
-      unawaited(syncExternalProviders());
-    });
-    ref.listen(appCoreRunningProvider, (_, _) {
-      syncGroupsFeed();
-      unawaited(syncExternalProviders());
-    });
+    }
+    setDelays(delays);
+    if (isSettled) {
+      ref.read(sortNumProvider.notifier).add();
+    }
   }
 
-  void cancelDelayTests() {
-    final window = _delayWindow;
-    _delayWindow = null;
-    window?.cancelled.complete();
-    ref.read(pendingDelayTestsProvider.notifier).clear();
-  }
-
-  var _feedFromAppCore = false;
-
-  /// Tunnel Core when connected, else the in-app Core while the play
-  /// button has it running, else no feed and an empty page.
-  bool get _useAppCore =>
-      system.isIOS &&
-      ref.read(coreStatusProvider) != CoreStatus.connected &&
-      ref.read(appCoreRunningProvider);
+  void _logDelayTests(Object error) => commonPrint.log(
+    'The delay tests are not followed: ${compactError(error)}',
+    logLevel: LogLevel.warning,
+  );
 
   void openGroupsFeed() {
+    if (_groupsFeed != null) {
+      return;
+    }
     ref.read(proxyWorkerProvider).onFailed = _recoverGroupsFeed;
-    _feedFromAppCore = false;
     _watchGroups();
   }
 
-  void syncGroupsFeed() {
-    if (!system.isIOS) {
-      return;
-    }
-    if (_useAppCore) {
-      if (_groupsFeed == null || !_feedFromAppCore) {
-        ref.read(proxyWorkerProvider).onFailed = _recoverGroupsFeed;
-        _feedFromAppCore = true;
-        _watchGroups();
-      }
-    } else if (ref.read(coreStatusProvider) == CoreStatus.connected) {
-      if (_groupsFeed == null || _feedFromAppCore) {
-        openGroupsFeed();
-      }
-    } else {
-      closeGroupsFeed();
-      _feedFromAppCore = false;
-      ref.read(groupsProvider.notifier).value = const [];
-    }
-  }
-
-  void closeGroupsFeed() {
+  void _closeGroupsFeed() {
     unawaited(_groupsFeed?.cancel());
     _groupsFeed = null;
     // A cancelled watch reports nothing more.
@@ -108,12 +87,54 @@ class ProxiesAction extends _$ProxiesAction {
   }
 
   /// A new watch lists at once what the open one reports only after a debounce.
-  Future<void> reloadGroups() async {
-    if (_groupsFeedOpening == null && _groupsFeed != null) {
+  Future<void> reloadGroups() {
+    if (_groupsFeed != null) {
       _watchGroups();
     }
-    await _groupsFeedOpening;
     return groupsListed();
+  }
+
+  static _RunMark _markOf(RunStatus run) => (
+    core: run.core,
+    session: run.session,
+    applies: run.applies,
+    configEdits: run.configEdits,
+  );
+
+  /// A watch that failed has no stream left to say that the config was mended.
+  void _reopenIfFailed() {
+    if (_groupsFeed != null && ref.read(groupsFailureProvider) != null) {
+      _watchGroups();
+    }
+  }
+
+  void _onGroupsFailed(Object error) {
+    commonPrint.log(
+      'proxies feed: ${compactError(error)}',
+      logLevel: coreFailureLogLevel(error),
+    );
+    ref.read(groupsFailureProvider.notifier).value = error;
+    if (_isUnlisted) {
+      ref.read(groupsProvider.notifier).value = const [];
+      ref.read(providersProvider.notifier).value = const [];
+    }
+    _releaseGroupsWaiters();
+  }
+
+  /// A Core with a config still runs what it listed before its watch failed.
+  bool get _isUnlisted =>
+      ref.read(groupsFailureProvider) != null &&
+      !ref.read(runStateProvider).hasConfig;
+
+  Future<void> _syncProviders() async {
+    try {
+      await ref.read(providersProvider.notifier).syncProviders();
+    } catch (error) {
+      commonPrint.log(
+        'providers not listed: ${compactError(error)}',
+        logLevel: coreFailureLogLevel(error),
+      );
+    }
   }
 
   Future<void> groupsListed() async {
@@ -124,38 +145,7 @@ class ProxiesAction extends _$ProxiesAction {
   }
 
   void _watchGroups() {
-    if (_feedFromAppCore) {
-      final opening = _watchAppCoreGroups();
-      _groupsFeedOpening = opening;
-      unawaited(
-        opening.whenComplete(() {
-          if (identical(_groupsFeedOpening, opening)) {
-            _groupsFeedOpening = null;
-          }
-        }),
-      );
-      return;
-    }
-    _groupsFeedOpening = null;
-    _listenGroups(_core.api.watchProxies());
-  }
-
-  Future<void> _watchAppCoreGroups() async {
-    try {
-      final api = await _core.appCoreApi;
-      if (_feedFromAppCore) {
-        _listenGroups(api.watchProxies());
-      }
-    } catch (error) {
-      commonPrint.log(
-        'app core proxies feed: ${compactError(error)}',
-        logLevel: coreFailureLogLevel(error),
-      );
-      _releaseGroupsWaiters();
-    }
-  }
-
-  void _listenGroups(Stream<ProxyUpdate> updates) {
+    final updates = _core.api.watchProxies();
     unawaited(_groupsFeed?.cancel());
     if (_groupsSnapshot.isCompleted) {
       _groupsSnapshot = Completer<void>();
@@ -165,17 +155,13 @@ class ProxiesAction extends _$ProxiesAction {
       (update) {
         worker.apply(update);
         if (update is ProxiesReset) {
+          ref.read(groupsFailureProvider.notifier).value = null;
           _releaseGroupsWaiters();
+          unawaited(_syncProviders());
         }
         unawaited(updateGroups());
       },
-      onError: (Object error) {
-        commonPrint.log(
-          'proxies feed: ${compactError(error)}',
-          logLevel: coreFailureLogLevel(error),
-        );
-        _releaseGroupsWaiters();
-      },
+      onError: _onGroupsFailed,
       onDone: _releaseGroupsWaiters,
     );
   }
@@ -217,27 +203,6 @@ class ProxiesAction extends _$ProxiesAction {
     debouncer.call(FunctionTag.updateGroups, updateGroups, duration: duration);
   }
 
-  void changeProxyDebounce(String groupName, String proxyName) {
-    _pendingSelectedRollback.putIfAbsent(
-      groupName,
-      () => _currentSelectedName(groupName),
-    );
-    ref
-        .read(profilesActionProvider.notifier)
-        .updateCurrentSelectedMap(groupName, proxyName);
-    debouncer.call((FunctionTag.changeProxy, groupName), (
-      String groupName,
-      String proxyName,
-    ) async {
-      await changeProxy(groupName: groupName, proxyName: proxyName);
-      updateGroupsDebounce();
-    }, args: [groupName, proxyName]);
-  }
-
-  String _currentSelectedName(String groupName) {
-    return ref.read(currentProfileProvider)?.selectedMap[groupName] ?? '';
-  }
-
   /// One build at a time; a call ends with the first build begun after it.
   Future<void> updateGroups() {
     if (_nextGroupBuild case final next?) {
@@ -257,15 +222,6 @@ class ProxiesAction extends _$ProxiesAction {
       _groupBuild = _buildGroups().whenComplete(() => _groupBuild = null);
 
   Future<void> _buildGroups() async {
-    // Neither Core running: the worker still holds the last snapshot,
-    // and rebuilding from it would resurrect groups after core-off.
-    if (system.isIOS &&
-        ref.read(coreStatusProvider) != CoreStatus.connected &&
-        !_useAppCore &&
-        !ref.read(isStartProvider)) {
-      ref.read(groupsProvider.notifier).value = const [];
-      return;
-    }
     try {
       final sortType = ref.read(
         proxiesStyleSettingProvider.select((state) => state.sortType),
@@ -287,7 +243,7 @@ class ProxiesAction extends _$ProxiesAction {
               ),
             ),
           );
-      if (groups == null || !ref.mounted) {
+      if (groups == null || !ref.mounted || _isUnlisted) {
         return;
       }
       ref.read(groupsProvider.notifier).value = groups;
@@ -316,221 +272,92 @@ class ProxiesAction extends _$ProxiesAction {
   }
 
   void setDelays(Iterable<Delay> delays) {
+    final listed = ref.read(listedProxiesProvider);
+    final chained = [
+      for (final Delay(:url, :name) in delays)
+        // No group lists the proxies made for a landing.
+        if (listed[name] == null || listed[name]?.dialerProxy != null)
+          delayTestKey(url, name),
+    ];
+    if (chained.isNotEmpty) {
+      final picks = ref.read(groupPicksProvider);
+      ref
+          .read(testedPicksProvider.notifier)
+          .update((state) => {...state, for (final key in chained) key: picks});
+    }
     ref.read(delayDataSourceProvider.notifier).setDelays(delays);
   }
 
-  /// Stored picks reach the Core with the apply when the tunnel starts.
-  bool get _tunnelOff =>
-      system.isIOS &&
-      ref.read(coreStatusProvider) != CoreStatus.connected &&
-      !_useAppCore;
-
+  /// An empty [proxyName] forgets the pick.
   Future<void> changeProxy({
     required String groupName,
     required String proxyName,
   }) async {
-    final profilesAction = ref.read(profilesActionProvider.notifier);
-    final rollbackName =
-        _pendingSelectedRollback.remove(groupName) ??
-        _currentSelectedName(groupName);
-    profilesAction.updateCurrentSelectedMap(groupName, proxyName);
-    if (_tunnelOff) {
+    final profile = ref.read(currentProfileProvider);
+    if (profile == null) {
       return;
     }
-    if (_useAppCore) {
-      try {
-        await (await _core.appCoreApi).selectProxy(groupName, proxyName);
-      } catch (error) {
-        commonPrint.log(
-          'changeProxy($groupName -> $proxyName) app core failed: $error',
-          logLevel: coreFailureLogLevel(error),
-        );
-        profilesAction.updateCurrentSelectedMap(groupName, rollbackName);
-        dialogs.showBanner(
-          currentAppLocalizations.changeProxyFailedTip,
-          level: BannerLevel.error,
-        );
-      }
-      return;
-    }
-    final sync = ref.read(coreStateSyncProvider);
-    final bool changed;
-    sync.selectStarted(groupName);
     try {
-      final result = await _core.api.selectProxy(groupName, proxyName);
-      sync.selectEnded(groupName, result.seq);
-      changed = result.changed;
-    } on CoreNotRunningException {
-      sync.selectEnded(groupName, null);
-      return;
+      await ref
+          .read(profilesProvider.notifier)
+          .pick(profile.id, groupName, proxyName);
     } catch (error) {
       commonPrint.log(
-        'changeProxy($groupName -> $proxyName) failed: $error',
+        'changeProxy($groupName -> $proxyName) failed: ${compactError(error)}',
         logLevel: coreFailureLogLevel(error),
       );
-      profilesAction.updateCurrentSelectedMap(groupName, rollbackName);
-      sync.selectEnded(groupName, null);
       dialogs.showBanner(
         currentAppLocalizations.changeProxyFailedTip,
         level: BannerLevel.error,
       );
       return;
     }
-    if (!changed) {
+    if (!ref.mounted) {
       return;
     }
-    try {
-      if (ref.read(appSettingProvider).closeConnections) {
-        await _core.api.closeConnections();
-      } else {
-        await _core.api.resetNetwork();
-      }
-    } catch (error) {
-      commonPrint.log(
-        'changeProxy($groupName -> $proxyName) connection reset failed: $error',
-        logLevel: coreFailureLogLevel(error),
-      );
-    }
-    // After the reset, which closes the probes out through the tunnel too.
-    ref.read(routeTrackerProvider.notifier).markPicked();
+    updateGroupsDebounce();
   }
 
-  Future<void>? _syncProvidersFlight;
-  var _syncProvidersAgain = false;
-
-  /// External providers follow the resident Core: the tunnel Core
-  /// while connected, else the in-app Core while it runs, else none.
-  /// One pull at a time; a switch mid-pull queues the final source's.
-  Future<void> syncExternalProviders() {
-    if (!system.isIOS) {
-      return Future.value();
-    }
-    final flight = _syncProvidersFlight;
-    if (flight != null) {
-      _syncProvidersAgain = true;
-      return flight;
-    }
-    return _syncProvidersFlight = () async {
-      try {
-        do {
-          _syncProvidersAgain = false;
-          await _syncExternalProvidersOnce();
-        } while (_syncProvidersAgain);
-      } finally {
-        _syncProvidersFlight = null;
-        _syncProvidersAgain = false;
-      }
-    }();
-  }
-
-  Future<void> _syncExternalProvidersOnce() async {
-    try {
-      if (_useAppCore) {
-        ref.read(providersProvider.notifier).value = await (await _core
-                .appCoreApi)
-            .getExternalProviders();
-      } else if (ref.read(coreStatusProvider) == CoreStatus.connected) {
-        await ref.read(providersProvider.notifier).syncProviders();
-      } else if (!ref.read(appCoreRunningProvider)) {
-        ref.read(providersProvider.notifier).value = const [];
-      }
-    } catch (error) {
-      commonPrint.log(
-        'sync external providers failed: ${compactError(error)}',
-        logLevel: coreFailureLogLevel(error),
-      );
-    }
-  }
-
-  Future<String> dumpProviderRules(String path) async {
-    final api = _useAppCore ? await _core.appCoreApi : _core.api;
-    return api.dumpRules(path);
-  }
-
-  /// A provider the in-app Core just refreshed lives under tool-home;
-  /// mirror it back so the tunnel Core reads the same file on start.
-  Future<void> _mirrorProviderToExtension(ExternalProvider? provider) async {
-    final path = provider?.path;
-    if (path == null || !path.contains('/tool-home/')) {
-      return;
-    }
-    try {
-      final source = File(path);
-      if (!await source.exists()) {
-        return;
-      }
-      final destination = File(path.replaceFirst('/tool-home/', '/'));
-      await destination.parent.create(recursive: true);
-      await source.copy(destination.path);
-    } catch (error) {
-      commonPrint.log(
-        'mirror provider ${provider?.name} failed: ${compactError(error)}',
-        logLevel: coreFailureLogLevel(error),
-      );
-    }
-  }
+  Future<void> retryRuleSets(List<String> names) => globalState.batchRun(
+    names,
+    (name) => host.client.updateProvider(name, ProviderKind.rule),
+    concurrency: maxConcurrentImports,
+    tag: LoadingTag.unloadedRuleSets,
+    labelOf: (name) => name,
+  );
 
   Future<void> updateProvider(
     ExternalProvider provider, {
     bool showLoading = false,
-  }) async {
-    final operation = showLoading
-        ? ref
-              .read(updatingKeysProvider.notifier)
-              .start(provider.updatingKey, scope: UpdatingScope.core)
-        : null;
-    try {
-      final clashProvidersAction = ref.read(
-        clashProvidersActionProvider.notifier,
-      );
-      final ruleSet = await clashProvidersAction.remoteProviderOf(provider);
-      if (ruleSet != null) {
-        await clashProvidersAction.syncRemote(ruleSet);
-      }
-      final useAppCore = _useAppCore;
-      final api = useAppCore ? await _core.appCoreApi : _core.api;
-      try {
-        await api.updateProvider(provider.name);
-      } catch (error) {
-        if (!'$error'.contains('session closed')) {
-          rethrow;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-        await api.updateProvider(provider.name);
-      }
-      final updated = await api.getExternalProvider(provider.name);
-      if (useAppCore) {
-        await _mirrorProviderToExtension(updated ?? provider);
-      }
-      ref.read(providersProvider.notifier).setProvider(updated);
-    } finally {
-      if (operation != null) {
-        ref
-            .read(updatingKeysProvider.notifier)
-            .stop(provider.updatingKey, operation);
-      }
-    }
-  }
+  }) => _changeProvider(
+    provider,
+    () => host.client.updateProvider(provider.name, provider.kind),
+    showLoading: showLoading,
+  );
 
   Future<void> sideLoadExternalProvider(
     ExternalProvider provider,
     String data, {
     bool showLoading = false,
+  }) => _changeProvider(
+    provider,
+    () => host.client.sideLoadProvider(provider.name, provider.kind, data),
+    showLoading: showLoading,
+  );
+
+  Future<void> _changeProvider(
+    ExternalProvider provider,
+    Future<void> Function() change, {
+    required bool showLoading,
   }) async {
     final operation = showLoading
-        ? ref
-              .read(updatingKeysProvider.notifier)
-              .start(provider.updatingKey, scope: UpdatingScope.core)
+        ? ref.read(updatingKeysProvider.notifier).start(provider.updatingKey)
         : null;
     try {
-      final useAppCore = _useAppCore;
-      final api = useAppCore ? await _core.appCoreApi : _core.api;
-      await api.sideLoadProvider(provider.name, data);
-      final updated = await api.getExternalProvider(provider.name);
-      if (useAppCore) {
-        await _mirrorProviderToExtension(updated ?? provider);
-      }
-      ref.read(providersProvider.notifier).setProvider(updated);
+      await change();
+      ref
+          .read(providersProvider.notifier)
+          .setProvider(await _core.api.provider(provider.name, provider.kind));
     } finally {
       if (operation != null) {
         ref
@@ -540,55 +367,67 @@ class ProxiesAction extends _$ProxiesAction {
     }
   }
 
+  Future<Landing?> _movedOf(bool Function(Landing made) test) async {
+    final profileId = ref.read(currentProfileIdProvider);
+    if (profileId == null) {
+      return null;
+    }
+    final made = await ref.read(landingsProvider(profileId).future);
+    return made.firstWhereOrNull((it) => it.moved != null && test(it));
+  }
+
+  /// The name the user knows a proxy by that the Core calls [name].
+  Future<String> knownNameOf(String name) async =>
+      (await _movedOf((made) => made.moved?.name == name))?.front ?? name;
+
   Future<void> addToLocalProxies(String proxyName) async {
     final appLocalizations = currentAppLocalizations;
-    final definition = await _core.api.proxyDefinition(proxyName);
+    final overrides = ref.read(currentProfileProvider)?.overrides;
+    final moved = overrides?.proxyExits.containsKey(proxyName) ?? false
+        ? await _movedOf((made) => made.front == proxyName)
+        : null;
+    final definition = await _core.api.proxyDefinition(
+      moved?.moved?.name ?? proxyName,
+    );
     if (definition == null) {
       throw MessageException(
         appLocalizations.customIssueMissingProxies(proxyName),
       );
     }
     final (proxies, groupNames) = await (
-      database.customProxiesDao.query().get(),
-      database.proxyGroupsDao.names().get(),
+      host.client.customProxies(),
+      host.client.proxyGroupNames(),
     ).wait;
     final (:name, :added) = importProxy(
-      definition,
+      moved == null
+          ? definition
+          : ({...definition, 'name': proxyName}..remove('standalone')),
       existing: [for (final proxy in proxies) proxy.definition],
-      groupNames: groupNames.toSet(),
+      groupNames: groupNames,
     );
     if (added == null) {
       dialogs.showBanner(appLocalizations.alreadyInLocalProxies(name));
       return;
     }
-    final order = indexing.generateKeyBetween(
-      proxies.map((proxy) => proxy.order).nonNulls.lastOrNull,
-      null,
-    );
-    await database.customProxies.put(
-      CustomProxy.fromDefinition(added).copyWith(order: order).toCompanion(),
+    await host.client.send(
+      HostApi.proxiesInsert(
+        runs: [
+          RowRun(
+            after: proxies.lastOrNull?.id,
+            rows: [customProxyRow(CustomProxy.fromDefinition(added))],
+          ),
+        ],
+      ),
     );
     dialogs.showBanner(appLocalizations.addedToLocalProxies(name));
   }
 
   /// A tap on one node does not wait behind the tests already queued.
-  Future<void> proxyDelayTest(Proxy proxy, [String? testUrl]) {
-    return _runDelayTests([
-      (proxies: [proxy], testUrl: testUrl),
-    ], queued: false);
-  }
+  Future<void> proxyDelayTest(Proxy proxy, [String? testUrl]) =>
+      _runDelayTests([proxy], testUrl, queued: false);
 
-  Future<void> delayTest(List<Proxy> proxies, [String? testUrl]) async {
-    await _runDelayTests([(proxies: proxies, testUrl: testUrl)]);
-    ref.read(sortNumProvider.notifier).add();
-  }
-
-  Future<void> delayTestGroups(List<Group> groups) async {
-    await _runDelayTests([
-      for (final group in groups) (proxies: group.all, testUrl: group.testUrl),
-    ]);
-    ref.read(sortNumProvider.notifier).add();
-  }
+  Future<void> delayTest(List<Proxy> proxies, [String? testUrl]) =>
+      _runDelayTests(proxies, testUrl);
 
   Future<void> delayTestPageGroup(
     String groupName, {
@@ -615,118 +454,55 @@ class ProxiesAction extends _$ProxiesAction {
     }
   }
 
-  List<_DelayTestTarget> _resolveDelayTestTargets(
-    List<_DelayTestBatch> batches,
+  List<DelayTestBatch> _resolveDelayTests(
+    List<Proxy> proxies,
+    String? testUrl,
   ) {
     final groups = ref.read(groupsProvider);
     final selectedMap = ref.read(
       currentProfileProvider.select((state) => state?.selectedMap ?? {}),
     );
     final seen = <String>{};
-    final targets = <_DelayTestTarget>[];
-    for (final batch in batches) {
-      final fallbackTestUrl = ref.read(realTestUrlProvider(batch.testUrl));
-      for (final proxy in batch.proxies) {
-        final state = computeRealSelectedProxyState(
-          proxy.name,
-          groups: groups,
-          selectedMap: selectedMap,
-        );
-        if (state.proxyName.isEmpty) {
-          continue;
-        }
-        final currentTestUrl = state.testUrl.takeFirstValid([fallbackTestUrl]);
-        final key = delayTestKey(currentTestUrl, state.proxyName);
-        if (!seen.add(key)) {
-          continue;
-        }
-        targets.add(
-          _DelayTestTarget(
-            proxyName: state.proxyName,
-            testUrl: currentTestUrl,
-            key: key,
-          ),
-        );
+    final tests = <DelayTestBatch>[];
+    final fallbackTestUrl = ref.read(realTestUrlProvider(testUrl));
+    for (final proxy in proxies) {
+      final state = computeRealSelectedProxyState(
+        proxy.name,
+        groups: groups,
+        selectedMap: selectedMap,
+      );
+      final url = state.testUrlOr(fallbackTestUrl);
+      if (state.proxyName.isEmpty ||
+          !seen.add(delayTestKey(url, state.proxyName))) {
+        continue;
       }
+      if (tests.lastOrNull?.url != url) {
+        tests.add(DelayTestBatch(url: url, proxies: []));
+      }
+      tests.last.proxies.add(state.proxyName);
     }
-    return targets;
+    return tests;
   }
 
   Future<void> _runDelayTests(
-    List<_DelayTestBatch> batches, {
+    List<Proxy> proxies,
+    String? testUrl, {
     bool queued = true,
   }) async {
-    if (_tunnelOff) {
-      ref.read(delayDataSourceProvider.notifier).value = {};
-      dialogs.showBanner(
-        currentAppLocalizations.tunnelOffTip,
-        level: BannerLevel.error,
-      );
+    final tests = _resolveDelayTests(proxies, testUrl);
+    if (tests.isEmpty) {
       return;
     }
-    final targets = _resolveDelayTestTargets(batches);
-    if (targets.isEmpty) {
-      return;
-    }
-    final window = _delayWindow ??= _DelayWindow();
-    final pending = ref.read(pendingDelayTestsProvider.notifier);
-    final timeout = ref.read(appSettingProvider).delayTestTimeout;
-    final added = [
-      for (final target in targets)
-        if (!window.probes.containsKey(target.key)) target,
-    ];
-    pending.queue(added.map((target) => target.key));
-    for (final target in added) {
-      Future<void> probe() => _probeDelay(window, target, timeout);
-      final settled = queued ? window.pool.run(probe) : probe();
-      window.probes[target.key] = settled.whenComplete(() {
-        window.probes.remove(target.key);
-        if (window.cancelled.isCompleted) {
-          return;
-        }
-        pending.finish(target.key);
-        if (window.probes.isEmpty) {
-          _delayWindow = null;
-        }
-      });
-    }
-    await Future.wait([
-      for (final target in targets) window.probes[target.key]!,
-    ]);
-  }
-
-  Future<void> _probeDelay(
-    _DelayWindow window,
-    _DelayTestTarget target,
-    int timeout,
-  ) async {
-    if (window.cancelled.isCompleted) {
-      return;
-    }
-    ref.read(pendingDelayTestsProvider.notifier).start(target.key);
     try {
-      final api = _useAppCore ? await _core.appCoreApi : _core.api;
-      final result = await api.testDelay(
-        target.proxyName,
-        url: target.testUrl,
-        timeout: timeout,
-        abort: window.cancelled.future,
+      await host.client.send(
+        HostApi.delaysTest(batches: tests, queued: queued),
+        timeout: _delaysTestedWithin,
       );
-      if (!window.cancelled.isCompleted) {
-        ref.read(delayDataSourceProvider.notifier).setDelay(delayOf(result));
-      }
     } catch (error) {
-      if (window.cancelled.isCompleted) {
-        return;
-      }
       commonPrint.log(
-        'Delay test failed for ${target.proxyName}: $error',
+        'Delay test failed: ${compactError(error)}',
         logLevel: coreFailureLogLevel(error),
       );
-      if (error is CoreNotRunningException ||
-          (error is CoreMethodException && error.isCoreUnavailable)) {
-        cancelDelayTests();
-      }
     }
   }
 }

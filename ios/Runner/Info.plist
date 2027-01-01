@@ -2,12 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>APP_GROUP_IDENTIFIER</key>
+	<string>$(APP_GROUP_IDENTIFIER)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>FlClash</string>
+	<string>$(APP_NAME)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -48,6 +50,15 @@
 				<key>CFBundleIconFiles</key>
 				<array>
 					<string>AppIconMono</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>AppIconThemePeach</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconThemePeach</string>
 				</array>
 				<key>UIPrerenderedIcon</key>
 				<false/>
@@ -129,6 +140,15 @@
 				<key>CFBundleIconFiles</key>
 				<array>
 					<string>AppIconThemeGray</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>AppIconThemePeachDark</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconThemePeachDark</string>
 				</array>
 				<key>UIPrerenderedIcon</key>
 				<false/>
@@ -265,6 +285,15 @@
 				<key>UIPrerenderedIcon</key>
 				<false/>
 			</dict>
+			<key>AppIconThemePeach</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconThemePeach</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
 			<key>AppIconThemeLightPink</key>
 			<dict>
 				<key>CFBundleIconFiles</key>
@@ -342,6 +371,15 @@
 				<key>CFBundleIconFiles</key>
 				<array>
 					<string>AppIconThemeGray</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>AppIconThemePeachDark</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconThemePeachDark</string>
 				</array>
 				<key>UIPrerenderedIcon</key>
 				<false/>
@@ -440,29 +478,19 @@
 	</dict>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
-	<key>CFBundleLocalizations</key>
-	<array>
-		<string>en</string>
-		<string>zh-Hans</string>
-		<string>zh-Hant</string>
-		<string>ja</string>
-		<string>ru</string>
-	</array>
 	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
+	<string>$(APP_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
-	<key>CFBundleSignature</key>
-	<string>????</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
+			<string>Viewer</string>
 			<key>CFBundleURLName</key>
-			<string></string>
+			<string>$(APP_BUNDLE_ID)</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>clash</string>
@@ -475,14 +503,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSFaceIDUsageDescription</key>
-	<string>FlClash 使用面容 ID 锁定应用，回到应用时验证身份。</string>
 	<key>NSCameraUsageDescription</key>
-	<string>FlClash requests this permission to scan QR code.</string>
+	<string>$(APP_NAME) uses the camera to scan QR codes of subscriptions.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>FlClash requests this permission to connect with servers on your local network.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>FlClash requests this permission to fetch Wi-Fi SSID.</string>
+	<string>$(APP_NAME) connects to addresses on your local network that you give it, such as a subscription link or a WebDAV server.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>$(APP_NAME) reads the pictures you pick to find QR codes in them.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -504,35 +530,24 @@
 			</array>
 		</dict>
 	</dict>
-	<key>UIApplicationShortcutItems</key>
-	<array>
-		<dict>
-			<key>UIApplicationShortcutItemIconSymbolName</key>
-			<string>power</string>
-			<key>UIApplicationShortcutItemSubtitle</key>
-			<string>开启或关闭 FlClash 隧道</string>
-			<key>UIApplicationShortcutItemTitle</key>
-			<string>开关隧道</string>
-			<key>UIApplicationShortcutItemType</key>
-			<string>flclash.toggleTunnel</string>
-		</dict>
-	</array>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<key>UILaunchStoryboardName</key>
-	<string>LaunchScreen</string>
+	<key>UILaunchScreen</key>
+	<dict/>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 </dict>
 </plist>
