@@ -78,7 +78,7 @@ jobs:
           set +e
           VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//')
           NAME=${VER%%+*}
-          dart tool/package.dart ios --env stable --tag "v${NAME}-ios" -v > package.log 2>&1
+          dart tool/package.dart ios --env stable --tag "v${NAME}" -v > package.log 2>&1
           CODE=$?
           tail -100 package.log
           if [ "$CODE" -ne 0 ]; then
