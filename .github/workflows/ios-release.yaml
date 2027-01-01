@@ -1,30 +1,151 @@
 # FlClash iOS 正式构建：main 分支手动触发或
 # ios-build-* 标签触发，发布正式包
 # （v<版本>-ios，Latest）。未签名 IPA，SideKite 签名。
+# 默认 Linux ARM runner 里跑 macOS 客机（iDroid）构建，不占 mac 队列；
+# ARM 排队超过 10 分钟，看门狗自动取消本轮并切 mac runner 重派。
+# 手动触发时也可直接选 mac。
 
 name: ios-release
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 构建机器（arm 默认，排队自动切 mac）
+        type: choice
+        options: [arm, mac]
+        default: arm
   push:
     tags:
       - 'ios-build-*'
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: ios-release
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: FlClash iOS (unsigned)
+  watchdog:
+    name: ARM 排队看门狗
     if: >-
-      (github.event_name == 'workflow_dispatch' &&
-      github.ref == 'refs/heads/main') ||
+      ((github.event_name == 'workflow_dispatch' &&
+      (github.ref == 'refs/heads/main' ||
+      startsWith(github.ref, 'refs/tags/ios-build-'))) ||
       (github.event_name == 'push' &&
-      startsWith(github.ref, 'refs/tags/ios-build-'))
+      startsWith(github.ref, 'refs/tags/ios-build-')) ) &&
+      (github.event_name != 'workflow_dispatch' || inputs.runner != 'mac')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: ARM 排队超 10 分钟切 mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deadline=$(( $(date +%s) + 600 ))
+          while :; do
+            status=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" \
+              --jq '.jobs[] | select(.name | startswith("FlClash iOS (ARM")) | .status' | head -1)
+            echo "build-arm status: ${status:-unknown}"
+            case "$status" in
+              in_progress|completed) exit 0 ;;
+            esac
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::warning::ARM 排队超过 10 分钟，切 mac runner 重派"
+              gh workflow run ios-release.yaml --repo "${{ github.repository }}" \
+                --ref "${{ github.ref_name }}" -f runner=mac
+              gh run cancel "${{ github.run_id }}" --repo "${{ github.repository }}"
+              exit 0
+            fi
+            sleep 30
+          done
+
+  build-arm:
+    name: FlClash iOS (ARM 客机构建)
+    if: >-
+      ((github.event_name == 'workflow_dispatch' &&
+      (github.ref == 'refs/heads/main' ||
+      startsWith(github.ref, 'refs/tags/ios-build-'))) ||
+      (github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/ios-build-')) ) &&
+      (github.event_name != 'workflow_dispatch' || inputs.runner != 'mac')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Verify tag commit is on main
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "Tag commit $(git rev-parse HEAD) is not on main"
+            exit 1
+          fi
+
+      - name: Apply the concord patches
+        run: bash tool/apply_concord_patches.sh ios
+
+      - name: Fetch CA certificates
+        shell: bash
+        run: bash concord/tool/fetch_ca_bundle.sh
+
+      - name: Download macOS Flutter SDK and rustup-init for the guest
+        run: |
+          mkdir -p .trial-tools
+          curl -fsSL -o /tmp/flutter.zip \
+            https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.50.3-stable.zip
+          unzip -q /tmp/flutter.zip -d .trial-tools
+          rm /tmp/flutter.zip
+          curl -fsSL -o .trial-tools/rustup-init \
+            https://static.rust-lang.org/rustup/dist/aarch64-apple-darwin/rustup-init
+          chmod +x .trial-tools/rustup-init .trial-tools/flutter/bin/flutter .trial-tools/flutter/bin/dart || true
+          curl -fsSL -o /tmp/cmake.tar.gz \
+            https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-macos-universal.tar.gz
+          tar -xzf /tmp/cmake.tar.gz -C .trial-tools
+          mv .trial-tools/cmake-3.31.6-macos-universal .trial-tools/cmake
+          VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//')
+          NAME=${VER%%+*}
+          {
+            echo "APP_ENV=stable"
+            echo "RELEASE_TAG=v${NAME}"
+            echo "SUMS_NAME=FlClash-${NAME}-ios-SHA256SUMS"
+          } > .arm-build-vars.sh
+          cat .arm-build-vars.sh
+          df -h .
+
+      - name: Build in macOS guest via iDroid
+        uses: owngoal-dev/xcodebuild-linux-action-arm64@main
+        with:
+          prepare-swiftpm: "true"
+          timeout: "5400"
+          command: |
+            bash /work/workspace/.github/arm-build.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlClash-ios-package
+          path: |
+            FlClash-unsigned.ipa
+            FlClash-*-SHA256SUMS
+          if-no-files-found: error
+
+  build-mac:
+    name: FlClash iOS (mac)
+    if: >-
+      ((github.event_name == 'workflow_dispatch' &&
+      (github.ref == 'refs/heads/main' ||
+      startsWith(github.ref, 'refs/tags/ios-build-'))) ||
+      (github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/ios-build-')) ) &&
+      (github.event_name == 'workflow_dispatch' && inputs.runner == 'mac')
     runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
@@ -35,7 +156,7 @@ jobs:
           submodules: recursive
 
       - name: Verify tag commit is on main
-        if: github.event_name == 'push'
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           git fetch origin main
           if ! git merge-base --is-ancestor HEAD origin/main; then
@@ -105,28 +226,53 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FlClash-ios-release
+          name: FlClash-ios-package
           path: |
             FlClash-unsigned.ipa
-            FlClash-*-ios-SHA256SUMS
+            FlClash-*-SHA256SUMS
           if-no-files-found: error
 
-      - name: Publish release
+  publish:
+    name: 发布
+    needs: [build-arm, build-mac]
+    if: >-
+      always() &&
+      (needs.build-arm.result == 'success' ||
+      needs.build-mac.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: FlClash-ios-package
+
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          ls -lh
           VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//')
           NAME=${VER%%+*}
           TAG="v${NAME}-ios"
+          SUMS="FlClash-${NAME}-ios-SHA256SUMS"
+          test -f FlClash-unsigned.ipa
+          test -f "$SUMS"
+          sha256sum -c "$SUMS"
           echo "发布 $TAG 版本 $VER"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" FlClash-unsigned.ipa "FlClash-${NAME}-ios-SHA256SUMS" --clobber
+            gh release upload "$TAG" FlClash-unsigned.ipa "$SUMS" --clobber
             gh release edit "$TAG" --latest \
               --title "FlClash $VER iOS 正式版" \
               --notes "**Version:** $VER
           正式版，未签名 IPA，用 SideKite 签名安装。"
           else
-            gh release create "$TAG" FlClash-unsigned.ipa "FlClash-${NAME}-ios-SHA256SUMS" \
+            gh release create "$TAG" FlClash-unsigned.ipa "$SUMS" \
               --latest \
               --title "FlClash $VER iOS 正式版" \
               --notes "**Version:** $VER
