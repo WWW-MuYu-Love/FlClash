@@ -67,6 +67,7 @@ pub(crate) trait Site: Send + Sync {
     fn log(&self, line: &str);
 }
 
+#[derive(Clone)]
 pub(crate) struct Request {
     pub method: Method,
     pub url: String,
@@ -144,6 +145,22 @@ pub(crate) struct Reply {
 impl Reply {
     pub fn refused(&self) -> ApiError {
         refused("request_bad_response", self.status, self.status.as_str())
+    }
+}
+
+/// The Core's port itself, not the server beyond it: an answer from the
+/// server, even a refusal, is the answer.
+pub(crate) fn unreached(error: &ApiError) -> bool {
+    let ErrorData::Rejected { reason, .. } = &error.data else {
+        return false;
+    };
+    match reason.as_deref() {
+        Some("request_timeout") => true,
+        Some("request_connection") => {
+            error.message.starts_with("the Core's port:")
+                || error.message.starts_with("the Core answered")
+        }
+        _ => false,
     }
 }
 

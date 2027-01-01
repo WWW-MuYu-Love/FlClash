@@ -295,6 +295,35 @@ fn told<T>(done: Result<T, ApiError>) -> Result<T, ApiError> {
 }
 
 #[tokio::test]
+async fn web_dav_goes_direct_where_the_cores_port_is_unreached() {
+    let dav = Dav::serving(|_| Act::Serve).await;
+    dav.put(DIRECTORY, "");
+    let closed = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let dead = closed.local_addr().unwrap().port();
+    drop(closed);
+    let bench = bench(Ok(Some(dead)));
+    let mut account = dav.account();
+    account["uri"] = format!("http://localhost:{}/base/", dav.port).into();
+    let web_dav = WebDav::new(&bench.net, bench.home.path(), &account).unwrap();
+    let listing = web_dav.list().await.unwrap();
+    let made = bench.home.path().join("made");
+    fs::write(&made, "backup").unwrap();
+    let (_halts, halt) = Halt::new();
+    let sending = Sending {
+        file: &made,
+        os: "linux",
+        sender: "0a",
+        moved: Default::default(),
+        halt: &halt,
+    };
+    let done = web_dav.upload(&listing, &sending).await.unwrap();
+    let got = bench.home.path().join("got");
+    web_dav.download(&done.name, &got).await.unwrap();
+    assert_eq!(fs::read_to_string(got).unwrap(), "backup");
+    assert_eq!(dav.names().len(), 2);
+}
+
+#[tokio::test]
 async fn an_upload_that_breaks_leaves_the_last_backup_and_no_other() {
     let mut puts = 0;
     let dav = Dav::serving(move |asked| {

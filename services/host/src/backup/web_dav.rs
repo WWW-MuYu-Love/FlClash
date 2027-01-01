@@ -18,7 +18,7 @@ use super::listing::{children, entries, parts, Entry};
 use super::names::{made_at, parsed, ONLY};
 use super::{too_large, Halt, Scratch, MAX_BYTES};
 use crate::files::is_plain_name;
-use crate::net::{self, single, web, Login, Moved, Net, Reply, Request, Timeout};
+use crate::net::{self, single, unreached, web, Login, Moved, Net, Reply, Request, Timeout};
 use crate::settings::password;
 use crate::Error;
 
@@ -200,7 +200,7 @@ impl WebDav {
             ("destination".into(), self.url(&target, false).into()),
             ("overwrite".into(), "F".into()),
         ];
-        let answer = self.net.send(rename).await.map(|reply| reply.status);
+        let answer = self.send(rename).await.map(|reply| reply.status);
         let error = match answer {
             Ok(StatusCode::OK | StatusCode::CREATED | StatusCode::NO_CONTENT) => {
                 return ControlFlow::Break(Ok(()));
@@ -269,7 +269,7 @@ impl WebDav {
         let mut request = self.request(Method::GET, &self.path(name)?, false);
         let encoding = ("accept-encoding".to_owned(), "identity".to_owned());
         request.headers.push(encoding);
-        let reply = self.net.download(request, into, MAX_BYTES).await;
+        let reply = self.fetch(request, into, MAX_BYTES).await;
         let reply = reply.map_err(|error| match error.data {
             ErrorData::PayloadTooLarge { .. } => too_large().into(),
             _ => error,
@@ -328,7 +328,7 @@ impl WebDav {
         let mut request = self.request(method.clone(), path, is_directory);
         request.headers.push(("depth".into(), depth.into()));
         let answer = self.scratch()?;
-        let reply = self.net.download(request, answer.path(), MOST_LISTED);
+        let reply = self.fetch(request, answer.path(), MOST_LISTED);
         let reply = reply.await.map_err(|error| match error.data {
             ErrorData::PayloadTooLarge { .. } => unsupported(),
             _ => error,
@@ -383,10 +383,32 @@ impl WebDav {
 
     async fn expect(&self, request: Request, accepted: &[u16]) -> Answer<()> {
         let method = request.method.clone();
-        let status = self.net.send(request).await?.status;
+        let status = self.send(request).await?.status;
         match accepted.contains(&status.as_u16()) {
             true => Ok(()),
             false => Err(refused(&method, status)),
+        }
+    }
+
+    async fn send(&self, request: Request) -> Answer<Reply> {
+        let (proxied, mut again) = (self.net.proxied(), request.clone());
+        match self.net.send(request).await {
+            Err(error) if proxied && unreached(&error) => {
+                again.goes_direct = true;
+                self.net.send(again).await
+            }
+            answer => answer,
+        }
+    }
+
+    async fn fetch(&self, request: Request, file: &Path, largest: u64) -> Answer<Reply> {
+        let (proxied, mut again) = (self.net.proxied(), request.clone());
+        match self.net.download(request, file, largest).await {
+            Err(error) if proxied && unreached(&error) => {
+                again.goes_direct = true;
+                self.net.download(again, file, largest).await
+            }
+            answer => answer,
         }
     }
 
