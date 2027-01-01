@@ -42,8 +42,9 @@ void main() {
     );
   });
 
-  testWidgets('a failed read is shown as one, with the classic icons '
-      'still on offer', (tester) async {
+  testWidgets('a failed read is shown as one, with no classic section', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -62,8 +63,10 @@ void main() {
 
     expect(find.text('读取当前图标失败'), findsOneWidget);
     expect(find.text('重试'), findsOneWidget);
-    for (final label in ['默认', '深色', '紫色', '蓝色', '黑白']) {
-      expect(find.text(label), findsWidgets, reason: label);
+    expect(find.text('自动深浅色跟随主题'), findsOneWidget);
+    expect(find.text('经典'), findsNothing);
+    for (final label in ['默认', '紫色', '蓝色', '黑白']) {
+      expect(find.text(label), findsNothing, reason: label);
     }
     expect(find.text('浅色'), findsOneWidget);
   });

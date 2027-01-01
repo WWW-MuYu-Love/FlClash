@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fl_clash/common/alternate_app_icon.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/host/app_host.dart';
@@ -74,6 +75,48 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         _showIgnoredInbounds(next);
       }
     });
+    if (system.isIOS) {
+      // Follow theme color and light/dark with the home-screen icon. iOS
+      // confirms every alternate-icon switch with its own alert, so this
+      // only fires on a real change while the app is in front; a change
+      // made in the background is caught up on resume below.
+      ref.listenManual(currentBrightnessProvider, (prev, next) {
+        if (prev == null || prev == next) {
+          return;
+        }
+        _syncAppIcon();
+      });
+      ref.listenManual(
+        themeSettingProvider.select((state) => state.primaryColor),
+        (prev, next) {
+          if (prev != next) {
+            _syncAppIcon();
+          }
+        },
+      );
+      ref.listenManual(
+        themeSettingProvider.select((state) => state.appIconFollowAppearance),
+        (prev, next) {
+          if (next && prev == false) {
+            _syncAppIcon();
+          }
+        },
+      );
+    }
+  }
+
+  void _syncAppIcon() {
+    if (!system.isIOS ||
+        !ref.read(themeSettingProvider).appIconFollowAppearance ||
+        !ref.read(appVisibleProvider)) {
+      return;
+    }
+    unawaited(
+      alternateAppIcon.syncAlternateIconTheme(
+        primaryColor: ref.read(themeSettingProvider).primaryColor,
+        brightness: ref.read(currentBrightnessProvider),
+      ),
+    );
   }
 
   @override
@@ -115,6 +158,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       unawaited(ref.read(systemActionProvider.notifier).saveSettings());
     }
     if (state == AppLifecycleState.resumed) {
+      _syncAppIcon();
       // Where the Core runs in an extension, nothing tells the app of a network.
       if (system.hasTunnelExtension) {
         unawaited(ref.read(systemActionProvider.notifier).updateLocalIp());

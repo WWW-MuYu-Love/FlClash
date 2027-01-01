@@ -3932,7 +3932,7 @@ as double,
 /// @nodoc
 mixin _$ThemeProps {
 
- int? get primaryColor;@JsonKey(fromJson: primaryColorsFromJson) List<int> get primaryColors; ThemeMode get themeMode; ColorStyle get colorStyle; bool get pureBlack; bool get sidebarBlur; bool get filledPrefixIcons; ListStyle get listStyle; LiquidGlassMode get liquidGlass; TextScale get textScale;@JsonKey(name: 'systemFontFamily') String? get fontFamily; bool get envWatermark; bool get envWatermarkFollowTheme; int? get envWatermarkColor; int? get pageLight; int? get pageDark;
+ int? get primaryColor;@JsonKey(fromJson: primaryColorsFromJson) List<int> get primaryColors; ThemeMode get themeMode; ColorStyle get colorStyle; bool get pureBlack; bool get sidebarBlur; bool get filledPrefixIcons; ListStyle get listStyle; LiquidGlassMode get liquidGlass; TextScale get textScale;@JsonKey(name: 'systemFontFamily') String? get fontFamily; bool get envWatermark; bool get envWatermarkFollowTheme; int? get envWatermarkColor; bool get appIconFollowAppearance; int? get pageLight; int? get pageDark;
 /// Create a copy of ThemeProps
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3946,20 +3946,20 @@ $ThemePropsCopyWith<ThemeProps> get copyWith => _$ThemePropsCopyWithImpl<ThemePr
 @override
 bool operator ==(Object other) {
   final _this = this as ThemeProps;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ThemeProps&&(identical(other.primaryColor, _this.primaryColor) || other.primaryColor == _this.primaryColor)&&const DeepCollectionEquality().equals(other.primaryColors, _this.primaryColors)&&(identical(other.themeMode, _this.themeMode) || other.themeMode == _this.themeMode)&&(identical(other.colorStyle, _this.colorStyle) || other.colorStyle == _this.colorStyle)&&(identical(other.pureBlack, _this.pureBlack) || other.pureBlack == _this.pureBlack)&&(identical(other.sidebarBlur, _this.sidebarBlur) || other.sidebarBlur == _this.sidebarBlur)&&(identical(other.filledPrefixIcons, _this.filledPrefixIcons) || other.filledPrefixIcons == _this.filledPrefixIcons)&&(identical(other.listStyle, _this.listStyle) || other.listStyle == _this.listStyle)&&(identical(other.liquidGlass, _this.liquidGlass) || other.liquidGlass == _this.liquidGlass)&&(identical(other.textScale, _this.textScale) || other.textScale == _this.textScale)&&(identical(other.fontFamily, _this.fontFamily) || other.fontFamily == _this.fontFamily)&&(identical(other.envWatermark, _this.envWatermark) || other.envWatermark == _this.envWatermark)&&(identical(other.envWatermarkFollowTheme, _this.envWatermarkFollowTheme) || other.envWatermarkFollowTheme == _this.envWatermarkFollowTheme)&&(identical(other.envWatermarkColor, _this.envWatermarkColor) || other.envWatermarkColor == _this.envWatermarkColor)&&(identical(other.pageLight, _this.pageLight) || other.pageLight == _this.pageLight)&&(identical(other.pageDark, _this.pageDark) || other.pageDark == _this.pageDark));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ThemeProps&&(identical(other.primaryColor, _this.primaryColor) || other.primaryColor == _this.primaryColor)&&const DeepCollectionEquality().equals(other.primaryColors, _this.primaryColors)&&(identical(other.themeMode, _this.themeMode) || other.themeMode == _this.themeMode)&&(identical(other.colorStyle, _this.colorStyle) || other.colorStyle == _this.colorStyle)&&(identical(other.pureBlack, _this.pureBlack) || other.pureBlack == _this.pureBlack)&&(identical(other.sidebarBlur, _this.sidebarBlur) || other.sidebarBlur == _this.sidebarBlur)&&(identical(other.filledPrefixIcons, _this.filledPrefixIcons) || other.filledPrefixIcons == _this.filledPrefixIcons)&&(identical(other.listStyle, _this.listStyle) || other.listStyle == _this.listStyle)&&(identical(other.liquidGlass, _this.liquidGlass) || other.liquidGlass == _this.liquidGlass)&&(identical(other.textScale, _this.textScale) || other.textScale == _this.textScale)&&(identical(other.fontFamily, _this.fontFamily) || other.fontFamily == _this.fontFamily)&&(identical(other.envWatermark, _this.envWatermark) || other.envWatermark == _this.envWatermark)&&(identical(other.envWatermarkFollowTheme, _this.envWatermarkFollowTheme) || other.envWatermarkFollowTheme == _this.envWatermarkFollowTheme)&&(identical(other.envWatermarkColor, _this.envWatermarkColor) || other.envWatermarkColor == _this.envWatermarkColor)&&(identical(other.appIconFollowAppearance, _this.appIconFollowAppearance) || other.appIconFollowAppearance == _this.appIconFollowAppearance)&&(identical(other.pageLight, _this.pageLight) || other.pageLight == _this.pageLight)&&(identical(other.pageDark, _this.pageDark) || other.pageDark == _this.pageDark));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ThemeProps;
-  return Object.hash(runtimeType,_this.primaryColor,const DeepCollectionEquality().hash(_this.primaryColors),_this.themeMode,_this.colorStyle,_this.pureBlack,_this.sidebarBlur,_this.filledPrefixIcons,_this.listStyle,_this.liquidGlass,_this.textScale,_this.fontFamily,_this.envWatermark,_this.envWatermarkFollowTheme,_this.envWatermarkColor,_this.pageLight,_this.pageDark);
+  return Object.hash(runtimeType,_this.primaryColor,const DeepCollectionEquality().hash(_this.primaryColors),_this.themeMode,_this.colorStyle,_this.pureBlack,_this.sidebarBlur,_this.filledPrefixIcons,_this.listStyle,_this.liquidGlass,_this.textScale,_this.fontFamily,_this.envWatermark,_this.envWatermarkFollowTheme,_this.envWatermarkColor,_this.appIconFollowAppearance,_this.pageLight,_this.pageDark);
 }
 
 @override
 String toString() {
   final _this = this as ThemeProps;
-  return 'ThemeProps(primaryColor: ${_this.primaryColor}, primaryColors: ${_this.primaryColors}, themeMode: ${_this.themeMode}, colorStyle: ${_this.colorStyle}, pureBlack: ${_this.pureBlack}, sidebarBlur: ${_this.sidebarBlur}, filledPrefixIcons: ${_this.filledPrefixIcons}, listStyle: ${_this.listStyle}, liquidGlass: ${_this.liquidGlass}, textScale: ${_this.textScale}, fontFamily: ${_this.fontFamily}, envWatermark: ${_this.envWatermark}, envWatermarkFollowTheme: ${_this.envWatermarkFollowTheme}, envWatermarkColor: ${_this.envWatermarkColor}, pageLight: ${_this.pageLight}, pageDark: ${_this.pageDark})';
+  return 'ThemeProps(primaryColor: ${_this.primaryColor}, primaryColors: ${_this.primaryColors}, themeMode: ${_this.themeMode}, colorStyle: ${_this.colorStyle}, pureBlack: ${_this.pureBlack}, sidebarBlur: ${_this.sidebarBlur}, filledPrefixIcons: ${_this.filledPrefixIcons}, listStyle: ${_this.listStyle}, liquidGlass: ${_this.liquidGlass}, textScale: ${_this.textScale}, fontFamily: ${_this.fontFamily}, envWatermark: ${_this.envWatermark}, envWatermarkFollowTheme: ${_this.envWatermarkFollowTheme}, envWatermarkColor: ${_this.envWatermarkColor}, appIconFollowAppearance: ${_this.appIconFollowAppearance}, pageLight: ${_this.pageLight}, pageDark: ${_this.pageDark})';
 }
 
 
@@ -3970,7 +3970,7 @@ abstract mixin class $ThemePropsCopyWith<$Res>  {
   factory $ThemePropsCopyWith(ThemeProps value, $Res Function(ThemeProps) _then) = _$ThemePropsCopyWithImpl;
 @useResult
 $Res call({
- int? primaryColor,@JsonKey(fromJson: primaryColorsFromJson) List<int> primaryColors, ThemeMode themeMode, ColorStyle colorStyle, bool pureBlack, bool sidebarBlur, bool filledPrefixIcons, ListStyle listStyle, LiquidGlassMode liquidGlass, TextScale textScale,@JsonKey(name: 'systemFontFamily') String? fontFamily, bool envWatermark, bool envWatermarkFollowTheme, int? envWatermarkColor, int? pageLight, int? pageDark
+ int? primaryColor,@JsonKey(fromJson: primaryColorsFromJson) List<int> primaryColors, ThemeMode themeMode, ColorStyle colorStyle, bool pureBlack, bool sidebarBlur, bool filledPrefixIcons, ListStyle listStyle, LiquidGlassMode liquidGlass, TextScale textScale,@JsonKey(name: 'systemFontFamily') String? fontFamily, bool envWatermark, bool envWatermarkFollowTheme, int? envWatermarkColor, bool appIconFollowAppearance, int? pageLight, int? pageDark
 });
 
 
@@ -3987,7 +3987,7 @@ class _$ThemePropsCopyWithImpl<$Res>
 
 /// Create a copy of ThemeProps
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? primaryColor = freezed,Object? primaryColors = null,Object? themeMode = null,Object? colorStyle = null,Object? pureBlack = null,Object? sidebarBlur = null,Object? filledPrefixIcons = null,Object? listStyle = null,Object? liquidGlass = null,Object? textScale = null,Object? fontFamily = freezed,Object? envWatermark = null,Object? envWatermarkFollowTheme = null,Object? envWatermarkColor = freezed,Object? pageLight = freezed,Object? pageDark = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? primaryColor = freezed,Object? primaryColors = null,Object? themeMode = null,Object? colorStyle = null,Object? pureBlack = null,Object? sidebarBlur = null,Object? filledPrefixIcons = null,Object? listStyle = null,Object? liquidGlass = null,Object? textScale = null,Object? fontFamily = freezed,Object? envWatermark = null,Object? envWatermarkFollowTheme = null,Object? envWatermarkColor = freezed,Object? appIconFollowAppearance = null,Object? pageLight = freezed,Object? pageDark = freezed,}) {
   return _then(ThemeProps(
 primaryColor: freezed == primaryColor ? _self.primaryColor : primaryColor // ignore: cast_nullable_to_non_nullable
 as int?,primaryColors: null == primaryColors ? _self.primaryColors : primaryColors // ignore: cast_nullable_to_non_nullable
@@ -4003,7 +4003,8 @@ as TextScale,fontFamily: freezed == fontFamily ? _self.fontFamily : fontFamily /
 as String?,envWatermark: null == envWatermark ? _self.envWatermark : envWatermark // ignore: cast_nullable_to_non_nullable
 as bool,envWatermarkFollowTheme: null == envWatermarkFollowTheme ? _self.envWatermarkFollowTheme : envWatermarkFollowTheme // ignore: cast_nullable_to_non_nullable
 as bool,envWatermarkColor: freezed == envWatermarkColor ? _self.envWatermarkColor : envWatermarkColor // ignore: cast_nullable_to_non_nullable
-as int?,pageLight: freezed == pageLight ? _self.pageLight : pageLight // ignore: cast_nullable_to_non_nullable
+as int?,appIconFollowAppearance: null == appIconFollowAppearance ? _self.appIconFollowAppearance : appIconFollowAppearance // ignore: cast_nullable_to_non_nullable
+as bool,pageLight: freezed == pageLight ? _self.pageLight : pageLight // ignore: cast_nullable_to_non_nullable
 as int?,pageDark: freezed == pageDark ? _self.pageDark : pageDark // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
@@ -4099,10 +4100,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? primaryColor, @JsonKey(fromJson: primaryColorsFromJson)  List<int> primaryColors,  ThemeMode themeMode,  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons,  ListStyle listStyle,  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  int? pageLight,  int? pageDark)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? primaryColor, @JsonKey(fromJson: primaryColorsFromJson)  List<int> primaryColors,  ThemeMode themeMode,  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons,  ListStyle listStyle,  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  bool appIconFollowAppearance,  int? pageLight,  int? pageDark)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ThemeProps() when $default != null:
-return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.listStyle,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.pageLight,_that.pageDark);case _:
+return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.listStyle,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.appIconFollowAppearance,_that.pageLight,_that.pageDark);case _:
   return orElse();
 
 }
@@ -4120,10 +4121,10 @@ return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.col
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? primaryColor, @JsonKey(fromJson: primaryColorsFromJson)  List<int> primaryColors,  ThemeMode themeMode,  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons,  ListStyle listStyle,  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  int? pageLight,  int? pageDark)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? primaryColor, @JsonKey(fromJson: primaryColorsFromJson)  List<int> primaryColors,  ThemeMode themeMode,  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons,  ListStyle listStyle,  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  bool appIconFollowAppearance,  int? pageLight,  int? pageDark)  $default,) {final _that = this;
 switch (_that) {
 case _ThemeProps():
-return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.listStyle,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.pageLight,_that.pageDark);case _:
+return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.listStyle,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.appIconFollowAppearance,_that.pageLight,_that.pageDark);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4140,10 +4141,10 @@ return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.col
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? primaryColor, @JsonKey(fromJson: primaryColorsFromJson)  List<int> primaryColors,  ThemeMode themeMode,  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons,  ListStyle listStyle,  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  int? pageLight,  int? pageDark)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? primaryColor, @JsonKey(fromJson: primaryColorsFromJson)  List<int> primaryColors,  ThemeMode themeMode,  ColorStyle colorStyle,  bool pureBlack,  bool sidebarBlur,  bool filledPrefixIcons,  ListStyle listStyle,  LiquidGlassMode liquidGlass,  TextScale textScale, @JsonKey(name: 'systemFontFamily')  String? fontFamily,  bool envWatermark,  bool envWatermarkFollowTheme,  int? envWatermarkColor,  bool appIconFollowAppearance,  int? pageLight,  int? pageDark)?  $default,) {final _that = this;
 switch (_that) {
 case _ThemeProps() when $default != null:
-return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.listStyle,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.pageLight,_that.pageDark);case _:
+return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.colorStyle,_that.pureBlack,_that.sidebarBlur,_that.filledPrefixIcons,_that.listStyle,_that.liquidGlass,_that.textScale,_that.fontFamily,_that.envWatermark,_that.envWatermarkFollowTheme,_that.envWatermarkColor,_that.appIconFollowAppearance,_that.pageLight,_that.pageDark);case _:
   return null;
 
 }
@@ -4155,7 +4156,7 @@ return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.col
 @JsonSerializable()
 
 class _ThemeProps implements ThemeProps {
-  const _ThemeProps({this.primaryColor, @JsonKey(fromJson: primaryColorsFromJson)  List<int> primaryColors = defaultPrimaryColors, this.themeMode = ThemeMode.system, this.colorStyle = ColorStyle.vivid, this.pureBlack = false, this.sidebarBlur = false, this.filledPrefixIcons = false, this.listStyle = ListStyle.divided, this.liquidGlass = LiquidGlassMode.none, this.textScale = const TextScale(), @JsonKey(name: 'systemFontFamily') this.fontFamily, this.envWatermark = false, this.envWatermarkFollowTheme = true, this.envWatermarkColor, this.pageLight, this.pageDark}): _primaryColors = primaryColors;
+  const _ThemeProps({this.primaryColor, @JsonKey(fromJson: primaryColorsFromJson)  List<int> primaryColors = defaultPrimaryColors, this.themeMode = ThemeMode.system, this.colorStyle = ColorStyle.vivid, this.pureBlack = false, this.sidebarBlur = false, this.filledPrefixIcons = false, this.listStyle = ListStyle.divided, this.liquidGlass = LiquidGlassMode.none, this.textScale = const TextScale(), @JsonKey(name: 'systemFontFamily') this.fontFamily, this.envWatermark = false, this.envWatermarkFollowTheme = true, this.envWatermarkColor, this.appIconFollowAppearance = false, this.pageLight, this.pageDark}): _primaryColors = primaryColors;
   factory _ThemeProps.fromJson(Map<String, dynamic> json) => _$ThemePropsFromJson(json);
 
 @override final  int? primaryColor;
@@ -4178,6 +4179,7 @@ class _ThemeProps implements ThemeProps {
 @override@JsonKey() final  bool envWatermark;
 @override@JsonKey() final  bool envWatermarkFollowTheme;
 @override final  int? envWatermarkColor;
+@override@JsonKey() final  bool appIconFollowAppearance;
 @override final  int? pageLight;
 @override final  int? pageDark;
 
@@ -4194,18 +4196,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ThemeProps&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&const DeepCollectionEquality().equals(other.primaryColors, _primaryColors)&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.colorStyle, colorStyle) || other.colorStyle == colorStyle)&&(identical(other.pureBlack, pureBlack) || other.pureBlack == pureBlack)&&(identical(other.sidebarBlur, sidebarBlur) || other.sidebarBlur == sidebarBlur)&&(identical(other.filledPrefixIcons, filledPrefixIcons) || other.filledPrefixIcons == filledPrefixIcons)&&(identical(other.listStyle, listStyle) || other.listStyle == listStyle)&&(identical(other.liquidGlass, liquidGlass) || other.liquidGlass == liquidGlass)&&(identical(other.textScale, textScale) || other.textScale == textScale)&&(identical(other.fontFamily, fontFamily) || other.fontFamily == fontFamily)&&(identical(other.envWatermark, envWatermark) || other.envWatermark == envWatermark)&&(identical(other.envWatermarkFollowTheme, envWatermarkFollowTheme) || other.envWatermarkFollowTheme == envWatermarkFollowTheme)&&(identical(other.envWatermarkColor, envWatermarkColor) || other.envWatermarkColor == envWatermarkColor)&&(identical(other.pageLight, pageLight) || other.pageLight == pageLight)&&(identical(other.pageDark, pageDark) || other.pageDark == pageDark));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ThemeProps&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&const DeepCollectionEquality().equals(other.primaryColors, _primaryColors)&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.colorStyle, colorStyle) || other.colorStyle == colorStyle)&&(identical(other.pureBlack, pureBlack) || other.pureBlack == pureBlack)&&(identical(other.sidebarBlur, sidebarBlur) || other.sidebarBlur == sidebarBlur)&&(identical(other.filledPrefixIcons, filledPrefixIcons) || other.filledPrefixIcons == filledPrefixIcons)&&(identical(other.listStyle, listStyle) || other.listStyle == listStyle)&&(identical(other.liquidGlass, liquidGlass) || other.liquidGlass == liquidGlass)&&(identical(other.textScale, textScale) || other.textScale == textScale)&&(identical(other.fontFamily, fontFamily) || other.fontFamily == fontFamily)&&(identical(other.envWatermark, envWatermark) || other.envWatermark == envWatermark)&&(identical(other.envWatermarkFollowTheme, envWatermarkFollowTheme) || other.envWatermarkFollowTheme == envWatermarkFollowTheme)&&(identical(other.envWatermarkColor, envWatermarkColor) || other.envWatermarkColor == envWatermarkColor)&&(identical(other.appIconFollowAppearance, appIconFollowAppearance) || other.appIconFollowAppearance == appIconFollowAppearance)&&(identical(other.pageLight, pageLight) || other.pageLight == pageLight)&&(identical(other.pageDark, pageDark) || other.pageDark == pageDark));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,primaryColor,const DeepCollectionEquality().hash(_primaryColors),themeMode,colorStyle,pureBlack,sidebarBlur,filledPrefixIcons,listStyle,liquidGlass,textScale,fontFamily,envWatermark,envWatermarkFollowTheme,envWatermarkColor,pageLight,pageDark);
+    return Object.hash(runtimeType,primaryColor,const DeepCollectionEquality().hash(_primaryColors),themeMode,colorStyle,pureBlack,sidebarBlur,filledPrefixIcons,listStyle,liquidGlass,textScale,fontFamily,envWatermark,envWatermarkFollowTheme,envWatermarkColor,appIconFollowAppearance,pageLight,pageDark);
 }
 
 @override
 String toString() {
-    return 'ThemeProps(primaryColor: $primaryColor, primaryColors: $primaryColors, themeMode: $themeMode, colorStyle: $colorStyle, pureBlack: $pureBlack, sidebarBlur: $sidebarBlur, filledPrefixIcons: $filledPrefixIcons, listStyle: $listStyle, liquidGlass: $liquidGlass, textScale: $textScale, fontFamily: $fontFamily, envWatermark: $envWatermark, envWatermarkFollowTheme: $envWatermarkFollowTheme, envWatermarkColor: $envWatermarkColor, pageLight: $pageLight, pageDark: $pageDark)';
+    return 'ThemeProps(primaryColor: $primaryColor, primaryColors: $primaryColors, themeMode: $themeMode, colorStyle: $colorStyle, pureBlack: $pureBlack, sidebarBlur: $sidebarBlur, filledPrefixIcons: $filledPrefixIcons, listStyle: $listStyle, liquidGlass: $liquidGlass, textScale: $textScale, fontFamily: $fontFamily, envWatermark: $envWatermark, envWatermarkFollowTheme: $envWatermarkFollowTheme, envWatermarkColor: $envWatermarkColor, appIconFollowAppearance: $appIconFollowAppearance, pageLight: $pageLight, pageDark: $pageDark)';
 }
 
 
@@ -4216,7 +4218,7 @@ abstract mixin class _$ThemePropsCopyWith<$Res> implements $ThemePropsCopyWith<$
   factory _$ThemePropsCopyWith(_ThemeProps value, $Res Function(_ThemeProps) _then) = __$ThemePropsCopyWithImpl;
 @override @useResult
 $Res call({
- int? primaryColor,@JsonKey(fromJson: primaryColorsFromJson) List<int> primaryColors, ThemeMode themeMode, ColorStyle colorStyle, bool pureBlack, bool sidebarBlur, bool filledPrefixIcons, ListStyle listStyle, LiquidGlassMode liquidGlass, TextScale textScale,@JsonKey(name: 'systemFontFamily') String? fontFamily, bool envWatermark, bool envWatermarkFollowTheme, int? envWatermarkColor, int? pageLight, int? pageDark
+ int? primaryColor,@JsonKey(fromJson: primaryColorsFromJson) List<int> primaryColors, ThemeMode themeMode, ColorStyle colorStyle, bool pureBlack, bool sidebarBlur, bool filledPrefixIcons, ListStyle listStyle, LiquidGlassMode liquidGlass, TextScale textScale,@JsonKey(name: 'systemFontFamily') String? fontFamily, bool envWatermark, bool envWatermarkFollowTheme, int? envWatermarkColor, bool appIconFollowAppearance, int? pageLight, int? pageDark
 });
 
 
@@ -4233,7 +4235,7 @@ class __$ThemePropsCopyWithImpl<$Res>
 
 /// Create a copy of ThemeProps
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? primaryColor = freezed,Object? primaryColors = null,Object? themeMode = null,Object? colorStyle = null,Object? pureBlack = null,Object? sidebarBlur = null,Object? filledPrefixIcons = null,Object? listStyle = null,Object? liquidGlass = null,Object? textScale = null,Object? fontFamily = freezed,Object? envWatermark = null,Object? envWatermarkFollowTheme = null,Object? envWatermarkColor = freezed,Object? pageLight = freezed,Object? pageDark = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? primaryColor = freezed,Object? primaryColors = null,Object? themeMode = null,Object? colorStyle = null,Object? pureBlack = null,Object? sidebarBlur = null,Object? filledPrefixIcons = null,Object? listStyle = null,Object? liquidGlass = null,Object? textScale = null,Object? fontFamily = freezed,Object? envWatermark = null,Object? envWatermarkFollowTheme = null,Object? envWatermarkColor = freezed,Object? appIconFollowAppearance = null,Object? pageLight = freezed,Object? pageDark = freezed,}) {
   return _then(_ThemeProps(
 primaryColor: freezed == primaryColor ? _self.primaryColor : primaryColor // ignore: cast_nullable_to_non_nullable
 as int?,primaryColors: null == primaryColors ? _self._primaryColors : primaryColors // ignore: cast_nullable_to_non_nullable
@@ -4249,7 +4251,8 @@ as TextScale,fontFamily: freezed == fontFamily ? _self.fontFamily : fontFamily /
 as String?,envWatermark: null == envWatermark ? _self.envWatermark : envWatermark // ignore: cast_nullable_to_non_nullable
 as bool,envWatermarkFollowTheme: null == envWatermarkFollowTheme ? _self.envWatermarkFollowTheme : envWatermarkFollowTheme // ignore: cast_nullable_to_non_nullable
 as bool,envWatermarkColor: freezed == envWatermarkColor ? _self.envWatermarkColor : envWatermarkColor // ignore: cast_nullable_to_non_nullable
-as int?,pageLight: freezed == pageLight ? _self.pageLight : pageLight // ignore: cast_nullable_to_non_nullable
+as int?,appIconFollowAppearance: null == appIconFollowAppearance ? _self.appIconFollowAppearance : appIconFollowAppearance // ignore: cast_nullable_to_non_nullable
+as bool,pageLight: freezed == pageLight ? _self.pageLight : pageLight // ignore: cast_nullable_to_non_nullable
 as int?,pageDark: freezed == pageDark ? _self.pageDark : pageDark // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
