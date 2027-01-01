@@ -1,0 +1,49 @@
+#!/bin/bash
+# Runs inside the iDroid macOS guest on the Linux ARM runner
+# (workspace at /work/workspace). Same packaging flow as the mac
+# runner: flutter pub get + dart tool/package.dart ios.
+# APP_ENV / RELEASE_TAG / SUMS_NAME come from .arm-build-vars.sh,
+# written by the host job before entering the guest.
+set -x
+cd /work/workspace || exit 1
+# shellcheck disable=SC1091
+. ./.arm-build-vars.sh
+export HOME=/work/workspace/.trial-home
+mkdir -p "$HOME"
+export PATH="/work/workspace/.trial-tools/cmake/CMake.app/Contents/bin:/work/workspace/.trial-tools/flutter/bin:$HOME/.cargo/bin:$PATH"
+export CI=true
+git config --global --add safe.directory '*' 2>/dev/null
+uname -a; sw_vers 2>/dev/null; xcodebuild -version
+echo "=== flutter ==="
+flutter --version || exit 11
+echo "=== rustup ==="
+/work/workspace/.trial-tools/rustup-init -y --default-toolchain stable || exit 12
+export PATH="$HOME/.cargo/bin:$PATH"
+cd concord || exit 1
+rustup toolchain install || exit 13
+rustup target add aarch64-apple-ios || exit 14
+cd /work/workspace || exit 1
+echo "=== flutter pub get ==="
+flutter pub get || exit 15
+echo "=== package ios (env=$APP_ENV tag=$RELEASE_TAG) ==="
+set +e
+dart tool/package.dart ios --env "$APP_ENV" --tag "$RELEASE_TAG" -v > package.log 2>&1
+CODE=$?
+set -e
+tail -100 package.log
+if [ "$CODE" -ne 0 ]; then
+  tail -40 package.log | while IFS= read -r line; do
+    echo "::error::${line:0:900}"
+  done
+  exit "$CODE"
+fi
+ls -lh dist/
+IPA=$(find dist -name '*.ipa' | head -1)
+test -n "$IPA"
+cp "$IPA" FlClash-unsigned.ipa
+# The in-app updater refuses a package it cannot verify.
+shasum -a 256 FlClash-unsigned.ipa > "$SUMS_NAME"
+cat "$SUMS_NAME"
+ls -lh FlClash-unsigned.ipa
+unzip -l FlClash-unsigned.ipa | head -30
+echo "ARM BUILD OK"
