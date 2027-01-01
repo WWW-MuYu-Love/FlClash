@@ -338,7 +338,9 @@ impl<A: Asks> Checks<A> {
         for ip in watched {
             match self.qualities.get(&ip).map(|held| &held.stage) {
                 None => self.ask(ip, false),
-                Some(Stage::Found { until }) if *until <= now => self.ask(ip, true),
+                Some(Stage::Found { until } | Stage::Failed { until, .. }) if *until <= now => {
+                    self.ask(ip, true)
+                }
                 Some(_) => {}
             }
         }
@@ -347,13 +349,11 @@ impl<A: Asks> Checks<A> {
         self.routed.follow(&self.asks, is_shown, &routed);
     }
 
-    /// A failure that is watched stays past its time.
     fn due(&self) -> Option<Instant> {
-        let now = Instant::now();
         let held = self.qualities.values().filter_map(|held| match held.stage {
             Stage::Asking(_) => None,
             Stage::Found { until } => Some(until),
-            Stage::Failed { until, .. } => Some(until).filter(|until| *until > now),
+            Stage::Failed { until, .. } => Some(until),
         });
         held.min()
     }
@@ -418,7 +418,9 @@ impl Asks for Arc<Sources> {
                     .state
                     .run(move |state| Ok(ip_qualities::fresh(&state.database.conn, &wanted)?));
                 match stored.await {
-                    Ok(Some(stored)) => return Ok(stored),
+                    // One kept before it had to be scored is asked again.
+                    Ok(Some(stored)) if stored.0.is_scored() => return Ok(stored),
+                    Ok(Some(_)) => {}
                     Ok(None) => {}
                     Err(error) => log("read", error),
                 }
@@ -427,6 +429,9 @@ impl Asks for Arc<Sources> {
             let found = found.inspect_err(|failures| {
                 (sources.log)(&format!("no IP quality of {ip}: {failures:?}"));
             })?;
+            if !found.is_scored() {
+                return Ok((found, FAILURE_LASTS));
+            }
             let row = found.clone();
             let kept = sources
                 .state

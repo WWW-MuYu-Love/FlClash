@@ -146,7 +146,7 @@ async fn the_sources_are_asked_about_the_address_in_two_waves() {
 async fn what_a_wave_says_is_judged_together() {
     let query = json!({
         "isp": {"org": "Example Query", "asn": "AS64510"},
-        "risk": {"is_datacenter": false, "is_vpn": true},
+        "risk": {"is_datacenter": false, "is_vpn": true, "is_proxy": false, "is_tor": false},
     });
     let locate = json!({
         "company": {"name": "Example Leasing", "type": "business"},

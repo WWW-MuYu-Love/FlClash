@@ -63,6 +63,15 @@ pub(crate) struct IpQuality {
     pub asn: Option<i64>,
 }
 
+impl IpQuality {
+    /// Whether one source told enough to score it, as the page scores it.
+    pub(crate) fn is_scored(&self) -> bool {
+        self.reports
+            .iter()
+            .any(|report| report.vpn.is_some() && report.proxy.is_some() && report.tor.is_some())
+    }
+}
+
 fn now() -> i64 {
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     now.unwrap_or_default().as_secs() as i64

@@ -89,12 +89,18 @@ where
                 Err(status) => failures.push(Failure { source, status }),
             }
         }
-        if let Some(quality) = merge(ip, &told) {
+        // A type alone is not a score: the next wave may still tell one.
+        if let Some(quality) = merge(ip, &told).filter(IpQuality::is_scored) {
             return Ok(quality);
         }
     }
-    failures.sort_by_key(|failure| failure.source);
-    Err(failures)
+    match merge(ip, &told) {
+        Some(quality) => Ok(quality),
+        None => {
+            failures.sort_by_key(|failure| failure.source);
+            Err(failures)
+        }
+    }
 }
 
 fn merge(ip: &str, told: &[Told]) -> Option<IpQuality> {
