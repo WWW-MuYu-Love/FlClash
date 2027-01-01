@@ -16,15 +16,17 @@ class RunClock extends _$RunClock {
       runStateProvider.select((run) => (runs: run.running, at: run.startedAt)),
       (last, now) {
         final (:runs, :at) = last ?? (runs: false, at: null);
-        if (runs && !now.runs && at != null) {
-          lastRunElapsed.value = clock
+        final isAnother = at != null && now.at != null && at != now.at;
+        if (runs && at != null && (!now.runs || isAnother)) {
+          final ended = clock
               .now()
               .difference(at)
               .inMilliseconds
               .clamp(0, 1 << 62);
+          accumulatedRunElapsed.value =
+              (accumulatedRunElapsed.value ?? 0) + ended;
         }
         follow();
-        final isAnother = at != null && now.at != null && at != now.at;
         if (runs && !now.runs || isAnother) {
           _clearTraffic();
         }

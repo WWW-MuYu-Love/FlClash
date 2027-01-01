@@ -1,7 +1,7 @@
 import 'package:clock/clock.dart' show clock;
 import 'package:fl_clash/host/generated/host_api.dart';
 import 'package:fl_clash/models/usage.dart';
-import 'package:fl_clash/providers/app.dart' show lastRunElapsed;
+import 'package:fl_clash/providers/app.dart' show accumulatedRunElapsed;
 import 'package:fl_clash/providers/run.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/usage_period.dart';
@@ -302,10 +302,42 @@ void main() {
   });
 
   testWidgets('the uptime stays after the tunnel stops', (tester) async {
-    lastRunElapsed.value = const Duration(hours: 2, minutes: 5).inMilliseconds;
-    addTearDown(() => lastRunElapsed.value = null);
+    accumulatedRunElapsed.value =
+        const Duration(hours: 2, minutes: 5).inMilliseconds;
+    addTearDown(() => accumulatedRunElapsed.value = null);
     await _show(tester, UsagePeriod.day, 0);
     expect(find.text('2 hours 5 minutes'), findsOneWidget);
+  });
+
+  testWidgets('the uptime adds the current run to the finished ones', (
+    tester,
+  ) async {
+    accumulatedRunElapsed.value = const Duration(hours: 1).inMilliseconds;
+    addTearDown(() => accumulatedRunElapsed.value = null);
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final range = UsageRange(UsagePeriod.day, 0, DateTime(2024, 3, 14));
+    await tester.pumpWidget(
+      TestApp(
+        wrapInProviderScope: true,
+        overrides: [runStateProvider.overrideWith(_StartedRun.new)],
+        child: SingleChildScrollView(
+          child: UsageSummary(
+            range: range,
+            bars: List.filled(range.barCount, const UsageSum()),
+            selected: null,
+            onSelect: (_) {},
+            onOlder: () {},
+            onNewer: () {},
+            wide: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('3 hours 5 minutes'), findsOneWidget);
   });
 
   testWidgets('a picked bar is named above its period', (tester) async {

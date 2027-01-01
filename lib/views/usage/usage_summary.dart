@@ -479,14 +479,16 @@ class _UptimeBox extends ConsumerWidget {
         ? 0
         : clock.now().difference(startedAt).inMilliseconds;
     return ValueListenableBuilder<int?>(
-      valueListenable: lastRunElapsed,
-      builder: (context, last, _) {
-        final elapsed = ticked == null && startedAt == null
-            ? last ?? 0
+      valueListenable: accumulatedRunElapsed,
+      builder: (context, accumulated, _) {
+        final running = ticked == null && startedAt == null
+            ? 0
             : math.max(ticked ?? 0, math.max(0, sinceStart));
+        final elapsed = (accumulated ?? 0) + running;
         final minutes = elapsed ~/ 60000;
         final figure =
-            !current || (ticked == null && startedAt == null && last == null)
+            !current ||
+                (ticked == null && startedAt == null && accumulated == null)
             ? '—'
             : minutes >= 60
             ? '${minutes ~/ 60} ${l.hours} ${minutes % 60} ${l.minutes}'

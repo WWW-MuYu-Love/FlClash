@@ -185,6 +185,35 @@ void main() {
     expect(feedOf(container), TrafficFeed.everySecond);
   });
 
+  group('the accumulated uptime', () {
+    setUp(() => accumulatedRunElapsed.value = null);
+    tearDown(() => accumulatedRunElapsed.value = null);
+
+    testWidgets('adds each finished run instead of replacing it', (
+      tester,
+    ) async {
+      final container = build();
+      start(container);
+      await tester.pump(const Duration(seconds: 2));
+      container.shownRun.showCore(CoreStatus.connected);
+      expect(accumulatedRunElapsed.value, 2000);
+
+      start(container);
+      await tester.pump(const Duration(seconds: 3));
+      container.shownRun.showCore(CoreStatus.connected);
+      expect(accumulatedRunElapsed.value, 5000);
+    });
+
+    testWidgets('adds a run replaced by a restart', (tester) async {
+      final container = build();
+      start(container);
+      await tester.pump(const Duration(seconds: 2));
+      start(container);
+
+      expect(accumulatedRunElapsed.value, 2000);
+    });
+  });
+
   group('the traffic shown', () {
     const traffic = Traffic(up: 10, down: 20);
 
