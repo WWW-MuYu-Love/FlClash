@@ -23,6 +23,9 @@ cd concord || exit 1
 rustup toolchain install || exit 13
 rustup target add aarch64-apple-ios || exit 14
 cd /work/workspace || exit 1
+for d in services/host services/cli services/door services/mcp services/query services/tunnel plugins/bridge/rust; do
+  (cd "$d" && rustup toolchain install && rustup target add aarch64-apple-ios) || exit 16
+done
 export IPHONEOS_DEPLOYMENT_TARGET=15.0
 SDK=$(xcrun --sdk iphoneos --show-sdk-path) || exit 17
 echo "SDK=$SDK"
