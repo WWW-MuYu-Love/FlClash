@@ -17,6 +17,10 @@ const suAccessGlowShown = false;
 
 const packageName = 'com.follow.clash';
 
+/// This app's own bundle id, and the one its records used before it
+/// changed; usage ranks the app itself under either.
+const ownBundleIds = {'love.muyu.flclash', packageName};
+
 /// `AT_LOGIN` in `services/host/src/desktop/autostart/mod.rs`.
 const atLoginArgument = '--login';
 const maxTextScale = 1.4;

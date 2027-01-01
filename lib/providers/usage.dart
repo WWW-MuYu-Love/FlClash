@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/search.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/host/app_host.dart';
@@ -68,6 +69,9 @@ String usageShownName(
   }
   if (dimension == UsageDimension.node && name == 'DIRECT') {
     return l.direct;
+  }
+  if (dimension == UsageDimension.app && ownBundleIds.contains(name)) {
+    return appName;
   }
   return label ?? name;
 }

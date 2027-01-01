@@ -177,7 +177,9 @@ class ThemePrimaryColorItem extends ConsumerWidget {
         children: [
           _ColorSwatches(
             colors: [
-              null,
+              // iOS has no system accent to follow; the fallback seed is
+              // the default color, so the swatch would duplicate it.
+              if (!system.isIOS) null,
               ...normalizePrimaryColors(themeColors.primaryColors),
             ],
             selected: themeColors.primaryColor,
