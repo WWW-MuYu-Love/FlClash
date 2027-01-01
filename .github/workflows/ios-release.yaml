@@ -245,7 +245,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Download IPA artifact
         uses: actions/download-artifact@v4
@@ -265,17 +265,18 @@ jobs:
           test -f "$SUMS"
           sha256sum -c "$SUMS"
           echo "发布 $TAG 版本 $VER"
+          BUILD_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            bash .github/release_notes.sh "$TAG" "$VER" > release-notes.md
+          cat release-notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" FlClash-unsigned.ipa "$SUMS" --clobber
             gh release edit "$TAG" --latest \
               --title "FlClash $VER iOS 正式版" \
-              --notes "**Version:** $VER
-          正式版，未签名 IPA，用 SideKite 签名安装。"
+              --notes-file release-notes.md
           else
             gh release create "$TAG" FlClash-unsigned.ipa "$SUMS" \
               --latest \
               --title "FlClash $VER iOS 正式版" \
-              --notes "**Version:** $VER
-          正式版，未签名 IPA，用 SideKite 签名安装。"
+              --notes-file release-notes.md
           fi
           gh release view "$TAG" --json url,assets
