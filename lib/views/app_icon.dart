@@ -233,8 +233,9 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
 
   bool get _known => _loaded && !_loadFailed;
 
-  // Which theme color the light/dark previews show. A swatch tap only
-  // moves the preview; tapping a preview applies that icon.
+  // Which theme color the light/dark previews show. It starts on the
+  // icon in use, and picking a swatch or a preview applies that icon,
+  // so the selection is still there on the next visit.
   var _previewIndex = 0;
 
   int? get _themeIndex {
@@ -275,13 +276,22 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
     });
   }
 
-  void _selectTheme(int index) {
+  Future<void> _selectTheme(int index) async {
+    final previous = _previewIndex;
     setState(() {
       _previewIndex = index;
     });
+    final applied = await _selectPreview(
+      context.colorScheme.brightness == Brightness.dark,
+    );
+    if (!applied && mounted) {
+      setState(() {
+        _previewIndex = _themeIndex ?? previous;
+      });
+    }
   }
 
-  Future<void> _selectPreview(bool dark) async {
+  Future<bool> _selectPreview(bool dark) async {
     if (ref.read(themeSettingProvider).appIconFollowAppearance) {
       ref
           .read(themeSettingProvider.notifier)
@@ -290,10 +300,9 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
     // The peach preview is the primary icon itself, so picking it
     // returns to the primary icon instead of setting its alternate twin.
     if (!dark && _previewIndex == 0) {
-      await _selectName(null);
-      return;
+      return _selectName(null);
     }
-    await _selectName(
+    return _selectName(
       dark
           ? appIconThemeDarkOptions[_previewIndex].name
           : appIconThemeOptions[_previewIndex].name,
@@ -455,7 +464,7 @@ extension on _AppIconViewState {
                         isDefault:
                             AlternateAppIcon.themeColors[i] ==
                             defaultPrimaryColor,
-                        onTap: () => _selectTheme(i),
+                        onTap: () => unawaited(_selectTheme(i)),
                       ),
                   ],
                 );

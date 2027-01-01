@@ -205,6 +205,7 @@ pub(super) const THEME: &Model = &[
     ),
     ("envWatermarkFollowTheme", Flag, "true"),
     ("envWatermarkColor", Whole, NULL),
+    ("appIconFollowAppearance", Flag, "false"),
     ("pageLight", Whole, NULL),
     ("pageDark", Whole, NULL),
 ];
