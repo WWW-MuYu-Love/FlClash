@@ -25,7 +25,7 @@ permissions:
 
 concurrency:
   group: ios-preview
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   watchdog:
