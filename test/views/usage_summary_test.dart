@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart' show clock;
 import 'package:fl_clash/host/generated/host_api.dart';
 import 'package:fl_clash/models/usage.dart';
+import 'package:fl_clash/providers/app.dart' show lastRunElapsed;
 import 'package:fl_clash/providers/run.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/usage_period.dart';
@@ -298,6 +299,13 @@ void main() {
     expect(find.text('Uptime'), findsOneWidget);
     expect(find.text('2 hours 5 minutes'), findsNothing);
     expect(find.text('—'), findsWidgets);
+  });
+
+  testWidgets('the uptime stays after the tunnel stops', (tester) async {
+    lastRunElapsed.value = const Duration(hours: 2, minutes: 5).inMilliseconds;
+    addTearDown(() => lastRunElapsed.value = null);
+    await _show(tester, UsagePeriod.day, 0);
+    expect(find.text('2 hours 5 minutes'), findsOneWidget);
   });
 
   testWidgets('a picked bar is named above its period', (tester) async {

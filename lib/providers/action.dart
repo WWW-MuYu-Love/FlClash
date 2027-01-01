@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:ffi' show DynamicLibrary;
 import 'dart:io';
 
+import 'package:clock/clock.dart' show clock;
 import 'package:collection/collection.dart';
 import 'package:fl_clash/host/run_labels.dart';
 import 'package:fl_clash/models/custom_profile_import.dart';

@@ -279,6 +279,10 @@ class RunTime extends _$RunTime with AutoDisposeNotifierMixin {
   }
 }
 
+/// How long the last run lasted, kept after it stops so the usage page
+/// still shows it with the tunnel off.
+final lastRunElapsed = ValueNotifier<int?>(null);
+
 /// The extension's run that is up, as its host reports it.
 @Riverpod(keepAlive: true)
 class TunnelUp extends _$TunnelUp with AutoDisposeNotifierMixin {

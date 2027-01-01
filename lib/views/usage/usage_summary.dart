@@ -478,19 +478,27 @@ class _UptimeBox extends ConsumerWidget {
     final sinceStart = startedAt == null
         ? 0
         : clock.now().difference(startedAt).inMilliseconds;
-    final elapsed = math.max(ticked ?? 0, math.max(0, sinceStart));
-    final minutes = elapsed ~/ 60000;
-    final figure = !current || (ticked == null && startedAt == null)
-        ? '—'
-        : minutes >= 60
-        ? '${minutes ~/ 60} ${l.hours} ${minutes % 60} ${l.minutes}'
-        : minutes >= 1
-        ? '$minutes ${l.minutes}'
-        : '${elapsed ~/ 1000} ${l.seconds}';
-    return FigureCard(
-      glyph: AppGlyphs.clock,
-      label: l.usageUptime,
-      figure: figure,
+    return ValueListenableBuilder<int?>(
+      valueListenable: lastRunElapsed,
+      builder: (context, last, _) {
+        final elapsed = ticked == null && startedAt == null
+            ? last ?? 0
+            : math.max(ticked ?? 0, math.max(0, sinceStart));
+        final minutes = elapsed ~/ 60000;
+        final figure =
+            !current || (ticked == null && startedAt == null && last == null)
+            ? '—'
+            : minutes >= 60
+            ? '${minutes ~/ 60} ${l.hours} ${minutes % 60} ${l.minutes}'
+            : minutes >= 1
+            ? '$minutes ${l.minutes}'
+            : '${elapsed ~/ 1000} ${l.seconds}';
+        return FigureCard(
+          glyph: AppGlyphs.clock,
+          label: l.usageUptime,
+          figure: figure,
+        );
+      },
     );
   }
 }

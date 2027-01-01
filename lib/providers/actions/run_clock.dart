@@ -15,8 +15,15 @@ class RunClock extends _$RunClock {
     ref.listen(
       runStateProvider.select((run) => (runs: run.running, at: run.startedAt)),
       (last, now) {
-        follow();
         final (:runs, :at) = last ?? (runs: false, at: null);
+        if (runs && !now.runs && at != null) {
+          lastRunElapsed.value = clock
+              .now()
+              .difference(at)
+              .inMilliseconds
+              .clamp(0, 1 << 62);
+        }
+        follow();
         final isAnother = at != null && now.at != null && at != now.at;
         if (runs && !now.runs || isAnother) {
           _clearTraffic();
