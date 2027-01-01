@@ -16,8 +16,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class Contributor {
   final String avatar;
   final String name;
+  final String? role;
 
-  const Contributor({required this.avatar, required this.name});
+  const Contributor({required this.avatar, required this.name, this.role});
 }
 
 class AboutView extends ConsumerWidget {
@@ -28,6 +29,11 @@ class AboutView extends ConsumerWidget {
   static const _contributors = [
     Contributor(avatar: 'assets/images/avatar/june2.jpg', name: 'June2'),
     Contributor(avatar: 'assets/images/avatar/arue.jpg', name: 'Arue'),
+    Contributor(
+      avatar: 'assets/images/avatar/muyu.jpg',
+      name: 'MuYu',
+      role: 'iOS端移植',
+    ),
   ];
 
   Future<void> _checkUpdate(BuildContext context, WidgetRef ref) async {
@@ -149,6 +155,12 @@ class AboutView extends ConsumerWidget {
           label: 'github.com/chen08209/prism_ui',
         ),
         _buildLinkItem(
+          leading: buildLeading(AppGlyphs.devices),
+          title: 'iOS项目',
+          url: 'https://github.com/WWW-MuYu-Love/FlClash',
+          label: 'github.com/WWW-MuYu-Love/FlClash',
+        ),
+        _buildLinkItem(
           leading: buildLeading(AppGlyphs.send),
           title: 'Telegram',
           url: 'https://t.me/FlClash',
@@ -246,7 +258,9 @@ class AboutView extends ConsumerWidget {
                     ),
                   ),
                   title: Text(contributor.name),
-                  subtitle: Text(appLocalizations.appIconDesign),
+                  subtitle: Text(
+                    contributor.role ?? appLocalizations.appIconDesign,
+                  ),
                 ),
             ],
           ),
