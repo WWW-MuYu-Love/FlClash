@@ -371,95 +371,103 @@ class _GroupListState extends ConsumerState<_GroupList> {
         final switchKey = (iconMode, folder, proxiesLayout, cardType);
         _switchKey = switchKey;
         final controller = _controllerFor(switchKey);
-        return AnimatedSwitcher(
-          duration: context.motionDuration(commonDuration),
-          switchInCurve: Curves.ease,
-          switchOutCurve: Curves.ease,
-          layoutBuilder: (currentChild, previousChildren) => Stack(
-            alignment: Alignment.topCenter,
-            children: [...previousChildren, ?currentChild],
-          ),
-          transitionBuilder: (child, animation) {
-            final isCurrent = child.key == ValueKey(switchKey);
-            final begin = Offset(
-              (isCurrent ? _folderDirection : -_folderDirection).toDouble(),
-              0,
-            );
-            return SlideTransition(
-              position: Tween<Offset>(
-                begin: begin,
-                end: Offset.zero,
-              ).animate(animation),
-              child: child,
-            );
-          },
-          child: Scrollbar(
-            key: ValueKey(switchKey),
-            controller: controller,
-            thumbVisibility: true,
-            child: buildList(
-              controller: controller,
-              slivers: [
-                PinnedHeaderSliver(
-                  child: SizedBox(height: context.contentTopPadding),
+        // The top inset and folder bar sit outside the scroll view, as in
+        // the formal build; pinned inside it, a pull drags them down with
+        // the refresh row and leaves a blank band above the cards.
+        return Column(
+          children: [
+            SizedBox(height: context.contentTopPadding),
+            if (iconMode)
+              SizedBox(
+                height: _folderBarHeight + gap,
+                child: _FolderBar(
+                  folder: _folder,
+                  counts: folderCounts,
+                  onChange: _changeFolder,
                 ),
-                if (iconMode)
-                  PinnedHeaderSliver(
-                    child: SizedBox(
-                      height: _folderBarHeight + gap,
-                      child: _FolderBar(
-                        folder: _folder,
-                        counts: folderCounts,
-                        onChange: _changeFolder,
-                      ),
-                    ),
-                  ),
-                if (folder == ProxyFolder.leafNodes)
-                  buildFlatNodes()
-                else
-                  SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: margin),
-                    sliver: iconMode
-                        ? SliverMainAxisGroup(slivers: buildIconSegments())
-                        : groupColumns == 1
-                        ? SliverMainAxisGroup(
-                            slivers: shownGroups.map(buildGroup).toList(),
-                          )
-                        : SliverCrossAxisGroup(
-                            slivers: [
-                              for (
-                                var column = 0;
-                                column < groupColumns;
-                                column++
-                              ) ...[
-                                if (column > 0)
-                                  SliverConstrainedCrossAxis(
-                                    maxExtent: gap,
-                                    sliver: const SliverToBoxAdapter(),
-                                  ),
-                                SliverCrossAxisExpanded(
-                                  flex: 1,
-                                  sliver: SliverMainAxisGroup(
-                                    slivers: [
-                                      for (
-                                        var index = column;
-                                        index < shownGroups.length;
-                                        index += groupColumns
-                                      )
-                                        buildGroup(shownGroups[index]),
+              ),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: context.motionDuration(commonDuration),
+                switchInCurve: Curves.ease,
+                switchOutCurve: Curves.ease,
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [...previousChildren, ?currentChild],
+                ),
+                transitionBuilder: (child, animation) {
+                  final isCurrent = child.key == ValueKey(switchKey);
+                  final begin = Offset(
+                    (isCurrent ? _folderDirection : -_folderDirection)
+                        .toDouble(),
+                    0,
+                  );
+                  return SlideTransition(
+                    position: Tween<Offset>(
+                      begin: begin,
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  );
+                },
+                child: Scrollbar(
+                  key: ValueKey(switchKey),
+                  controller: controller,
+                  thumbVisibility: true,
+                  child: buildList(
+                    controller: controller,
+                    slivers: [
+                      if (folder == ProxyFolder.leafNodes)
+                        buildFlatNodes()
+                      else
+                        SliverPadding(
+                          padding: EdgeInsets.symmetric(horizontal: margin),
+                          sliver: iconMode
+                              ? SliverMainAxisGroup(
+                                  slivers: buildIconSegments(),
+                                )
+                              : groupColumns == 1
+                              ? SliverMainAxisGroup(
+                                  slivers: shownGroups.map(buildGroup).toList(),
+                                )
+                              : SliverCrossAxisGroup(
+                                  slivers: [
+                                    for (
+                                      var column = 0;
+                                      column < groupColumns;
+                                      column++
+                                    ) ...[
+                                      if (column > 0)
+                                        SliverConstrainedCrossAxis(
+                                          maxExtent: gap,
+                                          sliver: const SliverToBoxAdapter(),
+                                        ),
+                                      SliverCrossAxisExpanded(
+                                        flex: 1,
+                                        sliver: SliverMainAxisGroup(
+                                          slivers: [
+                                            for (
+                                              var index = column;
+                                              index < shownGroups.length;
+                                              index += groupColumns
+                                            )
+                                              buildGroup(shownGroups[index]),
+                                          ],
+                                        ),
+                                      ),
                                     ],
-                                  ),
+                                  ],
                                 ),
-                              ],
-                            ],
-                          ),
+                        ),
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: 16 + context.bottomInset),
+                      ),
+                    ],
                   ),
-                SliverToBoxAdapter(
-                  child: SizedBox(height: 16 + context.bottomInset),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         );
       },
     );
