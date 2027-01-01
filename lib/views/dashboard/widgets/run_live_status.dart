@@ -132,8 +132,8 @@ final class TakeoverStatus extends LiveStatus {
   LiveStatusPill pillOf(BuildContext context) {
     final colorScheme = context.colorScheme;
     return (
-      fill: colorScheme.warningFill,
-      content: colorScheme.onWarningFill,
+      fill: colorScheme.warningContainer,
+      content: colorScheme.onWarningContainer,
       label: nameOf(context),
       glyph: GlyphIcon(switch (kind) {
         TakeoverKind.proxy => AppGlyphs.warning,
@@ -337,20 +337,20 @@ final class CoreRunStatus extends LiveStatus {
     final label = nameOf(context.appLocalizations);
     return switch (phase) {
       CorePhase.running => (
-        fill: colorScheme.successFill,
-        content: colorScheme.onSuccessFill,
+        fill: colorScheme.successContainer,
+        content: colorScheme.onSuccessContainer,
         label: label,
         glyph: const GlyphIcon(AppGlyphs.check, fill: 1),
       ),
       CorePhase.stopped => (
-        fill: colorScheme.errorFill,
-        content: colorScheme.onErrorFill,
+        fill: colorScheme.errorContainer,
+        content: colorScheme.onErrorContainer,
         label: label,
         glyph: const GlyphIcon(AppGlyphs.error, fill: 1),
       ),
       CorePhase.unconfigured => (
-        fill: colorScheme.warningFill,
-        content: colorScheme.onWarningFill,
+        fill: colorScheme.warningContainer,
+        content: colorScheme.onWarningContainer,
         label: label,
         glyph: const GlyphIcon(AppGlyphs.warning, fill: 1),
       ),

@@ -25,8 +25,8 @@ final class ServiceFaultsStatus extends LiveStatusList {
   LiveStatusPill pillOf(BuildContext context) {
     final colorScheme = context.colorScheme;
     return (
-      fill: colorScheme.errorFill,
-      content: colorScheme.onErrorFill,
+      fill: colorScheme.errorContainer,
+      content: colorScheme.onErrorContainer,
       label: context.appLocalizations.serviceFaults,
       glyph: const GlyphIcon(AppGlyphs.error, fill: 1),
     );

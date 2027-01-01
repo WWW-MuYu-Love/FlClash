@@ -44,9 +44,9 @@ enum _Fill {
 
   Color? of(ColorScheme scheme) => switch (this) {
     none => null,
-    success => scheme.successFill,
-    warning => scheme.warningFill,
-    error => scheme.errorFill,
+    success => scheme.successContainer,
+    warning => scheme.warningContainer,
+    error => scheme.errorContainer,
   };
 }
 

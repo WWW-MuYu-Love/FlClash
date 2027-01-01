@@ -30,8 +30,8 @@ abstract class LiveStatusWarnings extends LiveStatusList {
   LiveStatusPill pillOf(BuildContext context) {
     final colorScheme = context.colorScheme;
     return (
-      fill: colorScheme.warningFill,
-      content: colorScheme.onWarningFill,
+      fill: colorScheme.warningContainer,
+      content: colorScheme.onWarningContainer,
       label: labelOf(context),
       glyph: const GlyphIcon(AppGlyphs.warning, fill: 1),
     );

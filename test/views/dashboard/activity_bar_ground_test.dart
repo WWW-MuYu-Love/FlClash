@@ -201,17 +201,17 @@ void main() {
       (
         <String, Object?>{},
         'TUN, In effect',
-        (ColorScheme scheme) => scheme.successFill,
+        (ColorScheme scheme) => scheme.successContainer,
       ),
       (
         {'tun': _refused},
         'TUN not started',
-        (ColorScheme scheme) => scheme.warningFill,
+        (ColorScheme scheme) => scheme.warningContainer,
       ),
       (
         {'core': 'disconnected', ..._idle},
         'Core, Stopped',
-        (ColorScheme scheme) => scheme.errorFill,
+        (ColorScheme scheme) => scheme.errorContainer,
       ),
     ]) {
       await pumpDashboard(tester, run);

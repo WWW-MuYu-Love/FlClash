@@ -67,8 +67,8 @@ final class UpdateStatus extends LiveStatus {
     final appLocalizations = context.appLocalizations;
     return switch (download) {
       null => (
-        fill: colorScheme.successFill,
-        content: colorScheme.onSuccessFill,
+        fill: colorScheme.successContainer,
+        content: colorScheme.onSuccessContainer,
         label: appLocalizations.updateReady,
         glyph: const GlyphIcon(AppGlyphs.checkCircle, fill: 1),
       ),

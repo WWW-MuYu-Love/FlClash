@@ -27,10 +27,10 @@ enum _Look {
   error;
 
   ({Color? fill, Color ink}) colorsOf(ColorScheme scheme) => switch (this) {
-    good => (fill: scheme.successFill, ink: scheme.onSuccessFill),
+    good => (fill: scheme.successContainer, ink: scheme.onSuccessContainer),
     idle || busy => (fill: null, ink: scheme.onSurfaceVariant),
-    warning => (fill: scheme.warningFill, ink: scheme.onWarningFill),
-    error => (fill: scheme.errorFill, ink: scheme.onErrorFill),
+    warning => (fill: scheme.warningContainer, ink: scheme.onWarningContainer),
+    error => (fill: scheme.errorContainer, ink: scheme.onErrorContainer),
   };
 }
 

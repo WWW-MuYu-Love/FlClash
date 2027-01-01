@@ -775,8 +775,8 @@ void main() {
         final scheme = element.colorScheme;
         final regular = LiquidGlassStyle.regular(scheme);
         final primary = LiquidGlassStyle.tinted(scheme, scheme.primary);
-        final ready = LiquidGlassStyle.tinted(scheme, scheme.successFill);
-        final stopped = LiquidGlassStyle.tinted(scheme, scheme.errorFill);
+        final ready = LiquidGlassStyle.tinted(scheme, scheme.successContainer);
+        final stopped = LiquidGlassStyle.tinted(scheme, scheme.errorContainer);
         const motion = PressSurface.lookMotion;
         final half = motion.duration ~/ 2;
         final progress = motion.curve.transform(0.5);
