@@ -252,8 +252,10 @@ class Bootstrap {
     _container
         .read(appSettingProvider.notifier)
         .update(
-          (state) =>
-              state.copyWith(acceptedDisclaimerVersion: disclaimerVersion),
+          (state) => state.copyWith(
+            acceptedDisclaimerVersion: disclaimerVersion,
+            openLogs: platformDefaultOpenLogs,
+          ),
         );
     return true;
   }

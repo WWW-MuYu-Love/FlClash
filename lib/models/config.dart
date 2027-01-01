@@ -248,6 +248,15 @@ UpdateChannel updateChannelFromJson(String? channel) {
       platformDefaultUpdateChannel;
 }
 
+/// Preview builds capture logs by default; stable builds do not. A stored
+/// choice always wins over this default.
+final platformDefaultOpenLogs =
+    iosDefaultUpdateChannel(
+      appEnv: const String.fromEnvironment('APP_ENV', defaultValue: 'pre'),
+      releaseTag: const String.fromEnvironment('RELEASE_TAG'),
+    ) ==
+    UpdateChannel.pre;
+
 final platformDefaultServiceStatusStyle = system.isIOS
     ? ServiceStatusStyle.cardThree
     : ServiceStatusStyle.classic;
@@ -348,6 +357,7 @@ abstract class AppSettingProps with _$AppSettingProps {
           ],
           'serviceStatusStyle': platformDefaultServiceStatusStyle.name,
           'updateChannel': platformDefaultUpdateChannel.name,
+          'openLogs': platformDefaultOpenLogs,
         }),
       );
 }
@@ -358,6 +368,7 @@ final platformDefaultAppSettingProps = const AppSettingProps().copyWith(
   dashboardWidgets: platformDefaultDashboardWidgets,
   serviceStatusStyle: platformDefaultServiceStatusStyle,
   updateChannel: platformDefaultUpdateChannel,
+  openLogs: platformDefaultOpenLogs,
 );
 
 @freezed
