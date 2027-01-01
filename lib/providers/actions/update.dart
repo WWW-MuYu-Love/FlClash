@@ -224,13 +224,9 @@ class UpdateAction extends _$UpdateAction {
     required bool user,
   }) async {
     final accepted = await _hold(
-      () => _ask(
-        title: currentAppLocalizations.discoverNewVersion,
-        message: _releaseSpan(
-          globalState.navigatorKey.currentContext!,
-          release.label,
-          release.notes,
-        ),
+      () => _askUpdate(
+        label: release.label,
+        entries: _releaseEntries(release.notes),
         confirmText: currentAppLocalizations.downloadUpdatePackage,
         cancelText: user ? null : currentAppLocalizations.noLongerRemind,
       ),
@@ -340,13 +336,9 @@ class UpdateAction extends _$UpdateAction {
   Future<void> _prompt(String tag, String? notes, {required bool user}) async {
     final installable = ref.read(appUpdatesProvider).installable;
     final accepted = await _hold(
-      () => _ask(
-        title: currentAppLocalizations.discoverNewVersion,
-        message: _releaseSpan(
-          globalState.navigatorKey.currentContext!,
-          tag,
-          notes,
-        ),
+      () => _askUpdate(
+        label: tag,
+        entries: _releaseEntries(notes),
         confirmText: installable
             ? currentAppLocalizations.update
             : currentAppLocalizations.goDownload,
@@ -418,48 +410,86 @@ class UpdateAction extends _$UpdateAction {
     }
   }
 
-  TextSpan _releaseSpan(BuildContext context, String tagName, String? body) {
+  List<String> _releaseEntries(String? body) {
     final version = parseReleaseChangelog(body);
-    return TextSpan(
-      text: '$tagName \n',
-      style: AppTextStyle.title2.of(context),
-      children: version == null
-          ? [
-              TextSpan(text: '\n', style: AppTextStyle.subheadline.of(context)),
-              for (final submit in parseReleaseBody(body))
-                TextSpan(
-                  text: '- $submit \n',
-                  style: AppTextStyle.subheadline.of(context),
-                ),
-            ]
-          : _changelogSpans(context, version),
-    );
+    if (version == null) return parseReleaseBody(body);
+    return [
+      for (final group in version.visibleGroups)
+        for (final entry in group.entries) entry.text,
+    ];
   }
 
-  List<TextSpan> _changelogSpans(
-    BuildContext context,
-    ChangelogVersion version,
-  ) {
-    return [
-      for (final group in version.visibleGroups) ...[
-        TextSpan(
-          text:
-              '\n${changelogGroupTitle(currentAppLocalizations, group.type)}\n',
-          style: AppTextStyle.subheadline
-              .of(context, emphasized: true)
-              .copyWith(
-                color: group.type == ChangelogType.breaking
-                    ? context.colorScheme.error
-                    : context.colorScheme.primary,
+  String get _currentVersionLabel => updateCurrentVersionLabel(
+    version: globalState.packageInfo.version,
+    build: int.tryParse(globalState.packageInfo.buildNumber) ?? 0,
+  );
+
+  /// The update prompt: version, current build, and the release notes
+  /// folded to five lines behind a more-content toggle.
+  Future<bool?> _askUpdate({
+    required String label,
+    required List<String> entries,
+    required String confirmText,
+    String? cancelText,
+  }) {
+    var expanded = false;
+    return dialogs.showCommonDialog<bool>(
+      child: StatefulBuilder(
+        builder: (context, setState) {
+          final appLocalizations = context.appLocalizations;
+          final shown = expanded ? entries : entries.take(5).toList();
+          return AlertDialog(
+            title: appLocalizations.discoverNewVersion,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(cancelText ?? appLocalizations.cancel),
               ),
-        ),
-        for (final entry in group.entries)
-          TextSpan(
-            text: '• ${entry.text}\n',
-            style: AppTextStyle.subheadline.of(context),
-          ),
-      ],
-    ];
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(confirmText),
+              ),
+            ],
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: AppTextStyle.title2.of(context)),
+                  const SizedBox(height: 4),
+                  Text(
+                    _currentVersionLabel,
+                    style: AppTextStyle.subheadline.of(context).copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (entries.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    for (final entry in shown)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          '• $entry',
+                          style: AppTextStyle.subheadline.of(context),
+                        ),
+                      ),
+                    if (entries.length > 5)
+                      TextButton(
+                        onPressed: () => setState(() => expanded = !expanded),
+                        child: Text(
+                          expanded
+                              ? appLocalizations.showLess
+                              : appLocalizations.showMore,
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _download(String tag) async {
