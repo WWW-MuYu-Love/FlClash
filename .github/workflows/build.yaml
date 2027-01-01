@@ -445,6 +445,9 @@ jobs:
         if: matrix.platform == 'ios'
         run: git -C concord apply ../ios/patches/concord-ios-loopback.patch
 
+      - name: Apply the usage rule hits patch to concord
+        run: git -C concord apply ../ios/patches/concord-usage-rule-hits.patch
+
       - name: Apply the tag's version
         shell: bash
         env:

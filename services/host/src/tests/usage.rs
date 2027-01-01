@@ -129,8 +129,11 @@ async fn the_database_is_the_one_an_earlier_app_reads_and_wrote() {
     let conn = Connection::open(earlier.path().join("usage.sqlite")).unwrap();
     conn.execute_batch(&sample("usage/drift")).unwrap();
     let (now, then) = (schema(&bench.conn()), schema(&conn));
-    assert_eq!(now[..then.len()], then);
-    assert_eq!(bench.count("PRAGMA user_version"), 1);
+    // Records gained the policy, rule and profile columns in version 2; the
+    // hours and marks tables are the ones an earlier app wrote.
+    assert_eq!(now[0], then[0]);
+    assert_eq!(now[2], then[2]);
+    assert_eq!(bench.count("PRAGMA user_version"), 2);
     drop(conn);
 
     let mut usage = Usage::new(&at(earlier.path()), Arc::default());

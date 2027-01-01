@@ -347,6 +347,9 @@ abstract final class HostApi {
   static HostCall<Object?> stateSweep() =>
       (method: 'state.sweep', params: const {}, decode: (json) => json);
 
+  static HostCall<Object?> usageClear() =>
+      (method: 'usage.clear', params: const {}, decode: (json) => json);
+
   static HostCall<Object?> usageDays({required int from, required int to, UsageItem? within}) =>
       (method: 'usage.days', params: {'from': from, 'to': to, 'within': ?switch (within) { null => null, final it => it.toJson() }}, decode: (json) => json);
 
@@ -361,6 +364,12 @@ abstract final class HostApi {
 
   static HostCall<Object?> usageRecorded() =>
       (method: 'usage.recorded', params: const {}, decode: (json) => json);
+
+  static HostCall<Object?> usageRuleHits({required int from, required int to, int? limit}) =>
+      (method: 'usage.rule_hits', params: {'from': from, 'to': to, 'limit': ?limit}, decode: (json) => json);
+
+  static HostCall<Object?> usageSetProfile({required String name}) =>
+      (method: 'usage.set_profile', params: {'name': name}, decode: (json) => json);
 
   static HostCall<ProfilePreview> runDialTargets({required int profile}) =>
       (method: 'run.dial_targets', params: {'profile': profile}, decode: ProfilePreview.fromJson);
@@ -2455,7 +2464,7 @@ enum UpdateInstall {
 }
 
 enum UsageDimension {
-  app('app'), domain('domain'), host('host'), node('node');
+  app('app'), domain('domain'), host('host'), node('node'), policy('policy'), profile('profile'), rule('rule');
 
   final String wire;
 

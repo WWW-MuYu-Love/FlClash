@@ -1867,5 +1867,18 @@
   "landingWholePath": "Весь путь",
   "landingSite": "Сайт",
   "landingViewPath": "Показать путь",
-  "landingNoneFor": "{name}, без выходного прокси"
+  "landingNoneFor": "{name}, без выходного прокси",
+  "proxyFolderAll": "All",
+  "proxyFolderStrategy": "Strategy",
+  "proxyFolderNodes": "Nodes",
+  "proxyFolderLeafNodes": "Leaf Nodes",
+  "usageClear": "Clear statistics",
+  "usageClearConfirm": "All traffic records will be deleted and cannot be recovered.",
+  "usageRuleHits": "Rule hits",
+  "usageHits": "{count} hits",
+  "usageAllPolicies": "All policies",
+  "usageAllProfiles": "All profiles",
+  "usagePolicyDetail": "Policy details",
+  "usageProfileDetail": "Profile details",
+  "usageRuleDetail": "Rule details"
 }

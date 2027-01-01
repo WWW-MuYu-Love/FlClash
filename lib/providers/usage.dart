@@ -4,14 +4,12 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/search.dart';
-import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/host/app_host.dart';
 import 'package:fl_clash/host/generated/host_api.dart';
 import 'package:fl_clash/host/state_queries.dart';
 import 'package:fl_clash/models/usage.dart';
 import 'package:fl_clash/models/usage_period.dart';
-import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show PlatformException;
@@ -26,12 +24,18 @@ const usageAllLimit = 2000;
 
 /// The host that cannot tell which app a connection is of has none to rank.
 @riverpod
-List<UsageDimension> usageDimensions(Ref ref) => [
-  if (ref.watch(hostFeaturesProvider).contains(HostFeature.processRules))
-    UsageDimension.app,
-  UsageDimension.domain,
+List<UsageDimension> usageDimensions(Ref ref) => const [
+  UsageDimension.policy,
   UsageDimension.node,
+  UsageDimension.domain,
+  UsageDimension.profile,
+  UsageDimension.app,
 ];
+
+@riverpod
+Stream<List<UsageRuleHit>> usageRuleHits(Ref ref, int from, int to) {
+  return host.watchUsage(() => host.client.usageRuleHits(from, to, limit: 20));
+}
 
 /// A label with nothing to show is no label, so the package name stands.
 @visibleForTesting
@@ -137,6 +141,9 @@ List<UsageDimension> usageDetailDimensions(UsageDimension dimension) =>
       ],
       UsageDimension.host ||
       UsageDimension.node => const [UsageDimension.app, UsageDimension.domain],
+      UsageDimension.policy ||
+      UsageDimension.profile ||
+      UsageDimension.rule => const [UsageDimension.domain, UsageDimension.node],
     };
 
 UsageSum usageSumOf(Iterable<UsageSum> sums) =>

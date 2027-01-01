@@ -24,7 +24,7 @@ use crate::{Home, Result};
 
 const FILE: &str = "usage.sqlite";
 const TOPIC: &str = "usage";
-const VERSION: i32 = 1;
+const VERSION: i32 = 2;
 const BUSY: Duration = Duration::from_secs(5);
 const HOSTS_PER_DAY: usize = 1000;
 
@@ -51,11 +51,27 @@ const RECORDS: Table = Table {
         ("domain", "TEXT NOT NULL"),
         ("host", "TEXT NOT NULL"),
         ("node", "TEXT NOT NULL"),
+        ("policy", "TEXT NOT NULL"),
+        ("rule", "TEXT NOT NULL"),
+        ("rule_payload", "TEXT NOT NULL"),
+        ("profile", "TEXT NOT NULL"),
         ("direct", r#"INTEGER NOT NULL CHECK ("direct" IN (0, 1))"#),
         ("up", "INTEGER NOT NULL"),
         ("down", "INTEGER NOT NULL"),
+        ("hits", "INTEGER NOT NULL"),
     ],
-    key: &["day", "app", "domain", "host", "node", "direct"],
+    key: &[
+        "day",
+        "app",
+        "domain",
+        "host",
+        "node",
+        "policy",
+        "rule",
+        "rule_payload",
+        "profile",
+        "direct",
+    ],
 };
 
 const MARKS: Table = Table {
@@ -100,6 +116,8 @@ pub(crate) struct Usage {
     writes: u64,
     /// The name this app's own connections have. The Core's count as its.
     pub own_app: Option<String>,
+    /// The profile the app says is current, stamped on what is stored next.
+    pub profile: String,
     pub kept: Option<PathBuf>,
     counted: calls::Counted,
 }
@@ -112,6 +130,7 @@ impl Usage {
             conn: None,
             writes: 0,
             own_app: None,
+            profile: String::new(),
             kept: None,
             counted: Default::default(),
         };
@@ -139,6 +158,7 @@ impl Usage {
     /// dropped come again with the newest of them still among them, so what is
     /// up to the one stored last is skipped.
     pub fn store(&mut self, batches: &[UsageBatch]) -> Result<()> {
+        let profile = self.profile.clone();
         let tx = self
             .conn()?
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -151,7 +171,7 @@ impl Usage {
         let Some(last) = added.clone().next_back() else {
             return Ok(());
         };
-        let days = add(&tx, added)?;
+        let days = add(&tx, added, &profile)?;
         set_mark(&tx, BATCH, last.id as i64)?;
         close_days_before(&tx, days)?;
         tx.commit()?;
@@ -167,8 +187,23 @@ impl Usage {
 
 fn create(conn: &mut Connection) -> Result<()> {
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    if !matches!(version(&tx)?, 0 | VERSION) {
-        return Err(ApiError::unavailable("usage", "it is from a newer version").into());
+    match version(&tx)? {
+        0 | VERSION => {}
+        // Records gain the policy, rule and profile they moved under; what was
+        // stored before has none of them.
+        1 => {
+            tx.execute_batch(&RECORDS.create_as("usage_records_v2"))?;
+            tx.execute_batch(
+                "INSERT INTO usage_records_v2
+                     (day, app, domain, host, node, policy, rule, rule_payload,
+                      profile, direct, up, down, hits)
+                 SELECT day, app, domain, host, node, '', '', '', '', direct, up, down, 0
+                 FROM usage_records;
+                 DROP TABLE usage_records;
+                 ALTER TABLE usage_records_v2 RENAME TO usage_records;",
+            )?;
+        }
+        _ => return Err(ApiError::unavailable("usage", "it is from a newer version").into()),
     }
     // An app that does not know the later ones still opens the file, which another version ends.
     for table in [&HOURS, &RECORDS, &MARKS, &TOTALS, &TODAY] {
@@ -178,17 +213,25 @@ fn create(conn: &mut Connection) -> Result<()> {
     Ok(tx.commit()?)
 }
 
-fn add<'a>(tx: &Transaction, batches: impl Iterator<Item = &'a UsageBatch>) -> Result<(i64, i64)> {
+fn add<'a>(
+    tx: &Transaction,
+    batches: impl Iterator<Item = &'a UsageBatch>,
+    profile: &str,
+) -> Result<(i64, i64)> {
     let mut hours = tx.prepare(
         "INSERT INTO usage_hours (day, hour, direct, up, down) VALUES (?, ?, ?, ?, ?)
          ON CONFLICT (day, hour, direct)
          DO UPDATE SET up = up + excluded.up, down = down + excluded.down",
     )?;
     let mut records = tx.prepare(
-        "INSERT INTO usage_records (day, app, domain, host, node, direct, up, down)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (day, app, domain, host, node, direct)
-         DO UPDATE SET up = up + excluded.up, down = down + excluded.down",
+        "INSERT INTO usage_records
+             (day, app, domain, host, node, policy, rule, rule_payload, profile,
+              direct, up, down, hits)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (day, app, domain, host, node, policy, rule, rule_payload,
+                      profile, direct)
+         DO UPDATE SET up = up + excluded.up, down = down + excluded.down,
+                       hits = hits + excluded.hits",
     )?;
     let mut slots = HashMap::new();
     let mut days = (i64::MAX, 0);
@@ -205,9 +248,14 @@ fn add<'a>(tx: &Transaction, batches: impl Iterator<Item = &'a UsageBatch>) -> R
             entry.domain,
             entry.host,
             node,
+            entry.policy,
+            entry.rule,
+            entry.rule_payload,
+            profile,
             entry.direct,
             entry.up,
-            entry.down
+            entry.down,
+            entry.hits
         ])?;
     }
     Ok(days)
@@ -247,12 +295,17 @@ fn fold_small_hosts(tx: &Connection, day: i64, keep: usize) -> Result<()> {
     const SMALL: &str = "SELECT host FROM usage_records WHERE day = ?1 AND host <> ''
          GROUP BY host ORDER BY SUM(up + down) DESC, host LIMIT -1 OFFSET ?2";
     let folded = format!(
-        "INSERT INTO usage_records (day, app, domain, host, node, direct, up, down)
-         SELECT day, app, domain, '', node, direct, SUM(up), SUM(down)
+        "INSERT INTO usage_records
+             (day, app, domain, host, node, policy, rule, rule_payload, profile,
+              direct, up, down, hits)
+         SELECT day, app, domain, '', node, policy, rule, rule_payload, profile,
+                direct, SUM(up), SUM(down), SUM(hits)
          FROM usage_records WHERE day = ?1 AND host IN ({SMALL})
-         GROUP BY day, app, domain, node, direct
-         ON CONFLICT (day, app, domain, host, node, direct)
-         DO UPDATE SET up = up + excluded.up, down = down + excluded.down"
+         GROUP BY day, app, domain, node, policy, rule, rule_payload, profile, direct
+         ON CONFLICT (day, app, domain, host, node, policy, rule, rule_payload,
+                      profile, direct)
+         DO UPDATE SET up = up + excluded.up, down = down + excluded.down,
+                       hits = hits + excluded.hits"
     );
     tx.execute(&folded, params![day, keep as i64])?;
     let dropped = format!("DELETE FROM usage_records WHERE day = ?1 AND host IN ({SMALL})");

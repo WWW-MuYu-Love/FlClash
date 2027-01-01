@@ -131,7 +131,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       isLoading: ref.watch(currentGroupDelayTestingProvider),
     );
     if (widget.picker) {
-      return [delay];
+      return [_pickerDelayAction(canTest: canTest)];
     }
     final locate = IconButtonData(
       glyph: AppGlyphs.locate,
@@ -139,6 +139,30 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       tooltip: context.appLocalizations.scrollToSelected,
     );
     return ViewScope.isMobileOf(context) ? [locate, delay] : [delay, locate];
+  }
+
+  /// Sheet bar bolt at the top right, as in the formal build: tests every
+  /// group on the page, whatever style the list is in.
+  IconButtonData _pickerDelayAction({required bool canTest}) {
+    final groups = ref.watch(currentGroupsStateProvider).value;
+    final isTesting = ref.watch(
+      delayTestingGroupsProvider.select(
+        (testing) => groups.any((group) => testing.contains(group.name)),
+      ),
+    );
+    return IconButtonData(
+      glyph: AppGlyphs.bolt,
+      onPressed: canTest && groups.isNotEmpty && !isTesting
+          ? () {
+              final action = ref.read(proxiesActionProvider.notifier);
+              for (final group in groups) {
+                action.delayTestPageGroup(group.name, matchSearch: false);
+              }
+            }
+          : null,
+      tooltip: context.appLocalizations.delayTest,
+      isLoading: isTesting,
+    );
   }
 
   /// Null while no group has an exit proxy of its own.
@@ -195,7 +219,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     final canTest = ref.watch(coreHasConfigProvider);
     final picker = widget.picker;
     final isTab = style.type == ProxiesType.tab;
-    final groupActions = isTab
+    final groupActions = isTab || picker
         ? _groupActions(canTest: canTest)
         : const <IconButtonData>[];
     final path = isTab ? _pathAction() : null;
@@ -204,8 +228,8 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     return Scaffold(
       isLoading: isLoading || isSwitching || !isKnown,
       resizeToAvoidBottomInset: false,
-      searchActions: groupActions.take(1).toList(),
-      iconActions: [?path, ...groupActions.skip(aside)],
+      searchActions: picker ? const [] : groupActions.take(1).toList(),
+      iconActions: [?path, ...groupActions.skip(picker ? 0 : aside)],
       actions: [
         for (final data in groupActions.take(aside))
           ElasticPress(child: AppBarActionButton(data: data)),

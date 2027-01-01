@@ -115,6 +115,26 @@ extension StateQueries on HostClient {
   Future<List<String>> usedIcons(String text) =>
       _rows(HostApi.iconsFind(text: text), (row) => row['url']! as String);
 
+  Future<void> usageSetProfile(String name) =>
+      _read(HostApi.usageSetProfile(name: name), (_) {});
+
+  Future<void> usageClear() => _read(HostApi.usageClear(), (_) {});
+
+  Future<List<UsageRuleHit>> usageRuleHits(int from, int to, {int? limit}) =>
+      _read(
+        HostApi.usageRuleHits(from: from, to: to, limit: limit),
+        (json) => [
+          for (final row in json! as List)
+            (
+              rule: (row as List)[0] as String,
+              payload: row[1] as String,
+              hits: row[2] as int,
+              up: row[3] as int,
+              down: row[4] as int,
+            ),
+        ],
+      );
+
   Future<bool> usageRecorded() =>
       _read(HostApi.usageRecorded(), (json) => json! as bool);
 

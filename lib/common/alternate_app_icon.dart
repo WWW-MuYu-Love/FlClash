@@ -20,7 +20,7 @@ class AlternateAppIcon {
   static const themeColors = defaultPrimaryColors;
 
   static const _themeIconNames = [
-    'AppIconThemeLightPink',
+    'AppIconThemePeach',
     'AppIconThemeLightPink',
     'AppIconThemeRed',
     'AppIconThemeBlue',
@@ -105,7 +105,7 @@ class AlternateAppIcon {
     // The primary icon already is the light pink (light and dark), so a
     // fresh install needs no switch to the identical alternate; that
     // switch only earned the system's icon-changed alert on first launch.
-    if (current == null && _themeIconNames[index] == 'AppIconThemeLightPink') {
+    if (current == null && _themeIconNames[index] == 'AppIconThemePeach') {
       return;
     }
     final base = _themeIconNames[index];

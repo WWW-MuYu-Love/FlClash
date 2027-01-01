@@ -13,7 +13,6 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'app_icon.dart';
 import 'config/cli_and_ai.dart';
 import 'config/dns.dart';
 import 'config/mitm.dart';
@@ -84,7 +83,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       items: [
         const _LocaleItem(),
         const _ThemeItem(),
-        if (system.isIOS) const AppIconItem(),
         if (system.isDesktop) const _HotkeyItem(),
         const CliAndAiEntry(),
         const _BackupItem(),

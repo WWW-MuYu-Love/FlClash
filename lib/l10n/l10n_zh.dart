@@ -6152,4 +6152,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String landingNoneFor(Object name) {
     return '$name，没有落地';
   }
+
+  @override
+  String get proxyFolderAll => '全部';
+
+  @override
+  String get proxyFolderStrategy => '策略组';
+
+  @override
+  String get proxyFolderNodes => '节点组';
+
+  @override
+  String get proxyFolderLeafNodes => '节点';
+
+  @override
+  String get usageClear => '清空统计';
+
+  @override
+  String get usageClearConfirm => '清空后流量记录全部删除，无法恢复。';
+
+  @override
+  String get usageRuleHits => '规则命中';
+
+  @override
+  String usageHits(Object count) {
+    return '$count 次';
+  }
+
+  @override
+  String get usageAllPolicies => '全部策略';
+
+  @override
+  String get usageAllProfiles => '全部配置';
+
+  @override
+  String get usagePolicyDetail => '策略详情';
+
+  @override
+  String get usageProfileDetail => '配置详情';
+
+  @override
+  String get usageRuleDetail => '规则详情';
 }

@@ -6557,4 +6557,46 @@ class AppLocalizationsRu extends AppLocalizations {
   String landingNoneFor(Object name) {
     return '$name, без выходного прокси';
   }
+
+  @override
+  String get proxyFolderAll => 'All';
+
+  @override
+  String get proxyFolderStrategy => 'Strategy';
+
+  @override
+  String get proxyFolderNodes => 'Nodes';
+
+  @override
+  String get proxyFolderLeafNodes => 'Leaf Nodes';
+
+  @override
+  String get usageClear => 'Clear statistics';
+
+  @override
+  String get usageClearConfirm =>
+      'All traffic records will be deleted and cannot be recovered.';
+
+  @override
+  String get usageRuleHits => 'Rule hits';
+
+  @override
+  String usageHits(Object count) {
+    return '$count hits';
+  }
+
+  @override
+  String get usageAllPolicies => 'All policies';
+
+  @override
+  String get usageAllProfiles => 'All profiles';
+
+  @override
+  String get usagePolicyDetail => 'Policy details';
+
+  @override
+  String get usageProfileDetail => 'Profile details';
+
+  @override
+  String get usageRuleDetail => 'Rule details';
 }

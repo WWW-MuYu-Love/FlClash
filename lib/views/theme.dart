@@ -7,6 +7,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'app_icon.dart';
 import 'font_family.dart';
 import 'theme_color.dart';
 import 'theme_choice.dart';
@@ -53,6 +54,10 @@ class ThemeView extends StatelessWidget {
           const _FontFamilyItem(),
           const SizedBox(height: infoSectionSpacing),
           const ThemeTextScaleItem(),
+          if (system.isIOS) ...const [
+            SizedBox(height: infoSectionSpacing),
+            _AppIconItem(),
+          ],
         ],
       ),
     );
@@ -503,6 +508,19 @@ class _FontFamilyItem extends ConsumerWidget {
                 builder: (_) => const FontFamilyView(),
               ),
             ),
+    );
+  }
+}
+
+class _AppIconItem extends StatelessWidget {
+  const _AppIconItem();
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppIconTexts.of(context);
+    return InfoSection(
+      info: Info(label: texts.title, glyph: AppGlyphs.iconTile),
+      child: generateGroup([const AppIconItem()]),
     );
   }
 }

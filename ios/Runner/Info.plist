@@ -54,6 +54,15 @@
 				<key>UIPrerenderedIcon</key>
 				<false/>
 			</dict>
+			<key>AppIconThemePeach</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconThemePeach</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
 			<key>AppIconThemeLightPink</key>
 			<dict>
 				<key>CFBundleIconFiles</key>
@@ -131,6 +140,15 @@
 				<key>CFBundleIconFiles</key>
 				<array>
 					<string>AppIconThemeGray</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>AppIconThemePeachDark</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconThemePeachDark</string>
 				</array>
 				<key>UIPrerenderedIcon</key>
 				<false/>
@@ -267,6 +285,15 @@
 				<key>UIPrerenderedIcon</key>
 				<false/>
 			</dict>
+			<key>AppIconThemePeach</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconThemePeach</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
 			<key>AppIconThemeLightPink</key>
 			<dict>
 				<key>CFBundleIconFiles</key>
@@ -344,6 +371,15 @@
 				<key>CFBundleIconFiles</key>
 				<array>
 					<string>AppIconThemeGray</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+			<key>AppIconThemePeachDark</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>AppIconThemePeachDark</string>
 				</array>
 				<key>UIPrerenderedIcon</key>
 				<false/>

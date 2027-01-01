@@ -282,47 +282,7 @@ class _GroupsHeader extends StatelessWidget {
             tooltip: appLocalizations.proxyGroup,
             onPressed: groups.isEmpty ? null : () => showProxiesSheet(context),
           ),
-        Transform.translate(
-          offset: const Offset(8, 0),
-          child: _DelayTestButton(groups: groups),
-        ),
       ],
-    );
-  }
-}
-
-class _DelayTestButton extends ConsumerWidget {
-  const _DelayTestButton({required this.groups});
-
-  final List<Group> groups;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isTesting = ref.watch(
-      delayTestingGroupsProvider.select(
-        (testing) => groups.any((group) => testing.contains(group.name)),
-      ),
-    );
-    if (isTesting) {
-      return const SizedBox.square(
-        dimension: DashboardIconButton.size,
-        child: Center(child: ActivityIndicator(size: 18)),
-      );
-    }
-    final canTest = ref.watch(coreHasConfigProvider);
-    return DashboardIconButton(
-      glyph: AppGlyphs.bolt,
-      tooltip: context.appLocalizations.delayTest,
-      onPressed: groups.isEmpty || !canTest
-          ? null
-          : () {
-              final action = ref.read(proxiesActionProvider.notifier);
-              for (final group in groups) {
-                unawaited(
-                  action.delayTestPageGroup(group.name, matchSearch: false),
-                );
-              }
-            },
     );
   }
 }

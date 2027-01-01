@@ -1867,5 +1867,18 @@
   "landingWholePath": "全経路",
   "landingSite": "サイト",
   "landingViewPath": "経路を表示",
-  "landingNoneFor": "{name}、出口プロキシなし"
+  "landingNoneFor": "{name}、出口プロキシなし",
+  "proxyFolderAll": "All",
+  "proxyFolderStrategy": "Strategy",
+  "proxyFolderNodes": "Nodes",
+  "proxyFolderLeafNodes": "Leaf Nodes",
+  "usageClear": "Clear statistics",
+  "usageClearConfirm": "All traffic records will be deleted and cannot be recovered.",
+  "usageRuleHits": "Rule hits",
+  "usageHits": "{count} hits",
+  "usageAllPolicies": "All policies",
+  "usageAllProfiles": "All profiles",
+  "usagePolicyDetail": "Policy details",
+  "usageProfileDetail": "Profile details",
+  "usageRuleDetail": "Rule details"
 }

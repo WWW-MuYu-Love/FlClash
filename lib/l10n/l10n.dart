@@ -11321,6 +11321,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}, no exit proxy'**
   String landingNoneFor(Object name);
+
+  /// No description provided for @proxyFolderAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get proxyFolderAll;
+
+  /// No description provided for @proxyFolderStrategy.
+  ///
+  /// In en, this message translates to:
+  /// **'Strategy'**
+  String get proxyFolderStrategy;
+
+  /// No description provided for @proxyFolderNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes'**
+  String get proxyFolderNodes;
+
+  /// No description provided for @proxyFolderLeafNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaf Nodes'**
+  String get proxyFolderLeafNodes;
+
+  /// No description provided for @usageClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear statistics'**
+  String get usageClear;
+
+  /// No description provided for @usageClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'All traffic records will be deleted and cannot be recovered.'**
+  String get usageClearConfirm;
+
+  /// No description provided for @usageRuleHits.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule hits'**
+  String get usageRuleHits;
+
+  /// No description provided for @usageHits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hits'**
+  String usageHits(Object count);
+
+  /// No description provided for @usageAllPolicies.
+  ///
+  /// In en, this message translates to:
+  /// **'All policies'**
+  String get usageAllPolicies;
+
+  /// No description provided for @usageAllProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'All profiles'**
+  String get usageAllProfiles;
+
+  /// No description provided for @usagePolicyDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy details'**
+  String get usagePolicyDetail;
+
+  /// No description provided for @usageProfileDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile details'**
+  String get usageProfileDetail;
+
+  /// No description provided for @usageRuleDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule details'**
+  String get usageRuleDetail;
 }
 
 class _AppLocalizationsDelegate

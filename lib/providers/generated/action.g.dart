@@ -975,7 +975,7 @@ final class UsageActionProvider extends $NotifierProvider<UsageAction, void> {
   }
 }
 
-String _$usageActionHash() => r'f536f3672e0495d870718908a2b3a0ede68cd479';
+String _$usageActionHash() => r'c1ef557db3dcb63bc9885bc5c96f0b9178dcf023';
 
 /// The host takes from the Core by its own clock. One in an extension is taken
 /// from there, and what that kept is given to the host.

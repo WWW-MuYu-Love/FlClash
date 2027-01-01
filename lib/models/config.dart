@@ -156,6 +156,11 @@ const List<DashboardWidget> defaultDashboardSlots = [
 ];
 
 /// The four column grid has no hole to leave, so [dashboardSlotWidgets] fill it.
+List<int> primaryColorsFromJson(List<dynamic>? primaryColors) =>
+    normalizePrimaryColors([
+      for (final color in primaryColors ?? const []) (color as num).toInt(),
+    ]);
+
 List<DashboardWidget> dashboardSlotsFromJson(List<dynamic>? dashboardSlots) {
   final byName = DashboardWidget.values.asNameMap();
   final slots = <DashboardWidget>{
@@ -500,7 +505,9 @@ abstract class TextScale with _$TextScale {
 abstract class ThemeProps with _$ThemeProps {
   const factory ThemeProps({
     int? primaryColor,
-    @Default(defaultPrimaryColors) List<int> primaryColors,
+    @Default(defaultPrimaryColors)
+    @JsonKey(fromJson: primaryColorsFromJson)
+    List<int> primaryColors,
     @Default(ThemeMode.system) ThemeMode themeMode,
     @Default(ColorStyle.vivid) ColorStyle colorStyle,
     @Default(false) bool pureBlack,

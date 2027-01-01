@@ -126,11 +126,14 @@ methods! {
     "scripts.reorder" => reorder(&SCRIPTS),
     "scripts.update" => write_with_files(scripts::update),
     "state.sweep" => command(|state, _: Empty| state.database.sweep()),
+    "usage.clear" => usage(Usage::clear),
     "usage.days" => usage(Usage::days),
     "usage.hours" => usage(Usage::hours),
     "usage.name_count" => usage(Usage::name_count),
     "usage.ranking" => usage(Usage::ranking),
     "usage.recorded" => usage(Usage::recorded),
+    "usage.rule_hits" => usage(Usage::rule_hits),
+    "usage.set_profile" => usage(Usage::set_profile),
 }
 
 fn reorder(table: &'static Table) -> Method {

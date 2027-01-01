@@ -176,7 +176,10 @@ class ThemePrimaryColorItem extends ConsumerWidget {
         spacing: 8,
         children: [
           _ColorSwatches(
-            colors: [null, ...themeColors.primaryColors],
+            colors: [
+              null,
+              ...normalizePrimaryColors(themeColors.primaryColors),
+            ],
             selected: themeColors.primaryColor,
             onSelect: (color) =>
                 _update(ref, (state) => state.copyWith(primaryColor: color)),

@@ -42,6 +42,9 @@ String usageDimensionTitle(BuildContext context, UsageDimension dimension) {
     UsageDimension.domain => l.usageDomains,
     UsageDimension.host => l.usageHosts,
     UsageDimension.node => l.usageNodes,
+    UsageDimension.policy => l.strategy,
+    UsageDimension.profile => l.profile,
+    UsageDimension.rule => l.usageRuleHits,
   };
 }
 
@@ -76,6 +79,9 @@ class UsageDetailSheet extends ConsumerWidget {
         UsageDimension.app => l.usageAppDetail,
         UsageDimension.domain || UsageDimension.host => l.usageDomainDetail,
         UsageDimension.node => l.usageNodeDetail,
+        UsageDimension.policy => l.usagePolicyDetail,
+        UsageDimension.profile => l.usageProfileDetail,
+        UsageDimension.rule => l.usageRuleDetail,
       },
       child: NullStatusSwitcher(
         isLoading: detail == null && error == null,

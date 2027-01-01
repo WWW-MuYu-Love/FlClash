@@ -18,6 +18,10 @@ class UsageAction extends _$UsageAction {
   };
 
   Future<void> collect() => _enqueue(() async {
+    // What is stored next is stamped with the profile it moved under.
+    await host.client.usageSetProfile(
+      ref.read(currentProfileProvider)?.label ?? '',
+    );
     final spool = _spool;
     if (spool == null) {
       return host.client.send(HostApi.usageCollect());

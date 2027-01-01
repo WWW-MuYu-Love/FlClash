@@ -37,6 +37,7 @@ NAMED_COLORS = {
 
 # The theme page palette (defaultPrimaryColors in lib/common/constant.dart).
 THEME_COLORS = {
+    "AppIconThemePeach": 0xFFB7B4,
     "AppIconThemeLightPink": 0xFFB1E8,
     "AppIconThemeBlue": 0x007AFF,
     "AppIconThemeRed": 0xF44847,
@@ -195,7 +196,7 @@ def main():
     mask = glyph_mask(SIZE * SS)
     total = 0
     count = 0
-    pink = THEME_COLORS["AppIconThemeLightPink"]
+    pink = THEME_COLORS["AppIconThemePeach"]
     size = save_icon("AppIcon", render(pink, mask), True,
                      dark_image=render(pink, mask, dark=True))
     total += size

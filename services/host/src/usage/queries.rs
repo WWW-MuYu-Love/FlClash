@@ -21,6 +21,9 @@ pub(crate) enum Dimension {
     Domain,
     Host,
     Node,
+    Policy,
+    Profile,
+    Rule,
 }
 
 #[derive(Deserialize)]
@@ -68,6 +71,20 @@ pub(crate) struct Names {
 
 #[derive(Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
+pub(crate) struct RuleHits {
+    pub from: i64,
+    pub to: i64,
+    pub limit: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub(crate) struct ProfileName {
+    pub name: String,
+}
+
+#[derive(Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
 pub(crate) struct Ranking {
     pub dimension: Dimension,
     pub from: i64,
@@ -89,7 +106,37 @@ type Sum = (i64, bool, i64, i64);
 /// A name, the bytes up and down, and those of both that went direct.
 type Rank = (String, i64, i64, i64);
 
+/// A rule, its payload, how often it decided, and the bytes up and down.
+type Hit = (String, String, i64, i64, i64);
+
 impl Usage {
+    pub fn set_profile(&mut self, of: ProfileName) -> Result<()> {
+        self.profile = of.name;
+        Ok(())
+    }
+
+    pub fn clear(&mut self, _: Empty) -> Result<()> {
+        let tx = self
+            .conn()?
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        tx.execute_batch("DELETE FROM usage_records; DELETE FROM usage_hours;")?;
+        tx.commit()?;
+        self.told();
+        Ok(())
+    }
+
+    pub fn rule_hits(&mut self, of: RuleHits) -> Result<Vec<Hit>> {
+        let sql = "SELECT rule, rule_payload, SUM(hits), SUM(up), SUM(down)
+             FROM usage_records WHERE day BETWEEN ? AND ?
+             GROUP BY rule, rule_payload HAVING SUM(hits) > 0
+             ORDER BY SUM(hits) DESC, SUM(up + down) DESC, rule, rule_payload
+             LIMIT ?";
+        self.rows(
+            sql,
+            vec![of.from.into(), of.to.into(), of.limit.unwrap_or(-1).into()],
+        )
+    }
+
     pub fn recorded(&mut self, _: Empty) -> Result<bool> {
         let sql = "SELECT EXISTS (SELECT 1 FROM usage_hours)";
         Ok(self.conn()?.query_row(sql, [], |row| row.get(0))?)
@@ -176,6 +223,9 @@ impl Usage {
             (Dimension::Domain, _) => "domain".into(),
             (Dimension::Host, _) => "host".into(),
             (Dimension::Node, _) => "node".into(),
+            (Dimension::Policy, _) => "policy".into(),
+            (Dimension::Profile, _) => "profile".into(),
+            (Dimension::Rule, _) => "rule_payload".into(),
         }
     }
 }

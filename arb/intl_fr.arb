@@ -1867,5 +1867,18 @@
   "landingWholePath": "Trajet complet",
   "landingSite": "Site web",
   "landingViewPath": "Voir le trajet",
-  "landingNoneFor": "{name}, sans proxy de sortie"
+  "landingNoneFor": "{name}, sans proxy de sortie",
+  "proxyFolderAll": "All",
+  "proxyFolderStrategy": "Strategy",
+  "proxyFolderNodes": "Nodes",
+  "proxyFolderLeafNodes": "Leaf Nodes",
+  "usageClear": "Clear statistics",
+  "usageClearConfirm": "All traffic records will be deleted and cannot be recovered.",
+  "usageRuleHits": "Rule hits",
+  "usageHits": "{count} hits",
+  "usageAllPolicies": "All policies",
+  "usageAllProfiles": "All profiles",
+  "usagePolicyDetail": "Policy details",
+  "usageProfileDetail": "Profile details",
+  "usageRuleDetail": "Rule details"
 }

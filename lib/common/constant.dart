@@ -148,6 +148,17 @@ const defaultPrimaryColors = [
   0xFF8E8E93,
 ];
 
+/// Stored lists from before the pinks led the defaults may carry them as
+/// custom colors further down, or twice. The two pinks always lead, once
+/// each; the rest keep their order without repeats.
+List<int> normalizePrimaryColors(List<int> colors) {
+  final seen = <int>{};
+  return [
+    for (final color in [defaultPrimaryColor, 0xFFFFB1E8, ...colors])
+      if (seen.add(color)) color,
+  ];
+}
+
 const scriptTemplate = '''
 const main = (config) => {
   return config;

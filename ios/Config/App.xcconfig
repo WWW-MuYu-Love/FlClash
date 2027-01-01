@@ -1,5 +1,5 @@
 APP_NAME = FlClash
-APP_BUNDLE_ID = com.follow.clash
+APP_BUNDLE_ID = love.muyu.flclash
 APP_GROUP_IDENTIFIER = group.$(APP_BUNDLE_ID)
 
 ARCHS = arm64

@@ -565,11 +565,9 @@ Map<String, dynamic> _$TextScaleToJson(_TextScale instance) =>
 
 _ThemeProps _$ThemePropsFromJson(Map<String, dynamic> json) => _ThemeProps(
   primaryColor: (json['primaryColor'] as num?)?.toInt(),
-  primaryColors:
-      (json['primaryColors'] as List<dynamic>?)
-          ?.map((e) => (e as num).toInt())
-          .toList() ??
-      defaultPrimaryColors,
+  primaryColors: json['primaryColors'] == null
+      ? defaultPrimaryColors
+      : primaryColorsFromJson(json['primaryColors'] as List?),
   themeMode:
       $enumDecodeNullable(_$ThemeModeEnumMap, json['themeMode']) ??
       ThemeMode.system,

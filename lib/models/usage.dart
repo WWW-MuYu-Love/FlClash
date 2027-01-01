@@ -45,6 +45,14 @@ class UsageSum {
 
 typedef UsageRank = ({String name, int up, int down, int direct});
 
+typedef UsageRuleHit = ({
+  String rule,
+  String payload,
+  int hits,
+  int up,
+  int down,
+});
+
 extension UsageRankExt on UsageRank {
   int get total => up + down;
   int get proxy => total - direct;

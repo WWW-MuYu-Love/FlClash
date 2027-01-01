@@ -58,7 +58,84 @@ final class UsageDimensionsProvider
   }
 }
 
-String _$usageDimensionsHash() => r'fe9f2c365092849e91fe73e51f9b1394056d8b21';
+String _$usageDimensionsHash() => r'4b623d00f0d4a1109658332c633fa0f2c7dd428e';
+
+@ProviderFor(usageRuleHits)
+final usageRuleHitsProvider = UsageRuleHitsFamily._();
+
+final class UsageRuleHitsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<UsageRuleHit>>,
+          List<UsageRuleHit>,
+          Stream<List<UsageRuleHit>>
+        >
+    with
+        $FutureModifier<List<UsageRuleHit>>,
+        $StreamProvider<List<UsageRuleHit>> {
+  UsageRuleHitsProvider._({
+    required UsageRuleHitsFamily super.from,
+    required (int, int) super.argument,
+  }) : super(
+         retry: null,
+         name: r'usageRuleHitsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$usageRuleHitsHash();
+
+  @override
+  String toString() {
+    return r'usageRuleHitsProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<UsageRuleHit>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<UsageRuleHit>> create(Ref ref) {
+    final argument = this.argument as (int, int);
+    return usageRuleHits(ref, argument.$1, argument.$2);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UsageRuleHitsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$usageRuleHitsHash() => r'0095a2f1c6ca9e50e567898fb526e6d6115a2e4a';
+
+final class UsageRuleHitsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<UsageRuleHit>>, (int, int)> {
+  UsageRuleHitsFamily._()
+    : super(
+        retry: null,
+        name: r'usageRuleHitsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  UsageRuleHitsProvider call(int from, int to) =>
+      UsageRuleHitsProvider._(argument: (from, to), from: this);
+
+  @override
+  String toString() => r'usageRuleHitsProvider';
+}
 
 /// Only Android records an app by package name, which has a label to show.
 

@@ -1867,5 +1867,18 @@
   "landingWholePath": "全程",
   "landingSite": "网站",
   "landingViewPath": "查看路径",
-  "landingNoneFor": "{name}，没有落地"
+  "landingNoneFor": "{name}，没有落地",
+  "proxyFolderAll": "全部",
+  "proxyFolderStrategy": "策略组",
+  "proxyFolderNodes": "节点组",
+  "proxyFolderLeafNodes": "节点",
+  "usageClear": "清空统计",
+  "usageClearConfirm": "清空后流量记录全部删除，无法恢复。",
+  "usageRuleHits": "规则命中",
+  "usageHits": "{count} 次",
+  "usageAllPolicies": "全部策略",
+  "usageAllProfiles": "全部配置",
+  "usagePolicyDetail": "策略详情",
+  "usageProfileDetail": "配置详情",
+  "usageRuleDetail": "规则详情"
 }

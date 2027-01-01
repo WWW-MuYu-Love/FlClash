@@ -46,6 +46,9 @@ jobs:
       - name: Apply the iOS loopback patch to concord
         run: git -C concord apply ../ios/patches/concord-ios-loopback.patch
 
+      - name: Apply the usage rule hits patch to concord
+        run: git -C concord apply ../ios/patches/concord-usage-rule-hits.patch
+
       - name: Fetch CA certificates
         shell: bash
         run: bash concord/tool/fetch_ca_bundle.sh

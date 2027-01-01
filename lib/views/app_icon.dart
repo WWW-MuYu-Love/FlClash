@@ -31,6 +31,7 @@ class AppIconTexts {
   String get purple => _zh ? '紫色' : 'Purple';
   String get blue => _zh ? '蓝色' : 'Blue';
   String get lightPink => _zh ? '粉色' : 'Pink';
+  String get peach => _zh ? '蜜桃粉' : 'Peach';
   String get red => _zh ? '红色' : 'Red';
   String get pink => _zh ? '粉红' : 'Rose';
   String get orange => _zh ? '橙色' : 'Orange';
@@ -55,6 +56,7 @@ class AppIconOption {
     'AppIconPurple' => texts.purple,
     'AppIconBlue' => texts.blue,
     'AppIconMono' => texts.mono,
+    'AppIconThemePeach' => texts.peach,
     'AppIconThemeLightPink' => texts.lightPink,
     'AppIconThemeBlue' => texts.blue,
     'AppIconThemeRed' => texts.red,
@@ -79,7 +81,7 @@ const appIconOptions = [
 /// Theme-page colors, one pre-rendered icon each, in
 /// [AlternateAppIcon.themeColors] order.
 const appIconThemeOptions = [
-  AppIconOption('AppIconThemeLightPink', 'AppIconThemeLightPink'),
+  AppIconOption('AppIconThemePeach', 'AppIconThemePeach'),
   AppIconOption('AppIconThemeLightPink', 'AppIconThemeLightPink'),
   AppIconOption('AppIconThemeRed', 'AppIconThemeRed'),
   AppIconOption('AppIconThemeBlue', 'AppIconThemeBlue'),
@@ -93,7 +95,7 @@ const appIconThemeOptions = [
 
 /// The same theme colors on a black plate.
 const appIconThemeDarkOptions = [
-  AppIconOption('AppIconThemeLightPinkDark', 'AppIconThemeLightPinkDark'),
+  AppIconOption('AppIconThemePeachDark', 'AppIconThemePeachDark'),
   AppIconOption('AppIconThemeLightPinkDark', 'AppIconThemeLightPinkDark'),
   AppIconOption('AppIconThemeRedDark', 'AppIconThemeRedDark'),
   AppIconOption('AppIconThemeBlueDark', 'AppIconThemeBlueDark'),
