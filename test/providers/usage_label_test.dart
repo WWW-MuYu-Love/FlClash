@@ -26,5 +26,6 @@ void main() {
       usageShownName(l, UsageDimension.domain, 'love.muyu.flclash'),
       'love.muyu.flclash',
     );
+    expect(usageShownName(l, UsageDimension.app, ''), '其他应用');
   });
 }
