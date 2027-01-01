@@ -2,12 +2,12 @@ use std::io::{self, Read};
 use std::path::Path;
 use std::time::Duration;
 
-use concord_proto::{ApiError, ErrorData};
+use concord_proto::ApiError;
 use flate2::read::{MultiGzDecoder, ZlibDecoder};
 use hyper::{HeaderMap, Method};
 
 use super::Answer;
-use crate::net::{Net, Request, Timeout};
+use crate::net::{unreached, Net, Request, Timeout};
 
 pub(crate) const LARGEST: u64 = 128 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(20);
@@ -48,22 +48,6 @@ async fn once(
         return Err(reply.refused());
     }
     Ok(reply.headers)
-}
-
-/// The Core's port itself, not the server beyond it: an answer from the
-/// server, even a refusal, is the answer.
-fn unreached(error: &ApiError) -> bool {
-    let ErrorData::Rejected { reason, .. } = &error.data else {
-        return false;
-    };
-    match reason.as_deref() {
-        Some("request_timeout") => true,
-        Some("request_connection") => {
-            error.message.starts_with("the Core's port:")
-                || error.message.starts_with("the Core answered")
-        }
-        _ => false,
-    }
 }
 
 /// Some servers send a gzip or zlib body without saying so.
