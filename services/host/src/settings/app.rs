@@ -216,6 +216,11 @@ const ICON_STYLE_DEFAULT: &str = if cfg!(target_os = "ios") {
 } else {
     "\"filled\""
 };
+const LAYOUT_DEFAULT: &str = if cfg!(target_os = "ios") {
+    "\"tight\""
+} else {
+    "\"standard\""
+};
 const CARD_TYPE_DEFAULT: &str = if cfg!(target_os = "ios") {
     "\"compact\""
 } else {
@@ -228,7 +233,7 @@ pub(super) const PROXIES: &Model = &[
     (
         "layout",
         Word(&["loose", "standard", "tight"]),
-        "\"standard\"",
+        LAYOUT_DEFAULT,
     ),
     ("iconStyle", With(icon_style), ICON_STYLE_DEFAULT),
     ("cardType", With(card_type), CARD_TYPE_DEFAULT),
@@ -246,7 +251,7 @@ pub(super) const WINDOW: &Model = &[
 
 pub(super) const VPN: &Model = &[
     ("enable", Flag, "true"),
-    ("systemProxy", Flag, "true"),
+    ("systemProxy", Flag, "false"),
     ("ipv6", Flag, "false"),
     ("allowBypass", Flag, "true"),
     ("dnsHijacking", Flag, "false"),
@@ -334,9 +339,17 @@ const PHONE_WIDGETS: &str = r#"[
     "currentOutbound", "networkSpeed", "outboundMode", "profiles", "proxyGroups"
 ]"#;
 
+/// iOS starts with every card it can show, in this order.
+const IOS_WIDGETS: &str = r#"[
+    "currentOutbound", "vpnButton", "networkSpeed", "outboundMode", "serviceStatus",
+    "profiles", "proxyGroups", "connectionStats", "usageToday", "memoryInfo", "intranetIp"
+]"#;
+
 /// What a new install of this platform starts with.
 pub(super) const OWN_WIDGETS: &str = if cfg!(desktop) {
     ALL_WIDGETS
+} else if cfg!(target_os = "ios") {
+    IOS_WIDGETS
 } else {
     PHONE_WIDGETS
 };

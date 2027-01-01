@@ -63,7 +63,11 @@ class _GroupList extends ConsumerStatefulWidget {
 }
 
 class _GroupListState extends ConsumerState<_GroupList> {
-  late final ScrollController _controller;
+  // One controller per switch key: the outgoing list keeps its own while
+  // the incoming one slides over it, as in the formal build.
+  final Map<Object, ScrollController> _controllers = {};
+  Object _switchKey = ProxyFolder.all;
+  int _folderDirection = 1;
   int _columns = 1;
   int _fullColumns = 1;
   int _groupColumns = 1;
@@ -72,15 +76,29 @@ class _GroupListState extends ConsumerState<_GroupList> {
   bool _iconMode = false;
   ProxyFolder _folder = ProxyFolder.all;
 
-  @override
-  void initState() {
-    super.initState();
-    _controller = sheetScrollController(context);
+  ScrollController get _controller => _controllers.putIfAbsent(
+    _switchKey,
+    () => sheetScrollController(context),
+  );
+
+  ScrollController _controllerFor(Object key) =>
+      _controllers.putIfAbsent(key, () => sheetScrollController(context));
+
+  void _changeFolder(ProxyFolder folder) {
+    if (folder == _folder) {
+      return;
+    }
+    setState(() {
+      _folderDirection = folder.index > _folder.index ? 1 : -1;
+      _folder = folder;
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -317,100 +335,130 @@ class _GroupListState extends ConsumerState<_GroupList> {
             },
           ),
         );
-        Widget buildList({required List<Widget> slivers}) =>
-            ArrivalCacheExtentBuilder(
-              builder: (cacheExtent) => RefreshScrollView(
-                glyph: AppGlyphs.bolt,
-                label: context.appLocalizations.delayTest,
-                refreshingLabel: context.appLocalizations.testingDelay,
-                refreshing: mobile && refreshBusy,
-                bounces: mobile,
-                onRefresh: mobile && ref.watch(coreHasConfigProvider)
-                    ? () {
-                        HapticFeedback.selectionClick();
-                        final action = ref.read(proxiesActionProvider.notifier);
-                        return Future.wait([
-                          for (final group in refreshGroups)
-                            action.delayTestPageGroup(
-                              group.name,
-                              matchSearch: false,
-                            ),
-                        ]);
-                      }
-                    : null,
-                semanticChildCount: folder == ProxyFolder.leafNodes
-                    ? flatNodes.length
-                    : shownGroups.length,
-                key: proxiesListStoreKey,
-                controller: _controller,
-                scrollCacheExtent: cacheExtent,
-                padding: EdgeInsets.zero,
-                sliver: SliverMainAxisGroup(slivers: slivers),
-              ),
+        Widget buildList({
+          required List<Widget> slivers,
+          required ScrollController controller,
+        }) => ArrivalCacheExtentBuilder(
+          builder: (cacheExtent) => RefreshScrollView(
+            glyph: AppGlyphs.bolt,
+            label: context.appLocalizations.delayTest,
+            refreshingLabel: context.appLocalizations.testingDelay,
+            refreshing: mobile && refreshBusy,
+            bounces: mobile,
+            onRefresh: mobile && ref.watch(coreHasConfigProvider)
+                ? () {
+                    HapticFeedback.selectionClick();
+                    final action = ref.read(proxiesActionProvider.notifier);
+                    return Future.wait([
+                      for (final group in refreshGroups)
+                        action.delayTestPageGroup(
+                          group.name,
+                          matchSearch: false,
+                        ),
+                    ]);
+                  }
+                : null,
+            semanticChildCount: folder == ProxyFolder.leafNodes
+                ? flatNodes.length
+                : shownGroups.length,
+            key: proxiesListStoreKey,
+            controller: controller,
+            scrollCacheExtent: cacheExtent,
+            padding: EdgeInsets.zero,
+            sliver: SliverMainAxisGroup(slivers: slivers),
+          ),
+        );
+        final switchKey = (iconMode, folder, proxiesLayout, cardType);
+        _switchKey = switchKey;
+        final controller = _controllerFor(switchKey);
+        return AnimatedSwitcher(
+          duration: context.motionDuration(commonDuration),
+          switchInCurve: Curves.ease,
+          switchOutCurve: Curves.ease,
+          layoutBuilder: (currentChild, previousChildren) => Stack(
+            alignment: Alignment.topCenter,
+            children: [...previousChildren, ?currentChild],
+          ),
+          transitionBuilder: (child, animation) {
+            final isCurrent = child.key == ValueKey(switchKey);
+            final begin = Offset(
+              (isCurrent ? _folderDirection : -_folderDirection).toDouble(),
+              0,
             );
-        return Scrollbar(
-          controller: _controller,
-          thumbVisibility: true,
-          child: buildList(
-            slivers: [
-              PinnedHeaderSliver(
-                child: SizedBox(height: context.contentTopPadding),
-              ),
-              if (iconMode)
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: begin,
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            );
+          },
+          child: Scrollbar(
+            key: ValueKey(switchKey),
+            controller: controller,
+            thumbVisibility: true,
+            child: buildList(
+              controller: controller,
+              slivers: [
                 PinnedHeaderSliver(
-                  child: SizedBox(
-                    height: _folderBarHeight + gap,
-                    child: _FolderBar(
-                      folder: _folder,
-                      counts: folderCounts,
-                      onChange: (folder) => setState(() => _folder = folder),
+                  child: SizedBox(height: context.contentTopPadding),
+                ),
+                if (iconMode)
+                  PinnedHeaderSliver(
+                    child: SizedBox(
+                      height: _folderBarHeight + gap,
+                      child: _FolderBar(
+                        folder: _folder,
+                        counts: folderCounts,
+                        onChange: _changeFolder,
+                      ),
                     ),
                   ),
-                ),
-              if (folder == ProxyFolder.leafNodes)
-                buildFlatNodes()
-              else
-                SliverPadding(
-                  padding: EdgeInsets.symmetric(horizontal: margin),
-                  sliver: iconMode
-                      ? SliverMainAxisGroup(slivers: buildIconSegments())
-                      : groupColumns == 1
-                      ? SliverMainAxisGroup(
-                          slivers: shownGroups.map(buildGroup).toList(),
-                        )
-                      : SliverCrossAxisGroup(
-                          slivers: [
-                            for (
-                              var column = 0;
-                              column < groupColumns;
-                              column++
-                            ) ...[
-                              if (column > 0)
-                                SliverConstrainedCrossAxis(
-                                  maxExtent: gap,
-                                  sliver: const SliverToBoxAdapter(),
+                if (folder == ProxyFolder.leafNodes)
+                  buildFlatNodes()
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: margin),
+                    sliver: iconMode
+                        ? SliverMainAxisGroup(slivers: buildIconSegments())
+                        : groupColumns == 1
+                        ? SliverMainAxisGroup(
+                            slivers: shownGroups.map(buildGroup).toList(),
+                          )
+                        : SliverCrossAxisGroup(
+                            slivers: [
+                              for (
+                                var column = 0;
+                                column < groupColumns;
+                                column++
+                              ) ...[
+                                if (column > 0)
+                                  SliverConstrainedCrossAxis(
+                                    maxExtent: gap,
+                                    sliver: const SliverToBoxAdapter(),
+                                  ),
+                                SliverCrossAxisExpanded(
+                                  flex: 1,
+                                  sliver: SliverMainAxisGroup(
+                                    slivers: [
+                                      for (
+                                        var index = column;
+                                        index < shownGroups.length;
+                                        index += groupColumns
+                                      )
+                                        buildGroup(shownGroups[index]),
+                                    ],
+                                  ),
                                 ),
-                              SliverCrossAxisExpanded(
-                                flex: 1,
-                                sliver: SliverMainAxisGroup(
-                                  slivers: [
-                                    for (
-                                      var index = column;
-                                      index < shownGroups.length;
-                                      index += groupColumns
-                                    )
-                                      buildGroup(shownGroups[index]),
-                                  ],
-                                ),
-                              ),
+                              ],
                             ],
-                          ],
-                        ),
+                          ),
+                  ),
+                SliverToBoxAdapter(
+                  child: SizedBox(height: 16 + context.bottomInset),
                 ),
-              SliverToBoxAdapter(
-                child: SizedBox(height: 16 + context.bottomInset),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

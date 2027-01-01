@@ -18,11 +18,9 @@ _AppSettingProps _$AppSettingPropsFromJson(
   Map<String, dynamic> json,
 ) => _AppSettingProps(
   locale: json['locale'] as String?,
-  dashboardWidgets:
-      (json['dashboardWidgets'] as List<dynamic>?)
-          ?.map((e) => $enumDecode(_$DashboardWidgetEnumMap, e))
-          .toList() ??
-      defaultDashboardWidgets,
+  dashboardWidgets: json['dashboardWidgets'] == null
+      ? defaultDashboardWidgets
+      : dashboardWidgetsFromJson(json['dashboardWidgets'] as List?),
   dashboardSlots: json['dashboardSlots'] == null
       ? defaultDashboardSlots
       : dashboardSlotsFromJson(json['dashboardSlots'] as List?),
@@ -162,25 +160,6 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'requestsView': instance.requestsView,
     };
 
-const _$DashboardWidgetEnumMap = {
-  DashboardWidget.currentOutbound: 'currentOutbound',
-  DashboardWidget.networkSpeed: 'networkSpeed',
-  DashboardWidget.outboundMode: 'outboundMode',
-  DashboardWidget.vpnButton: 'vpnButton',
-  DashboardWidget.networkTakeover: 'networkTakeover',
-  DashboardWidget.tailscale: 'tailscale',
-  DashboardWidget.httpsDecryption: 'httpsDecryption',
-  DashboardWidget.httpCapture: 'httpCapture',
-  DashboardWidget.trafficStatistics: 'trafficStatistics',
-  DashboardWidget.serviceStatus: 'serviceStatus',
-  DashboardWidget.profiles: 'profiles',
-  DashboardWidget.proxyGroups: 'proxyGroups',
-  DashboardWidget.connectionStats: 'connectionStats',
-  DashboardWidget.intranetIp: 'intranetIp',
-  DashboardWidget.memoryInfo: 'memoryInfo',
-  DashboardWidget.usageToday: 'usageToday',
-};
-
 const _$StatusCardStyleEnumMap = {
   StatusCardStyle.formal: 'formal',
   StatusCardStyle.classic: 'classic',
@@ -202,6 +181,25 @@ const _$UsagePeriodEnumMap = {
   UsagePeriod.day: 'day',
   UsagePeriod.week: 'week',
   UsagePeriod.month: 'month',
+};
+
+const _$DashboardWidgetEnumMap = {
+  DashboardWidget.currentOutbound: 'currentOutbound',
+  DashboardWidget.networkSpeed: 'networkSpeed',
+  DashboardWidget.outboundMode: 'outboundMode',
+  DashboardWidget.vpnButton: 'vpnButton',
+  DashboardWidget.networkTakeover: 'networkTakeover',
+  DashboardWidget.tailscale: 'tailscale',
+  DashboardWidget.httpsDecryption: 'httpsDecryption',
+  DashboardWidget.httpCapture: 'httpCapture',
+  DashboardWidget.trafficStatistics: 'trafficStatistics',
+  DashboardWidget.serviceStatus: 'serviceStatus',
+  DashboardWidget.profiles: 'profiles',
+  DashboardWidget.proxyGroups: 'proxyGroups',
+  DashboardWidget.connectionStats: 'connectionStats',
+  DashboardWidget.intranetIp: 'intranetIp',
+  DashboardWidget.memoryInfo: 'memoryInfo',
+  DashboardWidget.usageToday: 'usageToday',
 };
 
 const _$DashboardSwitchKindEnumMap = {
@@ -410,7 +408,7 @@ Map<String, dynamic> _$WindowPropsToJson(_WindowProps instance) =>
 
 _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
   enable: json['enable'] as bool? ?? true,
-  systemProxy: json['systemProxy'] as bool? ?? true,
+  systemProxy: json['systemProxy'] as bool? ?? false,
   ipv6: json['ipv6'] as bool? ?? false,
   allowBypass: json['allowBypass'] as bool? ?? true,
   dnsHijacking: json['dnsHijacking'] as bool? ?? false,
@@ -467,7 +465,7 @@ Map<String, dynamic> _$AuthenticationPropsToJson(
 
 _NetworkProps _$NetworkPropsFromJson(Map<String, dynamic> json) =>
     _NetworkProps(
-      systemProxy: json['systemProxy'] as bool? ?? true,
+      systemProxy: json['systemProxy'] as bool? ?? false,
       bypassDomain:
           (json['bypassDomain'] as List<dynamic>?)
               ?.map((e) => e as String)

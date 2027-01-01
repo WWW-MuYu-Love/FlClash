@@ -138,6 +138,38 @@ const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.connectionStats,
 ];
 
+/// iOS starts with every card it can show, in this order.
+const List<DashboardWidget> iosDefaultDashboardWidgets = [
+  DashboardWidget.currentOutbound,
+  DashboardWidget.vpnButton,
+  DashboardWidget.networkSpeed,
+  DashboardWidget.outboundMode,
+  DashboardWidget.serviceStatus,
+  DashboardWidget.profiles,
+  DashboardWidget.proxyGroups,
+  DashboardWidget.connectionStats,
+  DashboardWidget.usageToday,
+  DashboardWidget.memoryInfo,
+  DashboardWidget.intranetIp,
+];
+
+/// The field default keeps the shared list because it must be const.
+final List<DashboardWidget> platformDefaultDashboardWidgets = system.isIOS
+    ? iosDefaultDashboardWidgets
+    : defaultDashboardWidgets;
+
+/// A saved list is the user's own order and stays; only a fresh one, with
+/// nothing saved, starts from the platform default.
+List<DashboardWidget> dashboardWidgetsFromJson(
+  List<dynamic>? dashboardWidgets,
+) {
+  if (dashboardWidgets == null) {
+    return platformDefaultDashboardWidgets;
+  }
+  final byName = DashboardWidget.values.asNameMap();
+  return dashboardWidgets.map((name) => byName[name]).nonNulls.toSet().toList();
+}
+
 const List<DashboardWidget> dashboardSlotWidgets = [
   DashboardWidget.intranetIp,
   DashboardWidget.profiles,
@@ -221,7 +253,9 @@ abstract class Filter with _$Filter {
 abstract class AppSettingProps with _$AppSettingProps {
   const factory AppSettingProps({
     String? locale,
-    @Default(defaultDashboardWidgets) List<DashboardWidget> dashboardWidgets,
+    @Default(defaultDashboardWidgets)
+    @JsonKey(fromJson: dashboardWidgetsFromJson)
+    List<DashboardWidget> dashboardWidgets,
     @Default(defaultDashboardSlots)
     @JsonKey(fromJson: dashboardSlotsFromJson)
     List<DashboardWidget> dashboardSlots,
@@ -393,7 +427,7 @@ const defaultLoopbackAddress = '10.7.0.1';
 abstract class VpnProps with _$VpnProps {
   const factory VpnProps({
     @Default(true) bool enable,
-    @Default(true) bool systemProxy,
+    @Default(false) bool systemProxy,
     @Default(false) bool ipv6,
     @Default(true) bool allowBypass,
     @Default(false) bool dnsHijacking,
@@ -430,7 +464,7 @@ abstract class AuthenticationProps with _$AuthenticationProps {
 @freezed
 abstract class NetworkProps with _$NetworkProps {
   const factory NetworkProps({
-    @Default(true) bool systemProxy,
+    @Default(false) bool systemProxy,
     @Default(defaultBypassDomain) List<String> bypassDomain,
     @Default(false) bool pacMode,
     @Default(defaultPacScript) String pacScript,
@@ -447,6 +481,7 @@ const defaultProxiesStyleProps = ProxiesStyleProps();
 
 final platformDefaultProxiesStyleProps = system.isIOS
     ? defaultProxiesStyleProps.copyWith(
+        layout: ProxiesLayout.tight,
         iconStyle: ProxiesIconStyle.plain,
         cardType: ProxyCardType.compact,
       )
