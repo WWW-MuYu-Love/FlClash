@@ -68,7 +68,11 @@ String usageShownName(
   String? label,
 }) {
   if (name.isEmpty) {
-    return dimension == UsageDimension.app ? l.otherApps : l.other;
+    return switch (dimension) {
+      UsageDimension.app => l.otherApps,
+      UsageDimension.rule => 'Match',
+      _ => l.other,
+    };
   }
   if (dimension == UsageDimension.node && name == 'DIRECT') {
     return l.direct;

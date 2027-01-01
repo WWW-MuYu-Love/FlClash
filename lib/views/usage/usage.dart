@@ -456,7 +456,11 @@ class _RuleHits extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = hits.fold(0, (sum, hit) => sum + hit.hits);
+    final shown = [
+      for (final hit in hits)
+        if (hit.rule.isNotEmpty || hit.payload.isNotEmpty) hit,
+    ];
+    final total = shown.fold(0, (sum, hit) => sum + hit.hits);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -488,7 +492,7 @@ class _RuleHits extends StatelessWidget {
               ),
             ),
           )
-        else if (hits.isEmpty)
+        else if (shown.isEmpty)
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 116),
             child: Card(
@@ -512,23 +516,21 @@ class _RuleHits extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 12,
                   children: [
-                    for (final hit in hits)
+                    for (final hit in shown)
                       SizedBox(
                         width: 220,
                         child: _RuleHitCard(
                           hit: hit,
                           ratio: total == 0 ? 0 : hit.hits / total,
-                          onTap: hit.payload.isEmpty
-                              ? null
-                              : () => showUsageDetail(
-                                  context,
-                                  dimension: UsageDimension.rule,
-                                  name: hit.payload,
-                                  scope: scope,
-                                  range: range,
-                                  from: from,
-                                  to: to,
-                                ),
+                          onTap: () => showUsageDetail(
+                            context,
+                            dimension: UsageDimension.rule,
+                            name: hit.payload,
+                            scope: scope,
+                            range: range,
+                            from: from,
+                            to: to,
+                          ),
                         ),
                       ),
                   ],
