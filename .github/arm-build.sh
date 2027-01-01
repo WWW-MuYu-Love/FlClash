@@ -53,10 +53,10 @@ CODE=$?
 set -e
 tail -100 package.log
 if [ "$CODE" -ne 0 ]; then
-  grep -E "^error|error\[|panicked|failed to run|No such|not found|could not compile" package.log | head -25 | while IFS= read -r line; do
+  grep -iE "^error|error:|error\[|panicked|failed|failure|exception|No such|not found|could not compile|undefined symbol|linker command|BUILD FAILED|The following build commands failed" package.log | head -40 | while IFS= read -r line; do
     echo "::error::PKG ${line:0:800}"
   done
-  tail -40 package.log | while IFS= read -r line; do
+  tail -60 package.log | while IFS= read -r line; do
     echo "::error::${line:0:900}"
   done
   exit "$CODE"
