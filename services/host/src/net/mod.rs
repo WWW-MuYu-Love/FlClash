@@ -177,6 +177,11 @@ impl Net {
     /// Leaves the body in `file` if the status is a success, and no file
     /// otherwise or once dropped. Another into `file` must wait for that.
     /// `max_bytes` are of the body, both as sent and as inflated.
+    /// Whether a request now would go through the Core's port.
+    pub fn proxied(&self) -> bool {
+        matches!(self.site.terms(), Ok(terms) if matches!(terms.proxy, Ok(Some(_))))
+    }
+
     pub async fn download(&self, request: Request, file: &Path, max_bytes: u64) -> Answer<Reply> {
         let file = Some(file.to_owned());
         self.exchange(request, Some(Target { file, max_bytes }))

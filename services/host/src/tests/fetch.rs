@@ -239,6 +239,18 @@ async fn a_subscription_without_a_file_is_downloaded() {
 }
 
 #[tokio::test]
+async fn a_subscription_updates_direct_where_the_cores_port_is_unreached() {
+    let page = page(&[], CONFIG.as_bytes());
+    let port = serve(move |_, _| Some(page.clone()));
+    let app = App::subscribed(&format!("http://localhost:{port}/sub"));
+    let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let dead = closed.local_addr().unwrap().port();
+    drop(closed);
+    app.subscription(&net_through(dead)).await.unwrap();
+    assert_eq!(fs::read_to_string(app.file()).unwrap(), CONFIG);
+}
+
+#[tokio::test]
 async fn what_is_no_config_leaves_no_trace() {
     let app = App::subscribed(URL);
     let before = app.rows(&PROFILES).await;
