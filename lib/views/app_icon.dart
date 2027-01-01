@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:fl_clash/common/alternate_app_icon.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The picker's words. They are not in the arb files yet, so the page
 /// carries the Chinese and English texts and picks by locale; moving
@@ -20,7 +22,12 @@ class AppIconTexts {
 
   String get title => _zh ? 'App 图标' : 'App icon';
   String get themeColor => _zh ? '主题色' : 'Theme colors';
-  String get classic => _zh ? '经典' : 'Classic';
+  String get followAppearance =>
+      _zh ? '自动深浅色跟随主题' : 'Follow light/dark appearance';
+  String get followAppearanceDesc => _zh
+      ? '主题色或深浅外观切换时图标自动跟随。系统会弹一次图标已更改提示。'
+      : 'The icon follows theme color and light/dark changes. '
+            'iOS shows an icon-changed alert each time.';
   String get light => _zh ? '浅色' : 'Light';
   String get loading => _zh ? '读取中…' : 'Loading…';
   String get loadFailed => _zh ? '读取当前图标失败' : "Couldn't read the current icon";
@@ -60,7 +67,7 @@ class AppIconOption {
       return texts.defaultText;
     }
     // Only the theme set marks its black plate with a Dark suffix; the
-    // classic AppIconDark is a name of its own, not the default in dark.
+    // AppIconDark is a name of its own, not the default in dark.
     final darkPlate = name.startsWith('AppIconTheme') && name.endsWith('Dark');
     final base = darkPlate ? name.substring(0, name.length - 4) : name;
     final text = switch (base) {
@@ -136,7 +143,7 @@ String appIconLabel(AppIconTexts texts, String? name) {
 }
 
 /// Whether the theme preview [name] is the icon in use. The primary icon
-/// (a null [current]) is the classic light-pink plate with a dark appearance
+/// (a null [current]) is the light-pink plate with a dark appearance
 /// variant, so its preview for the current [brightness] is the one in use.
 /// Nothing is marked while the current icon is unknown ([known] false).
 bool appIconPreviewSelected({
@@ -209,14 +216,14 @@ class _AppIconItemState extends State<AppIconItem> {
   }
 }
 
-class AppIconView extends StatefulWidget {
+class AppIconView extends ConsumerStatefulWidget {
   const AppIconView({super.key});
 
   @override
-  State<AppIconView> createState() => _AppIconViewState();
+  ConsumerState<AppIconView> createState() => _AppIconViewState();
 }
 
-class _AppIconViewState extends State<AppIconView> {
+class _AppIconViewState extends ConsumerState<AppIconView> {
   // _loaded tells "not asked yet" apart from the primary icon (null), and
   // _loadFailed keeps a failed read from posing as the primary icon.
   String? _current;
@@ -235,7 +242,7 @@ class _AppIconViewState extends State<AppIconView> {
       return null;
     }
     if (_current == null) {
-      // The primary icon is the classic light pink, second in the list
+      // The primary icon is the light pink, second in the list
       // after the peach theme color.
       return 1;
     }
@@ -276,8 +283,13 @@ class _AppIconViewState extends State<AppIconView> {
   }
 
   Future<void> _selectPreview(bool dark) async {
+    if (ref.read(themeSettingProvider).appIconFollowAppearance) {
+      ref
+          .read(themeSettingProvider.notifier)
+          .update((state) => state.copyWith(appIconFollowAppearance: false));
+    }
     // The light-pink preview is the primary icon itself, so picking it
-    // returns to the classic default instead of setting its alternate twin.
+    // returns to the primary icon instead of setting its alternate twin.
     if (!dark && _previewIndex == 1) {
       await _selectName(null);
       return;
@@ -330,6 +342,33 @@ class _AppIconViewState extends State<AppIconView> {
           bottom: 32 + context.bottomInset,
         ),
         children: [
+          Padding(
+            padding: context.listInsets.page(top: 20),
+            child: generateGroup([
+              ListItem.toggle(
+                title: Text(texts.followAppearance),
+                value: ref.watch(
+                  themeSettingProvider.select(
+                    (state) => state.appIconFollowAppearance,
+                  ),
+                ),
+                onChanged: (value) => ref
+                    .read(themeSettingProvider.notifier)
+                    .update(
+                      (state) => state.copyWith(appIconFollowAppearance: value),
+                    ),
+              ),
+            ]),
+          ),
+          Padding(
+            padding: context.listInsets.page(top: 8),
+            child: Text(
+              texts.followAppearanceDesc,
+              style: AppTextStyle.footnote
+                  .of(context)
+                  .copyWith(color: colorScheme.onSurfaceVariant),
+            ),
+          ),
           if (_loadFailed) ...[
             Padding(
               padding: context.listInsets.page(top: 20),
@@ -344,8 +383,6 @@ class _AppIconViewState extends State<AppIconView> {
           ],
           _sectionTitle(context, texts.themeColor),
           _themePicker(context),
-          _sectionTitle(context, texts.classic),
-          _classicPicker(context),
           Padding(
             padding: context.listInsets.page(top: 20),
             child: Text(
@@ -436,23 +473,18 @@ extension on _AppIconViewState {
     required AppIconOption option,
     required String caption,
     required VoidCallback onTap,
-    double size = 88,
-    bool? selected,
   }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _IconPreview(
           asset: option.asset,
-          size: size,
-          selected:
-              selected ??
-              appIconPreviewSelected(
-                known: _known,
-                current: _current,
-                name: option.name!,
-                brightness: context.colorScheme.brightness,
-              ),
+          selected: appIconPreviewSelected(
+            known: _known,
+            current: _current,
+            name: option.name!,
+            brightness: context.colorScheme.brightness,
+          ),
           onTap: onTap,
         ),
         const SizedBox(height: 8),
@@ -465,47 +497,6 @@ extension on _AppIconViewState {
       ],
     );
   }
-
-  Widget _classicPicker(BuildContext context) {
-    final texts = AppIconTexts.of(context);
-    final colorScheme = context.colorScheme;
-    final level = context.raisedSurfaceLevel;
-    return Padding(
-      padding: context.listInsets.page(top: 12),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-        decoration: ShapeDecoration(
-          color: level.colorOf(colorScheme),
-          shape: AppShape.xl,
-        ),
-        child: LayoutBuilder(
-          builder: (_, constraints) {
-            const spacing = 12.0;
-            final size =
-                ((constraints.maxWidth - spacing * 4) / appIconOptions.length -
-                        6)
-                    .clamp(40.0, 64.0);
-            return Wrap(
-              alignment: WrapAlignment.center,
-              spacing: spacing,
-              runSpacing: 20,
-              children: [
-                for (final option in appIconOptions)
-                  _captionedPreview(
-                    context,
-                    option: option,
-                    caption: option.label(texts),
-                    size: size,
-                    selected: _known && option.name == _current,
-                    onTap: () => unawaited(_selectName(option.name)),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
 }
 
 class _IconPreview extends StatelessWidget {
@@ -513,13 +504,11 @@ class _IconPreview extends StatelessWidget {
     required this.asset,
     required this.selected,
     required this.onTap,
-    this.size = 88,
   });
 
   final String asset;
   final bool selected;
   final VoidCallback onTap;
-  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -559,8 +548,8 @@ class _IconPreview extends StatelessWidget {
             child: Image.asset(
               'assets/images/$asset.png',
               key: ValueKey(asset),
-              width: size,
-              height: size,
+              width: 88,
+              height: 88,
             ),
           ),
         ),

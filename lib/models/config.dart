@@ -639,6 +639,7 @@ abstract class ThemeProps with _$ThemeProps {
     @Default(false) bool envWatermark,
     @Default(true) bool envWatermarkFollowTheme,
     int? envWatermarkColor,
+    @Default(false) bool appIconFollowAppearance,
     // Worked out of the rest, for a window that opens before Dart runs.
     int? pageLight,
     int? pageDark,
