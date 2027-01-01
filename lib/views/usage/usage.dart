@@ -64,6 +64,7 @@ class _UsageViewState extends ConsumerState<UsageView>
   int? _selected;
   UsageDimension? _tab;
   _Shown? _shown;
+  var _refreshing = false;
 
   @override
   Duration get pollInterval => const Duration(minutes: 1);
@@ -139,14 +140,51 @@ class _UsageViewState extends ConsumerState<UsageView>
   }
 
   Future<void> _handleRefresh() async {
-    await ref.read(usageActionProvider.notifier).collect();
-    if (!mounted) {
+    if (_refreshing) {
       return;
     }
-    ref.invalidate(usageBarsProvider);
-    ref.invalidate(usageTopProvider);
-    ref.invalidate(usageRuleHitsProvider);
-    ref.invalidate(usageRecordedProvider);
+    setState(() {
+      _refreshing = true;
+      _today = currentDay();
+    });
+    try {
+      await ref.read(usageActionProvider.notifier).collect();
+      if (!mounted) {
+        return;
+      }
+      final range = UsageRange(_period, _offset, _today);
+      final day = _period == UsagePeriod.day || _selected == null
+          ? null
+          : usageDay(range.dateOfBar(_selected!));
+      final from = day ?? range.from;
+      final to = day ?? range.to;
+      final bars = usageBarsProvider(range);
+      final ruleHits = usageRuleHitsProvider(from, to);
+      final tops = [
+        for (final dimension in ref.read(usageDimensionsProvider))
+          usageTopProvider(dimension, from, to),
+      ];
+      ref.invalidate(bars);
+      ref.invalidate(ruleHits);
+      for (final top in tops) {
+        ref.invalidate(top);
+      }
+      ref.invalidate(usageRecordedProvider);
+      ref.invalidate(usageNamesProvider);
+      ref.invalidate(usageTotalProvider);
+      ref.invalidate(usageCountsProvider);
+      await Future.wait([
+        ref.read(bars.future),
+        ref.read(ruleHits.future),
+        for (final top in tops) ref.read(top.future),
+      ]).timeout(const Duration(seconds: 15));
+    } catch (_) {
+      // The cards keep what they show; a failed read says so itself.
+    } finally {
+      if (mounted) {
+        setState(() => _refreshing = false);
+      }
+    }
   }
 
   void _show(UsagePeriod period, int offset) {
@@ -376,6 +414,7 @@ class _UsageViewState extends ConsumerState<UsageView>
         IconButtonData(
           glyph: AppGlyphs.refresh,
           tooltip: l.usageRefresh,
+          isLoading: _refreshing,
           onPressed: () => unawaited(_handleRefresh()),
         ),
       ],

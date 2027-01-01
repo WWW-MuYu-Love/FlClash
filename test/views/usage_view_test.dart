@@ -96,6 +96,51 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  hostWidgets('refresh collects again and shows the new totals', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final usage = _CountingUsageAction();
+    var reads = 0;
+    await tester.pumpWidget(
+      TestApp(
+        overrides: [
+          packageIconSourceProvider.overrideWithValue(null),
+          usageActionProvider.overrideWith(() => usage),
+          usageBarsProvider.overrideWith((_, range) {
+            reads++;
+            return Stream.value([
+              UsageSum(proxyDown: reads * 4096),
+              for (var i = 1; i < range.barCount; i++) const UsageSum(),
+            ]);
+          }),
+          usageTopProvider.overrideWith(
+            (_, _) => Stream.value((rows: const <UsageRank>[], count: 0)),
+          ),
+          usageRuleHitsProvider.overrideWith(
+            (_, _) => Stream.value(const <UsageRuleHit>[]),
+          ),
+        ],
+        child: const UsageView(),
+      ),
+    );
+    await _settle(tester);
+    expect(find.text('4 KB'), findsWidgets);
+    final collects = usage.collects;
+
+    await tester.tap(find.byTooltip('Refresh'));
+    await _settle(tester);
+
+    expect(usage.collects, collects + 1);
+    expect(find.text('8 KB'), findsWidgets);
+    expect(find.text('4 KB'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   hostWidgets('a half percent proxied rounds up', (tester) async {
     final now = DateTime.now();
     final noon = DateTime(now.year, now.month, now.day, 12);
