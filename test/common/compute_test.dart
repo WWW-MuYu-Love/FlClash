@@ -308,10 +308,18 @@ void main() {
       expect(group.getCurrentSelectedName('proxy-input'), 'proxy-fast');
     });
 
-    test('URLTest group has none until a Core says so, whatever is pinned', () {
-      const group = Group(name: 'auto', type: GroupType.URLTest);
-      expect(group.getCurrentSelectedName('proxy-pinned'), '');
-      expect(group.getCurrentSelectedName(''), '');
+    test('URLTest group without a now marks its pin, else its first', () {
+      const group = Group(
+        name: 'auto',
+        type: GroupType.URLTest,
+        all: [
+          Proxy(name: 'DIRECT', type: 'Direct'),
+          Proxy(name: 'REJECT', type: 'Reject'),
+        ],
+      );
+      expect(group.getCurrentSelectedName('REJECT'), 'REJECT');
+      expect(group.getCurrentSelectedName(''), 'DIRECT');
+      expect(group.getCurrentSelectedName('proxy-gone'), 'DIRECT');
     });
 
     test('Selector group returns proxyName when non-empty', () {
@@ -593,6 +601,31 @@ void main() {
       );
       expect(flat.map((entry) => entry.proxy.name), ['node-a', 'node-b']);
       expect(flat.map((entry) => entry.group.name), ['manual', 'manual']);
+    });
+
+    test('sorts flat nodes by name and delay like the list style', () {
+      const group = Group(
+        name: 'manual',
+        type: GroupType.Selector,
+        testUrl: 'https://test.example',
+        all: [
+          Proxy(name: 'node-b', type: 'ss'),
+          Proxy(name: 'node-a', type: 'ss'),
+          Proxy(name: 'node-c', type: 'ss'),
+        ],
+      );
+      final flat = flatLeafNodes(groups: [group], groupNames: {'manual'});
+      List<String> names(ProxiesSortType sortType) => sortFlatLeafNodes(
+        flat,
+        sortType: sortType,
+        delayMap: {
+          'https://test.example': {'node-a': 300, 'node-b': 100},
+        },
+        defaultTestUrl: '',
+      ).map((entry) => entry.proxy.name).toList();
+      expect(names(ProxiesSortType.none), ['node-b', 'node-a', 'node-c']);
+      expect(names(ProxiesSortType.name), ['node-a', 'node-b', 'node-c']);
+      expect(names(ProxiesSortType.delay), ['node-b', 'node-a', 'node-c']);
     });
 
     test('falls back to a computed group over an unpickable one', () {

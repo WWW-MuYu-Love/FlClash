@@ -466,7 +466,16 @@ extension GroupExt on Group {
 
   String getCurrentSelectedName(String proxyName) {
     if (type.isComputedSelected) {
-      return realNow;
+      // A lazy computed group has no now until its first test, but it
+      // still exits through its pin, or its first member without one,
+      // as the formal build marks it.
+      if (realNow.isNotEmpty) {
+        return realNow;
+      }
+      if (proxyName.isNotEmpty && _isMember(proxyName)) {
+        return proxyName;
+      }
+      return all.firstOrNull?.name ?? '';
     }
     return proxyName.isNotEmpty && _isMember(proxyName) ? proxyName : realNow;
   }

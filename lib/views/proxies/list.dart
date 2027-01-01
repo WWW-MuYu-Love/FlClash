@@ -216,8 +216,18 @@ class _GroupListState extends ConsumerState<_GroupList> {
     final groupNames = {for (final group in allGroups) group.name};
     final folder = iconMode ? _folder : ProxyFolder.all;
     final shownGroups = filterGroupsByFolder(groups, folder, groupNames);
+    final sortType = ref.watch(
+      proxiesStyleSettingProvider.select((state) => state.sortType),
+    );
     final flatNodes = folder == ProxyFolder.leafNodes
-        ? flatLeafNodes(groups: groups, groupNames: groupNames)
+        ? sortFlatLeafNodes(
+            flatLeafNodes(groups: groups, groupNames: groupNames),
+            sortType: sortType,
+            delayMap: sortType == ProxiesSortType.delay
+                ? ref.watch(delaysAtLastTestBatchProvider)
+                : const {},
+            defaultTestUrl: ref.watch(realTestUrlProvider()),
+          )
         : const <({Proxy proxy, Group group})>[];
     final mobile = ViewScope.isMobileOf(context);
     // Pulling tests what the folder shows, as the tab style tests its group;
@@ -281,6 +291,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
               headerHeight,
               iconMode,
               iconStyle,
+              sortType,
             ],
             builder: (_) => _GroupSliver(
               group: group,
@@ -291,6 +302,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
               iconMode: iconMode,
               headerHeight: headerHeight,
               iconStyle: iconStyle,
+              sortType: sortType,
               onChange: _handleChange,
               onScrollToSelected: _scrollToGroupSelected,
             ),
@@ -528,6 +540,7 @@ class _GroupSliver extends ConsumerStatefulWidget {
     required this.iconMode,
     required this.headerHeight,
     required this.iconStyle,
+    required this.sortType,
     required this.onChange,
     required this.onScrollToSelected,
   });
@@ -540,6 +553,7 @@ class _GroupSliver extends ConsumerStatefulWidget {
   final bool iconMode;
   final double headerHeight;
   final ProxiesIconStyle iconStyle;
+  final ProxiesSortType sortType;
   final void Function(String groupName) onChange;
   final ValueChanged<Group> onScrollToSelected;
 
@@ -588,6 +602,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
         widget.columns != oldWidget.columns ||
         widget.cardType != oldWidget.cardType ||
         widget.fillsDelay != oldWidget.fillsDelay ||
+        widget.sortType != oldWidget.sortType ||
         widget.iconMode != oldWidget.iconMode) {
       _rows = null;
     }

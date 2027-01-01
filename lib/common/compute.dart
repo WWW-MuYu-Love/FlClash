@@ -223,6 +223,44 @@ List<({Proxy proxy, Group group})> flatLeafNodes({
   required Set<String> groupNames,
 }) => _leafNodeEntries(groups: groups, groupNames: groupNames).values.toList();
 
+/// The flat node folder follows the same sort as an unfolded group in the
+/// list style; without it, switching the sort there changed nothing.
+List<({Proxy proxy, Group group})> sortFlatLeafNodes(
+  List<({Proxy proxy, Group group})> entries, {
+  required ProxiesSortType sortType,
+  required DelayMap delayMap,
+  required String defaultTestUrl,
+}) {
+  return switch (sortType) {
+    ProxiesSortType.none => entries,
+    ProxiesSortType.name => [
+      for (final proxy in fastSortProxiesByName([
+        for (final entry in entries) entry.proxy,
+      ]))
+        entries.firstWhere((entry) => entry.proxy.name == proxy.name),
+    ],
+    ProxiesSortType.delay =>
+      [...entries]..sort((a, b) {
+        int rank(({Proxy proxy, Group group}) entry) {
+          final delay = entry.proxy.unavailable != null
+              ? delayTimedOutValue
+              : delayMap[entry.group.testUrl.takeFirstValid([
+                      defaultTestUrl,
+                    ])]?[entry.proxy.name] ??
+                    0;
+          return switch (delay) {
+            > 0 => delay,
+            0 => 1 << 30,
+            delayTimedOutValue => (1 << 30) + 1,
+            _ => (1 << 30) + 2,
+          };
+        }
+
+        return rank(a).compareTo(rank(b));
+      }),
+  };
+}
+
 bool groupIsNodeOnly(Group group, Set<String> groupNames) {
   if (group.all.isEmpty) return false;
   return group.all.every((proxy) => !groupNames.contains(proxy.name));
