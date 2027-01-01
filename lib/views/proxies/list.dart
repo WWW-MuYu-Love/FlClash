@@ -371,7 +371,7 @@ class _GroupListState extends ConsumerState<_GroupList>
     final sortType = ref.watch(
       proxiesStyleSettingProvider.select((state) => state.sortType),
     );
-    final delayMap = sortType == ProxiesSortType.delay
+    final DelayMap delayMap = sortType == ProxiesSortType.delay
         ? ref.watch(delaysAtLastTestBatchProvider)
         : const {};
     final defaultTestUrl = ref.watch(realTestUrlProvider());
