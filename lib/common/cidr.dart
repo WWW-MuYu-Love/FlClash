@@ -63,25 +63,42 @@ BigInt _number(Uint8List bytes) => bytes.fold<BigInt>(
   (value, byte) => (value << 8) | BigInt.from(byte),
 );
 
-/// The iOS local install loopback peer: a private IPv4 host address, so
-/// the interface can take another host of its /24. Only RFC 1918 space is
-/// accepted: reflecting a public address, the tunnel's own 198.18.0.0/15
-/// benchmark range or a DNS server would hijack that address's traffic.
-/// The network and broadcast ends of the /24 cannot be reflected to.
+/// The iOS local install loopback peer: a private IPv4 host address, bare
+/// (its /24) or with a CIDR prefix like `10.7.0.1/32`, so the interface
+/// can take another host of that subnet. Only RFC 1918 space is accepted,
+/// subnet included: reflecting a public address, the tunnel's own
+/// 198.18.0.0/15 benchmark range or a DNS server would hijack that
+/// address's traffic. The network and broadcast ends of the subnet cannot
+/// be reflected to, except on a /31 or /32 where every address is a host.
 bool isLoopbackPeerAddress(String value) {
-  final octets = value.split('.');
-  if (octets.length != 4 ||
+  final slash = value.lastIndexOf('/');
+  final address = slash < 0 ? value : value.substring(0, slash);
+  final prefixText = slash < 0 ? '24' : value.substring(slash + 1);
+  if (!_decimal.hasMatch(prefixText)) return false;
+  final prefix = int.parse(prefixText);
+  final octets = address.split('.');
+  if (prefix > 32 ||
+      octets.length != 4 ||
       octets.any(
         (octet) => !_decimal.hasMatch(octet) || int.parse(octet) > 255,
       )) {
     return false;
   }
   final parts = [for (final octet in octets) int.parse(octet)];
-  final private =
-      parts[0] == 10 ||
-      (parts[0] == 172 && parts[1] >= 16 && parts[1] <= 31) ||
-      (parts[0] == 192 && parts[1] == 168);
-  return private && parts[3] >= 1 && parts[3] <= 254;
+  // The widest prefix whose subnet still lies inside the private block.
+  final blockPrefix = switch (parts) {
+    [10, _, _, _] => 8,
+    [172, final second, _, _] when second >= 16 && second <= 31 => 12,
+    [192, 168, _, _] => 16,
+    _ => null,
+  };
+  if (blockPrefix == null || prefix < blockPrefix) return false;
+  if (prefix >= 31) return true;
+  final hostMask = (1 << (32 - prefix)) - 1;
+  final host =
+      ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) &
+      hostMask;
+  return host != 0 && host != hostMask;
 }
 
 enum VpnAddressError { invalid, noRoom }

@@ -3154,8 +3154,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loopbackAddress => 'Адрес петли';
 
   @override
-  String get invalidLoopbackAddress =>
-      'Введите допустимый IPv4-адрес (последняя часть 1-254)';
+  String get invalidLoopbackAddress => 'Введите допустимый частный IPv4-адрес, можно с префиксом вида /32';
 
   @override
   String get includeAllNetworks => 'Включать все сети';

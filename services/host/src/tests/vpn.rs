@@ -381,6 +381,24 @@ fn the_ios_loopback_peer_gets_an_interface_address_and_a_host_route() {
         let taken = made["routes"].as_array().unwrap();
         assert!(taken.contains(&json!(format!("{peer}/32"))), "{peer}");
     }
+    // A CIDR peer: the prefix names the interface subnet, the route and
+    // the reflected address stay the single host.
+    for (peer, own) in [
+        ("10.7.0.1/32", "10.7.0.2/32"),
+        ("10.7.0.1/24", "10.7.0.2/24"),
+        ("10.7.0.5/29", "10.7.0.1/29"),
+        ("10.7.0.1/31", "10.7.0.0/31"),
+    ] {
+        let vpn = json!({
+            "ipv6": false, "iosLoopbackDevice": true, "iosLoopbackAddress": peer,
+        });
+        let made = vpn::tunnel(&vpn, &json!({}), routes.clone(), "ios");
+        let host = peer.split('/').next().unwrap();
+        assert_eq!(made["loopbackAddress"], host, "{peer}");
+        assert_eq!(made["addresses"], json!(["198.18.0.1/30", own]), "{peer}");
+        let taken = made["routes"].as_array().unwrap();
+        assert!(taken.contains(&json!(format!("{host}/32"))), "{peer}");
+    }
     // Off, invalid, or not iOS: no peer, no extra address or route.
     for (vpn, os) in [
         (
@@ -401,6 +419,16 @@ fn the_ios_loopback_peer_gets_an_interface_address_and_a_host_route() {
         (
             json!({"ipv6": false, "iosLoopbackDevice": true,
                    "iosLoopbackAddress": "8.8.8.8"}),
+            "ios",
+        ),
+        (
+            json!({"ipv6": false, "iosLoopbackDevice": true,
+                   "iosLoopbackAddress": "10.7.0.0/24"}),
+            "ios",
+        ),
+        (
+            json!({"ipv6": false, "iosLoopbackDevice": true,
+                   "iosLoopbackAddress": "10.7.0.1/7"}),
             "ios",
         ),
         (

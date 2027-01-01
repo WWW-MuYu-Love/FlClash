@@ -44,8 +44,10 @@ TunnelStanding standingOf(
           ...options.bypassDomain,
           // The loopback peer must reach the tunnel, not the proxy.
           if (options.iosLoopbackDevice &&
-              !options.bypassDomain.contains(options.iosLoopbackAddress))
-            options.iosLoopbackAddress,
+              !options.bypassDomain.contains(
+                options.iosLoopbackAddress.split('/').first,
+              ))
+            options.iosLoopbackAddress.split('/').first,
         ]
       : null,
   statistics: get(

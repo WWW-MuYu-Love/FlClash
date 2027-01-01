@@ -927,7 +927,7 @@
   "loopbackDevice": "로컬 설치 루프백",
   "loopbackDeviceDesc": "로컬 설치 루프백을 사용하면 VPN이 켜져 있는 동안에도 SideKite, SideInstaller 등의 도구가 자체 루프백 VPN 없이 루프백 주소(기본값 10.7.0.1)로 이 기기에 연결할 수 있습니다. 변경 사항은 VPN을 다시 시작한 후 적용됩니다.",
   "loopbackAddress": "루프백 주소",
-  "invalidLoopbackAddress": "유효한 IPv4 주소를 입력하세요(마지막 부분 1-254)",
+  "invalidLoopbackAddress": "유효한 사설 IPv4 주소를 입력하세요(/32 같은 접두사도 가능)",
   "includeAllNetworks": "모든 네트워크 포함",
   "excludeLocalNetworks": "로컬 네트워크 제외",
   "excludeCellularServices": "셀룰러 서비스 제외",

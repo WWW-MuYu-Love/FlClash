@@ -927,7 +927,7 @@
   "loopbackDevice": "ローカルインストール用ループバック",
   "loopbackDeviceDesc": "ローカルインストール用ループバックを使うと、VPN がオンの間も SideKite や SideInstaller などのツールが専用のループバック VPN なしで、ループバックアドレス（デフォルト 10.7.0.1）経由でこのデバイスに接続できます。変更は VPN の再起動後に適用されます。",
   "loopbackAddress": "ループバックアドレス",
-  "invalidLoopbackAddress": "有効な IPv4 アドレスを入力してください（最後の部分は 1-254）",
+  "invalidLoopbackAddress": "有効なプライベート IPv4 アドレスを入力してください（/32 のようなプレフィックスも可）",
   "includeAllNetworks": "すべてのネットワークを含める",
   "excludeLocalNetworks": "ローカルネットワークを除外",
   "excludeCellularServices": "モバイル通信サービスを除外",

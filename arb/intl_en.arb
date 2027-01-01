@@ -1007,7 +1007,7 @@
   "loopbackDevice": "Local install loopback",
   "loopbackDeviceDesc": "Local install loopback lets SideKite, SideInstaller and similar tools reach this device at the loopback address (10.7.0.1 by default) while the VPN is on, without their own loopback VPN. Changes apply after restarting the VPN.",
   "loopbackAddress": "Loopback address",
-  "invalidLoopbackAddress": "Enter a valid IPv4 address (last part 1-254)",
+  "invalidLoopbackAddress": "Enter a valid private IPv4 address, optionally with a prefix like /32",
   "includeAllNetworks": "Include all networks",
   "excludeLocalNetworks": "Exclude local networks",
   "excludeCellularServices": "Exclude cellular services",

@@ -927,7 +927,7 @@
   "loopbackDevice": "Bouclage d’installation locale",
   "loopbackDeviceDesc": "Le bouclage d’installation locale permet à SideKite, SideInstaller et aux outils similaires d’atteindre cet appareil à l’adresse de bouclage (10.7.0.1 par défaut) pendant que le VPN est actif, sans leur propre VPN de bouclage. Les modifications s’appliquent après le redémarrage du VPN.",
   "loopbackAddress": "Adresse de bouclage",
-  "invalidLoopbackAddress": "Saisissez une adresse IPv4 valide (dernier nombre 1-254)",
+  "invalidLoopbackAddress": "Saisissez une adresse IPv4 privée valide, avec un préfixe facultatif comme /32",
   "includeAllNetworks": "Inclure tous les réseaux",
   "excludeLocalNetworks": "Exclure les réseaux locaux",
   "excludeCellularServices": "Exclure les services cellulaires",

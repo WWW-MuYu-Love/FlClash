@@ -3047,7 +3047,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get loopbackAddress => '루프백 주소';
 
   @override
-  String get invalidLoopbackAddress => '유효한 IPv4 주소를 입력하세요(마지막 부분 1-254)';
+  String get invalidLoopbackAddress => '유효한 사설 IPv4 주소를 입력하세요(/32 같은 접두사도 가능)';
 
   @override
   String get includeAllNetworks => '모든 네트워크 포함';

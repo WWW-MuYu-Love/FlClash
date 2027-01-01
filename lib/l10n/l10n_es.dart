@@ -3193,8 +3193,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loopbackAddress => 'Dirección de loopback';
 
   @override
-  String get invalidLoopbackAddress =>
-      'Introduce una dirección IPv4 válida (última parte 1-254)';
+  String get invalidLoopbackAddress => 'Introduce una dirección IPv4 privada válida, con prefijo opcional como /32';
 
   @override
   String get includeAllNetworks => 'Incluir todas las redes';
