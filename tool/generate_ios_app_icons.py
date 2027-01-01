@@ -267,7 +267,7 @@ def main(argv):
     mask = glyph_mask(SIZE * SS)
     total = 0
     count = 0
-    pink = THEME_COLORS["AppIconThemePeach"]
+    pink = THEME_COLORS["AppIconThemeLightPink"]
     size = save_icon("AppIcon", render(pink, mask), True,
                      dark_image=render(pink, mask, dark=True))
     total += size
