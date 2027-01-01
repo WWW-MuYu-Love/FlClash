@@ -138,6 +138,17 @@ class _UsageViewState extends ConsumerState<UsageView>
     );
   }
 
+  Future<void> _handleRefresh() async {
+    await ref.read(usageActionProvider.notifier).collect();
+    if (!mounted) {
+      return;
+    }
+    ref.invalidate(usageBarsProvider);
+    ref.invalidate(usageTopProvider);
+    ref.invalidate(usageRuleHitsProvider);
+    ref.invalidate(usageRecordedProvider);
+  }
+
   void _show(UsagePeriod period, int offset) {
     setState(() {
       _period = period;
@@ -365,8 +376,7 @@ class _UsageViewState extends ConsumerState<UsageView>
         IconButtonData(
           glyph: AppGlyphs.refresh,
           tooltip: l.usageRefresh,
-          onPressed: () =>
-              unawaited(ref.read(usageActionProvider.notifier).collect()),
+          onPressed: () => unawaited(_handleRefresh()),
         ),
       ],
       isLoading: loading,
