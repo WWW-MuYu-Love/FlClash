@@ -3195,8 +3195,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loopbackAddress => 'Adresse de bouclage';
 
   @override
-  String get invalidLoopbackAddress =>
-      'Saisissez une adresse IPv4 valide (dernier nombre 1-254)';
+  String get invalidLoopbackAddress => 'Saisissez une adresse IPv4 privée valide, avec un préfixe facultatif comme /32';
 
   @override
   String get includeAllNetworks => 'Inclure tous les réseaux';

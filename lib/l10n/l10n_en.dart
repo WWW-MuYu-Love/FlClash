@@ -3157,8 +3157,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loopbackAddress => 'Loopback address';
 
   @override
-  String get invalidLoopbackAddress =>
-      'Enter a valid IPv4 address (last part 1-254)';
+  String get invalidLoopbackAddress => 'Enter a valid private IPv4 address, optionally with a prefix like /32';
 
   @override
   String get includeAllNetworks => 'Include all networks';

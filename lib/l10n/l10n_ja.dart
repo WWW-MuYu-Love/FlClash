@@ -2994,7 +2994,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get loopbackAddress => 'ループバックアドレス';
 
   @override
-  String get invalidLoopbackAddress => '有効な IPv4 アドレスを入力してください（最後の部分は 1-254）';
+  String get invalidLoopbackAddress => '有効なプライベート IPv4 アドレスを入力してください（/32 のようなプレフィックスも可）';
 
   @override
   String get includeAllNetworks => 'すべてのネットワークを含める';

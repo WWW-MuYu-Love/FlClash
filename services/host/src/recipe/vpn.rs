@@ -41,7 +41,7 @@ pub(crate) fn options(
     // it, and exclude-local-networks (a system-level exclusion the host
     // route cannot carve back) gives way while the loopback is on.
     let loopback = loopback_active(vpn.json(), &host.os);
-    if let Some(peer) = loopback {
+    if let Some((peer, _)) = loopback {
         if vpn["systemProxy"] == true && !bypass.iter().any(|host| host == &peer.to_string()) {
             bypass.push(peer.to_string());
         }
@@ -114,9 +114,10 @@ pub(crate) fn tunnel(vpn: &Json, tun: &Json, mut routes: Vec<String>, os: &str) 
     // The host route carves the peer out of excluded ranges already subtracted.
     // A peer inside the tunnel's own address space, or equal to a DNS
     // server, would collide with the interface, so it is dropped.
-    let loopback = loopback_active(vpn, os).filter(|peer| {
+    let loopback = loopback_active(vpn, os).filter(|(peer, prefix)| {
         let value = u128::from(u32::from(*peer));
-        let peer_net = (value & !0xff, value | 0xff);
+        let host_mask = (1u128 << (32 - prefix)) - 1;
+        let peer_net = (value & !host_mask, value | host_mask);
         !servers.iter().any(|server| server == &peer.to_string())
             && !addresses.iter().any(|address| {
                 parse(address).is_some_and(|(family, range)| {
@@ -124,8 +125,8 @@ pub(crate) fn tunnel(vpn: &Json, tun: &Json, mut routes: Vec<String>, os: &str) 
                 })
             })
     });
-    if let Some(peer) = loopback {
-        addresses.push(interface_beside(peer, &addresses));
+    if let Some((peer, prefix)) = loopback {
+        addresses.push(interface_beside(peer, prefix, &addresses));
         let host_route = format!("{peer}/32");
         if !routes.contains(&host_route) {
             routes.push(host_route);
@@ -150,44 +151,86 @@ pub(crate) fn tunnel(vpn: &Json, tun: &Json, mut routes: Vec<String>, os: &str) 
     if refuses_ipv6 {
         tunnel["refuseIpv6"] = true.into();
     }
-    if let Some(peer) = loopback {
+    if let Some((peer, _)) = loopback {
         tunnel["loopbackAddress"] = peer.to_string().into();
     }
     tunnel
 }
 
-fn loopback_active(vpn: &Json, os: &str) -> Option<Ipv4Addr> {
+fn loopback_active(vpn: &Json, os: &str) -> Option<(Ipv4Addr, u8)> {
     (os == "ios" && vpn["iosLoopbackDevice"] == true)
         .then(|| loopback_peer(vpn["iosLoopbackAddress"].as_str().unwrap_or_default()))
         .flatten()
 }
 
-/// Only RFC 1918 space: reflecting a public address, the tunnel's own
-/// 198.18.0.0/15 benchmark range or a DNS server would hijack that
-/// address's traffic into this device.
-fn loopback_peer(text: &str) -> Option<Ipv4Addr> {
-    let peer: Ipv4Addr = text.trim().parse().ok()?;
-    let [first, second, _, last] = peer.octets();
-    let plain = text.trim() == peer.to_string();
-    let private = first == 10
-        || (first == 172 && (16..=31).contains(&second))
-        || (first == 192 && second == 168);
-    (plain && private && (1..=254).contains(&last)).then_some(peer)
+/// Only RFC 1918 space, subnet included: reflecting a public address, the
+/// tunnel's own 198.18.0.0/15 benchmark range or a DNS server would hijack
+/// that address's traffic into this device. A bare address means its /24;
+/// a CIDR prefix names the subnet the interface address is taken from.
+fn loopback_peer(text: &str) -> Option<(Ipv4Addr, u8)> {
+    let text = text.trim();
+    let (address, prefix) = match text.split_once('/') {
+        Some((address, prefix)) => {
+            let parsed: u8 = prefix.parse().ok()?;
+            (address, (prefix == parsed.to_string()).then_some(parsed)?)
+        }
+        None => (text, 24),
+    };
+    let peer: Ipv4Addr = address.parse().ok()?;
+    if address != peer.to_string() || prefix > 32 {
+        return None;
+    }
+    let [first, second, _, _] = peer.octets();
+    // The widest prefix whose subnet still lies inside the private block.
+    let block_prefix = match (first, second) {
+        (10, _) => 8,
+        (172, 16..=31) => 12,
+        (192, 168) => 16,
+        _ => return None,
+    };
+    if prefix < block_prefix {
+        return None;
+    }
+    if prefix < 31 {
+        let host_mask = (1u32 << (32 - prefix)) - 1;
+        let host = u32::from(peer) & host_mask;
+        if host == 0 || host == host_mask {
+            return None;
+        }
+    }
+    Some((peer, prefix))
 }
 
-/// Another host of the peer's /24: .2 beside a .1 peer, else .1, then .3.
-fn interface_beside(peer: Ipv4Addr, addresses: &[String]) -> String {
-    let [a, b, c, last] = peer.octets();
+/// Another host of the peer's subnet: the first hosts of it, skipping the
+/// peer and any address already taken. A /32 peer has no subnet-mate, so
+/// the interface takes a neighbour of its /24 under the /32 mask.
+fn interface_beside(peer: Ipv4Addr, prefix: u8, addresses: &[String]) -> String {
     let taken: Vec<Ipv4Addr> = addresses
         .iter()
         .filter_map(|text| text.split('/').next()?.parse().ok())
         .collect();
-    let own = [if last == 1 { 2 } else { 1 }, 1, 2, 3]
+    let value = u32::from(peer);
+    let candidates: Vec<u32> = if prefix == 32 {
+        let [a, b, c, last] = peer.octets();
+        [if last == 1 { 2 } else { 1 }, 1, 2, 3]
+            .into_iter()
+            .map(|host| u32::from(Ipv4Addr::new(a, b, c, host)))
+            .collect()
+    } else {
+        let host_mask = (1u32 << (32 - prefix)) - 1;
+        let network = value & !host_mask;
+        let first = if prefix == 31 { 0 } else { 1 };
+        (first..=first + 2)
+            .filter(|host| *host <= host_mask && (prefix == 31 || *host < host_mask))
+            .map(|host| network + host)
+            .collect()
+    };
+    let own = candidates
         .into_iter()
-        .map(|host| Ipv4Addr::new(a, b, c, host))
+        .map(Ipv4Addr::from)
         .find(|own| *own != peer && !taken.contains(own))
         .unwrap_or(peer);
-    format!("{own}/24")
+    format!("{own}/{prefix}")
 }
 
 /// The address after the one in `text`, where an interface can have both.

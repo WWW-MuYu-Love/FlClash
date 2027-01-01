@@ -2966,7 +2966,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loopbackAddress => '回环地址';
 
   @override
-  String get invalidLoopbackAddress => '请输入有效的 IPv4 地址（末段 1-254）';
+  String get invalidLoopbackAddress => '请输入有效的私有 IPv4 地址，可带 /32 等掩码';
 
   @override
   String get includeAllNetworks => '包含所有网络';
