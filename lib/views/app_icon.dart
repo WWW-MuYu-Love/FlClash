@@ -143,7 +143,7 @@ String appIconLabel(AppIconTexts texts, String? name) {
 }
 
 /// Whether the theme preview [name] is the icon in use. The primary icon
-/// (a null [current]) is the light-pink plate with a dark appearance
+/// (a null [current]) is the peach plate with a dark appearance
 /// variant, so its preview for the current [brightness] is the one in use.
 /// Nothing is marked while the current icon is unknown ([known] false).
 bool appIconPreviewSelected({
@@ -159,8 +159,8 @@ bool appIconPreviewSelected({
     return current == name;
   }
   return brightness == Brightness.dark
-      ? name == 'AppIconThemeLightPinkDark'
-      : name == 'AppIconThemeLightPink';
+      ? name == 'AppIconThemePeachDark'
+      : name == 'AppIconThemePeach';
 }
 
 /// The settings row that opens [AppIconView], subtitled with the icon
@@ -242,9 +242,8 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
       return null;
     }
     if (_current == null) {
-      // The primary icon is the light pink, second in the list
-      // after the peach theme color.
-      return 1;
+      // The primary icon is the peach, first in the list.
+      return 0;
     }
     for (var i = 0; i < appIconThemeOptions.length; i++) {
       if (appIconThemeOptions[i].name == _current ||
@@ -288,9 +287,9 @@ class _AppIconViewState extends ConsumerState<AppIconView> {
           .read(themeSettingProvider.notifier)
           .update((state) => state.copyWith(appIconFollowAppearance: false));
     }
-    // The light-pink preview is the primary icon itself, so picking it
+    // The peach preview is the primary icon itself, so picking it
     // returns to the primary icon instead of setting its alternate twin.
-    if (!dark && _previewIndex == 1) {
+    if (!dark && _previewIndex == 0) {
       await _selectName(null);
       return;
     }
