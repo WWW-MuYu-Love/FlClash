@@ -184,6 +184,7 @@ class ProxyCard extends ConsumerWidget {
           proxy: proxy,
           testUrl: testUrl,
           isBelowType: isLoose,
+          isCompact: type == ProxyCardType.compact,
           isFilled: fillsDelay,
           isMarked: mark != null,
           type: mark == null
@@ -244,7 +245,14 @@ class ProxyCard extends ConsumerWidget {
               fit: StackFit.expand,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                  padding: EdgeInsets.fromLTRB(
+                    12,
+                    type == ProxyCardType.compact
+                        ? (measure.textHeight(AppTextStyle.subheadline) - 2) / 2
+                        : 10,
+                    12,
+                    0,
+                  ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,
@@ -330,6 +338,7 @@ class _DelayBadge extends ConsumerStatefulWidget {
     required this.proxy,
     required this.testUrl,
     required this.isBelowType,
+    required this.isCompact,
     required this.isFilled,
     required this.isMarked,
     required this.type,
@@ -338,6 +347,7 @@ class _DelayBadge extends ConsumerStatefulWidget {
   final Proxy proxy;
   final String? testUrl;
   final bool isBelowType;
+  final bool isCompact;
   final bool isFilled;
 
   /// Whether [type] starts with a PathMark, which takes a tap over the delay.
@@ -474,8 +484,17 @@ class _DelayBadgeState extends ConsumerState<_DelayBadge> {
     final line = globalState.measure.textHeight(AppTextStyle.footnote);
     final height = line + 2;
     // Its round end shares its center with the card's corner.
-    final bottom = AppCorner.lg - height / 2;
-    final edge = isFilled && !isBelowType ? bottom : _textInset - _padding;
+    final cornerBottom = AppCorner.lg - height / 2;
+    // Compact cards are too short for the corner center: at a reduced text
+    // scale the badge would meet the selection badge above it, so its
+    // center sits the selection badge's top inset plus half its height
+    // from the bottom, as in the formal build's stacked rows.
+    final bottom = widget.isCompact
+        ? (globalState.measure.textHeight(AppTextStyle.subheadline) - 4) / 2
+        : cornerBottom;
+    final edge = isFilled && !isBelowType
+        ? cornerBottom
+        : _textInset - _padding;
     final glyphSize = isFilled ? height - 6 : line;
     var width = isFilled ? height : line + _padding * 2;
     var fill = isFilled
@@ -557,7 +576,7 @@ class _DelayBadgeState extends ConsumerState<_DelayBadge> {
         right: isBelowType
             ? _textInset
             : edge + width + (isFilled ? 4 : -_padding),
-        bottom: AppCorner.lg + rise - typeHeight / 2,
+        bottom: bottom + height / 2 + rise - typeHeight / 2,
       ),
       child: SizedBox(height: typeHeight, child: widget.type),
     );
