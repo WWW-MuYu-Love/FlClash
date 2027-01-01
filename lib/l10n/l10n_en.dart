@@ -260,6 +260,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get other => 'Other';
 
   @override
+  String get otherApps => 'Other apps';
+
+  @override
   String get about => 'About';
 
   @override

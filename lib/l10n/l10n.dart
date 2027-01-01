@@ -588,6 +588,12 @@ abstract class AppLocalizations {
   /// **'Other'**
   String get other;
 
+  /// No description provided for @otherApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Other apps'**
+  String get otherApps;
+
   /// No description provided for @about.
   ///
   /// In en, this message translates to:
