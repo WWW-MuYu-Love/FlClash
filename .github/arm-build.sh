@@ -10,6 +10,8 @@ cd /work/workspace || exit 1
 . ./.arm-build-vars.sh
 export HOME=/work/workspace/.trial-home
 mkdir -p "$HOME"
+export RUSTUP_HOME="$HOME/.rustup"
+export CARGO_HOME="$HOME/.cargo"
 export PATH="/work/workspace/.trial-tools/cmake/CMake.app/Contents/bin:/work/workspace/.trial-tools/flutter/bin:$HOME/.cargo/bin:$PATH"
 export CI=true
 git config --global --add safe.directory '*' 2>/dev/null
@@ -39,6 +41,9 @@ export CXX_aarch64_apple_ios="$(xcrun --sdk iphoneos --find clang++)"
 export AR_aarch64_apple_ios="$(xcrun --sdk iphoneos --find ar)"
 export CFLAGS_aarch64_apple_ios="--sysroot=$SDK -miphoneos-version-min=15.0"
 export CXXFLAGS_aarch64_apple_ios="$CFLAGS_aarch64_apple_ios"
+rustup show || true
+rustup target list --installed || true
+echo "::warning::RUSTUP_HOME=$RUSTUP_HOME CARGO_HOME=$CARGO_HOME HOME=$HOME"
 echo "=== flutter pub get ==="
 flutter pub get || exit 15
 echo "=== package ios (env=$APP_ENV tag=$RELEASE_TAG) ==="
