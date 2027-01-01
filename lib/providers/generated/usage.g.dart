@@ -58,7 +58,7 @@ final class UsageDimensionsProvider
   }
 }
 
-String _$usageDimensionsHash() => r'4b623d00f0d4a1109658332c633fa0f2c7dd428e';
+String _$usageDimensionsHash() => r'f33dfd273da95794369c6d1978f69995602df34e';
 
 @ProviderFor(usageRuleHits)
 final usageRuleHitsProvider = UsageRuleHitsFamily._();

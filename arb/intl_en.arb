@@ -2142,6 +2142,8 @@
   "proxyFolderLeafNodes": "Leaf Nodes",
   "usageClear": "Clear statistics",
   "usageClearConfirm": "All traffic records will be deleted and cannot be recovered.",
+  "usageClearDone": "Traffic records cleared.",
+  "usageClearFailed": "Clearing failed; the traffic records were not deleted.",
   "usageRuleHits": "Rule hits",
   "usageHits": "{count} hits",
   "usageAllPolicies": "All policies",

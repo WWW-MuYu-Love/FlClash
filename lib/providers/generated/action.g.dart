@@ -865,7 +865,7 @@ final class UpdateActionProvider extends $NotifierProvider<UpdateAction, void> {
   }
 }
 
-String _$updateActionHash() => r'c13f4d31c9cda350528eccc4939af7ee7d8d7bda';
+String _$updateActionHash() => r'aa198a0088e70c88e0f79905f9c240d0e1e1b592';
 
 abstract class _$UpdateAction extends $Notifier<void> {
   void build();
@@ -975,7 +975,7 @@ final class UsageActionProvider extends $NotifierProvider<UsageAction, void> {
   }
 }
 
-String _$usageActionHash() => r'c1ef557db3dcb63bc9885bc5c96f0b9178dcf023';
+String _$usageActionHash() => r'25f3d601740f1fdf2ed73bde0c2c50362a6ce4ea';
 
 /// The host takes from the Core by its own clock. One in an extension is taken
 /// from there, and what that kept is given to the host.

@@ -253,7 +253,14 @@ class _SidePaddingRemoved extends StatelessWidget {
 class AppSidebarContainer extends ConsumerWidget {
   final Widget child;
 
-  const AppSidebarContainer({super.key, required this.child});
+  /// The native tab bar holds the navigation in the sidebar's place.
+  final bool hideSidebar;
+
+  const AppSidebarContainer({
+    super.key,
+    required this.child,
+    this.hideSidebar = false,
+  });
 
   void _updateSideBarWidth(WidgetRef ref, double contentWidth) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -293,7 +300,7 @@ class AppSidebarContainer extends ConsumerWidget {
       _handleToPage(ref, navigationItems[index].label);
     }
 
-    final hasSidebar = viewMode != ViewMode.mobile;
+    final hasSidebar = viewMode != ViewMode.mobile && !hideSidebar;
     final isLtr = Directionality.of(context) == TextDirection.ltr;
     return Container(
       color: backdropOpacity != null ? Colors.transparent : page,

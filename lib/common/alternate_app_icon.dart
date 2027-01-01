@@ -19,7 +19,16 @@ class AlternateAppIcon {
   /// the nearest pre-rendered one.
   static const themeColors = defaultPrimaryColors;
 
-  static const _themeIconNames = [
+  /// The classic named icons, in picker order.
+  static const namedIconNames = [
+    'AppIconDark',
+    'AppIconPurple',
+    'AppIconBlue',
+    'AppIconMono',
+  ];
+
+  /// One pre-rendered icon per [themeColors] entry, same order.
+  static const themeIconNames = [
     'AppIconThemePeach',
     'AppIconThemeLightPink',
     'AppIconThemeRed',
@@ -30,6 +39,29 @@ class AlternateAppIcon {
     'AppIconThemeYellow',
     'AppIconThemeGreen',
     'AppIconThemeGray',
+  ];
+
+  /// The theme icons on a black plate, same order.
+  static const themeDarkIconNames = [
+    'AppIconThemePeachDark',
+    'AppIconThemeLightPinkDark',
+    'AppIconThemeRedDark',
+    'AppIconThemeBlueDark',
+    'AppIconThemeMagentaDark',
+    'AppIconThemePinkDark',
+    'AppIconThemeOrangeDark',
+    'AppIconThemeYellowDark',
+    'AppIconThemeGreenDark',
+    'AppIconThemeGrayDark',
+  ];
+
+  /// Every alternate icon declared in Info.plist, in declaration order.
+  /// `tool/generate_ios_app_icons.py` writes that declaration from the
+  /// same lists, and a test holds the two together.
+  static const alternateIconNames = [
+    ...namedIconNames,
+    ...themeIconNames,
+    ...themeDarkIconNames,
   ];
 
   /// The alternate icon in use, or null for the primary icon. The first
@@ -105,10 +137,10 @@ class AlternateAppIcon {
     // The primary icon already is the light pink (light and dark), so a
     // fresh install needs no switch to the identical alternate; that
     // switch only earned the system's icon-changed alert on first launch.
-    if (current == null && _themeIconNames[index] == 'AppIconThemePeach') {
+    if (current == null && themeIconNames[index] == 'AppIconThemePeach') {
       return;
     }
-    final base = _themeIconNames[index];
+    final base = themeIconNames[index];
     final target = brightness == Brightness.dark ? '${base}Dark' : base;
     if (target != current) {
       await setAlternateIcon(target);

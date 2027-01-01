@@ -591,12 +591,15 @@ Widget _formalChipsOf(
   bool large,
   double height,
 ) {
+  // Full labels, scaled down to the row like the short ones above: wrapping
+  // them in this fixed height would clip the second row away.
   return SizedBox(
     height: height,
-    child: ClipRect(
-      child: Wrap(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(
         spacing: 6,
-        runSpacing: height,
         children: switch (quality) {
           final quality? => [
             DashboardChip(label: quality.type.label(context), large: large),

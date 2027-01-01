@@ -440,13 +440,15 @@ jobs:
         with:
           submodules: recursive
 
-      # The local install loopback reflect, until concord takes it.
-      - name: Apply the iOS loopback patch to concord
-        if: matrix.platform == 'ios'
-        run: git -C concord apply ../ios/patches/concord-ios-loopback.patch
-
-      - name: Apply the usage rule hits patch to concord
-        run: git -C concord apply ../ios/patches/concord-usage-rule-hits.patch
+      # This fork's concord patches (patches/README.md); the script skips
+      # one already applied, so it never applies twice.
+      - name: Apply the concord patches
+        run: |
+          if [ "${{ matrix.platform }}" = "ios" ]; then
+            bash tool/apply_concord_patches.sh ios
+          else
+            bash tool/apply_concord_patches.sh common
+          fi
 
       - name: Apply the tag's version
         shell: bash

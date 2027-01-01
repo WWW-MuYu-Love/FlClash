@@ -6592,6 +6592,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'All traffic records will be deleted and cannot be recovered.';
 
   @override
+  String get usageClearDone => 'Traffic records cleared.';
+
+  @override
+  String get usageClearFailed =>
+      'Clearing failed; the traffic records were not deleted.';
+
+  @override
   String get usageRuleHits => 'Rule hits';
 
   @override

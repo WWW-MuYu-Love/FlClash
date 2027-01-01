@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:fl_clash/core/core.dart';
+import 'package:fl_clash/models/profile.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
@@ -22,17 +24,34 @@ void main() {
   setUp(() async {
     state = await useTestHost();
     asked = [];
-    for (final method in ['usage.collect', 'usage.import']) {
+    for (final method in [
+      'usage.collect',
+      'usage.import',
+      'usage.set_profile',
+    ]) {
       state.run.answers[method] = (params) {
-        asked.add([method, ...?params['files'] as List?].join(' '));
+        asked.add(
+          [
+            method,
+            ...?params['files'] as List?,
+            if (params['name'] case final String name) name,
+          ].join(' '),
+        );
         return null;
       };
     }
   });
 
-  UsageAction action(CoreHosting hosting, {bool connected = true}) {
+  UsageAction action(
+    CoreHosting hosting, {
+    bool connected = true,
+    Profile? profile,
+  }) {
     final container = ProviderContainer(
-      overrides: [coreHostingProvider.overrideWithValue(hosting)],
+      overrides: [
+        coreHostingProvider.overrideWithValue(hosting),
+        currentProfileProvider.overrideWithValue(profile),
+      ],
     );
     addTearDown(container.dispose);
     container.read(coreStatusProvider.notifier).value = connected
@@ -52,7 +71,7 @@ void main() {
         await usage.collect();
         await usage.storeLast();
 
-        expect(asked, ['usage.collect']);
+        expect(asked, ['usage.collect', 'usage.set_profile ']);
       },
     );
   }
@@ -66,7 +85,7 @@ void main() {
       asked.clear();
       spool.onTake = () async => fails ? throw StateError('no take') : null;
       await usage.collect();
-      expect(asked, ['usage.import 9.json 10.json']);
+      expect(asked, ['usage.import 9.json 10.json', 'usage.set_profile ']);
     }
     expect(spool.takes, 2);
 
@@ -75,6 +94,19 @@ void main() {
     await usage.storeKept();
     expect(asked, isEmpty);
   });
+
+  test(
+    'pending traffic is taken before the current profile is stamped',
+    () async {
+      final usage = action(
+        const ChildProcessHosting(),
+        profile: Profile.normal(label: 'mine'),
+      );
+      await usage.collect();
+
+      expect(asked, ['usage.collect', 'usage.set_profile mine']);
+    },
+  );
 
   test('what an extension kept is stored with no Core to reach', () async {
     final system = FakeTunnelHost()..usage.kept.add('7.json');

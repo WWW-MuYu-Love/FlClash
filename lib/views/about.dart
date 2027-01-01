@@ -86,9 +86,16 @@ class AboutView extends ConsumerWidget {
           options: UpdateChannel.values,
           textBuilder: (channel) => channel.label,
           selector: appSettingProvider.select((state) => state.updateChannel),
-          onChanged: (ref, value) => ref
-              .read(appSettingProvider.notifier)
-              .update((state) => state.copyWith(updateChannel: value)),
+          onChanged: (ref, value) {
+            // A hand-picked channel stands across builds; until then
+            // it follows the build's default.
+            if (system.isIOS) {
+              unawaited(markIosUpdateChannelChosen());
+            }
+            ref
+                .read(appSettingProvider.notifier)
+                .update((state) => state.copyWith(updateChannel: value));
+          },
         ),
         // A downloaded iOS package stays shareable until discarded.
         if (system.isIOS && readyTag != null)

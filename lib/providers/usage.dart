@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/search.dart';
+import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/host/app_host.dart';
 import 'package:fl_clash/host/generated/host_api.dart';
@@ -25,12 +26,14 @@ const usageAllLimit = 2000;
 
 /// The host that cannot tell which app a connection is of has none to rank.
 @riverpod
-List<UsageDimension> usageDimensions(Ref ref) => const [
+List<UsageDimension> usageDimensions(Ref ref) => [
   UsageDimension.policy,
   UsageDimension.node,
   UsageDimension.domain,
   UsageDimension.profile,
-  UsageDimension.app,
+  // HarmonyOS records no app for a connection, so it has none to rank;
+  // the iOS tunnel does.
+  if (!system.isOhos) UsageDimension.app,
 ];
 
 @riverpod

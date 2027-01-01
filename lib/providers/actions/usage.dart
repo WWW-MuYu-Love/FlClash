@@ -10,7 +10,19 @@ class UsageAction extends _$UsageAction {
   bool _closed = false;
 
   @override
-  void build() {}
+  void build() {
+    // A profile switch restamps at once: what is still pending is taken
+    // under the old name first, then the new name is stamped, so traffic
+    // is not filed under whichever profile is current when it is read.
+    ref.listen(currentProfileProvider.select((profile) => profile?.realLabel), (
+      before,
+      after,
+    ) {
+      if (before != null && before != after) {
+        unawaited(collect());
+      }
+    });
+  }
 
   UsageSpool? get _spool => switch (ref.read(coreHostingProvider)) {
     TunnelHosting(:final host) => host.usage,
@@ -18,19 +30,22 @@ class UsageAction extends _$UsageAction {
   };
 
   Future<void> collect() => _enqueue(() async {
-    // What is stored next is stamped with the profile it moved under.
-    await host.client.usageSetProfile(
-      ref.read(currentProfileProvider)?.label ?? '',
-    );
+    // Drain first, under the stamp the pending traffic moved under; only
+    // then stamp the current profile on what is stored next. Stamping
+    // first would file the pending batches under the new profile.
     final spool = _spool;
     if (spool == null) {
-      return host.client.send(HostApi.usageCollect());
+      await host.client.send(HostApi.usageCollect());
+    } else {
+      try {
+        await spool.collectUsage();
+      } finally {
+        await _store(spool);
+      }
     }
-    try {
-      await spool.collectUsage();
-    } finally {
-      await _store(spool);
-    }
+    await host.client.usageSetProfile(
+      ref.read(currentProfileProvider)?.realLabel ?? '',
+    );
   });
 
   Future<void> storeKept() {

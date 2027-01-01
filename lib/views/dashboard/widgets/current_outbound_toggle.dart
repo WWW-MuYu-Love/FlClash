@@ -148,8 +148,15 @@ class _PausedMenu extends ConsumerWidget {
 ({Color fill, Color ink}) _colorsOf(
   BuildContext context, {
   required bool suspended,
+  bool enabled = true,
 }) {
   final colorScheme = context.colorScheme;
+  if (!enabled) {
+    return (
+      fill: colorScheme.onSurface.opacity12,
+      ink: colorScheme.onSurface.opacity38,
+    );
+  }
   return suspended
       ? (
           fill: SurfaceLevel.inset.colorOf(colorScheme),
@@ -166,17 +173,12 @@ class OutboundStartToggle extends StatefulWidget {
     required this.size,
     required this.running,
     required this.suspended,
-    this.formal = false,
     this.enabled = true,
   });
 
   final double size;
   final bool running;
   final bool suspended;
-
-  /// The formal style's toggle: press-disabled with no profile; colors
-  /// stay the new theme colors.
-  final bool formal;
   final bool enabled;
 
   @override
@@ -215,7 +217,11 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final size = widget.size;
-    final (:fill, :ink) = _colorsOf(context, suspended: widget.suspended);
+    final (:fill, :ink) = _colorsOf(
+      context,
+      suspended: widget.suspended,
+      enabled: widget.enabled,
+    );
     final glyph = SizedBox.square(
       dimension: size,
       child: Center(
@@ -242,14 +248,14 @@ class _OutboundStartToggleState extends State<OutboundStartToggle>
     return _StartPress(
       running: widget.running,
       suspended: widget.suspended,
-      enabled: !widget.formal || widget.enabled,
+      enabled: widget.enabled,
       builder: (overlay, ring) => AnimatedBuilder(
         animation: _progress,
         builder: (_, child) => CustomPaint(
           painter: _MorphPainter(
             progress: _progress.value,
             color: Color.alphaBlend(ink.withValues(alpha: overlay), fill),
-            shadow: widget.suspended
+            shadow: widget.suspended || !widget.enabled
                 ? Colors.transparent
                 : colorScheme.primary.withValues(alpha: 0.3),
             ring: ring,

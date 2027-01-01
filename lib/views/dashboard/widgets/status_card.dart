@@ -153,10 +153,11 @@ class StatusCard extends ConsumerWidget {
                       size: button.size,
                       running: open,
                       suspended: suspended,
-                      formal: formal,
-                      // No profile only blocks starting; a running tunnel
-                      // must stay stoppable after its profiles are deleted.
+                      // Only the formal style disables starting with no
+                      // profile, and even then a running tunnel must stay
+                      // stoppable after its profiles are deleted.
                       enabled:
+                          !formal ||
                           running ||
                           suspended ||
                           ref.watch(

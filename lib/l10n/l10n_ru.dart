@@ -155,16 +155,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usageTodayNarrow => 'Сег.';
 
   @override
-  String get usageUptime => 'Uptime';
+  String get usageUptime => 'Время работы';
 
   @override
-  String get usageTrend => 'Traffic trend';
+  String get usageTrend => 'Динамика трафика';
 
   @override
-  String get usageRankings => 'Traffic rankings';
+  String get usageRankings => 'Рейтинг трафика';
 
   @override
-  String get usageRefresh => 'Refresh';
+  String get usageRefresh => 'Обновить';
 
   @override
   String get trafficUsage => 'Статистика трафика';
@@ -2085,10 +2085,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get customColor => 'Свой цвет';
 
   @override
-  String get envWatermark => 'Environment watermark';
+  String get envWatermark => 'Водяной знак окружения';
 
   @override
-  String get envWatermarkFollowTheme => 'Follow theme color';
+  String get envWatermarkFollowTheme => 'Следовать цвету темы';
 
   @override
   String get colorStyle => 'Стиль палитры';
@@ -3138,37 +3138,37 @@ class AppLocalizationsRu extends AppLocalizations {
       'Выбирайте адреса за пределами диапазона fake-ip.';
 
   @override
-  String get loopbackDevice => 'Local install loopback';
+  String get loopbackDevice => 'Локальная петля для установки';
 
   @override
   String get loopbackDeviceDesc =>
-      'Local install loopback lets SideKite, SideInstaller and similar tools reach this device at the loopback address (10.7.0.1 by default) while the VPN is on, without their own loopback VPN. Changes apply after restarting the VPN.';
+      'Локальная петля для установки позволяет SideKite, SideInstaller и подобным инструментам обращаться к этому устройству по адресу петли (по умолчанию 10.7.0.1), пока VPN включён, без собственного петлевого VPN. Изменения применяются после перезапуска VPN.';
 
   @override
-  String get loopbackAddress => 'Loopback address';
+  String get loopbackAddress => 'Адрес петли';
 
   @override
   String get invalidLoopbackAddress =>
-      'Enter a valid IPv4 address (last part 1-254)';
+      'Введите допустимый IPv4-адрес (последняя часть 1-254)';
 
   @override
-  String get includeAllNetworks => 'Include all networks';
+  String get includeAllNetworks => 'Включать все сети';
 
   @override
-  String get excludeLocalNetworks => 'Exclude local networks';
+  String get excludeLocalNetworks => 'Исключать локальные сети';
 
   @override
-  String get excludeCellularServices => 'Exclude cellular services';
+  String get excludeCellularServices => 'Исключать сотовые службы';
 
   @override
-  String get excludeApns => 'Exclude APNs';
+  String get excludeApns => 'Исключать APNs';
 
   @override
-  String get enforceRoutes => 'Enforce routes';
+  String get enforceRoutes => 'Принудительные маршруты';
 
   @override
   String get iosTunnelOptionsDesc =>
-      'System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.';
+      'Параметры системного туннеля. Исключения действуют, когда включено «Включать все сети» (локальные сети — также при «Принудительных маршрутах»); «Принудительные маршруты» игнорируются, когда включено «Включать все сети». Изменения применяются после перезапуска VPN. Для исключения сотовых служб и APNs требуется iOS 16.4 или новее.';
 
   @override
   String get vpnAddressSpace4 => 'Нужны два узла для IP и DNS (+1).';
@@ -5218,48 +5218,48 @@ class AppLocalizationsRu extends AppLocalizations {
       'Обновление загружено. Нажмите, чтобы установить.';
 
   @override
-  String get downloadUpdatePackage => 'Download update package';
+  String get downloadUpdatePackage => 'Скачать пакет обновления';
 
   @override
   String updateReleasePreview(String version, String build) {
-    return 'Preview $version · Build $build';
+    return 'Предварительная версия $version · Сборка $build';
   }
 
   @override
   String updateReleaseStable(String version, String build) {
-    return 'Stable $version · Build $build';
+    return 'Стабильная версия $version · Сборка $build';
   }
 
   @override
   String updateReleasePreviewNoBuild(Object version) {
-    return 'Preview $version';
+    return 'Предварительная версия $version';
   }
 
   @override
   String updateReleaseStableNoBuild(Object version) {
-    return 'Stable $version';
+    return 'Стабильная версия $version';
   }
 
   @override
   String updateCurrentVersion(String version, String build) {
-    return 'Current $version · Build $build';
+    return 'Текущая $version · Сборка $build';
   }
 
   @override
   String updateCurrentVersionNoBuild(Object version) {
-    return 'Current $version';
+    return 'Текущая $version';
   }
 
   @override
-  String get shareUpdatePackage => 'Share update package';
+  String get shareUpdatePackage => 'Поделиться пакетом обновления';
 
   @override
   String get updateReadyShareTip =>
-      'The update package has downloaded. Share it to SideKite or Files to install it.';
+      'Пакет обновления скачан. Поделитесь им в SideKite или «Файлы», чтобы установить.';
 
   @override
   String get updateShareFailed =>
-      'Could not open the share sheet. The package is kept; share it again from About.';
+      'Не удалось открыть меню «Поделиться». Пакет сохранён; поделитесь им ещё раз со страницы «О программе».';
 
   @override
   String get stopUpdateDownloadTip => 'Остановить загрузку обновления?';
@@ -6559,44 +6559,51 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get proxyFolderAll => 'All';
+  String get proxyFolderAll => 'Все';
 
   @override
-  String get proxyFolderStrategy => 'Strategy';
+  String get proxyFolderStrategy => 'Стратегия';
 
   @override
-  String get proxyFolderNodes => 'Nodes';
+  String get proxyFolderNodes => 'Узлы';
 
   @override
-  String get proxyFolderLeafNodes => 'Leaf Nodes';
+  String get proxyFolderLeafNodes => 'Листовые узлы';
 
   @override
-  String get usageClear => 'Clear statistics';
+  String get usageClear => 'Сбросить статистику';
 
   @override
   String get usageClearConfirm =>
-      'All traffic records will be deleted and cannot be recovered.';
+      'Все записи трафика будут удалены без возможности восстановления.';
 
   @override
-  String get usageRuleHits => 'Rule hits';
+  String get usageClearDone => 'Записи трафика удалены.';
+
+  @override
+  String get usageClearFailed =>
+      'Не удалось сбросить; записи трафика не удалены.';
+
+  @override
+  String get usageRuleHits => 'Срабатывания правил';
 
   @override
   String usageHits(Object count) {
-    return '$count hits';
+    return '$count срабатываний';
   }
 
   @override
-  String get usageAllPolicies => 'All policies';
+  String get usageAllPolicies => 'Все политики';
 
   @override
-  String get usageAllProfiles => 'All profiles';
+  String get usageAllProfiles => 'Все профили';
 
   @override
-  String get usagePolicyDetail => 'Policy details';
+  String get usagePolicyDetail => 'Сведения о политике';
 
   @override
-  String get usageProfileDetail => 'Profile details';
+  String get usageProfileDetail => 'Сведения о профиле';
 
   @override
-  String get usageRuleDetail => 'Rule details';
+  String get usageRuleDetail => 'Сведения о правиле';
 }

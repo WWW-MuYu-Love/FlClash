@@ -24,6 +24,10 @@ const iosUpdateAssetName = 'FlClash-unsigned.ipa';
 final _iosReleaseTag = RegExp(r'^v(\d+\.\d+\.\d+)-ios(\.preview)?$');
 final _iosReleaseBuild = RegExp(r'Version:\*\*\s*\d+\.\d+\.\d+\+(\d+)');
 
+/// The checksums file a release must carry for its package to verify.
+String iosUpdateChecksumsName(String tag) =>
+    releaseChecksumsName(releaseVersionOfTag(tag));
+
 String? iosReleaseVersionOfTag(String tag, {required bool preview}) {
   final match = _iosReleaseTag.firstMatch(tag);
   if (match == null || (match[2] != null) != preview) return null;
@@ -164,6 +168,11 @@ Future<IosUpdateRelease> newestIosRelease(UpdateChannel channel) async {
             if (asset is Map) asset['name'],
         };
         if (!names.contains(iosUpdateAssetName)) continue;
+        // A release with no checksums file cannot be verified, so it is
+        // not offered at all.
+        if (!names.contains(iosUpdateChecksumsName(tag))) {
+          continue;
+        }
         candidates.add(
           IosUpdateRelease(
             tag: tag,
@@ -220,8 +229,8 @@ Uri _releaseAssetUri(String tag, String name) => Uri.https(
   '/$iosUpdateRepository/releases/download/$tag/$name',
 );
 
-/// Downloads over the one cached package. A checksums file naming the
-/// IPA must match; releases without one download unverified.
+/// Downloads over the one cached package. The release's checksums file
+/// must name the IPA and match it; without one nothing is installed.
 Future<String> downloadIosUpdatePackage(
   IosUpdateRelease release, {
   required IosUpdateDownload download,
@@ -267,7 +276,7 @@ Future<String> downloadIosUpdatePackage(
       await sink.close();
     }
     download._throwIfCancelled();
-    if (expected != null && await _fileSha256(partial.path) != expected) {
+    if (await _fileSha256(partial.path) != expected) {
       throw MessageException(currentAppLocalizations.updateNotVerified);
     }
     await partial.rename(path);
@@ -288,26 +297,32 @@ Future<String> downloadIosUpdatePackage(
   }
 }
 
-Future<String?> _expectedChecksum(
+Future<String> _expectedChecksum(
   HttpClient client,
   String tag,
   IosUpdateDownload download,
 ) async {
-  final name = releaseChecksumsName(releaseVersionOfTag(tag));
+  final name = iosUpdateChecksumsName(tag);
   try {
     final request = await client.getUrl(_releaseAssetUri(tag, name));
     final response = await request.close();
     if (response.statusCode != HttpStatus.ok) {
       await response.drain<void>();
-      return null;
+      throw MessageException(currentAppLocalizations.updateNotVerified);
     }
     final sums = await response.transform(utf8.decoder).join();
     download._throwIfCancelled();
-    return releaseChecksum(sums, iosUpdateAssetName);
+    final checksum = releaseChecksum(sums, iosUpdateAssetName);
+    if (checksum == null) {
+      throw MessageException(currentAppLocalizations.updateNotVerified);
+    }
+    return checksum;
   } on IosUpdateCancelled {
     rethrow;
+  } on MessageException {
+    rethrow;
   } catch (_) {
-    return null;
+    throw MessageException(currentAppLocalizations.updateNotVerified);
   }
 }
 
@@ -376,18 +391,37 @@ Future<bool> shareUpdatePackage(String path) async {
   }
 }
 
+const _channelChosenKey = 'ios_update_channel_chosen';
 const _channelDefaultedKey = 'ios_update_channel_defaulted';
 
-/// True once. The caller only claims this for a fresh install (no
-/// disclaimer accepted, no profiles), so a stable channel chosen in the
-/// formal build, which shares this data, is never flipped. A later
-/// choice of stable stands.
-Future<bool> claimIosUpdateChannelDefault() async {
+/// Whether the channel was picked by hand in About. Until it is, the
+/// channel follows the build: a preview build starts on pre and a
+/// formal one on stable, whatever an earlier build or an imported
+/// config left stored. Unreadable preferences count as chosen, so a
+/// manual choice is never flipped on a guess.
+Future<bool> iosUpdateChannelChosen() async {
   try {
     final preferences = await SharedPreferences.getInstance();
-    if (preferences.getBool(_channelDefaultedKey) == true) return false;
-    await preferences.setBool(_channelDefaultedKey, true);
+    return preferences.getBool(_channelChosenKey) == true;
+  } catch (_) {
     return true;
+  }
+}
+
+Future<void> markIosUpdateChannelChosen() async {
+  try {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_channelChosenKey, true);
+  } catch (_) {}
+}
+
+/// The one-time default claim earlier builds recorded, kept only to
+/// tell a manual switch back to stable from a default that never
+/// landed.
+Future<bool> iosUpdateChannelDefaultClaimed() async {
+  try {
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.getBool(_channelDefaultedKey) == true;
   } catch (_) {
     return false;
   }

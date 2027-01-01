@@ -95,6 +95,51 @@ void main() {
     });
   });
 
+  group('platform defaults', () {
+    test('the iOS update channel follows the build tag, then APP_ENV', () {
+      expect(
+        iosDefaultUpdateChannel(appEnv: 'stable', releaseTag: 'v0.9.8-pre.2'),
+        UpdateChannel.pre,
+      );
+      expect(
+        iosDefaultUpdateChannel(appEnv: 'pre', releaseTag: 'v0.9.8'),
+        UpdateChannel.stable,
+      );
+      expect(
+        iosDefaultUpdateChannel(appEnv: 'stable', releaseTag: ''),
+        UpdateChannel.stable,
+      );
+      expect(
+        iosDefaultUpdateChannel(appEnv: 'pre', releaseTag: ''),
+        UpdateChannel.pre,
+      );
+    });
+
+    test('the host fallback carries the fresh-install defaults', () {
+      expect(
+        platformDefaultAppSettingProps.dashboardWidgets,
+        platformDefaultDashboardWidgets,
+      );
+      expect(
+        platformDefaultAppSettingProps.serviceStatusStyle,
+        platformDefaultServiceStatusStyle,
+      );
+      expect(
+        platformDefaultAppSettingProps.updateChannel,
+        platformDefaultUpdateChannel,
+      );
+      expect(platformDefaultVpnProps.systemProxy, platformDefaultSystemProxy);
+      expect(
+        platformDefaultNetworkProps.systemProxy,
+        platformDefaultSystemProxy,
+      );
+      expect(
+        platformDefaultThemeProps.envWatermark,
+        platformDefaultEnvWatermark,
+      );
+    });
+  });
+
   group('AppSettingProps JSON round-trip', () {
     test('default values survive round-trip', () {
       const props = AppSettingProps();

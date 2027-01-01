@@ -110,7 +110,20 @@ class _UsageViewState extends ConsumerState<UsageView>
     if (confirmed != true || !mounted) {
       return;
     }
-    await host.client.usageClear();
+    try {
+      // Take what the Core still holds first, or it lands after the clear
+      // and the records come back.
+      await ref.read(usageActionProvider.notifier).collect();
+      await host.client.usageClear();
+    } catch (_) {
+      if (mounted) {
+        await dialogs.showAlert(
+          title: l.usageClear,
+          message: TextSpan(text: l.usageClearFailed),
+        );
+      }
+      return;
+    }
     if (!mounted) {
       return;
     }
@@ -119,6 +132,10 @@ class _UsageViewState extends ConsumerState<UsageView>
       _selected = null;
       _shown = null;
     });
+    await dialogs.showAlert(
+      title: l.usageClear,
+      message: TextSpan(text: l.usageClearDone),
+    );
   }
 
   void _show(UsagePeriod period, int offset) {
@@ -435,8 +452,8 @@ class _RuleHits extends StatelessWidget {
       children: [
         ListHeader(title: context.appLocalizations.usageRuleHits),
         if (failed)
-          SizedBox(
-            height: 116,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 116),
             child: Card(
               child: Center(
                 child: Column(
@@ -462,8 +479,8 @@ class _RuleHits extends StatelessWidget {
             ),
           )
         else if (hits.isEmpty)
-          SizedBox(
-            height: 116,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 116),
             child: Card(
               child: Center(
                 child: Text(
@@ -476,33 +493,37 @@ class _RuleHits extends StatelessWidget {
             ),
           )
         else
-          SizedBox(
-            height: 116,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemCount: hits.length,
-              itemBuilder: (context, index) {
-                final hit = hits[index];
-                return SizedBox(
-                  width: 220,
-                  child: _RuleHitCard(
-                    hit: hit,
-                    ratio: total == 0 ? 0 : hit.hits / total,
-                    onTap: hit.payload.isEmpty
-                        ? null
-                        : () => showUsageDetail(
-                            context,
-                            dimension: UsageDimension.rule,
-                            name: hit.payload,
-                            scope: scope,
-                            range: range,
-                            from: from,
-                            to: to,
-                          ),
-                  ),
-                );
-              },
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: IntrinsicHeight(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 116),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [
+                    for (final hit in hits)
+                      SizedBox(
+                        width: 220,
+                        child: _RuleHitCard(
+                          hit: hit,
+                          ratio: total == 0 ? 0 : hit.hits / total,
+                          onTap: hit.payload.isEmpty
+                              ? null
+                              : () => showUsageDetail(
+                                  context,
+                                  dimension: UsageDimension.rule,
+                                  name: hit.payload,
+                                  scope: scope,
+                                  range: range,
+                                  from: from,
+                                  to: to,
+                                ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
       ],
@@ -559,21 +580,24 @@ class _RuleHitCard extends StatelessWidget {
           Row(
             children: [
               if (hit.rule.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: ShapeDecoration(
-                    color: colorScheme.primaryContainer,
-                    shape: AppShape.full,
-                  ),
-                  child: Text(
-                    hit.rule,
-                    maxLines: 1,
-                    style: AppTextStyle.caption1
-                        .of(context)
-                        .copyWith(color: colorScheme.onPrimaryContainer),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: ShapeDecoration(
+                      color: colorScheme.primaryContainer,
+                      shape: AppShape.full,
+                    ),
+                    child: Text(
+                      hit.rule,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyle.caption1
+                          .of(context)
+                          .copyWith(color: colorScheme.onPrimaryContainer),
+                    ),
                   ),
                 ),
               Expanded(
@@ -581,6 +605,7 @@ class _RuleHitCard extends StatelessWidget {
                   '${l.usageHits(hit.hits)} · '
                   '${dashboardTraffic(hit.up + hit.down)}',
                   maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
                   style: AppTextStyle.caption2
                       .of(context)

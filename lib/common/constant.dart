@@ -138,7 +138,8 @@ const trafficSampleLength = 30;
 // The two pinks first, the first of them the default, then the app's own
 // red and iOS 27's system colors but the deeper blue of earlier iOS, in the
 // order of the macOS accent colors, without the system red that looks the
-// same as the app's.
+// same as the app's. This is only the starting list: a stored list is the
+// user's own, pinks included, to delete, move or edit like any other color.
 const defaultPrimaryColors = [
   defaultPrimaryColor,
   0xFFFFB1E8,
@@ -151,17 +152,6 @@ const defaultPrimaryColors = [
   0xFF34C759,
   0xFF8E8E93,
 ];
-
-/// Stored lists from before the pinks led the defaults may carry them as
-/// custom colors further down, or twice. The two pinks always lead, once
-/// each; the rest keep their order without repeats.
-List<int> normalizePrimaryColors(List<int> colors) {
-  final seen = <int>{};
-  return [
-    for (final color in [defaultPrimaryColor, 0xFFFFB1E8, ...colors])
-      if (seen.add(color)) color,
-  ];
-}
 
 const scriptTemplate = '''
 const main = (config) => {

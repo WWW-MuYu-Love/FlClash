@@ -104,7 +104,25 @@ class _GroupListState extends ConsumerState<_GroupList> {
   }
 
   void _handleChange(String groupName) {
-    _autoScrollToGroup(groupName);
+    if (!_iconMode) {
+      _autoScrollToGroup(groupName);
+      _toggleGroup(groupName);
+      return;
+    }
+    // Re-pairing moves the toggled top by a row; measure after layout.
+    final pixels = _controller.hasClients ? _controller.position.pixels : null;
+    _toggleGroup(groupName);
+    if (pixels == null) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _autoScrollToGroup(groupName, pixels: pixels);
+      }
+    });
+  }
+
+  void _toggleGroup(String groupName) {
     final unfolded = Set.of(ref.read(unfoldSetProvider))
       ..addOrRemove(groupName);
     ref.read(proxiesActionProvider.notifier).updateCurrentUnfoldSet(unfolded);
@@ -145,15 +163,17 @@ class _GroupListState extends ConsumerState<_GroupList> {
     );
   }
 
-  void _autoScrollToGroup(String groupName) {
-    final pixels = _controller.position.pixels;
+  void _autoScrollToGroup(String groupName, {double? pixels}) {
+    if (!_controller.hasClients) {
+      return;
+    }
     final offset = _getGroupOffset(groupName);
     scrollToMakeVisible(
       _controller,
       // The top inset and folder bar sit outside the scroll view now, so
       // the viewport already is the visible height.
       containerHeight: _controller.position.viewportDimension,
-      pixels: pixels,
+      pixels: pixels ?? _controller.position.pixels,
       start: offset,
       end: offset + _headerHeight,
     );

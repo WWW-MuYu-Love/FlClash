@@ -11,15 +11,20 @@ import 'package:flutter/widgets.dart';
 /// carries the Chinese and English texts and picks by locale; moving
 /// them into `arb/` and regenerating l10n replaces this class.
 class AppIconTexts {
-  const AppIconTexts._(this._zh);
+  const AppIconTexts(this._zh);
 
   factory AppIconTexts.of(BuildContext context) =>
-      AppIconTexts._(context.appLocalizations.localeName.startsWith('zh'));
+      AppIconTexts(context.appLocalizations.localeName.startsWith('zh'));
 
   final bool _zh;
 
   String get title => _zh ? 'App 图标' : 'App icon';
   String get themeColor => _zh ? '主题色' : 'Theme colors';
+  String get classic => _zh ? '经典' : 'Classic';
+  String get light => _zh ? '浅色' : 'Light';
+  String get loading => _zh ? '读取中…' : 'Loading…';
+  String get loadFailed => _zh ? '读取当前图标失败' : "Couldn't read the current icon";
+  String get retry => _zh ? '重试' : 'Retry';
   String get desc => _zh
       ? '更换后主屏幕图标立即更新。重签或重装后若备用图标丢失，回到这里重新选择即可。'
       : 'The home screen icon updates right away. If an alternate icon '
@@ -49,25 +54,34 @@ class AppIconOption {
   final String? name;
   final String asset;
 
-  String label(AppIconTexts texts) => switch (name?.endsWith('Dark') ?? false
-      ? name!.substring(0, name!.length - 4)
-      : name) {
-    'AppIconDark' => texts.dark,
-    'AppIconPurple' => texts.purple,
-    'AppIconBlue' => texts.blue,
-    'AppIconMono' => texts.mono,
-    'AppIconThemePeach' => texts.peach,
-    'AppIconThemeLightPink' => texts.lightPink,
-    'AppIconThemeBlue' => texts.blue,
-    'AppIconThemeRed' => texts.red,
-    'AppIconThemePink' => texts.pink,
-    'AppIconThemeOrange' => texts.orange,
-    'AppIconThemeYellow' => texts.yellow,
-    'AppIconThemeGreen' => texts.green,
-    'AppIconThemeMagenta' => texts.magenta,
-    'AppIconThemeGray' => texts.gray,
-    _ => texts.defaultText,
-  };
+  String label(AppIconTexts texts) {
+    final name = this.name;
+    if (name == null) {
+      return texts.defaultText;
+    }
+    // Only the theme set marks its black plate with a Dark suffix; the
+    // classic AppIconDark is a name of its own, not the default in dark.
+    final darkPlate = name.startsWith('AppIconTheme') && name.endsWith('Dark');
+    final base = darkPlate ? name.substring(0, name.length - 4) : name;
+    final text = switch (base) {
+      'AppIconDark' => texts.dark,
+      'AppIconPurple' => texts.purple,
+      'AppIconBlue' => texts.blue,
+      'AppIconMono' => texts.mono,
+      'AppIconThemePeach' => texts.peach,
+      'AppIconThemeLightPink' => texts.lightPink,
+      'AppIconThemeBlue' => texts.blue,
+      'AppIconThemeRed' => texts.red,
+      'AppIconThemePink' => texts.pink,
+      'AppIconThemeOrange' => texts.orange,
+      'AppIconThemeYellow' => texts.yellow,
+      'AppIconThemeGreen' => texts.green,
+      'AppIconThemeMagenta' => texts.magenta,
+      'AppIconThemeGray' => texts.gray,
+      _ => name,
+    };
+    return darkPlate ? '$text · ${texts.dark}' : text;
+  }
 }
 
 const appIconOptions = [
@@ -117,7 +131,29 @@ String appIconLabel(AppIconTexts texts, String? name) {
       return option.label(texts);
     }
   }
-  return texts.defaultText;
+  // An icon this build does not know is named as it is, not as the default.
+  return name ?? texts.defaultText;
+}
+
+/// Whether the theme preview [name] is the icon in use. The primary icon
+/// (a null [current]) is the light peach plate with a dark appearance
+/// variant, so its preview for the current [brightness] is the one in use.
+/// Nothing is marked while the current icon is unknown ([known] false).
+bool appIconPreviewSelected({
+  required bool known,
+  required String? current,
+  required String name,
+  required Brightness brightness,
+}) {
+  if (!known) {
+    return false;
+  }
+  if (current != null) {
+    return current == name;
+  }
+  return brightness == Brightness.dark
+      ? name == 'AppIconThemePeachDark'
+      : name == 'AppIconThemePeach';
 }
 
 /// The settings row that opens [AppIconView], subtitled with the icon
@@ -131,6 +167,8 @@ class AppIconItem extends StatefulWidget {
 
 class _AppIconItemState extends State<AppIconItem> {
   String? _current;
+  var _loaded = false;
+  var _loadFailed = false;
 
   @override
   void initState() {
@@ -140,10 +178,16 @@ class _AppIconItemState extends State<AppIconItem> {
 
   Future<void> _load() async {
     final (ok, name) = await alternateAppIcon.alternateIconName();
-    if (!mounted || !ok) {
+    if (!mounted) {
       return;
     }
-    setState(() => _current = name);
+    setState(() {
+      _loaded = true;
+      _loadFailed = !ok;
+      if (ok) {
+        _current = name;
+      }
+    });
   }
 
   @override
@@ -152,7 +196,13 @@ class _AppIconItemState extends State<AppIconItem> {
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.iconTile),
       title: Text(texts.title),
-      subtitle: Text(appIconLabel(texts, _current)),
+      subtitle: Text(
+        !_loaded
+            ? texts.loading
+            : _loadFailed
+            ? texts.loadFailed
+            : appIconLabel(texts, _current),
+      ),
       widget: const AppIconView(),
       onChanged: (_) => unawaited(_load()),
     );
@@ -167,17 +217,21 @@ class AppIconView extends StatefulWidget {
 }
 
 class _AppIconViewState extends State<AppIconView> {
-  // _loaded tells "not asked yet" apart from the primary icon (null).
+  // _loaded tells "not asked yet" apart from the primary icon (null), and
+  // _loadFailed keeps a failed read from posing as the primary icon.
   String? _current;
   var _loaded = false;
+  var _loadFailed = false;
   var _switching = false;
+
+  bool get _known => _loaded && !_loadFailed;
 
   // Which theme color the light/dark previews show. A swatch tap only
   // moves the preview; tapping a preview applies that icon.
   var _previewIndex = 0;
 
   int? get _themeIndex {
-    if (!_loaded) {
+    if (!_known) {
       return null;
     }
     if (_current == null) {
@@ -205,7 +259,10 @@ class _AppIconViewState extends State<AppIconView> {
     }
     setState(() {
       _loaded = true;
-      _current = ok ? name : null;
+      _loadFailed = !ok;
+      if (ok) {
+        _current = name;
+      }
       _previewIndex = _themeIndex ?? _previewIndex;
     });
   }
@@ -230,12 +287,8 @@ class _AppIconViewState extends State<AppIconView> {
     );
   }
 
-  bool get _previewDark =>
-      _current?.endsWith('Dark') ??
-      context.colorScheme.brightness == Brightness.dark;
-
   Future<bool> _selectName(String? name) async {
-    if (_loaded && name == _current) {
+    if (_known && name == _current) {
       return true;
     }
     if (_switching) {
@@ -257,6 +310,7 @@ class _AppIconViewState extends State<AppIconView> {
     unawaited(HapticFeedback.selectionClick());
     setState(() {
       _loaded = true;
+      _loadFailed = false;
       _current = name;
     });
     return true;
@@ -274,8 +328,22 @@ class _AppIconViewState extends State<AppIconView> {
           bottom: 32 + context.bottomInset,
         ),
         children: [
+          if (_loadFailed) ...[
+            Padding(
+              padding: context.listInsets.page(top: 20),
+              child: generateGroup([
+                ListItem(
+                  title: Text(texts.loadFailed),
+                  trailing: Text(texts.retry),
+                  onTap: () => unawaited(_load()),
+                ),
+              ]),
+            ),
+          ],
           _sectionTitle(context, texts.themeColor),
           _themePicker(context),
+          _sectionTitle(context, texts.classic),
+          _classicPicker(context),
           Padding(
             padding: context.listInsets.page(top: 20),
             child: Text(
@@ -315,24 +383,17 @@ extension on _AppIconViewState {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _IconPreview(
-                  asset: appIconThemeOptions[_previewIndex].asset,
-                  selected:
-                      _loaded &&
-                      !_previewDark &&
-                      (appIconThemeOptions[_previewIndex].name == _current ||
-                          (_current == null && _previewIndex == 0)),
+                _captionedPreview(
+                  context,
+                  option: appIconThemeOptions[_previewIndex],
+                  caption: AppIconTexts.of(context).light,
                   onTap: () => unawaited(_selectPreview(false)),
                 ),
                 const SizedBox(width: 28),
-                _IconPreview(
-                  asset: appIconThemeDarkOptions[_previewIndex].asset,
-                  // The primary icon is the light peach one; in dark mode
-                  // it is not the dark alternate, so it stays unmarked.
-                  selected:
-                      _loaded &&
-                      _previewDark &&
-                      appIconThemeDarkOptions[_previewIndex].name == _current,
+                _captionedPreview(
+                  context,
+                  option: appIconThemeDarkOptions[_previewIndex],
+                  caption: AppIconTexts.of(context).dark,
                   onTap: () => unawaited(_selectPreview(true)),
                 ),
               ],
@@ -367,6 +428,82 @@ extension on _AppIconViewState {
       ),
     );
   }
+
+  Widget _captionedPreview(
+    BuildContext context, {
+    required AppIconOption option,
+    required String caption,
+    required VoidCallback onTap,
+    double size = 88,
+    bool? selected,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _IconPreview(
+          asset: option.asset,
+          size: size,
+          selected:
+              selected ??
+              appIconPreviewSelected(
+                known: _known,
+                current: _current,
+                name: option.name!,
+                brightness: context.colorScheme.brightness,
+              ),
+          onTap: onTap,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          caption,
+          style: AppTextStyle.footnote
+              .of(context)
+              .copyWith(color: context.colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+
+  Widget _classicPicker(BuildContext context) {
+    final texts = AppIconTexts.of(context);
+    final colorScheme = context.colorScheme;
+    final level = context.raisedSurfaceLevel;
+    return Padding(
+      padding: context.listInsets.page(top: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+        decoration: ShapeDecoration(
+          color: level.colorOf(colorScheme),
+          shape: AppShape.xl,
+        ),
+        child: LayoutBuilder(
+          builder: (_, constraints) {
+            const spacing = 12.0;
+            final size =
+                ((constraints.maxWidth - spacing * 4) / appIconOptions.length -
+                        6)
+                    .clamp(40.0, 64.0);
+            return Wrap(
+              alignment: WrapAlignment.center,
+              spacing: spacing,
+              runSpacing: 20,
+              children: [
+                for (final option in appIconOptions)
+                  _captionedPreview(
+                    context,
+                    option: option,
+                    caption: option.label(texts),
+                    size: size,
+                    selected: _known && option.name == _current,
+                    onTap: () => unawaited(_selectName(option.name)),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
 class _IconPreview extends StatelessWidget {
@@ -374,11 +511,13 @@ class _IconPreview extends StatelessWidget {
     required this.asset,
     required this.selected,
     required this.onTap,
+    this.size = 88,
   });
 
   final String asset;
   final bool selected;
   final VoidCallback onTap;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -418,8 +557,8 @@ class _IconPreview extends StatelessWidget {
             child: Image.asset(
               'assets/images/$asset.png',
               key: ValueKey(asset),
-              width: 88,
-              height: 88,
+              width: size,
+              height: size,
             ),
           ),
         ),

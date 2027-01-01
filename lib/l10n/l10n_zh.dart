@@ -6172,6 +6172,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageClearConfirm => '清空后流量记录全部删除，无法恢复。';
 
   @override
+  String get usageClearDone => '流量记录已清空。';
+
+  @override
+  String get usageClearFailed => '清空失败，流量记录未删除。';
+
+  @override
   String get usageRuleHits => '规则命中';
 
   @override

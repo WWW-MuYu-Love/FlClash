@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/release_version.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -187,12 +188,13 @@ const List<DashboardWidget> defaultDashboardSlots = [
   DashboardWidget.memoryInfo,
 ];
 
-/// The four column grid has no hole to leave, so [dashboardSlotWidgets] fill it.
-List<int> primaryColorsFromJson(List<dynamic>? primaryColors) =>
-    normalizePrimaryColors([
-      for (final color in primaryColors ?? const []) (color as num).toInt(),
-    ]);
+/// A stored list is the user's own order, the two pinks included: nothing
+/// is put back or moved to the front, only repeats are dropped.
+List<int> primaryColorsFromJson(List<dynamic>? primaryColors) => {
+  for (final color in primaryColors ?? const []) (color as num).toInt(),
+}.toList();
 
+/// The four column grid has no hole to leave, so [dashboardSlotWidgets] fill it.
 List<DashboardWidget> dashboardSlotsFromJson(List<dynamic>? dashboardSlots) {
   final byName = DashboardWidget.values.asNameMap();
   final slots = <DashboardWidget>{
@@ -219,12 +221,26 @@ List<DashboardSwitchKind> dashboardSwitchesFromJson(
   return switches.take(defaultDashboardSwitches.length).toList();
 }
 
-/// iOS 更新渠道跟构建环境走：正式包（APP_ENV=stable）默认正式版，
-/// 预览包默认预览版；已存渠道始终优先。
-final UpdateChannel platformDefaultUpdateChannel =
-    system.isIOS &&
-        const String.fromEnvironment('APP_ENV', defaultValue: 'pre') != 'stable'
-    ? UpdateChannel.pre
+/// The channel an iOS build starts on follows the build itself: the
+/// release tag tool/package.dart stamps in names a prerelease build even
+/// where APP_ENV was not passed, and a plain tag a stable one. Without a
+/// tag, APP_ENV decides, defaulting to pre as the author's builds do.
+UpdateChannel iosDefaultUpdateChannel({
+  required String appEnv,
+  required String releaseTag,
+}) {
+  final tag = ReleaseVersion.tryParse(releaseTag);
+  if (tag != null) {
+    return tag.isPrerelease ? UpdateChannel.pre : UpdateChannel.stable;
+  }
+  return appEnv == 'stable' ? UpdateChannel.stable : UpdateChannel.pre;
+}
+
+final UpdateChannel platformDefaultUpdateChannel = system.isIOS
+    ? iosDefaultUpdateChannel(
+        appEnv: const String.fromEnvironment('APP_ENV', defaultValue: 'pre'),
+        releaseTag: const String.fromEnvironment('RELEASE_TAG'),
+      )
     : UpdateChannel.stable;
 
 UpdateChannel updateChannelFromJson(String? channel) {
@@ -335,6 +351,14 @@ abstract class AppSettingProps with _$AppSettingProps {
         }),
       );
 }
+
+/// What stands in where the host could not open: the same defaults a
+/// fresh install starts with, not the const field defaults.
+final platformDefaultAppSettingProps = const AppSettingProps().copyWith(
+  dashboardWidgets: platformDefaultDashboardWidgets,
+  serviceStatusStyle: platformDefaultServiceStatusStyle,
+  updateChannel: platformDefaultUpdateChannel,
+);
 
 @freezed
 abstract class RequestsViewProps with _$RequestsViewProps {
@@ -478,6 +502,10 @@ abstract class VpnProps with _$VpnProps {
   );
 }
 
+final platformDefaultVpnProps = const VpnProps().copyWith(
+  systemProxy: platformDefaultSystemProxy,
+);
+
 @freezed
 abstract class AuthenticationProps with _$AuthenticationProps {
   const factory AuthenticationProps({
@@ -507,6 +535,10 @@ abstract class NetworkProps with _$NetworkProps {
         _platformJson(json, {'systemProxy': platformDefaultSystemProxy}),
       );
 }
+
+final platformDefaultNetworkProps = const NetworkProps().copyWith(
+  systemProxy: platformDefaultSystemProxy,
+);
 
 const defaultProxiesStyleProps = ProxiesStyleProps();
 
@@ -601,11 +633,23 @@ abstract class ThemeProps with _$ThemeProps {
     int? pageDark,
   }) = _ThemeProps;
 
+  // A fresh install starts on the default pink, selected: an absent
+  // primaryColor takes it, while a stored null is the choice to follow
+  // the system accent and stays null.
   factory ThemeProps.fromJson(Map<String, Object?> json) =>
       _$ThemePropsFromJson(
-        _platformJson(json, {'envWatermark': platformDefaultEnvWatermark}),
+        _platformJson(json, {
+          'envWatermark': platformDefaultEnvWatermark,
+          if (!json.containsKey('primaryColor'))
+            'primaryColor': defaultPrimaryColor,
+        }),
       );
 }
+
+final platformDefaultThemeProps = const ThemeProps().copyWith(
+  primaryColor: defaultPrimaryColor,
+  envWatermark: platformDefaultEnvWatermark,
+);
 
 @freezed
 abstract class TailscaleInbound with _$TailscaleInbound {

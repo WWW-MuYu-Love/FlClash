@@ -154,16 +154,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usageTodayNarrow => '오늘';
 
   @override
-  String get usageUptime => 'Uptime';
+  String get usageUptime => '누적 실행 시간';
 
   @override
-  String get usageTrend => 'Traffic trend';
+  String get usageTrend => '트래픽 추세';
 
   @override
-  String get usageRankings => 'Traffic rankings';
+  String get usageRankings => '트래픽 순위';
 
   @override
-  String get usageRefresh => 'Refresh';
+  String get usageRefresh => '새로 고침';
 
   @override
   String get trafficUsage => '트래픽 사용량';
@@ -2022,10 +2022,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get customColor => '사용자 지정 색상';
 
   @override
-  String get envWatermark => 'Environment watermark';
+  String get envWatermark => '환경 워터마크';
 
   @override
-  String get envWatermarkFollowTheme => 'Follow theme color';
+  String get envWatermarkFollowTheme => '테마 색상 따르기';
 
   @override
   String get colorStyle => '색상 스타일';
@@ -3031,37 +3031,36 @@ class AppLocalizationsKo extends AppLocalizations {
   String get vpnAddressHint => '사용자 지정 주소는 fake-ip 범위를 피하세요.';
 
   @override
-  String get loopbackDevice => 'Local install loopback';
+  String get loopbackDevice => '로컬 설치 루프백';
 
   @override
   String get loopbackDeviceDesc =>
-      'Local install loopback lets SideKite, SideInstaller and similar tools reach this device at the loopback address (10.7.0.1 by default) while the VPN is on, without their own loopback VPN. Changes apply after restarting the VPN.';
+      '로컬 설치 루프백을 사용하면 VPN이 켜져 있는 동안에도 SideKite, SideInstaller 등의 도구가 자체 루프백 VPN 없이 루프백 주소(기본값 10.7.0.1)로 이 기기에 연결할 수 있습니다. 변경 사항은 VPN을 다시 시작한 후 적용됩니다.';
 
   @override
-  String get loopbackAddress => 'Loopback address';
+  String get loopbackAddress => '루프백 주소';
 
   @override
-  String get invalidLoopbackAddress =>
-      'Enter a valid IPv4 address (last part 1-254)';
+  String get invalidLoopbackAddress => '유효한 IPv4 주소를 입력하세요(마지막 부분 1-254)';
 
   @override
-  String get includeAllNetworks => 'Include all networks';
+  String get includeAllNetworks => '모든 네트워크 포함';
 
   @override
-  String get excludeLocalNetworks => 'Exclude local networks';
+  String get excludeLocalNetworks => '로컬 네트워크 제외';
 
   @override
-  String get excludeCellularServices => 'Exclude cellular services';
+  String get excludeCellularServices => '셀룰러 서비스 제외';
 
   @override
-  String get excludeApns => 'Exclude APNs';
+  String get excludeApns => 'APNs 제외';
 
   @override
-  String get enforceRoutes => 'Enforce routes';
+  String get enforceRoutes => '경로 강제';
 
   @override
   String get iosTunnelOptionsDesc =>
-      'System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.';
+      '시스템 터널 옵션입니다. 제외는 「모든 네트워크 포함」이 켜져 있을 때 적용됩니다(로컬 네트워크는 「경로 강제」가 켜져 있을 때도 적용). 「모든 네트워크 포함」이 켜져 있으면 「경로 강제」는 무시됩니다. 변경 사항은 VPN을 다시 시작한 후 적용됩니다. 셀룰러 서비스와 APNs 제외에는 iOS 16.4 이상이 필요합니다.';
 
   @override
   String get vpnAddressSpace4 => 'IP와 DNS(+1)에 호스트 두 개가 필요합니다.';
@@ -5061,48 +5060,48 @@ class AppLocalizationsKo extends AppLocalizations {
   String get updateReadyTip => '업데이트를 다운로드했습니다. 눌러서 설치하세요.';
 
   @override
-  String get downloadUpdatePackage => 'Download update package';
+  String get downloadUpdatePackage => '업데이트 패키지 다운로드';
 
   @override
   String updateReleasePreview(String version, String build) {
-    return 'Preview $version · Build $build';
+    return '미리보기 $version · 빌드 $build';
   }
 
   @override
   String updateReleaseStable(String version, String build) {
-    return 'Stable $version · Build $build';
+    return '정식 버전 $version · 빌드 $build';
   }
 
   @override
   String updateReleasePreviewNoBuild(Object version) {
-    return 'Preview $version';
+    return '미리보기 $version';
   }
 
   @override
   String updateReleaseStableNoBuild(Object version) {
-    return 'Stable $version';
+    return '정식 버전 $version';
   }
 
   @override
   String updateCurrentVersion(String version, String build) {
-    return 'Current $version · Build $build';
+    return '현재 $version · 빌드 $build';
   }
 
   @override
   String updateCurrentVersionNoBuild(Object version) {
-    return 'Current $version';
+    return '현재 $version';
   }
 
   @override
-  String get shareUpdatePackage => 'Share update package';
+  String get shareUpdatePackage => '업데이트 패키지 공유';
 
   @override
   String get updateReadyShareTip =>
-      'The update package has downloaded. Share it to SideKite or Files to install it.';
+      '업데이트 패키지를 다운로드했습니다. SideKite 또는 파일로 공유하여 설치하세요.';
 
   @override
   String get updateShareFailed =>
-      'Could not open the share sheet. The package is kept; share it again from About.';
+      '공유 시트를 열 수 없습니다. 패키지는 보관되어 있으니 정보 페이지에서 다시 공유하세요.';
 
   @override
   String get stopUpdateDownloadTip => '업데이트 다운로드를 중지할까요?';
@@ -6325,44 +6324,49 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get proxyFolderAll => 'All';
+  String get proxyFolderAll => '전체';
 
   @override
-  String get proxyFolderStrategy => 'Strategy';
+  String get proxyFolderStrategy => '전략';
 
   @override
-  String get proxyFolderNodes => 'Nodes';
+  String get proxyFolderNodes => '노드';
 
   @override
-  String get proxyFolderLeafNodes => 'Leaf Nodes';
+  String get proxyFolderLeafNodes => '리프 노드';
 
   @override
-  String get usageClear => 'Clear statistics';
+  String get usageClear => '통계 지우기';
 
   @override
-  String get usageClearConfirm =>
-      'All traffic records will be deleted and cannot be recovered.';
+  String get usageClearConfirm => '모든 트래픽 기록이 삭제되며 복구할 수 없습니다.';
 
   @override
-  String get usageRuleHits => 'Rule hits';
+  String get usageClearDone => '트래픽 기록을 지웠습니다.';
+
+  @override
+  String get usageClearFailed => '지우기에 실패했습니다. 트래픽 기록은 삭제되지 않았습니다.';
+
+  @override
+  String get usageRuleHits => '규칙 적중';
 
   @override
   String usageHits(Object count) {
-    return '$count hits';
+    return '$count회';
   }
 
   @override
-  String get usageAllPolicies => 'All policies';
+  String get usageAllPolicies => '모든 정책';
 
   @override
-  String get usageAllProfiles => 'All profiles';
+  String get usageAllProfiles => '모든 프로필';
 
   @override
-  String get usagePolicyDetail => 'Policy details';
+  String get usagePolicyDetail => '정책 상세 정보';
 
   @override
-  String get usageProfileDetail => 'Profile details';
+  String get usageProfileDetail => '프로필 상세 정보';
 
   @override
-  String get usageRuleDetail => 'Rule details';
+  String get usageRuleDetail => '규칙 상세 정보';
 }

@@ -14,6 +14,17 @@ void main() {
     expect(iosReleaseVersionOfTag('v0.9.7', preview: true), null);
   });
 
+  test('a release names the checksums file that verifies its package', () {
+    expect(
+      iosUpdateChecksumsName('v0.9.8-ios.preview'),
+      'FlClash-0.9.8-ios.preview-SHA256SUMS',
+    );
+    expect(
+      iosUpdateChecksumsName('v0.9.8-ios'),
+      'FlClash-0.9.8-ios-SHA256SUMS',
+    );
+  });
+
   test('the build number comes from the release body', () {
     expect(
       iosReleaseBuildOfBody('**Version:** 0.9.7+2027010101\n\nnotes'),

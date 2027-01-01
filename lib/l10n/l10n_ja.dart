@@ -154,16 +154,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get usageTodayNarrow => '今';
 
   @override
-  String get usageUptime => 'Uptime';
+  String get usageUptime => '累計稼働時間';
 
   @override
-  String get usageTrend => 'Traffic trend';
+  String get usageTrend => 'トラフィックの推移';
 
   @override
-  String get usageRankings => 'Traffic rankings';
+  String get usageRankings => 'トラフィックランキング';
 
   @override
-  String get usageRefresh => 'Refresh';
+  String get usageRefresh => '更新';
 
   @override
   String get trafficUsage => 'トラフィック統計';
@@ -2021,10 +2021,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get customColor => 'カスタムカラー';
 
   @override
-  String get envWatermark => 'Environment watermark';
+  String get envWatermark => '環境ウォーターマーク';
 
   @override
-  String get envWatermarkFollowTheme => 'Follow theme color';
+  String get envWatermarkFollowTheme => 'テーマカラーに従う';
 
   @override
   String get colorStyle => '配色スタイル';
@@ -2978,37 +2978,36 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vpnAddressHint => 'カスタムアドレスは fake-ip の範囲外にしてください。';
 
   @override
-  String get loopbackDevice => 'Local install loopback';
+  String get loopbackDevice => 'ローカルインストール用ループバック';
 
   @override
   String get loopbackDeviceDesc =>
-      'Local install loopback lets SideKite, SideInstaller and similar tools reach this device at the loopback address (10.7.0.1 by default) while the VPN is on, without their own loopback VPN. Changes apply after restarting the VPN.';
+      'ローカルインストール用ループバックを使うと、VPN がオンの間も SideKite や SideInstaller などのツールが専用のループバック VPN なしで、ループバックアドレス（デフォルト 10.7.0.1）経由でこのデバイスに接続できます。変更は VPN の再起動後に適用されます。';
 
   @override
-  String get loopbackAddress => 'Loopback address';
+  String get loopbackAddress => 'ループバックアドレス';
 
   @override
-  String get invalidLoopbackAddress =>
-      'Enter a valid IPv4 address (last part 1-254)';
+  String get invalidLoopbackAddress => '有効な IPv4 アドレスを入力してください（最後の部分は 1-254）';
 
   @override
-  String get includeAllNetworks => 'Include all networks';
+  String get includeAllNetworks => 'すべてのネットワークを含める';
 
   @override
-  String get excludeLocalNetworks => 'Exclude local networks';
+  String get excludeLocalNetworks => 'ローカルネットワークを除外';
 
   @override
-  String get excludeCellularServices => 'Exclude cellular services';
+  String get excludeCellularServices => 'モバイル通信サービスを除外';
 
   @override
-  String get excludeApns => 'Exclude APNs';
+  String get excludeApns => 'APNs を除外';
 
   @override
-  String get enforceRoutes => 'Enforce routes';
+  String get enforceRoutes => 'ルートを強制';
 
   @override
   String get iosTunnelOptionsDesc =>
-      'System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.';
+      'システムトンネルのオプションです。除外は「すべてのネットワークを含める」がオンのときに適用されます（ローカルネットワークは「ルートを強制」がオンのときも適用）。「すべてのネットワークを含める」がオンのときは「ルートを強制」は無視されます。変更は VPN の再起動後に適用されます。モバイル通信サービスと APNs の除外には iOS 16.4 以降が必要です。';
 
   @override
   String get vpnAddressSpace4 => 'IP と DNS（+1）に使えるホストが必要です';
@@ -4971,48 +4970,48 @@ class AppLocalizationsJa extends AppLocalizations {
   String get updateReadyTip => 'アップデートをダウンロードしました。タップしてインストールします。';
 
   @override
-  String get downloadUpdatePackage => 'Download update package';
+  String get downloadUpdatePackage => 'アップデートパッケージをダウンロード';
 
   @override
   String updateReleasePreview(String version, String build) {
-    return 'Preview $version · Build $build';
+    return 'プレビュー版 $version · ビルド $build';
   }
 
   @override
   String updateReleaseStable(String version, String build) {
-    return 'Stable $version · Build $build';
+    return '安定版 $version · ビルド $build';
   }
 
   @override
   String updateReleasePreviewNoBuild(Object version) {
-    return 'Preview $version';
+    return 'プレビュー版 $version';
   }
 
   @override
   String updateReleaseStableNoBuild(Object version) {
-    return 'Stable $version';
+    return '安定版 $version';
   }
 
   @override
   String updateCurrentVersion(String version, String build) {
-    return 'Current $version · Build $build';
+    return '現在 $version · ビルド $build';
   }
 
   @override
   String updateCurrentVersionNoBuild(Object version) {
-    return 'Current $version';
+    return '現在 $version';
   }
 
   @override
-  String get shareUpdatePackage => 'Share update package';
+  String get shareUpdatePackage => 'アップデートパッケージを共有';
 
   @override
   String get updateReadyShareTip =>
-      'The update package has downloaded. Share it to SideKite or Files to install it.';
+      'アップデートパッケージをダウンロードしました。SideKite または「ファイル」に共有してインストールしてください。';
 
   @override
   String get updateShareFailed =>
-      'Could not open the share sheet. The package is kept; share it again from About.';
+      '共有シートを開けませんでした。パッケージは保持されています。「アプリについて」から再度共有してください。';
 
   @override
   String get stopUpdateDownloadTip => 'アップデートのダウンロードを中止しますか？';
@@ -6234,44 +6233,49 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get proxyFolderAll => 'All';
+  String get proxyFolderAll => 'すべて';
 
   @override
-  String get proxyFolderStrategy => 'Strategy';
+  String get proxyFolderStrategy => '戦略';
 
   @override
-  String get proxyFolderNodes => 'Nodes';
+  String get proxyFolderNodes => 'ノード';
 
   @override
-  String get proxyFolderLeafNodes => 'Leaf Nodes';
+  String get proxyFolderLeafNodes => 'リーフノード';
 
   @override
-  String get usageClear => 'Clear statistics';
+  String get usageClear => '統計を消去';
 
   @override
-  String get usageClearConfirm =>
-      'All traffic records will be deleted and cannot be recovered.';
+  String get usageClearConfirm => 'すべてのトラフィック記録が削除され、復元できません。';
 
   @override
-  String get usageRuleHits => 'Rule hits';
+  String get usageClearDone => 'トラフィック記録を消去しました。';
+
+  @override
+  String get usageClearFailed => '消去に失敗しました。トラフィック記録は削除されていません。';
+
+  @override
+  String get usageRuleHits => 'ルールヒット';
 
   @override
   String usageHits(Object count) {
-    return '$count hits';
+    return '$count 件';
   }
 
   @override
-  String get usageAllPolicies => 'All policies';
+  String get usageAllPolicies => 'すべてのポリシー';
 
   @override
-  String get usageAllProfiles => 'All profiles';
+  String get usageAllProfiles => 'すべてのプロファイル';
 
   @override
-  String get usagePolicyDetail => 'Policy details';
+  String get usagePolicyDetail => 'ポリシーの詳細';
 
   @override
-  String get usageProfileDetail => 'Profile details';
+  String get usageProfileDetail => 'プロファイルの詳細';
 
   @override
-  String get usageRuleDetail => 'Rule details';
+  String get usageRuleDetail => 'ルールの詳細';
 }

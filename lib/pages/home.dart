@@ -11,7 +11,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prism_ui/prism_ui.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -26,8 +25,10 @@ class HomePage extends ConsumerWidget {
     if (!hasViewSize) {
       return ColoredBox(color: SurfaceLevel.page.colorOf(context.colorScheme));
     }
+    final nativeBar = _nativeBarOf(ref);
     return HomeBackScopeContainer(
       child: AppSidebarContainer(
+        hideSidebar: _replacesSidebarOf(context, ref, nativeBar),
         child: _HomeShell(
           child: Consumer(
             builder: (_, ref, _) {
@@ -51,6 +52,17 @@ class HomePage extends ConsumerWidget {
   }
 }
 
+bool _nativeBarOf(WidgetRef ref) =>
+    system.isIOS &&
+    ref.watch(themeSettingProvider.select((state) => state.liquidGlass)) ==
+        LiquidGlassMode.native;
+
+/// Wide only: in the mobile view a pushed page hides the bottom bar.
+bool _replacesSidebarOf(BuildContext context, WidgetRef ref, bool native) =>
+    native &&
+    !ref.watch(isMobileViewProvider) &&
+    AppNavigationDock.replacesSidebar(context, native: native);
+
 bool _usesRootNavigator(WidgetRef ref, PageLabel label) {
   final mobile = ref.watch(isMobileViewProvider);
   return ref.watch(
@@ -72,17 +84,24 @@ class _HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(navigationStateProvider);
-    final showBar = _usesRootNavigator(ref, state.pageLabel);
     final navigationItems = state.navigationItems;
     final destinations = [
       for (final item in navigationItems)
         NavigationDestination(glyph: item.glyph, label: item.label.label),
     ];
-    final liquidGlass = ref.watch(
-      themeSettingProvider.select((state) => state.liquidGlass),
-    );
-    final nativeBar = system.isIOS && liquidGlass == LiquidGlassMode.native;
-    final floating = nativeBar || ref.watch(floatingBarProvider);
+    final nativeBar = _nativeBarOf(ref);
+    final strip = AppNavigationDock.stripOf(context, native: nativeBar);
+    final beside = strip != EdgeInsets.zero;
+    final showBar =
+        _usesRootNavigator(ref, state.pageLabel) ||
+        _replacesSidebarOf(context, ref, nativeBar);
+    final floating = ref.watch(floatingBarProvider);
+    // A side strip stands beside the content, not over it.
+    final overlayBar = floating || beside;
+    void onSelected(int index) {
+      _handleToPage(navigationItems[index].label, ref);
+    }
+
     return Surface(
       color: SurfaceLevel.page.colorOf(context.colorScheme),
       child: Column(
@@ -94,10 +113,13 @@ class _HomeShell extends ConsumerWidget {
                   child: FocusTraversalGroup(
                     policy: PageTraversalPolicy(),
                     child: BottomInsetScope(
-                      inset: showBar && floating
+                      inset: showBar && floating && !beside
                           ? NavigationDock.insetOf(context)
                           : 0,
-                      child: _BodyPadding(hasBottomBar: showBar, child: child),
+                      child: _BodyPadding(
+                        hasBottomBar: showBar && !beside,
+                        child: child,
+                      ),
                     ),
                   ),
                 ),
@@ -106,16 +128,15 @@ class _HomeShell extends ConsumerWidget {
                   end: 0,
                   bottom: 0,
                   child: AnimatedVisibility.bottomNavigation(
-                    visible: showBar && floating,
+                    visible: showBar && overlayBar,
                     child: BarItemPresence.held(
                       child: _NavigationPadding(
                         child: AppNavigationDock(
                           native: nativeBar,
+                          strip: strip,
                           destinations: destinations,
                           selectedIndex: state.currentIndex,
-                          onSelected: (index) {
-                            _handleToPage(navigationItems[index].label, ref);
-                          },
+                          onSelected: onSelected,
                         ),
                       ),
                     ),
@@ -125,15 +146,20 @@ class _HomeShell extends ConsumerWidget {
             ),
           ),
           AnimatedVisibility.bottomNavigation(
-            visible: showBar && !floating,
+            visible: showBar && !overlayBar,
             child: _NavigationPadding(
-              child: NavigationBar(
-                destinations: destinations,
-                selectedIndex: state.currentIndex,
-                onDestinationSelected: (index) {
-                  _handleToPage(navigationItems[index].label, ref);
-                },
-              ),
+              child: nativeBar
+                  ? AppNavigationDock(
+                      native: true,
+                      destinations: destinations,
+                      selectedIndex: state.currentIndex,
+                      onSelected: onSelected,
+                    )
+                  : NavigationBar(
+                      destinations: destinations,
+                      selectedIndex: state.currentIndex,
+                      onDestinationSelected: onSelected,
+                    ),
             ),
           ),
         ],

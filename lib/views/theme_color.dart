@@ -78,8 +78,12 @@ class ThemePrimaryColorItem extends ConsumerWidget {
       final primaryColors = List<int>.from(state.primaryColors)..remove(color);
       var primaryColor = state.primaryColor;
       if (primaryColor == color) {
+        // iOS has no follow-the-system swatch to land on, so a remaining
+        // color stays selected there instead of none.
         primaryColor = primaryColors.contains(defaultPrimaryColor)
             ? defaultPrimaryColor
+            : system.isIOS && primaryColors.isNotEmpty
+            ? primaryColors.first
             : null;
       }
       return state.copyWith(
@@ -180,7 +184,7 @@ class ThemePrimaryColorItem extends ConsumerWidget {
               // iOS has no system accent to follow; the fallback seed is
               // the default color, so the swatch would duplicate it.
               if (!system.isIOS) null,
-              ...normalizePrimaryColors(themeColors.primaryColors),
+              ...themeColors.primaryColors,
             ],
             selected: themeColors.primaryColor,
             onSelect: (color) =>

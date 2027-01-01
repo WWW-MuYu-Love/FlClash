@@ -155,16 +155,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get usageTodayNarrow => 'Hoy';
 
   @override
-  String get usageUptime => 'Uptime';
+  String get usageUptime => 'Tiempo en funcionamiento';
 
   @override
-  String get usageTrend => 'Traffic trend';
+  String get usageTrend => 'Tendencia de tráfico';
 
   @override
-  String get usageRankings => 'Traffic rankings';
+  String get usageRankings => 'Clasificación de tráfico';
 
   @override
-  String get usageRefresh => 'Refresh';
+  String get usageRefresh => 'Actualizar';
 
   @override
   String get trafficUsage => 'Uso de tráfico';
@@ -2104,10 +2104,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get customColor => 'Color personalizado';
 
   @override
-  String get envWatermark => 'Environment watermark';
+  String get envWatermark => 'Marca de agua del entorno';
 
   @override
-  String get envWatermarkFollowTheme => 'Follow theme color';
+  String get envWatermarkFollowTheme => 'Seguir el color del tema';
 
   @override
   String get colorStyle => 'Estilo de color';
@@ -3177,37 +3177,37 @@ class AppLocalizationsEs extends AppLocalizations {
   String get vpnAddressHint => 'Elige direcciones fuera del rango fake-ip.';
 
   @override
-  String get loopbackDevice => 'Local install loopback';
+  String get loopbackDevice => 'Loopback de instalación local';
 
   @override
   String get loopbackDeviceDesc =>
-      'Local install loopback lets SideKite, SideInstaller and similar tools reach this device at the loopback address (10.7.0.1 by default) while the VPN is on, without their own loopback VPN. Changes apply after restarting the VPN.';
+      'El loopback de instalación local permite que SideKite, SideInstaller y herramientas similares lleguen a este dispositivo en la dirección de loopback (10.7.0.1 de forma predeterminada) mientras la VPN está activada, sin su propia VPN de loopback. Los cambios se aplican al reiniciar la VPN.';
 
   @override
-  String get loopbackAddress => 'Loopback address';
+  String get loopbackAddress => 'Dirección de loopback';
 
   @override
   String get invalidLoopbackAddress =>
-      'Enter a valid IPv4 address (last part 1-254)';
+      'Introduce una dirección IPv4 válida (última parte 1-254)';
 
   @override
-  String get includeAllNetworks => 'Include all networks';
+  String get includeAllNetworks => 'Incluir todas las redes';
 
   @override
-  String get excludeLocalNetworks => 'Exclude local networks';
+  String get excludeLocalNetworks => 'Excluir redes locales';
 
   @override
-  String get excludeCellularServices => 'Exclude cellular services';
+  String get excludeCellularServices => 'Excluir servicios móviles';
 
   @override
-  String get excludeApns => 'Exclude APNs';
+  String get excludeApns => 'Excluir APNs';
 
   @override
-  String get enforceRoutes => 'Enforce routes';
+  String get enforceRoutes => 'Forzar rutas';
 
   @override
   String get iosTunnelOptionsDesc =>
-      'System tunnel options. Exclusions apply while include-all-networks is on (local networks also under enforce-routes); enforce-routes is ignored while include-all-networks is on. Changes apply after restarting the VPN. Excluding cellular services and APNs needs iOS 16.4 or later.';
+      'Opciones del túnel del sistema. Las exclusiones se aplican mientras «Incluir todas las redes» está activado (las redes locales también con «Forzar rutas»); «Forzar rutas» se ignora mientras «Incluir todas las redes» está activado. Los cambios se aplican al reiniciar la VPN. Excluir los servicios móviles y APNs requiere iOS 16.4 o posterior.';
 
   @override
   String get vpnAddressSpace4 => 'IP y DNS (+1) necesitan dos hosts.';
@@ -5293,48 +5293,48 @@ class AppLocalizationsEs extends AppLocalizations {
       'La actualización se descargó. Toca para instalarla.';
 
   @override
-  String get downloadUpdatePackage => 'Download update package';
+  String get downloadUpdatePackage => 'Descargar paquete de actualización';
 
   @override
   String updateReleasePreview(String version, String build) {
-    return 'Preview $version · Build $build';
+    return 'Versión preliminar $version · Compilación $build';
   }
 
   @override
   String updateReleaseStable(String version, String build) {
-    return 'Stable $version · Build $build';
+    return 'Versión estable $version · Compilación $build';
   }
 
   @override
   String updateReleasePreviewNoBuild(Object version) {
-    return 'Preview $version';
+    return 'Versión preliminar $version';
   }
 
   @override
   String updateReleaseStableNoBuild(Object version) {
-    return 'Stable $version';
+    return 'Versión estable $version';
   }
 
   @override
   String updateCurrentVersion(String version, String build) {
-    return 'Current $version · Build $build';
+    return 'Actual $version · Compilación $build';
   }
 
   @override
   String updateCurrentVersionNoBuild(Object version) {
-    return 'Current $version';
+    return 'Actual $version';
   }
 
   @override
-  String get shareUpdatePackage => 'Share update package';
+  String get shareUpdatePackage => 'Compartir paquete de actualización';
 
   @override
   String get updateReadyShareTip =>
-      'The update package has downloaded. Share it to SideKite or Files to install it.';
+      'El paquete de actualización se ha descargado. Compártelo con SideKite o Archivos para instalarlo.';
 
   @override
   String get updateShareFailed =>
-      'Could not open the share sheet. The package is kept; share it again from About.';
+      'No se pudo abrir la hoja para compartir. El paquete se conserva; compártelo de nuevo desde Acerca de.';
 
   @override
   String get stopUpdateDownloadTip =>
@@ -6633,44 +6633,51 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get proxyFolderAll => 'All';
+  String get proxyFolderAll => 'Todo';
 
   @override
-  String get proxyFolderStrategy => 'Strategy';
+  String get proxyFolderStrategy => 'Estrategia';
 
   @override
-  String get proxyFolderNodes => 'Nodes';
+  String get proxyFolderNodes => 'Nodos';
 
   @override
-  String get proxyFolderLeafNodes => 'Leaf Nodes';
+  String get proxyFolderLeafNodes => 'Nodos hoja';
 
   @override
-  String get usageClear => 'Clear statistics';
+  String get usageClear => 'Borrar estadísticas';
 
   @override
   String get usageClearConfirm =>
-      'All traffic records will be deleted and cannot be recovered.';
+      'Se eliminarán todos los registros de tráfico y no podrán recuperarse.';
 
   @override
-  String get usageRuleHits => 'Rule hits';
+  String get usageClearDone => 'Registros de tráfico borrados.';
+
+  @override
+  String get usageClearFailed =>
+      'No se pudo borrar; los registros de tráfico no se eliminaron.';
+
+  @override
+  String get usageRuleHits => 'Coincidencias de reglas';
 
   @override
   String usageHits(Object count) {
-    return '$count hits';
+    return '$count coincidencias';
   }
 
   @override
-  String get usageAllPolicies => 'All policies';
+  String get usageAllPolicies => 'Todas las políticas';
 
   @override
-  String get usageAllProfiles => 'All profiles';
+  String get usageAllProfiles => 'Todos los perfiles';
 
   @override
-  String get usagePolicyDetail => 'Policy details';
+  String get usagePolicyDetail => 'Detalles de la política';
 
   @override
-  String get usageProfileDetail => 'Profile details';
+  String get usageProfileDetail => 'Detalles del perfil';
 
   @override
-  String get usageRuleDetail => 'Rule details';
+  String get usageRuleDetail => 'Detalles de la regla';
 }

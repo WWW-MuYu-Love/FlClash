@@ -41,7 +41,7 @@ final class AppSettingProvider
   }
 }
 
-String _$appSettingHash() => r'578db1b618773798d4a21bed831c7d5dee7e239e';
+String _$appSettingHash() => r'dbfe541fe335dba23031c23d9d718afe99ed237f';
 
 abstract class _$AppSetting extends $Notifier<AppSettingProps> {
   AppSettingProps build();
@@ -144,7 +144,7 @@ final class VpnSettingProvider extends $NotifierProvider<VpnSetting, VpnProps> {
   }
 }
 
-String _$vpnSettingHash() => r'00af7f7fbacc3b67a6b5ec492c163a7eed6c4627';
+String _$vpnSettingHash() => r'288f9d00994656a2f320a20a30674073cb4bcef0';
 
 abstract class _$VpnSetting extends $Notifier<VpnProps> {
   VpnProps build();
@@ -196,7 +196,7 @@ final class NetworkSettingProvider
   }
 }
 
-String _$networkSettingHash() => r'5ee2f425843d2cd6addbbb5f97d0b7b0b7cdf636';
+String _$networkSettingHash() => r'149d43e99ceb9b7df2c39ddbc7d4063e2daae92c';
 
 abstract class _$NetworkSetting extends $Notifier<NetworkProps> {
   NetworkProps build();
@@ -351,7 +351,7 @@ final class ThemeSettingProvider
   }
 }
 
-String _$themeSettingHash() => r'b70a816721aec242277b5da8687ba532a50b25b2';
+String _$themeSettingHash() => r'f3bbd5117c36649efc9663d8136c47ab27cf91b7';
 
 abstract class _$ThemeSetting extends $Notifier<ThemeProps> {
   ThemeProps build();

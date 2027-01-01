@@ -43,11 +43,8 @@ jobs:
             exit 1
           fi
 
-      - name: Apply the iOS loopback patch to concord
-        run: git -C concord apply ../ios/patches/concord-ios-loopback.patch
-
-      - name: Apply the usage rule hits patch to concord
-        run: git -C concord apply ../ios/patches/concord-usage-rule-hits.patch
+      - name: Apply the concord patches
+        run: bash tool/apply_concord_patches.sh ios
 
       - name: Fetch CA certificates
         shell: bash
@@ -97,6 +94,11 @@ jobs:
           IPA=$(find dist -name '*.ipa' | head -1)
           test -n "$IPA"
           cp "$IPA" FlClash-unsigned.ipa
+          VER=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//')
+          NAME=${VER%%+*}
+          # The in-app updater refuses a package it cannot verify.
+          shasum -a 256 FlClash-unsigned.ipa > "FlClash-${NAME}-ios.preview-SHA256SUMS"
+          cat "FlClash-${NAME}-ios.preview-SHA256SUMS"
           ls -lh FlClash-unsigned.ipa
           unzip -l FlClash-unsigned.ipa | head -30
 
@@ -104,7 +106,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: FlClash-ios-preview
-          path: FlClash-unsigned.ipa
+          path: |
+            FlClash-unsigned.ipa
+            FlClash-*-ios.preview-SHA256SUMS
           if-no-files-found: error
 
       - name: Publish prerelease
@@ -116,13 +120,13 @@ jobs:
           TAG="v${NAME}-ios.preview"
           echo "发布 $TAG 版本 $VER"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" FlClash-unsigned.ipa --clobber
+            gh release upload "$TAG" FlClash-unsigned.ipa "FlClash-${NAME}-ios.preview-SHA256SUMS" --clobber
             gh release edit "$TAG" --prerelease \
               --title "FlClash $VER iOS 预览版" \
               --notes "**Version:** $VER
           预览版，未签名 IPA，用 SideKite 签名安装。"
           else
-            gh release create "$TAG" FlClash-unsigned.ipa \
+            gh release create "$TAG" FlClash-unsigned.ipa "FlClash-${NAME}-ios.preview-SHA256SUMS" \
               --prerelease \
               --title "FlClash $VER iOS 预览版" \
               --notes "**Version:** $VER

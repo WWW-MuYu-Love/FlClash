@@ -63,25 +63,34 @@ class UpdateAction extends _$UpdateAction {
     });
   }
 
-  /// Gives a fresh iOS install its preview channel default once and
-  /// restores a downloaded package, so About can share it again.
+  /// Puts the update channel on this build's default until it is
+  /// picked by hand, and restores a downloaded package, so About can
+  /// share it again.
   Future<void> _settleIos() {
     return _iosSettled ??= () async {
-      // Only a fresh install takes the preview default: the formal and
-      // preview builds share data, so a stored stable channel from a
-      // formal install that was actually used (disclaimer accepted or a
-      // profile present) is a choice, never flipped.
-      final settings = ref.read(appSettingProvider);
-      if (platformDefaultUpdateChannel == UpdateChannel.pre &&
-          settings.updateChannel == UpdateChannel.stable &&
-          settings.acceptedDisclaimerVersion == 0 &&
-          ref.read(profilesProvider).isEmpty &&
-          await claimIosUpdateChannelDefault()) {
-        ref
-            .read(appSettingProvider.notifier)
-            .update(
-              (state) => state.copyWith(updateChannel: UpdateChannel.pre),
-            );
+      if (!await iosUpdateChannelChosen()) {
+        final settings = ref.read(appSettingProvider);
+        if (settings.updateChannel != platformDefaultUpdateChannel) {
+          // Before the choice was recorded, a claimed preview default
+          // followed by stable on an install in use was a manual
+          // switch back; record it and keep it. A claim whose flip
+          // never landed left the disclaimer unaccepted, and an
+          // imported config never claimed at all: both take the
+          // build's default here.
+          if (platformDefaultUpdateChannel == UpdateChannel.pre &&
+              settings.acceptedDisclaimerVersion != 0 &&
+              await iosUpdateChannelDefaultClaimed()) {
+            await markIosUpdateChannelChosen();
+          } else {
+            ref
+                .read(appSettingProvider.notifier)
+                .update(
+                  (state) => state.copyWith(
+                    updateChannel: platformDefaultUpdateChannel,
+                  ),
+                );
+          }
+        }
       }
       final restored = await restoreIosUpdatePackage();
       if (restored != null) {

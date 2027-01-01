@@ -447,12 +447,16 @@ class FigureCard extends StatelessWidget {
                   Flexible(child: labelText),
                 ],
               ),
-            Text(
-              figure,
-              maxLines: 1,
-              style: AppTextStyle.headline
-                  .of(context, emphasized: true)
-                  .toTabular,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                figure,
+                maxLines: 1,
+                style: AppTextStyle.headline
+                    .of(context, emphasized: true)
+                    .toTabular,
+              ),
             ),
             ...below,
           ],

@@ -30,7 +30,7 @@ COMMENT_FILES = $(or $(FILES),$(shell git diff HEAD --name-only --diff-filter=d;
 	rust-check rust-check-fmt rust-check-helper rust-check-host rust-check-tunnel rust-check-bridge rust-check-jni \
 	changelog-verify check precommit \
 	core-build core-fmt core-check core-test core-sent-config core-release-check core-gate core-schema \
-	package package-android package-ios package-ohos package-windows package-macos package-linux package-dry ohos ohos-install manifest \
+	package package-android package-ios package-ohos package-windows package-macos package-linux package-dry ohos ohos-install manifest patches patches-ios \
 	run release-plan clean clean-core
 
 help: ## List every target and variable
@@ -206,25 +206,31 @@ core-schema: ## Rewrite concord/schema/ after an API or config change
 
 ##@ Package
 
-package: ## Package this host into dist/; ARCH=, FORM=, DRY=1, APP_ENV=, TAG=
+patches: ## Apply this fork's concord patches for every platform (patches/README.md)
+	bash tool/apply_concord_patches.sh common
+
+patches-ios: ## Apply this fork's concord patches, iOS loopback included
+	bash tool/apply_concord_patches.sh ios
+
+package: patches ## Package this host into dist/; ARCH=, FORM=, DRY=1, APP_ENV=, TAG=
 	$(PACKAGE) $(PACKAGE_FLAGS)
 
-package-android: ## Package the Android APKs
+package-android: patches ## Package the Android APKs
 	$(PACKAGE) android $(PACKAGE_FLAGS)
 
-package-ios: ## Package the iOS ipa, signed with no identity (on macOS, after ca-bundle, elsewhere with DRY=1)
+package-ios: patches-ios ## Package the iOS ipa, signed with no identity (on macOS, after ca-bundle, elsewhere with DRY=1)
 	$(PACKAGE) ios $(PACKAGE_FLAGS)
 
-package-ohos: ## Package the HarmonyOS hap, not signed
+package-ohos: patches ## Package the HarmonyOS hap, not signed
 	$(PACKAGE) ohos $(PACKAGE_FLAGS)
 
-package-windows: ## Package Windows exe and zip (on Windows, elsewhere with DRY=1)
+package-windows: patches ## Package Windows exe and zip (on Windows, elsewhere with DRY=1)
 	$(PACKAGE) windows $(PACKAGE_FLAGS)
 
-package-macos: ## Package the macOS dmg (on macOS, elsewhere with DRY=1)
+package-macos: patches ## Package the macOS dmg (on macOS, elsewhere with DRY=1)
 	$(PACKAGE) macos $(PACKAGE_FLAGS)
 
-package-linux: ## Package Linux deb, rpm and AppImage (on Linux, elsewhere with DRY=1)
+package-linux: patches ## Package Linux deb, rpm and AppImage (on Linux, elsewhere with DRY=1)
 	$(PACKAGE) linux $(PACKAGE_FLAGS)
 
 package-dry: ## Print what package would build for this host

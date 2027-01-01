@@ -21,6 +21,7 @@ Future<void> _show(
   int offset, {
   int? selected,
   bool wide = false,
+  double textScale = 1,
 }) async {
   tester.view.physicalSize = wide
       ? const Size(1000, 800)
@@ -31,15 +32,22 @@ Future<void> _show(
   await tester.pumpWidget(
     TestApp(
       wrapInProviderScope: true,
-      child: SingleChildScrollView(
-        child: UsageSummary(
-          range: range,
-          bars: List.filled(range.barCount, const UsageSum()),
-          selected: selected,
-          onSelect: (_) {},
-          onOlder: () {},
-          onNewer: () {},
-          wide: wide,
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: SingleChildScrollView(
+            child: UsageSummary(
+              range: range,
+              bars: List.filled(range.barCount, const UsageSum()),
+              selected: selected,
+              onSelect: (_) {},
+              onOlder: () {},
+              onNewer: () {},
+              wide: wide,
+            ),
+          ),
         ),
       ),
     ),
@@ -205,19 +213,19 @@ void main() {
     expect(find.text('Traffic trend'), findsOneWidget);
     expect(find.text('Download'), findsWidgets);
     final phone = tester.getRect(find.byType(UsageSummary));
-    expect(phone.height, 292 + 12 + 266);
+    expect(phone.height, greaterThanOrEqualTo(292 + 12 + 266));
     expect(tester.widget<UsageFigures>(find.byType(UsageFigures)).ringSize, 96);
 
     await _show(tester, UsagePeriod.day, 0, wide: true);
     final wide = tester.getRect(find.byType(UsageSummary));
-    expect(wide.height, 328);
+    expect(wide.height, greaterThanOrEqualTo(328));
     final cards = tester.widgetList<UsageCard>(find.byType(UsageCard)).toList();
     expect(cards, hasLength(2));
     final first = tester.getRect(find.byType(UsageCard).first);
     final second = tester.getRect(find.byType(UsageCard).last);
     expect(second.left, greaterThan(first.right));
-    expect(first.height, 328);
-    expect(second.height, 328);
+    expect(first.height, greaterThanOrEqualTo(328));
+    expect(first.height, second.height);
   });
 
   testWidgets('the uptime counts from when the host says the run began, '
@@ -249,6 +257,49 @@ void main() {
     expect(find.text('2 hours 5 minutes'), findsOneWidget);
   });
 
+  testWidgets('larger text grows the cards instead of overflowing them', (
+    tester,
+  ) async {
+    await _show(tester, UsagePeriod.day, 0, textScale: 2);
+    expect(tester.takeException(), isNull);
+    final phone = tester.getRect(find.byType(UsageSummary));
+    expect(phone.height, greaterThan(292 + 12 + 266));
+
+    await _show(tester, UsagePeriod.day, 0, wide: true, textScale: 2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a past period does not borrow the current run uptime', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final range = UsageRange(UsagePeriod.day, 1, DateTime(2024, 3, 14));
+    await tester.pumpWidget(
+      TestApp(
+        wrapInProviderScope: true,
+        overrides: [runStateProvider.overrideWith(_StartedRun.new)],
+        child: SingleChildScrollView(
+          child: UsageSummary(
+            range: range,
+            bars: List.filled(range.barCount, const UsageSum()),
+            selected: null,
+            onSelect: (_) {},
+            onOlder: () {},
+            onNewer: () {},
+            wide: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Uptime'), findsOneWidget);
+    expect(find.text('2 hours 5 minutes'), findsNothing);
+    expect(find.text('—'), findsWidgets);
+  });
+
   testWidgets('a picked bar is named above its period', (tester) async {
     await _show(tester, UsagePeriod.week, 2, selected: 0);
 
@@ -262,7 +313,8 @@ class _StartedRun extends ShownRun {
   @override
   RunStatus build() => runWith({
     'running': true,
-    'started_at': clock.now()
+    'started_at': clock
+        .now()
         .subtract(const Duration(hours: 2, minutes: 5))
         .millisecondsSinceEpoch,
   });

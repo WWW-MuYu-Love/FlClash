@@ -11358,6 +11358,18 @@ abstract class AppLocalizations {
   /// **'All traffic records will be deleted and cannot be recovered.'**
   String get usageClearConfirm;
 
+  /// No description provided for @usageClearDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic records cleared.'**
+  String get usageClearDone;
+
+  /// No description provided for @usageClearFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearing failed; the traffic records were not deleted.'**
+  String get usageClearFailed;
+
   /// No description provided for @usageRuleHits.
   ///
   /// In en, this message translates to:

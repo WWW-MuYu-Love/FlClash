@@ -61,7 +61,7 @@ class AppSetting extends _$AppSetting
   HostTopic<AppSettingProps> get topic => appSettingTopic;
 
   @override
-  AppSettingProps build() => follow(const AppSettingProps());
+  AppSettingProps build() => follow(platformDefaultAppSettingProps);
 }
 
 @Riverpod(keepAlive: true)
@@ -81,7 +81,7 @@ class VpnSetting extends _$VpnSetting
   HostTopic<VpnProps> get topic => vpnTopic;
 
   @override
-  VpnProps build() => follow(const VpnProps());
+  VpnProps build() => follow(platformDefaultVpnProps);
 }
 
 @riverpod
@@ -91,7 +91,7 @@ class NetworkSetting extends _$NetworkSetting
   HostTopic<NetworkProps> get topic => networkTopic;
 
   @override
-  NetworkProps build() => follow(const NetworkProps());
+  NetworkProps build() => follow(platformDefaultNetworkProps);
 }
 
 @riverpod
@@ -121,7 +121,7 @@ class ThemeSetting extends _$ThemeSetting
   HostTopic<ThemeProps> get topic => themeTopic;
 
   @override
-  ThemeProps build() => follow(const ThemeProps());
+  ThemeProps build() => follow(platformDefaultThemeProps);
 }
 
 @riverpod

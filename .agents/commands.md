@@ -16,6 +16,16 @@ toolchain pinned in `concord/rust-toolchain.toml` and the C tools under Build De
 git submodule update --init --recursive
 ```
 
+This fork's patches to the Core live in `patches/` (see `patches/README.md`):
+the usage rule hits on every platform, the local-install loopback on iOS. A
+clean clone has neither, and building without them silently drops both
+features, so apply them before building by hand; the `make package*` targets
+and CI run the same idempotent script.
+
+```bash
+tool/apply_concord_patches.sh        # or: tool/apply_concord_patches.sh ios
+```
+
 Full package build, including the Concord core, Flutter, and packaging, runs through `tool/package.dart` (`make package`,
 `make package-android`, with `ARCH=`, `FORM=` and `DRY=1`). Run it with `dart`, not `dart run`, which first runs
 every build hook for the host:
