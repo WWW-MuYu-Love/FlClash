@@ -558,7 +558,8 @@ class _RuleHitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
     final colorScheme = context.colorScheme;
-    final name = hit.payload.isEmpty ? hit.rule : hit.payload;
+    final rule = hit.rule == 'Match' ? l.fallbackRule : hit.rule;
+    final name = hit.payload.isEmpty ? rule : hit.payload;
     return Card(
       onPressed: onTap,
       padding: const EdgeInsets.all(12),
@@ -603,7 +604,7 @@ class _RuleHitCard extends StatelessWidget {
                       shape: AppShape.full,
                     ),
                     child: Text(
-                      hit.rule,
+                      rule,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyle.caption1

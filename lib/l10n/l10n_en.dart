@@ -263,6 +263,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get otherApps => 'Other apps';
 
   @override
+  String get fallbackRule => 'Fallback';
+
+  @override
   String get about => 'About';
 
   @override

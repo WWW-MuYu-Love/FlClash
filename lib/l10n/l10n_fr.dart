@@ -263,6 +263,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get otherApps => 'Autres applications';
 
   @override
+  String get fallbackRule => 'Repli';
+
+  @override
   String get about => 'À propos';
 
   @override

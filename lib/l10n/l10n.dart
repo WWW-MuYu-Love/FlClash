@@ -594,6 +594,12 @@ abstract class AppLocalizations {
   /// **'Other apps'**
   String get otherApps;
 
+  /// No description provided for @fallbackRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Fallback'**
+  String get fallbackRule;
+
   /// No description provided for @about.
   ///
   /// In en, this message translates to:

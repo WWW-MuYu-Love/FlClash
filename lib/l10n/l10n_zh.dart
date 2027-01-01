@@ -262,6 +262,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get otherApps => '其他应用';
 
   @override
+  String get fallbackRule => '兜底';
+
+  @override
   String get about => '关于';
 
   @override
