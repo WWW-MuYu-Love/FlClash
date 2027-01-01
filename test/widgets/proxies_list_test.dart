@@ -588,4 +588,22 @@ void main() {
 
     expect(find.byType(ActivityIndicator), findsNothing);
   });
+
+  testWidgets('card style swipes between folders', (tester) async {
+    await pumpList(tester);
+    container
+        .read(proxiesStyleSettingProvider.notifier)
+        .update((state) => state.copyWith(type: ProxiesType.icons));
+    await tester.pumpAndSettle();
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('G0', findRichText: true), findsWidgets);
+
+    await tester.drag(find.byType(ProxiesListView), const Offset(-200, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('G0', findRichText: true), findsNothing);
+
+    await tester.drag(find.byType(ProxiesListView), const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('G0', findRichText: true), findsWidgets);
+  });
 }
